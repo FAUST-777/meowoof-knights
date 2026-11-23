@@ -78,19 +78,24 @@ function gridPic(id) {
   g.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch !== '.') { x.fillStyle = col[ch]; x.fillRect(xx * s + 1, yy * s + 1, s, s); } }));
   return img(c, Math.min(64, c.height * 1.4));
 }
-function shieldPic(col) {
-  const c = A.cv(18, 20), x = c.getContext('2d'), px = A.px;
-  px(x, 2, 2, 14, 10, col); px(x, 4, 12, 10, 3, col); px(x, 6, 15, 6, 2, col); px(x, 2, 2, 14, 1, '#ffd54f'); px(x, 7, 5, 4, 6, '#fff'); px(x, 5, 7, 8, 2, '#fff');
-  A.outline(c, '#3b2a24'); return img(c, 40);
+function lancePic(id) {
+  const c = A.cv(72, 22), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.translate(36, 11);
+  g.rotate(-.17);
+  const lance = A.mountGear('lance', id);
+  const h = Math.round(68 * lance.height / lance.width);
+  g.drawImage(lance, -34, -(h >> 1), 68, h);
+  return img(c, 22);
 }
 function smithHtml() {
   const S = G.S, tab = UI.tab.smith || 'armor';
   const tabs = `<div class="tabs">${[['armor', '🧥 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')], ['shield', '🛡 ' + t('盾牌')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
   let rows = '';
   if (tab === 'armor') rows = D.ARMOR_ORDER.map(id => { const a = D.ARMORS[id], cells = K.grid(id).total; return itemRow({ type: 'armor', id, name: t(a.n), desc: t(a.desc), stat: `${cells} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, price: a.price, owned: S.armors.includes(id), on: S.armor === id, pic: gridPic(id) }); }).join('');
-  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: `<span class="emo">🔱</span>` })).join('');
+  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
   if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `${t('劍術比武')} ⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: `<span class="emo">🗡</span>` })).join('');
-  if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: shieldPic(a.color) })).join('');
+  if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: img(A.mountGear('shield', id), 40) })).join('');
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
 function stableHtml() {

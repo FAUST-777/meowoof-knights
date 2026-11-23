@@ -198,15 +198,21 @@ function drawFx(dt) {
 }
 function drawJoust(dt) {
   bg();
+  const impact = M.phase === 'impact';
   const moving = M.phase === 'charge' || (M.phase === 'impact' && M.pt < 0.6), fr = moving ? Math.floor(M.t * 12) % 4 : 0;
   const hitO = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r1.miss, hitM = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r2.miss;
   const oDown = M.op && M.op.hp <= 0, mDown = M.me && M.me.hp <= 0;
   const fall = Math.min(1, (M.phase === 'impact' ? M.pt : 1) * 2) * 0.9;
-  const orider = A.flip(A.rider(M.olook, 'black', fr, '#e0e0e0', { broken: hitO, charge: moving }));
-  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -38, -48); } else g.drawImage(orider, M.ox - 38, 56); g.restore();
+  const riderMotion = (hit, result) => ({
+    broken: Boolean(hit), charge: moving,
+    recoil: Boolean(hit && impact && M.pt < .2),
+    guard: Boolean(result?.blk && impact && M.pt < .35),
+  });
+  const orider = A.flip(A.rider(M.olook, 'black', fr, 'iron', riderMotion(hitO, M.res?.r1)));
+  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -38, -55); } else g.drawImage(orider, M.ox - 38, 49); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
-  const me = A.rider(M.look, G.S.horse, fr, D.LANCES[G.S.lance].color, { broken: hitM, charge: moving });
-  g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -48); } else g.drawImage(me, M.mx - 38, 96); g.restore();
+  const me = A.rider(M.look, G.S.horse, fr, G.S.lance, riderMotion(hitM, M.res?.r2));
+  g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -55); } else g.drawImage(me, M.mx - 38, 89); g.restore();
   // 中毒層數
   if (M.op && M.op.poison > 0) { px(g, M.ox - 6, 50, 8, 8, ST_COL.poison); }
   if (M.me && M.me.poison > 0) { px(g, M.mx - 6, 92, 8, 8, ST_COL.poison); }
@@ -236,7 +242,7 @@ function doHit(a, d, mul, opt = {}) {
   const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') }, opt));
   d.hp = Math.max(0, d.hp - r.dmg);
   if (a.pose !== 'cast') { a.pose = 'attack'; a.poseT = 0.25; }
-  if (!r.miss) { d.pose = 'hurt'; d.poseT = 0.25; sparks(d.x, 112, r.crit ? '#ffeb3b' : '#fff', r.crit ? 14 : 7); }
+  if (!r.miss) { d.pose = r.blk ? 'block' : 'hurt'; d.poseT = 0.25; sparks(d.x, 112, r.crit ? '#ffeb3b' : '#fff', r.crit ? 14 : 7); }
   float(d.x, 64, fmtHit(r), d.enemy ? (r.crit ? '#ffeb3b' : '#fff') : '#ff8a80', r.crit);
   if (r.miss) return r;
   // 反彈、吸血、流血、反擊

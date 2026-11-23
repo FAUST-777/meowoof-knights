@@ -528,5 +528,11 @@ G.I18N.en = {
 "麵包": "Loaf",
 "黑色": "Black",
 "黑貓": "Black cat",
-"（約）": "(approx.)"
+"（約）": "(approx.)",
+  "掛著藍金旗幟的正式比武用槍。": "A tournament lance with a blue and gold pennant.",
+  "黑金太陽矛": "Black and Gold Sun Lance",
+  "刻著太陽紋章的黑鋼長矛。": "A black steel lance engraved with a sun crest.",
+  "紅底尖盾": "Crimson Kite Shield",
+  "金邊太陽盾": "Gilded Sun Shield",
+  "紅色盾面上有一道金紋。": "A gold chevron decorates the red shield.",
 };

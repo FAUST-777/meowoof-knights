@@ -75,7 +75,8 @@ D.SYNERGY = { cat: { stat: 'rid', v: 1, n: '喵喵共鳴' }, dog: { stat: 'def',
 D.LANCES = {
   wood:  { n: '木頭長槍', price: 0, atk: 1, color: '#c8a26b', desc: '一戳就斷。' },
   iron:  { n: '鐵頭長槍', price: 150, atk: 4, color: '#90a4ae', desc: '槍頭包了鐵皮。' },
-  knight:{ n: '騎士長槍', price: 450, atk: 8, color: '#5c6bc0', desc: '有螺旋紋的正式比武用槍。' },
+  knight:{ n: '騎士長槍', price: 450, atk: 8, color: '#5c6bc0', desc: '掛著藍金旗幟的正式比武用槍。' },
+  solar: { n: '黑金太陽矛', price: 950, atk: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
 };
 D.SWORDS = {
   wood:  { n: '木劍', price: 0, atk: 1, color: '#c8a26b', desc: '練習用的。' },
@@ -86,8 +87,8 @@ D.SWORDS = {
 D.SHIELDS = {
   wood:  { n: '木頭圓盾', price: 0, def: 1, hp: 0, blk: 5, color: '#c8a26b', desc: '鍋蓋改的。' },
   iron:  { n: '鐵皮鳶盾', price: 160, def: 3, hp: 6, blk: 10, color: '#90a4ae', desc: '上面畫了一個肉球。' },
-  tower: { n: '騎士塔盾', price: 480, def: 6, hp: 12, blk: 15, color: '#5c6bc0', desc: '大到可以躲兩隻柯基。' },
-  royal: { n: '獅心紋章盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
+  tower: { n: '紅底尖盾', price: 480, def: 6, hp: 12, blk: 15, color: '#5c6bc0', desc: '紅色盾面上有一道金紋。' },
+  royal: { n: '金邊太陽盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
 };
 // ── 馬 ──────────────────────────────────────────────────────────────
 // spd 速度（衝鋒力道）、steady 穩定（瞄準晃動越小）

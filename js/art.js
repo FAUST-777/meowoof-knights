@@ -487,54 +487,92 @@ A.knight = function (look, frame = 0, pose = 'idle') {
 };
 
 // ── 馬（側面 44×32，面向右）──────────────────────────────────────────
-A.horse = function (hid, frame = 0, cap) {
-  const key = 'hs' + hid + frame + (cap || ''); if (cache[key]) return cache[key];
-  const H = D.HORSES[hid] || D.HORSES.donkey, c = A.cv(46, 34), g = c.getContext('2d'), B = H.color, Bd = sh(B, -0.2), M = H.mane;
-  const o = 1;
-  // 腿（4 格動畫）
-  const L = [[0, 0, 0, 0], [3, -2, -2, 3], [0, 0, 0, 0], [-2, 3, 3, -2]][frame % 4];
-  const leg = (x, dx, col) => { px(g, o + x + dx, 20, 3, 10, col); px(g, o + x + dx, 29, 3, 2, '#3e2723'); };
-  leg(9, L[0], Bd); leg(27, L[2], Bd); leg(12, L[1], B); leg(30, L[3], B);
-  // 身體
-  px(g, o + 7, 11, 28, 11, B); px(g, o + 9, 10, 24, 1, B); px(g, o + 8, 11, 26, 2, sh(B, 0.2));
-  // 脖子、頭
-  px(g, o + 30, 4, 7, 10, B); px(g, o + 33, 1, 10, 7, B); px(g, o + 39, 6, 4, 3, sh(B, -0.1)); px(g, o + 41, 5, 1, 1, '#222');
-  px(g, o + 36, 3, 2, 2, '#1d1d24'); px(g, o + 36, 3, 1, 1, '#fff');
-  if (H.donkey) { px(g, o + 33, -1 + 1, 2, 4, B); px(g, o + 35, -1 + 1, 2, 5, Bd); px(g, o + 41, 6, 3, 3, '#e0e0e0'); }
-  else { px(g, o + 33, 0, 2, 2, B); px(g, o + 35, 0, 1, 1, Bd); }
-  // 鬃毛、尾巴
-  px(g, o + 29, 2, 4, 10, M); px(g, o + 31, 1, 3, 3, M);
-  px(g, o + 3, 11, 5, 3, M); px(g, o + 2, 13, 4, 8, M); px(g, o + 1, 19 + (frame % 2), 3, 4, M);
-  if (cap) {
-    // 比武用的馬衣
-    px(g, o + 6, 10, 30, 14, cap); px(g, o + 6, 22, 30, 2, '#ffd54f'); px(g, o + 6, 10, 30, 1, sh(cap, 0.3));
-    for (let x = 8; x < 34; x += 6) px(g, o + x, 15, 2, 2, '#fff');
+// 騎乘裝備各自獨立，商店和比武共用像素素材。
+const mountIds = {
+  shield: ['wood', 'iron', 'tower', 'royal'],
+  lance: ['wood', 'iron', 'knight', 'solar'],
+};
+function mountPixels(group, index) {
+  const key = 'mounted/' + group + '/' + index;
+  if (cache[key]) return cache[key];
+  const [w, h, raw] = G.MOUNTED_PIXELS[group][index];
+  const c = A.cv(w, h);
+  const rgba = Uint8ClampedArray.from(atob(raw), ch => ch.charCodeAt(0));
+  c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  return (cache[key] = c);
+}
+A.mountGear = function (group, id) {
+  return mountPixels(group, Math.max(0, mountIds[group].indexOf(id)));
+};
+
+const mountCoats = {
+  donkey: [132, 128, 132],
+  white: [207, 204, 188],
+  black: [69, 66, 76],
+};
+function drawShield(g, id, x, y, height) {
+  const shield = A.mountGear('shield', id);
+  const width = Math.round(height * shield.width / shield.height);
+  g.drawImage(shield, x - (width >> 1), y, width, height);
+}
+
+A.horse = function (hid, frame = 0) {
+  frame %= 4;
+  const base = mountPixels('horse', frame), coat = mountCoats[hid];
+  if (!coat) return base;
+  const key = 'horse/' + hid + '/' + frame;
+  if (cache[key]) return cache[key];
+  const c = A.cv(base.width, base.height), g = c.getContext('2d');
+  g.drawImage(base, 0, 0);
+  const image = g.getImageData(0, 0, c.width, c.height), data = image.data;
+  let earX = 0, earY = c.height;
+  for (let i = 0; i < data.length; i += 4) {
+    const [r, green, b, alpha] = data.subarray(i, i + 4);
+    if (!alpha || r < green * 1.18 || green < b * 1.12 || r < b + 29) continue;
+    const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width);
+    if (x > c.width / 2 && y < earY) { earX = x; earY = y; }
+    // 馬衣的金色肉球和紅色滾邊保留原色。
+    if (x >= 19 && x <= 35 && y >= 21 && y <= 35) continue;
+    const light = (r * .3 + green * .59 + b * .11) / 130;
+    coat.forEach((channel, offset) => { data[i + offset] = Math.round(channel * light); });
   }
-  A.outline(c, '#2a1d2e');
+  g.putImageData(image, 0, 0);
+  if (hid === 'donkey' && earY < c.height) {
+    px(g, earX - 1, earY - 3, 3, 6, '#27242c');
+    px(g, earX, earY - 2, 1, 4, '#a49aa0');
+  }
   return (cache[key] = c);
 };
 
-// 騎在馬上的騎士（比武用，面向右，64×52）；lance＝槍的顏色
-A.rider = function (look, hid, frame, lance, opt = {}) {
-  const key = 'rd' + JSON.stringify(look) + hid + frame + lance + JSON.stringify(opt); if (cache[key]) return cache[key];
-  const c = A.cv(76, 52), g = c.getContext('2d');
-  const hs = A.horse(hid, frame, look.tabard);
-  g.drawImage(hs, 8, 18);
+A.rider = function (look, hid, frame, lanceId, opt = {}) {
+  const key = 'rider/' + JSON.stringify([look, hid, frame, lanceId, opt]);
+  if (cache[key]) return cache[key];
+  const c = A.cv(76, 59), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(A.horse(hid, frame), 7, 12);
+  const shift = opt.recoil ? -3 : opt.charge ? 2 : 0;
+  const bob = opt.charge ? [1, 2, 0, 1][frame] : 1;
   const kn = A.knight(look, frame, opt.charge ? 'charge' : 'ride');
-  // 只取上半身
-  g.drawImage(kn, 0, 0, 28, 26, 16, 1 + (frame % 2), 28, 26);
-  // 腳踩在馬鐙
-  px(g, 27, 26, 5, 8, sh(look.body, -0.25)); px(g, 27, 33, 6, 2, '#5d4037');
-  // 長槍
-  if (lance) {
-    const y = opt.broken ? 19 : opt.charge ? 16 : 17;
-    px(g, 30, y, opt.broken ? 14 : 46, 3, lance); px(g, 30, y, opt.broken ? 14 : 46, 1, sh(lance, 0.35));
-    px(g, 28, y - 3, 4, 9, '#9e9e9e'); // 護手
-    if (!opt.broken) px(g, 72, y, 4, 3, sh(lance, -0.3));
+  g.drawImage(kn, 0, 0, 28, 24, 13 + shift, bob, 28, 27);
+  px(g, 26 + shift, 24 + bob, 5, 8, sh(look.body, -0.25));
+  px(g, 26 + shift, 31 + bob, 6, 2, '#5d4037');
+
+  if (lanceId) {
+    const lance = A.mountGear('lance', lanceId), x = 26 + shift;
+    const y = (opt.charge ? 21 : 23) + bob;
+    const sourceWidth = opt.broken ? Math.round(lance.width * .34) : lance.width;
+    const width = Math.round(46 * sourceWidth / lance.width);
+    g.save();
+    g.translate(x, y);
+    if (!opt.charge || opt.broken) g.rotate(opt.broken ? .16 : -.22);
+    const height = 7;
+    const shaftColor = (D.LANCES[lanceId] || D.LANCES.wood).color;
+    px(g, 4, 0, width - 6, 1, sh(shaftColor, -.35));
+    g.drawImage(lance, 0, 0, sourceWidth, lance.height, 0, -(height >> 1), width, height);
+    g.restore();
   }
-  // 盾牌
-  px(g, 18, 12, 9, 11, look.shield || look.tabard); px(g, 18, 12, 9, 1, '#ffd54f'); px(g, 21, 15, 3, 4, '#fff');
-  A.outline(c, '#2a1d2e');
+  const raised = opt.guard ? 4 : 0;
+  drawShield(g, look.shieldId || 'iron', 23 + shift + raised, 19 + bob - raised, 17);
   return (cache[key] = c);
 };
 
@@ -542,7 +580,16 @@ A.rider = function (look, hid, frame, lance, opt = {}) {
 A.fighter = function (look, pose, sword, frame = 0) {
   const key = 'ft' + JSON.stringify(look) + pose + sword + frame; if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame,sword);
-  if(bitmap)return cache[key]=bitmap;
+  if(bitmap){
+    if (!look.shieldId || pose === 'down') return (cache[key] = bitmap);
+    const c = A.cv(48, 40), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(bitmap, 0, 0);
+    const x = pose === 'attack' || pose === 'cast' ? 6 : 26;
+    const y = pose === 'block' ? 15 : 22;
+    drawShield(g, look.shieldId, x + 7, y, 16);
+    return (cache[key] = c);
+  }
   const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);
   const lean = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
   if(pose==='down'){
