@@ -178,49 +178,70 @@ A.pet = function (sp, r) {
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
 // look：{body, trim, ears, tail, plume, tabard}；human＝人類對手（沒有耳朵尾巴）
-A.knight = function (look, frame = 0, pose = 'walk') {
-  const key = 'kn' + JSON.stringify(look) + frame + pose; if (cache[key]) return cache[key];
-  const c = A.cv(28, 36), g = c.getContext('2d'), B = look.body, Bd = sh(B, -0.25), Bl = sh(B, 0.4), T = look.trim;
-  const o = 2;
-  // 尾巴（在背後，左邊）
-  if (look.tail) {
-    const tc = look.tail.pat === 'point' || look.tail.pat === 'tabby' ? look.tail.dark : look.tail.fur, w = look.tail.kind === 'dog' ? 3 : 2;
-    const sw = frame % 2 ? 1 : 0;
-    px(g, o + 3, 22, 3, w, tc); px(g, o + 1, 19 + sw, w, 4, tc); px(g, o + 0, 16 + sw, w, 4, tc);
-    if (look.tail.kind === 'dog') px(g, o + 0, 15 + sw, 3, 2, sh(tc, 0.25));
+A.knight = function (look, frame = 0, pose = 'idle') {
+  frame = ((frame % 4) + 4) % 4;
+  const key = 'kn' + JSON.stringify(look) + frame + pose;
+  if (cache[key]) return cache[key];
+  const c = A.cv(28, 36), g = c.getContext('2d');
+  const tint=parseInt(look.body.slice(1),16);
+  const metal=look.human?look.body:'#'+[170,194,205].map((base,i)=>
+    Math.round(base*.7+((tint>>((2-i)*8))&255)*.3).toString(16).padStart(2,'0')).join('');
+  const shadow=sh(metal,-.45), mid=sh(metal,-.18);
+  const glint=sh(metal,.61), light=sh(metal,.36), ink='#233039', cape=look.plume||'#df404e';
+  const b=(x,y,w,h,color)=>px(g,x,y,w,h,color);
+  const walking=pose==='walk', charging=pose==='charge', casting=pose==='cast', attacking=pose==='attack';
+  const raised=charging||attacking||casting;
+  const shift=charging?3:attacking?2:pose==='hurt'?-2:0;
+  const lift=walking?([0,1,0,-1][frame]):pose==='idle'?(frame===2?-1:0):0;
+  const billow=charging?4:walking?(frame%2?2:0):0;
+  // Cape, behind the armor.
+  b(6,17+lift,8,11,ink);b(4,22+lift,11,9,ink);b(3,26+lift,11,5,ink);
+  b(6,18+lift,7,10,sh(cape,-.22));b(5,22+lift,9,7,cape);
+  b(Math.max(1,5-billow),27+lift,9+billow,3,sh(cape,-.32));b(7,21+lift,3,6,sh(cape,.24));
+  if(look.tail){
+    const tail=look.tail.pat==='point'||look.tail.pat==='tabby'?look.tail.dark:look.tail.fur;
+    b(1,21+lift,2,5,tail);b(2,25+lift,4,2,tail);b(1,20+lift,2,1,sh(tail,.22));
   }
-  // 腿
-  const lg = pose === 'walk' ? (frame % 2 ? [1, -1] : [-1, 1]) : [0, 0];
-  px(g, o + 7, 25 + Math.max(0, lg[0]), 4, 8 - Math.max(0, lg[0]), Bd); px(g, o + 13, 25 + Math.max(0, lg[1]), 4, 8 - Math.max(0, lg[1]), Bd);
-  px(g, o + 6, 31, 5, 2, '#5d4037'); px(g, o + 13, 31, 5, 2, '#5d4037');
-  px(g, o + 7, 26, 4, 1, Bl); px(g, o + 13, 26, 4, 1, Bl);
-  // 身體＋罩袍
-  px(g, o + 5, 14, 14, 11, B); px(g, o + 5, 14, 14, 1, Bl);
-  px(g, o + 8, 15, 8, 10, look.tabard); px(g, o + 8, 15, 8, 1, sh(look.tabard, 0.3));
-  // 罩袍上的肉球徽章
-  if (!look.human) { px(g, o + 11, 19, 3, 3, '#fff'); px(g, o + 10, 17, 1, 1, '#fff'); px(g, o + 12, 16, 1, 1, '#fff'); px(g, o + 14, 17, 1, 1, '#fff'); }
-  else { px(g, o + 11, 17, 2, 6, look.emblem || '#ffd54f'); px(g, o + 9, 19, 6, 2, look.emblem || '#ffd54f'); }
-  px(g, o + 5, 24, 14, 2, T); px(g, o + 11, 24, 2, 2, '#ffd54f');
-  // 手臂
-  px(g, o + 3, 15, 3, 8, Bd); px(g, o + 19, 15, 3, 8, Bd); px(g, o + 3, 22, 3, 2, T); px(g, o + 19, 22, 3, 2, T);
-  // 頭盔
-  px(g, o + 6, 4, 12, 11, B); px(g, o + 7, 3, 10, 1, B); px(g, o + 7, 4, 9, 1, Bl); px(g, o + 6, 5, 1, 4, Bl);
-  px(g, o + 7, 8, 11, 3, '#26232b');
-  // 從縫裡偷看的眼睛
-  if (!look.human) { px(g, o + 10, 9, 2, 1, '#ffe66d'); px(g, o + 14, 9, 2, 1, '#ffe66d'); }
-  else { px(g, o + 10, 9, 1, 1, '#ccc'); px(g, o + 14, 9, 1, 1, '#ccc'); }
-  px(g, o + 6, 12, 12, 1, T); px(g, o + 8, 13, 1, 1, Bd); px(g, o + 11, 13, 1, 1, Bd); px(g, o + 14, 13, 1, 1, Bd);
-  // 羽毛
-  px(g, o + 10, 0, 4, 3, look.plume); px(g, o + 13, 1, 3, 2, look.plume); px(g, o + 15, 2, 2, 2, sh(look.plume, -0.2)); px(g, o + 10, 0, 2, 1, sh(look.plume, 0.4));
-  // 盔甲縫冒出來的耳朵
-  if (look.ears) {
-    const e = look.ears, ec = e.fur;
-    if (e.kind === 'flop') { px(g, o + 4, 6, 2, 5, e.dark); px(g, o + 18, 6, 2, 5, e.dark); }
-    else { px(g, o + 6, 1, 3, 3, ec); px(g, o + 7, 0, 1, 1, ec); px(g, o + 16, 1, 3, 3, ec); px(g, o + 16, 0, 1, 1, ec); px(g, o + 7, 2, 1, 2, '#ffb3c6'); px(g, o + 17, 2, 1, 2, '#ffb3c6'); }
+  for(const [i,x] of [9,16].entries()){
+    const stride=walking||charging?[-2,0,2,0][(frame+i*2)%4]:0;
+    const knee=i?Math.max(0,-stride):Math.max(0,stride);
+    b(x+stride,26-knee,5,7,ink);b(x+stride+1,27-knee,3,5,mid);
+    b(x+stride+1,29-knee,3,1,light);b(x+stride-1,32-knee,7,2,ink);
+    b(x+stride,32-knee,4,1,light);
   }
-  if (frame % 2 && pose === 'walk') { const t = g.getImageData(0, 0, 28, 34); g.clearRect(0, 0, 28, 36); g.putImageData(t, 0, 1); }
-  A.outline(c, '#2a1d2e');
-  return (cache[key] = c);
+  b(8,17+lift,13,11,ink);b(9,18+lift,11,8,mid);b(10,18+lift,9,2,light);
+  b(10,21+lift,8,4,look.tabard||cape);b(10,25+lift,10,2,ink);
+  b(11,25+lift,4,1,'#d75b4d');b(16,25+lift,2,1,'#f4cc82');
+  if(!look.human){b(12,22+lift,1,1,'#fff1d3');b(15,22+lift,1,1,'#fff1d3');b(13,23+lift,2,1,'#fff1d3');}
+  b(6,18+lift,4,7,ink);b(7,19+lift,2,3,light);b(7,23+lift,2,1,metal);
+  const fistX=raised?22:20,fistY=(casting?14:raised?19:22)+lift;
+  b(fistX-2,fistY,5,5,ink);b(fistX-1,fistY+1,3,2,light);b(fistX,fistY+3,2,1,metal);
+  if(!raised){
+    const shield=look.shield||metal;
+    b(16,20+lift,9,10,ink);b(17,21+lift,7,8,sh(shield,-.18));
+    b(17,21+lift,7,1,glint);b(17,22+lift,1,6,light);b(20,23+lift,2,4,sh(shield,.26));
+    b(18,27+lift,1,1,glint);b(22,27+lift,1,1,glint);b(19,30+lift,3,1,ink);
+  }
+  g.save();g.translate(shift,lift);
+  // Layered dome and projecting visor make the helmet larger than the torso.
+  for(const [x,y,w,h] of [[10,3,9,1],[7,4,14,2],[5,6,18,3],[4,9,20,5],[5,14,19,4],[8,18,14,2]])b(x,y,w,h,ink);
+  b(10,4,8,1,glint);b(8,5,12,1,light);b(6,6,15,2,light);
+  b(5,9,17,4,metal);b(6,13,16,4,mid);b(8,17,13,1,shadow);
+  b(17,6,4,2,mid);b(19,8,3,3,mid);b(20,11,2,4,shadow);
+  b(7,7,4,1,glint);b(6,8,2,2,glint);b(9,6,4,1,glint);
+  b(6,11,15,2,ink);b(7,13,15,2,light);b(8,15,13,2,metal);
+  b(9,14,1,2,ink);b(13,14,1,3,ink);b(17,14,1,3,ink);b(20,14,1,2,ink);
+  b(21,11,2,2,shadow);b(22,11,1,1,glint);
+  b(11,11,2,1,look.human?'#929b99':'#ffd580');b(16,11,2,1,look.human?'#929b99':'#ffd580');
+  b(12,0,7,2,ink);b(10,1,7,2,sh(cape,-.24));b(13,0,5,1,sh(cape,.27));b(10,3,3,1,cape);
+  if(look.ears){
+    const e=look.ears;
+    if(e.kind==='flop'){b(4,6,3,5,e.dark);b(21,6,3,5,e.dark);}
+    else{b(5,2,3,4,ink);b(20,2,3,4,ink);b(6,2,1,3,e.fur);b(21,2,1,3,e.fur);}
+  }
+  g.restore();
+  A.outline(c,'#1b252a');
+  return cache[key]=c;
 };
 
 // ── 馬（側面 44×32，面向右）──────────────────────────────────────────
@@ -257,14 +278,14 @@ A.rider = function (look, hid, frame, lance, opt = {}) {
   const c = A.cv(76, 52), g = c.getContext('2d');
   const hs = A.horse(hid, frame, look.tabard);
   g.drawImage(hs, 8, 18);
-  const kn = A.knight(look, 0, 'ride');
+  const kn = A.knight(look, frame, opt.charge ? 'charge' : 'ride');
   // 只取上半身
   g.drawImage(kn, 0, 0, 28, 26, 16, 1 + (frame % 2), 28, 26);
   // 腳踩在馬鐙
   px(g, 27, 26, 5, 8, sh(look.body, -0.25)); px(g, 27, 33, 6, 2, '#5d4037');
   // 長槍
   if (lance) {
-    const y = opt.broken ? 18 : 17;
+    const y = opt.broken ? 19 : opt.charge ? 16 : 17;
     px(g, 30, y, opt.broken ? 14 : 46, 3, lance); px(g, 30, y, opt.broken ? 14 : 46, 1, sh(lance, 0.35));
     px(g, 28, y - 3, 4, 9, '#9e9e9e'); // 護手
     if (!opt.broken) px(g, 72, y, 4, 3, sh(lance, -0.3));
@@ -276,20 +297,26 @@ A.rider = function (look, hid, frame, lance, opt = {}) {
 };
 
 // 劍術比武的騎士（面向右 40×38）：pose idle/attack/block/heavy/hurt
-A.fighter = function (look, pose, sword) {
-  const key = 'ft' + JSON.stringify(look) + pose + sword; if (cache[key]) return cache[key];
-  const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, 0, 'stand');
+A.fighter = function (look, pose, sword, frame = 0) {
+  const key = 'ft' + JSON.stringify(look) + pose + sword + frame; if (cache[key]) return cache[key];
+  const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);
   const lean = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
+  if(pose==='down'){
+    g.translate(37,37);g.rotate(Math.PI/2);g.drawImage(kn,-28,0);
+    return cache[key]=c;
+  }
   g.drawImage(kn, 6 + lean, 4);
   const S = sword || '#cfd8dc';
   const blade = (x, y, w, h) => { px(g, x, y, w, h, S); };
   if (pose === 'attack') { blade(30 + lean, 20, 16, 2); px(g, 27 + lean, 18, 2, 6, '#8d6e63'); }
+  else if (pose === 'cast') {
+    blade(29,5,3,15);px(g,26,18,9,2,'#d3a56b');
+    for(const [x,y] of [[35,5],[41,14],[34,25]]){px(g,x-2,y,5,1,'#8ff2ff');px(g,x,y-2,1,5,'#c2ffff');}
+  }
   else if (pose === 'heavy') { blade(26, 0, 2, 16); px(g, 24, 15, 6, 2, '#8d6e63'); }
   else if (pose === 'block') { px(g, 26, 12, 8, 14, look.shield || look.tabard); px(g, 26, 12, 8, 1, '#ffd54f'); px(g, 29, 16, 2, 5, '#fff'); blade(22, 4, 2, 12); }
   else if (pose === 'hurt') { blade(28 + lean, 26, 12, 2); }
   else { blade(28, 8, 2, 16); px(g, 26, 22, 6, 2, '#8d6e63'); }
-  // 背上的盾（格擋姿勢時改拿在前面）
-  if (pose !== 'block') { const sc = look.shield || look.tabard; px(g, 3 + lean, 17, 7, 11, sc); px(g, 3 + lean, 17, 7, 1, '#ffd54f'); px(g, 5 + lean, 20, 3, 4, '#fff'); }
   A.outline(c, '#2a1d2e');
   return (cache[key] = c);
 };

@@ -202,10 +202,10 @@ function drawJoust(dt) {
   const hitO = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r1.miss, hitM = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r2.miss;
   const oDown = M.op && M.op.hp <= 0, mDown = M.me && M.me.hp <= 0;
   const fall = Math.min(1, (M.phase === 'impact' ? M.pt : 1) * 2) * 0.9;
-  const orider = A.flip(A.rider(M.olook, 'black', fr, '#e0e0e0', { broken: hitO }));
+  const orider = A.flip(A.rider(M.olook, 'black', fr, '#e0e0e0', { broken: hitO, charge: moving }));
   g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -38, -48); } else g.drawImage(orider, M.ox - 38, 56); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
-  const me = A.rider(M.look, G.S.horse, fr, D.LANCES[G.S.lance].color, { broken: hitM });
+  const me = A.rider(M.look, G.S.horse, fr, D.LANCES[G.S.lance].color, { broken: hitM, charge: moving });
   g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -48); } else g.drawImage(me, M.mx - 38, 96); g.restore();
   // 中毒層數
   if (M.op && M.op.poison > 0) { px(g, M.ox - 6, 50, 8, 8, ST_COL.poison); }
@@ -235,7 +235,7 @@ function interval(f) { return Math.max(0.55, 1.6 / (1 + f.rid * 0.006)) / Math.m
 function doHit(a, d, mul, opt = {}) {
   const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') }, opt));
   d.hp = Math.max(0, d.hp - r.dmg);
-  a.pose = 'attack'; a.poseT = 0.25;
+  if (a.pose !== 'cast') { a.pose = 'attack'; a.poseT = 0.25; }
   if (!r.miss) { d.pose = 'hurt'; d.poseT = 0.25; sparks(d.x, 112, r.crit ? '#ffeb3b' : '#fff', r.crit ? 14 : 7); }
   float(d.x, 64, fmtHit(r), d.enemy ? (r.crit ? '#ffeb3b' : '#fff') : '#ff8a80', r.crit);
   if (r.miss) return r;
@@ -257,6 +257,7 @@ function cast(a, d, id) {
     if (s.debuff) addSt(d, s.debuff[0], s.debuff[1], s.dur);
     if (s.buff) addSt(a, s.buff[0], s.buff[1], s.dur);
     if (s.poison) addSt(d, 'poison', a.atk * s.poison, s.dur);
+    a.pose = 'cast'; a.poseT = 0.38;
     return true;
   }
   const s = D.SKILLS[id], l = SK.lv(G.S, id), v = s.v(l), dur = s.d ? s.d(l) : 0, amp = 1 + a.dotAmp / 100;
@@ -279,6 +280,7 @@ function cast(a, d, id) {
     case 'p_lick': { const h = Math.round(a.max * v / 100); a.hp = Math.min(a.max, a.hp + h); float(a.x, 80, '+' + h, '#69f0ae', true); break; }
     case 'p_roar': addSt(d, 'weak', v / 100, dur); break;
   }
+  a.pose = 'cast'; a.poseT = 0.38;
   skillBar(true);
   return true;
 }
@@ -317,9 +319,9 @@ function duelTick(dt) {
   }
   bg();
   const sw = D.SWORDS[G.S.sword].color, bob = Math.floor(M.t * 3) % 2;
-  const pose = f => (f.hp <= 0 ? 'hurt' : f.pose);
+  const pose = f => (f.hp <= 0 ? 'down' : f.pose);
   const lunge = f => (f.pose === 'attack' ? 12 * f.side : f.pose === 'hurt' ? -5 * f.side : 0);
-  const me = A.fighter(M.look, pose(M.me), sw), op = A.flip(A.fighter(M.olook, pose(M.op), '#e0e0e0'));
+  const me = A.fighter(M.look, pose(M.me), sw, Math.floor(M.t * 4) % 4), op = A.flip(A.fighter(M.olook, pose(M.op), '#e0e0e0', Math.floor(M.t * 4) % 4));
   g.drawImage(me, 0, 0, 48, 40, M.me.x - 48 + lunge(M.me), 70 + bob, 96, 80);
   g.drawImage(op, 0, 0, 48, 40, M.op.x - 48 + lunge(M.op), 70 + (1 - bob), 96, 80);
   for (const f of [M.me, M.op]) {

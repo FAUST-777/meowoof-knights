@@ -351,8 +351,10 @@ W.tick = function (dt) {
     if (Math.abs(mx) > 0.2) faceL = mx < 0;
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
-  const look = G.K.look(G.S), key = JSON.stringify(look) + (frame % 2) + faceL;
-  if (W._look !== key) { W._look = key; let c = A.knight(look, frame % 2); if (faceL) c = flipC(c); setSpr(player, c); }
+  const moving = Boolean(mx || mz), pose = moving ? 'walk' : 'idle';
+  const animFrame = moving ? frame % 4 : Math.floor(performance.now() / 260) % 4;
+  const look = G.K.look(G.S), key = JSON.stringify(look) + animFrame + pose + faceL;
+  if (W._look !== key) { W._look = key; let c = A.knight(look, animFrame, pose); if (faceL) c = flipC(c); setSpr(player, c); }
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機
