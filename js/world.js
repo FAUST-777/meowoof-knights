@@ -237,8 +237,48 @@ W.blocked = blocked;
 const keys = {};
 // target＝要走去的點；pending＝走到之後要自動做的事（進商店／收養）
 let target = null, pending = null;
-function goPlace(k) { const d = D.PLACES[k].door; target = { x: d[0], z: d[1] }; pending = { type: 'place', k }; W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false; }
-function goStray(st) { target = { x: st.x, z: st.z, st }; pending = { type: 'stray', st }; }
+function goPlace(k) { const d = D.PLACES[k].door; walkTo(d[0], d[1], 1.4); pending = { type: 'place', k }; }
+// 走到 (x, z)：先用格子找路（繞過房子、圍欄、比武場），找不到就直線走
+function walkTo(x, z, reach) {
+  const p = player.userData.pos, path = W.findPath(p.x, p.z, x, z, reach);
+  target = { x, z, path: path || null };
+  W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false;
+}
+// ── 找路（0.5 格的格子，BFS 八方向，不切角；再用視線檢查把路徑拉直）──
+const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = 160;
+let grid = null;
+function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + (i + 0.5) * GR, GZ0 + (j + 0.5) * GR) ? 1 : 0; }
+W.rebuildGrid = () => { grid = null; };
+function lineFree(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let k = 1; k <= n; k++) if (blocked(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; }
+W.findPath = function (sx, sz, tx, tz, reach = 0.35) {
+  if (lineFree(sx, sz, tx, tz)) return [{ x: tx, z: tz }];
+  if (!grid) buildGrid();
+  const ci = x => Math.floor((x - GX0) / GR), cj = z => Math.floor((z - GZ0) / GR);
+  const si = ci(sx), sj = cj(sz); if (si < 0 || sj < 0 || si >= GW || sj >= GH) return null;
+  const prev = new Int32Array(GW * GH).fill(-1), q = new Int32Array(GW * GH); let qh = 0, qt = 0, goal = -1;
+  const start = sj * GW + si; prev[start] = start; q[qt++] = start;
+  const cx = i => GX0 + (i + 0.5) * GR, cz = j => GZ0 + (j + 0.5) * GR;
+  const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  while (qh < qt) {
+    const c = q[qh++], i = c % GW, j = (c / GW) | 0;
+    if (Math.hypot(cx(i) - tx, cz(j) - tz) <= Math.max(reach, GR * 0.75)) { goal = c; break; }
+    for (const [di, dj] of DIR) {
+      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
+      const n = nj * GW + ni; if (prev[n] >= 0 || grid[n]) continue;
+      if (di && dj && (grid[j * GW + ni] || grid[nj * GW + i])) continue;
+      prev[n] = c; q[qt++] = n;
+    }
+  }
+  if (goal < 0) return null;
+  const pts = []; for (let c = goal; c !== start; c = prev[c]) pts.push({ x: cx(c % GW), z: cz((c / GW) | 0) });
+  pts.reverse();
+  if (!blocked(tx, tz) && pts.length && lineFree(pts[pts.length - 1].x, pts[pts.length - 1].z, tx, tz)) pts.push({ x: tx, z: tz });
+  // 拉直：從目前點直接看得到的最遠點
+  const out = []; let ax = sx, az = sz, k = 0;
+  while (k < pts.length) { let far = k; for (let m = pts.length - 1; m > k; m--) if (lineFree(ax, az, pts[m].x, pts[m].z)) { far = m; break; } out.push(pts[far]); ax = pts[far].x; az = pts[far].z; k = far + 1; }
+  return out;
+};
+function goStray(st) { target = { x: st.x, z: st.z, st }; pending = { type: 'stray', st }; W._stuck = 0; W._flip = false; }
 function input(cv) {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.key.toLowerCase()] = true; });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -262,7 +302,7 @@ function input(cv) {
     const A_ = D.PLACES.arena, ex = (hit.x - A_.x) / 16, ez = (hit.z - A_.z) / 12.5;
     if (ex * ex + ez * ez < 1) { goPlace('arena'); return; }
     // 5) 一般地板
-    target = { x: hit.x, z: hit.z }; pending = null;
+    walkTo(hit.x, hit.z, 0.35); pending = null;
     W.marker(hit.x, hit.z);
   });
 }
@@ -287,7 +327,13 @@ W.tick = function (dt) {
   else if (target) {
     if (target.st) { if (!strays.includes(target.st)) { target = null; pending = null; } else { target.x = target.st.x; target.z = target.st.z; } }
   }
-  if (target && !(mx || mz)) { const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; } }
+  if (target && !(mx || mz)) {
+    // 有路徑就照路徑點走
+    while (target.path && target.path.length > 1 && Math.hypot(target.path[0].x - p.x, target.path[0].z - p.z) < 0.3) target.path.shift();
+    const wp = target.path && target.path.length ? target.path[0] : target;
+    const dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz);
+    if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; }
+  }
   const len = Math.hypot(mx, mz), sp = 6;
   if (len > 0) {
     mx /= len; mz /= len;
