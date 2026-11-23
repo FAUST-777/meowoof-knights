@@ -6,7 +6,8 @@ D.SAVE_KEY = 'meowoof-knights-save-v1';
 D.SET_KEY = 'meowoof-knights-settings';
 D.DONATE_URL = 'https://www.paypal.com/paypalme/doge9687';
 D.SECRET_CODE = '7777777';   // 神秘模式：金幣 9999＋每種貓狗各一隻
-D.SECRET_ALL = '0727';       // 全部商品（盔甲、武器、馬）
+D.SECRET_ALL = '0727';       // 全部商品（盔甲、武器、盾牌、馬）
+D.SECRET_LV = '8888';        // 等級 +10（多 10 點技能點）
 
 D.START_GOLD = 100;
 
@@ -67,6 +68,13 @@ D.SWORDS = {
   iron:  { n: '鐵劍', price: 150, atk: 4, color: '#b0bec5', desc: '村裡鐵匠打的。' },
   steel: { n: '精鋼騎士劍', price: 450, atk: 8, color: '#e3f2fd', desc: '劍身會反光，很帥。' },
 };
+// 盾牌：def 防禦、hp 體力、blk 格擋率%（格擋時傷害只剩 30%）
+D.SHIELDS = {
+  wood:  { n: '木頭圓盾', price: 0, def: 1, hp: 0, blk: 5, color: '#c8a26b', desc: '鍋蓋改的。' },
+  iron:  { n: '鐵皮鳶盾', price: 160, def: 3, hp: 6, blk: 10, color: '#90a4ae', desc: '上面畫了一個肉球。' },
+  tower: { n: '騎士塔盾', price: 480, def: 6, hp: 12, blk: 15, color: '#5c6bc0', desc: '大到可以躲兩隻柯基。' },
+  royal: { n: '獅心紋章盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
+};
 // ── 馬 ──────────────────────────────────────────────────────────────
 // spd 速度（衝鋒力道）、steady 穩定（瞄準晃動越小）
 D.HORSES = {
@@ -78,20 +86,73 @@ D.HORSES = {
 
 // ── 比武大會 ─────────────────────────────────────────────────────────
 // 對手：atk/def/rid/hp、spd（馬）、skill（瞄準/讀招 0~1）、reward 金幣、pet 第一次打贏送的貓狗
+// 對手：jb＝衝鋒時身上的 buff [種類, 數值]；sk＝劍術比武會放的技能（D.ESK）
 D.JOUST = [
-  { n: '稻草人訓練假人', atk: 5, def: 5, rid: 3, hp: 20, spd: 1, skill: 0.1, reward: 30, pet: null, color: '#c8a26b' },
-  { n: '鐵罐頭爵士', atk: 16, def: 14, rid: 12, hp: 60, spd: 3, skill: 0.3, reward: 70, pet: 'pug', color: '#90a4ae' },
-  { n: '胡蘿蔔男爵', atk: 28, def: 24, rid: 22, hp: 100, spd: 5, skill: 0.45, reward: 130, pet: 'corgi', color: '#ff8a3d' },
-  { n: '三層下巴公爵', atk: 42, def: 36, rid: 34, hp: 150, spd: 7, skill: 0.6, reward: 220, pet: 'golden', color: '#8e44ad' },
-  { n: '王國冠軍・獅心艾德溫', atk: 60, def: 52, rid: 48, hp: 210, spd: 9, skill: 0.75, reward: 400, pet: 'pyr', color: '#c0392b' },
+  { n: '稻草人訓練假人', atk: 5, def: 5, rid: 3, hp: 20, spd: 1, skill: 0.1, reward: 30, pet: null, color: '#c8a26b', jb: [] },
+  { n: '鐵罐頭爵士', atk: 16, def: 14, rid: 12, hp: 60, spd: 3, skill: 0.3, reward: 70, pet: 'pug', color: '#90a4ae', jb: [['atk', 15]] },
+  { n: '胡蘿蔔男爵', atk: 28, def: 24, rid: 22, hp: 100, spd: 5, skill: 0.45, reward: 130, pet: 'corgi', color: '#ff8a3d', jb: [['atk', 20], ['dr', 12]] },
+  { n: '三層下巴公爵', atk: 42, def: 36, rid: 34, hp: 150, spd: 7, skill: 0.6, reward: 220, pet: 'golden', color: '#8e44ad', jb: [['atk', 25], ['dr', 15], ['crit', 15]] },
+  { n: '王國冠軍・獅心艾德溫', atk: 60, def: 52, rid: 48, hp: 210, spd: 9, skill: 0.75, reward: 400, pet: 'pyr', color: '#c0392b', jb: [['atk', 30], ['dr', 20], ['mend', 8]] },
 ];
 D.DUEL = [
-  { n: '見習侍從小湯姆', atk: 7, def: 5, rid: 3, hp: 30, skill: 0.1, reward: 25, pet: null, color: '#7cb342' },
-  { n: '醉醺醺的傭兵', atk: 19, def: 15, rid: 12, hp: 80, skill: 0.25, reward: 60, pet: 'blackcat', color: '#8d6e63' },
-  { n: '雙刀女騎士羅莎', atk: 32, def: 26, rid: 24, hp: 130, skill: 0.45, reward: 120, pet: 'husky', color: '#e91e63' },
-  { n: '黑影騎士', atk: 47, def: 40, rid: 36, hp: 190, skill: 0.6, reward: 200, pet: 'tabby', color: '#37474f' },
-  { n: '劍聖・白鬍子老爹', atk: 64, def: 56, rid: 50, hp: 260, skill: 0.75, reward: 360, pet: 'persian', color: '#eceff1' },
+  { n: '見習侍從小湯姆', atk: 7, def: 5, rid: 3, hp: 30, skill: 0.1, reward: 25, pet: null, color: '#7cb342', sk: [] },
+  { n: '醉醺醺的傭兵', atk: 19, def: 15, rid: 12, hp: 80, skill: 0.25, reward: 60, pet: 'blackcat', color: '#8d6e63', sk: ['slash'] },
+  { n: '雙刀女騎士羅莎', atk: 32, def: 26, rid: 24, hp: 130, skill: 0.45, reward: 120, pet: 'husky', color: '#e91e63', sk: ['slash', 'dance'] },
+  { n: '黑影騎士', atk: 47, def: 40, rid: 36, hp: 190, skill: 0.6, reward: 200, pet: 'tabby', color: '#37474f', sk: ['slash', 'bash', 'roar'] },
+  { n: '劍聖・白鬍子老爹', atk: 64, def: 56, rid: 50, hp: 260, skill: 0.75, reward: 360, pet: 'persian', color: '#eceff1', sk: ['slash', 'bash', 'heal', 'roar'] },
 ];
+// 對手的劍術技能
+D.ESK = {
+  slash: { n: '重斬', mul: 1.8, cd: 7 },
+  bash:  { n: '盾擊', mul: 0.8, stun: 1.2, cd: 11 },
+  heal:  { n: '療傷', heal: 0.15, cd: 14 },
+  roar:  { n: '怒吼', atkDown: 0.2, dur: 5, cd: 13 },
+  dance: { n: '劍舞', aspd: 0.4, dur: 5, cd: 14 },
+};
+// 衝鋒 buff 種類（技能或對手身上）的顯示
+D.JB = { atk: '衝鋒傷害 +{v}%', crit: '暴擊率 +{v}%', dr: '受到傷害 -{v}%', first: '第 1 回合傷害 +{v}%', mend: '每回合回復 {v}% 體力', thunder: '第 3 回合必定暴擊、暴擊傷害 +{v}%', dodge: '閃避 +{v}%', thorns: '反彈 {v}% 受到的傷害', weaken: '對手衝鋒傷害 -{v}%' };
+D.JB_MAX = 3;          // 衝鋒前最多選幾個 buff
+D.DUEL_TIME = 60;      // 劍術比武時間上限（秒），到了雙方都沒倒＝平手
+D.BASE_CRIT = 5;       // 基礎暴擊率%
+D.CRIT_MUL = 1.6;
+
+// ── 等級與技能 ───────────────────────────────────────────────────────
+D.LV_MAX = 30;
+D.xpNeed = lv => 40 + 30 * (lv - 1);
+D.XP = { win: [30, 45, 65, 90, 120], lose: 8, draw: 15 };
+// 技能樹：row 0~3 需要的等級
+D.ROW_LV = [1, 3, 6, 10];
+D.TREES = [
+  { id: 'joust', n: '騎士衝鋒', icon: '🐎' },
+  { id: 'sword', n: '劍術', icon: '⚔' },
+  { id: 'paw', n: '貓狗之力', icon: '🐾' },
+];
+// type：passive 被動、jbuff 衝鋒前可選的 buff、active 劍術比武的主動技能（可同時有 jb＝也能當衝鋒 buff）
+// v(lv)＝數值；desc 裡的 {v}{d} 會被換成數值
+D.SKILLS = {
+  j_horn:   { tree: 'joust', row: 0, col: 0, n: '衝鋒號角', icon: '📯', type: 'jbuff', jb: 'atk', v: l => 10 + 4 * l, desc: '衝鋒 buff：衝鋒傷害 +{v}%' },
+  j_ride:   { tree: 'joust', row: 0, col: 2, n: '騎乘訓練', icon: '🏇', type: 'passive', v: l => 4 * l, desc: '被動：騎馬衝鋒力量 +{v}%' },
+  j_lance:  { tree: 'joust', row: 1, col: 0, n: '精準槍尖', icon: '🎯', type: 'jbuff', jb: 'crit', req: ['j_horn'], v: l => 8 + 3 * l, desc: '衝鋒 buff：暴擊率 +{v}%' },
+  j_wall:   { tree: 'joust', row: 1, col: 2, n: '鐵壁衝鋒', icon: '🧱', type: 'jbuff', jb: 'dr', req: ['j_ride'], v: l => Math.min(50, 8 + 3 * l), desc: '衝鋒 buff：受到傷害 -{v}%' },
+  j_fury:   { tree: 'joust', row: 2, col: 0, n: '狂暴衝刺', icon: '💢', type: 'jbuff', jb: 'first', req: ['j_horn'], v: l => 40 + 12 * l, desc: '衝鋒 buff：第 1 回合傷害 +{v}%' },
+  j_mend:   { tree: 'joust', row: 2, col: 2, n: '馬上回復', icon: '💚', type: 'jbuff', jb: 'mend', req: ['j_wall'], v: l => 5 + 2 * l, desc: '衝鋒 buff：每回合結束回復 {v}% 體力' },
+  j_thunder:{ tree: 'joust', row: 3, col: 1, n: '雷霆一擊', icon: '⚡', type: 'jbuff', jb: 'thunder', req: ['j_lance', 'j_fury'], v: l => 20 + 10 * l, desc: '衝鋒 buff：第 3 回合必定暴擊，暴擊傷害 +{v}%' },
+  s_slash:  { tree: 'sword', row: 0, col: 0, n: '重斬', icon: '🗡', type: 'active', cd: 6, v: l => 180 + 20 * l, desc: '主動：造成 {v}% 傷害（冷卻 {cd} 秒）' },
+  s_basic:  { tree: 'sword', row: 0, col: 2, n: '劍術基礎', icon: '📘', type: 'passive', v: l => 4 * l, desc: '被動：劍術攻擊 +{v}%' },
+  s_bash:   { tree: 'sword', row: 1, col: 0, n: '盾擊', icon: '🛡', type: 'active', cd: 10, req: ['s_slash'], v: l => 80 + 10 * l, d: l => +(1 + 0.1 * l).toFixed(1), desc: '主動：造成 {v}% 傷害並暈眩 {d} 秒（冷卻 {cd} 秒）' },
+  s_dance:  { tree: 'sword', row: 1, col: 2, n: '劍舞', icon: '🌀', type: 'active', cd: 14, req: ['s_basic'], v: l => 30 + 7 * l, d: () => 6, desc: '主動：{d} 秒內攻擊速度 +{v}%（冷卻 {cd} 秒）' },
+  s_combo:  { tree: 'sword', row: 2, col: 0, n: '連斬', icon: '✴', type: 'active', cd: 12, req: ['s_slash'], v: l => 50 + 8 * l, desc: '主動：連續 4 下，每下 {v}% 傷害（冷卻 {cd} 秒）' },
+  s_break:  { tree: 'sword', row: 2, col: 2, n: '破甲', icon: '🔨', type: 'passive', req: ['s_basic'], v: l => 5 + 4 * l, desc: '被動：劍術比武無視對手 {v}% 防禦' },
+  s_ult:    { tree: 'sword', row: 3, col: 1, n: '奧義・貓狗一閃', icon: '💫', type: 'active', cd: 25, req: ['s_combo', 's_dance'], v: l => 300 + 40 * l, desc: '主動：造成 {v}% 傷害，必定暴擊（冷卻 {cd} 秒）' },
+  p_cat:    { tree: 'paw', row: 0, col: 0, n: '喵喵靈巧', icon: '🐱', type: 'passive', v: l => +(1.5 * l).toFixed(1), desc: '被動：閃避 +{v}%（兩種比武都有效）' },
+  p_dog:    { tree: 'paw', row: 0, col: 2, n: '汪汪強壯', icon: '🐶', type: 'passive', v: l => 5 * l, desc: '被動：體力 +{v}%' },
+  p_dodge:  { tree: 'paw', row: 1, col: 0, n: '貓咪迴避', icon: '💨', type: 'jbuff', jb: 'dodge', req: ['p_cat'], v: l => 8 + 3 * l, desc: '衝鋒 buff：閃避 +{v}%' },
+  p_lick:   { tree: 'paw', row: 1, col: 2, n: '舔舔療傷', icon: '👅', type: 'active', cd: 15, req: ['p_dog'], v: l => 12 + 3 * l, desc: '主動：回復 {v}% 體力（冷卻 {cd} 秒）' },
+  p_fluff:  { tree: 'paw', row: 2, col: 0, n: '炸毛反擊', icon: '⚡', type: 'jbuff', jb: 'thorns', req: ['p_dodge'], v: l => 15 + 5 * l, desc: '衝鋒 buff：反彈 {v}% 受到的傷害' },
+  p_roar:   { tree: 'paw', row: 2, col: 2, n: '汪汪咆哮', icon: '📢', type: 'active', jb: 'weaken', cd: 16, req: ['p_dog'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：對手攻擊 -{v}% 持續 {d} 秒（冷卻 {cd} 秒）／也能當衝鋒 buff：對手衝鋒傷害 -{v}%' },
+  p_union:  { tree: 'paw', row: 3, col: 1, n: '貓狗合體', icon: '💞', type: 'passive', req: ['p_fluff', 'p_roar'], v: l => 3 * l, desc: '被動：全部能力 +{v}%' },
+};
+D.SKILL_MAX = 10;
 D.JOUST_PASSES = 3;
 D.CONSOLATION = 5;
 

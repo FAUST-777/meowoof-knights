@@ -93,14 +93,17 @@ K.stats = function (S, armorId) {
   const fb = D.FILL_BONUS.find(f => fill >= f[0] - 1e-9) || [0, 0, ''];
   const mult = 1 + fb[1];
   const sub = k => pets[k] + slot[k] + syn[k];
-  const L = D.LANCES[S.lance], W = D.SWORDS[S.sword], Hh = D.HORSES[S.horse];
+  const L = D.LANCES[S.lance], W = D.SWORDS[S.sword], Hh = D.HORSES[S.horse], SH = D.SHIELDS[S.shield] || D.SHIELDS.wood;
+  const ps = G.SK ? G.SK.passive(S) : { jpow: 0, dpow: 0, pierce: 0, dodge: 0, hp: 0, all: 0 }, all = 1 + ps.all / 100;
   const st = {
-    atk: Math.round(sub('atk') * mult), def: Math.round(sub('def') * mult) + A.def,
-    rid: Math.round(sub('rid') * mult), hp: 10 + Math.round(sub('hp') * mult) * 3 + A.hp,
+    atk: Math.round(sub('atk') * mult * all), def: Math.round((sub('def') * mult + A.def + SH.def) * all),
+    rid: Math.round(sub('rid') * mult * all), hp: Math.round((10 + Math.round(sub('hp') * mult) * 3 + A.hp + SH.hp) * (1 + ps.hp / 100) * all),
   };
   return Object.assign(st, {
     pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
-    lance: L.atk, sword: W.atk, joustAtk: st.atk + L.atk, duelAtk: st.atk + W.atk,
+    lance: L.atk, sword: W.atk, shieldDef: SH.def, blk: SH.blk,
+    joustAtk: Math.round((st.atk + L.atk) * (1 + ps.jpow / 100)), duelAtk: Math.round((st.atk + W.atk) * (1 + ps.dpow / 100)),
+    dodge: Math.min(40, st.rid * 0.25 + ps.dodge), pierce: ps.pierce, crit: D.BASE_CRIT + (Hh ? Hh.steady : 0),
     horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
   });
 };
@@ -118,6 +121,6 @@ K.look = function (S) {
       if (c.role === 'T' && !tail) tail = { kind: P.kind, fur: P.look.fur, dark: P.look.dark, pat: P.look.pat };
     }
   }
-  return { body: A.color, trim: A.trim, ears, tail, plume: '#ff5a6e', tabard: '#4f8de0' };
+  return { body: A.color, trim: A.trim, ears, tail, plume: '#ff5a6e', tabard: '#4f8de0', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
 };
 })();

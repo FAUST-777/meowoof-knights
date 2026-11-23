@@ -12,14 +12,15 @@ UI.toast = function (m, cls) {
 };
 function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.lock = !!lock; }
 function closeModal() { $('#modal').hidden = true; UI.lock = false; }
-UI.busy = () => !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || !!G.J.active();
+UI.busy = () => !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || G.TR.isOpen() || !!G.J.active();
 const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
 
 // ── 抬頭顯示 ─────────────────────────────────────────────────────────
 UI.hud = function () {
   const S = G.S, st = K.stats(S);
   $('#pname').textContent = t('{n} 爵士', { n: S.name || '???' });
-  $('#gold').textContent = '💰 ' + S.gold;
+  $('#gold').innerHTML = `💰 ${S.gold}　<span class="lvt">Lv ${S.lv}</span>`;
+  $('#btnTree').classList.toggle('dot', S.sp > 0);
   $('#kstat').innerHTML = `<span>⚔${st.atk}</span><span>🛡${st.def}</span><span>🐴${st.rid}</span><span>❤${st.hp}</span><span class="fillp ${st.fill >= 1 ? 'ok' : ''}">🧩${Math.round(st.fill * 100)}%</span>`;
   const hud = !G.J.active() && S.story;
   $('#hudL').hidden = $('#hudR').hidden = !hud;
@@ -70,13 +71,19 @@ function gridPic(id) {
   g.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch !== '.') { x.fillStyle = col[ch]; x.fillRect(xx * s + 1, yy * s + 1, s, s); } }));
   return img(c, Math.min(64, c.height * 1.4));
 }
+function shieldPic(col) {
+  const c = A.cv(18, 20), x = c.getContext('2d'), px = A.px;
+  px(x, 2, 2, 14, 10, col); px(x, 4, 12, 10, 3, col); px(x, 6, 15, 6, 2, col); px(x, 2, 2, 14, 1, '#ffd54f'); px(x, 7, 5, 4, 6, '#fff'); px(x, 5, 7, 8, 2, '#fff');
+  A.outline(c, '#3b2a24'); return img(c, 40);
+}
 function smithHtml() {
   const S = G.S, tab = UI.tab.smith || 'armor';
-  const tabs = `<div class="tabs">${[['armor', '🛡 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['armor', '🧥 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')], ['shield', '🛡 ' + t('盾牌')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
   let rows = '';
   if (tab === 'armor') rows = D.ARMOR_ORDER.map(id => { const a = D.ARMORS[id], cells = K.grid(id).total; return itemRow({ type: 'armor', id, name: t(a.n), desc: t(a.desc), stat: `${cells} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, price: a.price, owned: S.armors.includes(id), on: S.armor === id, pic: gridPic(id) }); }).join('');
   if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: `<span class="emo">🔱</span>` })).join('');
   if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `${t('劍術比武')} ⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: `<span class="emo">🗡</span>` })).join('');
+  if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: shieldPic(a.color) })).join('');
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
 function stableHtml() {
@@ -97,12 +104,12 @@ function ladder(mode) {
 function arenaHtml() {
   const S = G.S, st = K.stats(S), tab = UI.tab.arena || 'joust';
   const mine = tab === 'joust'
-    ? `⚔${st.atk}+${st.lance}（${t('長槍')}）🛡${st.def} 🐴${st.rid}・${t(D.HORSES[S.horse].n)}（${t('速度')}${st.horse.spd}／${t('穩定')}${st.horse.steady}）`
-    : `⚔${st.atk}+${st.sword}（${t('劍')}）🛡${st.def} 🐴${st.rid} ❤${st.hp}`;
+    ? `⚔${st.joustAtk}（${t('含長槍')}）🛡${st.def} ❤${st.hp}・${t(D.HORSES[S.horse].n)}（${t('速度')}${st.horse.spd}／${t('穩定')}${st.horse.steady}）`
+    : `⚔${st.duelAtk}（${t('含劍')}）🛡${st.def} ❤${st.hp} 🐴${st.rid}`;
   return `<p class="npc">📯 ${t('傳令官：「歡迎來到騎士比武大會！……這位騎士，你的盔甲剛剛是不是喵了一聲？」')}</p>
     <div class="tabs"><button class="btn sm ${tab === 'joust' ? 'on' : ''}" data-tab="arena:joust">🐎 ${t('騎馬衝鋒')}</button><button class="btn sm ${tab === 'duel' ? 'on' : ''}" data-tab="arena:duel">⚔ ${t('劍術比武')}</button></div>
     <div class="mine">${t('你的騎士')}：${mine}${st.fill < 1 ? `<br><span class="dim">${t('盔甲還沒塞滿（{p}%），回貓狗小屋整理一下會更強。', { p: Math.round(st.fill * 100) })}</span>` : ''}</div>
-    <p class="dim small">${tab === 'joust' ? t('連點「催馬」加速，靠近時看準時機「出槍」。打中頭盔 3 分、盾心 2 分、盾牌／身體 1 分；把對手撞下馬直接獲勝。') : t('每回合三選一：快攻、格擋、重擊。騎術越高，越容易看穿對手的招式。')}</p>
+    <p class="dim small">${tab === 'joust' ? t('衝鋒前從學會的技能挑最多 3 個 buff，雙方自動衝鋒、比數值。最多三回合，體力先歸零的輸；三回合都沒人倒就是平手。') : t('雙方自動對打，你可以即時施放學會的主動技能（冷卻好了就按）。騎術越高攻擊越快；60 秒內沒分出勝負就是平手。')}</p>
     <div class="list">${ladder(tab)}</div>`;
 }
 function petsHtml() {
@@ -114,7 +121,7 @@ function petsHtml() {
     }).join('') + '</div>';
 }
 function buy(type, id) {
-  const S = G.S, tbl = { armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES }[type], it = tbl[id];
+  const S = G.S, tbl = { armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[type], it = tbl[id];
   if (S.gold < it.price) { UI.toast(t('金幣不夠')); return; }
   S.gold -= it.price; S[type + 's'].push(id); S[type] = id;
   UI.toast(t('買下了 {n}！', { n: t(it.n) }));
@@ -169,7 +176,8 @@ function settings() {
 function secret(code) {
   const S = G.S;
   if (code === D.SECRET_CODE) { S.gold += 9999; for (const sp of D.PET_ORDER) if (!S.pets.some(p => p.sp === sp)) G.game.addPet(S, sp); UI.toast(t('🔮 神秘力量：金幣 +9999、每種貓狗都來了！')); }
-  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品都送你！')); }
+  else if (code === D.SECRET_LV) { for (let i = 0; i < 10 && S.lv < D.LV_MAX; i++) { S.lv++; S.sp++; } UI.toast(t('🔮 神秘力量：等級提升！')); }
+  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品都送你！')); }
   else { UI.toast(t('密碼不對')); return; }
   G.game.save(); UI.hud();
 }
@@ -179,7 +187,7 @@ function donate() {
 
 // ── 綁定 ─────────────────────────────────────────────────────────────
 UI.init = function () {
-  G.PK.bind();
+  G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
@@ -204,10 +212,12 @@ UI.init = function () {
   $('#btnPack').onclick = () => { if (!UI.busy()) G.PK.open(); };
   $('#btnPets').onclick = () => { if (!UI.busy()) UI.openSheet('pets'); };
   $('#btnSet').onclick = () => settings();
+  $('#btnTree').onclick = () => { if (!UI.busy()) G.TR.open(); };
   $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !UI.lock) closeModal(); });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || G.J.active()) return;
     if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && !UI.busy()) act();
+    if ((e.key === 'k' || e.key === 'K') && !UI.busy()) G.TR.open();
     if (e.key === 'Escape') { if (!$('#modal').hidden && !UI.lock) closeModal(); else if (!$('#sheet').hidden) UI.closeSheet(); }
   });
   UI.hud();

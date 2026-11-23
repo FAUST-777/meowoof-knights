@@ -17,13 +17,14 @@
 - 更新完不要主動幫用戶開瀏覽器，給網址或檔案路徑就好。
 
 ## 架構
-- `js/data.js` 數值文字 → `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）→ `js/world.js` 3D 村莊（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 比武小遊戲（G.J）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
+- `js/data.js` 數值文字 → `js/skills.js` 等級／技能點（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K，含盾牌與被動技能）→ `js/art.js` 像素美術（G.A）→ `js/world.js` 3D 村莊（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 比武（G.J：衝鋒＝選 buff 自動對拼、劍術＝自動打＋即時技能）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。
 - 盔甲格子：`D.ARMORS[id].grid`，o 一般、H 頭盔、A 手臂、C 胸甲、G 腿甲、. 不能放。新增盔甲後確認現有貓狗能塞滿。
+- 技能：`D.SKILLS`（tree/row/col 決定技能樹位置，row 需要等級 `D.ROW_LV`，req＝前置技能；type passive／jbuff（衝鋒前可選，最多 `D.JB_MAX` 個）／active（劍術主動）；有 jb 欄位的主動技能也能當衝鋒 buff）。新增技能效果要同時改 joust.js（cast／passHit）或 skills.js（SK.passive）。
 - 存檔 key `meowoof-knights-save-v1`，設定 key `meowoof-knights-settings`。
 
 ## 框架（幾款遊戲共用的習慣）
-- 右上齒輪設定：語言、背景音樂開關＋音量、像素大小、存檔匯出／匯入、神秘模式（`D.SECRET_CODE` 7777777＝金幣 9999＋每種貓狗；`D.SECRET_ALL` 0727＝全部商品）、抖內（PayPal `D.DONATE_URL`）、重新開始。
+- 右上齒輪設定：語言、背景音樂開關＋音量、像素大小、存檔匯出／匯入、神秘模式（`D.SECRET_CODE` 7777777＝金幣 9999＋每種貓狗；`D.SECRET_ALL` 0727＝全部商品；`D.SECRET_LV` 8888＝等級 +10）、抖內（PayPal `D.DONATE_URL`）、重新開始。
 - 開場：取名 → 劇情；名字在左上角，點名字跳出抖內視窗。
 - 手機＋桌機都要能玩：手機面板從下方拉出；桌機面板在右側。
 - 多語系：畫面文字一律用 `G.t('繁中原文', {參數})`；英文在 `lang/en.js`；改完跑 `node tools/i18n.js --missing` 看缺哪些英文，補完再跑 `node tools/i18n.js` 重新產生 `lang/zh-CN.js`（不要手改）。

@@ -222,7 +222,7 @@ A.rider = function (look, hid, frame, lance, opt = {}) {
     if (!opt.broken) px(g, 72, y, 4, 3, sh(lance, -0.3));
   }
   // 盾牌
-  px(g, 18, 12, 9, 11, look.tabard); px(g, 18, 12, 9, 1, '#ffd54f'); px(g, 21, 15, 3, 4, '#fff');
+  px(g, 18, 12, 9, 11, look.shield || look.tabard); px(g, 18, 12, 9, 1, '#ffd54f'); px(g, 21, 15, 3, 4, '#fff');
   A.outline(c, '#2a1d2e');
   return (cache[key] = c);
 };
@@ -237,9 +237,11 @@ A.fighter = function (look, pose, sword) {
   const blade = (x, y, w, h) => { px(g, x, y, w, h, S); };
   if (pose === 'attack') { blade(30 + lean, 20, 16, 2); px(g, 27 + lean, 18, 2, 6, '#8d6e63'); }
   else if (pose === 'heavy') { blade(26, 0, 2, 16); px(g, 24, 15, 6, 2, '#8d6e63'); }
-  else if (pose === 'block') { px(g, 26, 12, 8, 14, look.tabard); px(g, 26, 12, 8, 1, '#ffd54f'); px(g, 29, 16, 2, 5, '#fff'); blade(22, 4, 2, 12); }
+  else if (pose === 'block') { px(g, 26, 12, 8, 14, look.shield || look.tabard); px(g, 26, 12, 8, 1, '#ffd54f'); px(g, 29, 16, 2, 5, '#fff'); blade(22, 4, 2, 12); }
   else if (pose === 'hurt') { blade(28 + lean, 26, 12, 2); }
   else { blade(28, 8, 2, 16); px(g, 26, 22, 6, 2, '#8d6e63'); }
+  // 背上的盾（格擋姿勢時改拿在前面）
+  if (pose !== 'block') { const sc = look.shield || look.tabard; px(g, 3 + lean, 17, 7, 11, sc); px(g, 3 + lean, 17, 7, 1, '#ffd54f'); px(g, 5 + lean, 20, 3, 4, '#fff'); }
   A.outline(c, '#2a1d2e');
   return (cache[key] = c);
 };

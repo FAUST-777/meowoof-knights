@@ -1,116 +1,138 @@
-// 比武大會：騎馬長槍衝鋒（joust）、劍術比武（duel）
+// 比武大會
+//   騎馬衝鋒（joust）：衝鋒前從學會的技能選最多 3 個 buff → 雙方自動衝鋒對拼數值，最多三回合，HP 歸零者輸；三回合都沒人倒＝平手
+//   劍術比武（duel）：自動對打，玩家可以即時施放學會的主動技能
 window.G = window.G || {};
 (function () {
-const D = G.D, K = G.K, A = G.A, px = A.px, t = (s, p) => G.t(s, p), J = G.J = {};
+const D = G.D, K = G.K, A = G.A, SK = G.SK, px = A.px, t = (s, p) => G.t(s, p), J = G.J = {};
 const VW = 320, VH = 180;
 let M = null, root, cv, g, ui, msgEl;
 J.active = () => (M ? M.mode : null);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const R = () => Math.random();
+const pct = v => Math.round(v);
 
-function oppLook(o) { return { body: '#b0b6c3', trim: '#5f6675', ears: null, tail: null, plume: o.color, tabard: o.color, human: true, emblem: '#fff' }; }
+function oppLook(o) { return { body: '#b0b6c3', trim: '#5f6675', ears: null, tail: null, plume: o.color, tabard: o.color, human: true, emblem: '#fff', shield: o.color }; }
 J.start = function (mode, idx) {
   const S = G.S, st = K.stats(S), list = mode === 'joust' ? D.JOUST : D.DUEL, o = list[idx];
   if (mode === 'joust' && !st.horse) { G.UI.toast(t('要先有一匹馬才能參加騎馬衝鋒')); return; }
   root = document.getElementById('match'); root.hidden = false;
   root.innerHTML = `<canvas id="jcv" width="${VW}" height="${VH}"></canvas><div id="jtop"></div><div id="jmsg"></div><div id="jui"></div>`;
   cv = root.querySelector('#jcv'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false; ui = root.querySelector('#jui'); msgEl = root.querySelector('#jmsg');
-  M = { mode, idx, o, st, look: K.look(S), olook: oppLook(o), t: 0, phase: 'intro', pt: 0, round: 1, me: 0, op: 0, fx: [], log: [] };
-  if (mode === 'joust') { M.pass = 1; resetPass(); }
-  else { M.hp = st.hp; M.ohp = o.hp; M.pose = 'idle'; M.opose = 'idle'; M.hist = []; }
-  say(t('{n} 對戰 {o}', { n: t('{n} 爵士', { n: esc(G.S.name) }), o: t(o.n) }), 1.6);
-  G.UI.hud(); setButtons();
+  M = { mode, idx, o, st, look: K.look(S), olook: oppLook(o), t: 0, pt: 0, fx: [], txt: [] };
+  if (mode === 'joust') { M.phase = 'prep'; M.pass = 0; M.mx = 40; M.ox = VW - 40; prepUI(); }
+  else startDuel();
+  G.UI.hud(); top();
   if (!J._bound) { J._bound = true; addEventListener('keydown', key); }
 };
 function key(e) {
   if (!M) return;
-  if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (M.mode === 'joust') press(); }
-  if (M.mode === 'duel' && M.phase === 'choose') { const m = { 1: 'atk', 2: 'blk', 3: 'hvy', a: 'atk', s: 'blk', d: 'hvy' }[e.key.toLowerCase()]; if (m) choose(m); }
+  if (M.phase === 'result' && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); end(); return; }
+  if (M.mode === 'joust' && M.phase === 'prep' && e.key === 'Enter') { e.preventDefault(); goJoust(); }
+  if (M.mode === 'duel' && M.phase === 'fight') { const n = +e.key; if (n >= 1 && n <= 9) { const id = M.me.acts[n - 1]; if (id) cast(M.me, M.op, id); } }
 }
-function say(s, dur = 1.4, cls = '') { msgEl.innerHTML = s ? `<span class="${cls}">${s}</span>` : ''; M.msgT = dur; }
+function say(s, dur = 1.4) { msgEl.innerHTML = s ? `<span>${s}</span>` : ''; M.msgT = dur; }
 function end() { root.hidden = true; root.innerHTML = ''; M = null; G.UI.hud(); G.game.save(); }
+function float(x, y, txt, col, big) { const n = M.txt.filter(o => Math.abs(o.x - x) < 30 && o.t > 0.75).length; M.txt.push({ x: x + (n % 2 ? 14 : 0), y: y - n * 13, txt, col, t: 1.1, big }); }
+function sparks(x, y, col, n = 10) { for (let i = 0; i < n; i++) M.fx.push({ x, y, vx: (R() - 0.5) * 120, vy: -R() * 90, t: 0.7, c: col }); }
+
+// ── 共用：一次攻擊的傷害 ─────────────────────────────────────────────
+// a＝攻擊方、d＝防守方；opt：mul 倍率、crit 強制暴擊、critMul 暴擊倍率、dr 減傷%
+function strike(a, d, opt = {}) {
+  if (R() * 100 < d.dodge + (d.b ? d.b.dodge || 0 : 0)) return { miss: true, dmg: 0 };
+  const atk = a.atk * (1 - (a.weak || 0)) * (opt.mul || 1) * (0.85 + R() * 0.3);
+  let dmg = M.mode === 'joust' ? atk * 1.6 - d.def * 0.6 : atk - d.def * (1 - (a.pierce || 0) / 100) * 0.45;
+  dmg = Math.max(1, dmg);
+  const crit = opt.crit || R() * 100 < a.crit;
+  if (crit) dmg *= opt.critMul || D.CRIT_MUL;
+  const blk = R() * 100 < d.blk;
+  if (blk) dmg *= 0.3;
+  if (opt.dr) dmg *= 1 - opt.dr / 100;
+  return { dmg: Math.max(1, Math.round(dmg)), crit, blk };
+}
+function fmtHit(r) { return r.miss ? t('閃避！') : (r.crit ? t('暴擊！') + ' ' : '') + (r.blk ? t('格擋') + ' ' : '') + '-' + r.dmg; }
 
 // ── 騎馬衝鋒 ─────────────────────────────────────────────────────────
-function resetPass() {
-  Object.assign(M, { mx: 10, ox: VW - 10, spd: 0.2, ospd: 0.35 + M.o.skill * 0.45 + Math.random() * 0.15, aimT: 0, lock: null, hitRes: null, mFall: 0, oFall: 0, broke: 0 });
+function jbOf(S) { return (S.jsel || []).filter(id => SK.lv(S, id) && D.SKILLS[id].jb); }
+function prepUI() {
+  const S = G.S, have = SK.jbuffs(S);
+  S.jsel = jbOf(S).slice(0, D.JB_MAX);
+  const card = id => { const s = D.SKILLS[id], on = S.jsel.includes(id); return `<button class="jbcard ${on ? 'on' : ''}" data-jb="${id}"><b>${s.icon} ${t(s.n)} Lv${SK.lv(S, id)}</b><small>${t(D.JB[s.jb], { v: s.v(SK.lv(S, id)) })}</small></button>`; };
+  const oppB = M.o.jb.length ? M.o.jb.map(([k, v]) => `<span class="ob">${t(D.JB[k], { v })}</span>`).join('') : `<span class="dim">${t('沒有')}</span>`;
+  const st = M.st;
+  ui.innerHTML = `<div class="prep">
+    <div class="ptitle">${t('衝鋒前準備：選最多 {n} 個 buff', { n: D.JB_MAX })}（${S.jsel.length}/${D.JB_MAX}）</div>
+    <div class="jbs">${have.length ? have.map(card).join('') : `<div class="dim">${t('還沒學會任何衝鋒 buff。到 📜 技能樹的「騎士衝鋒」學習吧！')}</div>`}</div>
+    <div class="pinfo">${t('你')}：⚔${st.joustAtk} 🛡${st.def} ❤${st.hp} 💥${pct(st.crit)}% 💨${pct(st.dodge)}% 🔰${st.blk}%　｜　${t('對手 buff')}：${oppB}</div>
+    <div class="pbtn"><button class="btn big gold" data-jgo>🐎 ${t('開始衝鋒！')}</button><button class="btn sm ghost" data-jquit>${t('棄權')}</button></div></div>`;
+  ui.onpointerdown = e => {
+    const b = e.target.closest('button'); if (!b) return; e.preventDefault();
+    if (b.dataset.jb) { const id = b.dataset.jb, i = S.jsel.indexOf(id); if (i >= 0) S.jsel.splice(i, 1); else if (S.jsel.length < D.JB_MAX) S.jsel.push(id); else G.UI.toast(t('最多只能選 {n} 個', { n: D.JB_MAX })); prepUI(); }
+    if (b.dataset.jgo != null) goJoust();
+    if (b.dataset.jquit != null) finish(false, true);
+  };
 }
-function press() {
-  if (M.phase === 'charge') { M.spd = Math.min(1, M.spd + 0.12); M.kick = 0.12; }
-  else if (M.phase === 'aim' && !M.lock && M.pt > 0.3) lockAim(); /* 剛進瞄準的 0.3 秒不接受，避免催馬連點直接出槍 */
-  else if (M.phase === 'result' && M.pt > 0.6) end();
+function buffObj(list) { const b = {}; for (const [k, v] of list) b[k] = (b[k] || 0) + v; return b; }
+function goJoust() {
+  const S = G.S, st = M.st, o = M.o;
+  const mine = jbOf(S).map(id => [D.SKILLS[id].jb, SK.val(id, SK.lv(S, id))]);
+  M.me = { hp: st.hp, max: st.hp, atk: st.joustAtk * (1 + st.horse.spd * 0.05), def: st.def, crit: st.crit, dodge: st.dodge, blk: st.blk, b: buffObj(mine) };
+  M.op = { hp: o.hp, max: o.hp, atk: o.atk * (1 + o.spd * 0.05), def: o.def, crit: D.BASE_CRIT + o.skill * 10, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, b: buffObj(o.jb) };
+  G.game.save();
+  M.phase = 'intro'; M.pt = 0; M.pass = 1;
+  ui.innerHTML = `<div class="jbshow">${mine.map(([k, v]) => `<span class="ob me">${t(D.JB[k], { v })}</span>`).join('')}</div><button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
+  ui.onpointerdown = e => { const b = e.target.closest('button'); if (b && b.dataset.jquit != null) { e.preventDefault(); finish(false, true); } };
+  say(t('第 {n} 回合', { n: 1 }), 1.2); top();
 }
-function wobble() {
-  // 準心在「頭盔」和「盾心」之間來回擺（兩端停留最久＝最好瞄）；越快越晃，騎術＋馬的穩定越高擺得越慢、越不抖
-  const st = M.st, h = st.horse, a = Math.max(0.3, Math.min(1.6, (1 + M.spd * 0.5) / (1 + (st.rid + h.steady * 2) * 0.03))), T = M.aimT;
-  const u = (Math.sin(T * (1.6 + 2.4 * a)) + 1) / 2, j = 7 * a;
-  return { x: 168 - 15 * u + Math.sin(T * 9.1) * j, y: 36 + 47 * u + Math.cos(T * 7.3) * j * 0.8 };
-}
-// 特寫框（對手上半身）：中心 160,58；頭盔中心 (160,34)；盾牌 (138,66)
-const PANEL = { x: 92, y: 6, w: 136, h: 104 };
-const HEAD = { x: 168, y: 36, r: 8 }, SHIELD = { x: 140, y: 68, w: 26, h: 30 }, BODY = { x: 156, y: 58, w: 30, h: 46 };
-function zoneAt(x, y) {
-  if (Math.hypot(x - HEAD.x, y - HEAD.y) <= HEAD.r) return 'head';
-  if (Math.hypot(x - (SHIELD.x + SHIELD.w / 2), y - (SHIELD.y + SHIELD.h / 2)) <= 7) return 'center';
-  if (x >= SHIELD.x && x <= SHIELD.x + SHIELD.w && y >= SHIELD.y && y <= SHIELD.y + SHIELD.h) return 'shield';
-  if (x >= BODY.x && x <= BODY.x + BODY.w && y >= BODY.y && y <= BODY.y + BODY.h) return 'body';
-  return 'miss';
-}
-const ZONE = { head: [3, '命中頭盔！'], center: [2, '正中盾心！'], shield: [1, '打中盾牌'], body: [1, '擦過身體'], miss: [0, '落空了…'] };
-function lockAim() {
-  const w = wobble(); M.lock = { x: w.x, y: w.y };
-  M.lock.zone = zoneAt(M.lock.x, M.lock.y);
+function passHit(a, d, pass) {
+  const b = a.b;
+  let mul = 1 + (b.atk || 0) / 100;
+  if (pass === 1) mul *= 1 + (b.first || 0) / 100;
+  if (d.b.weaken) mul *= 1 - d.b.weaken / 100;
+  const thunder = pass === 3 && b.thunder;
+  const save = a.crit; a.crit = a.crit + (b.crit || 0);
+  const r = strike(a, d, { mul, crit: thunder, critMul: D.CRIT_MUL + (thunder ? b.thunder / 100 : 0), dr: d.b.dr });
+  a.crit = save;
+  r.thorn = !r.miss && d.b.thorns ? Math.max(1, Math.round(r.dmg * d.b.thorns / 100)) : 0;
+  return r;
 }
 function resolvePass() {
-  const st = M.st, o = M.o, z = M.lock.zone;
-  const power = st.joustAtk * (0.5 + 0.5 * M.spd) * (1 + st.horse.spd * 0.05);
-  // 對手出槍
-  const sk = o.skill, r = Math.random();
-  const oz = r < 0.03 + sk * 0.12 ? 'head' : r < 0.08 + sk * 0.4 ? 'center' : r < 0.4 + sk * 0.35 ? 'shield' : r < 0.6 + sk * 0.25 ? 'body' : 'miss';
-  const opow = o.atk * (0.5 + 0.5 * Math.min(1, M.ospd)) * (1 + o.spd * 0.05);
-  const fallP = (pw, def, zz) => (zz === 'head' || zz === 'center') ? Math.max(0.03, Math.min(0.6, (pw - def) / (def * 1.5 + 8) + (zz === 'head' ? 0.12 : 0))) : 0;
-  const oFall = Math.random() < fallP(power, o.def, z), mFall = Math.random() < fallP(opow, st.def, oz);
-  M.me += ZONE[z][0]; M.op += ZONE[oz][0];
-  M.hitRes = { z, oz, oFall: oFall && !mFall ? 1 : oFall && mFall ? (power >= opow ? 1 : 0) : 0, mFall: mFall && !oFall ? 1 : oFall && mFall ? (power >= opow ? 0 : 1) : 0 };
-  M.broke = z !== 'miss' ? 1 : 0;
-  const lines = [`${t(ZONE[z][1])} <b>+${ZONE[z][0]}</b>`, `${t('對手')}：${t(ZONE[oz][1])} +${ZONE[oz][0]}`];
-  if (M.hitRes.oFall) lines.unshift(`<b class="big">${t('把對手撞下馬了！')}</b>`);
-  if (M.hitRes.mFall) lines.unshift(`<b class="big bad">${t('被撞下馬了…')}</b>`);
-  say(lines.join('<br>'), 2.2);
-  for (let i = 0; i < (z === 'miss' ? 0 : 14); i++) M.fx.push({ x: 160, y: 120, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, t: 0.8, c: G.D.LANCES[G.S.lance].color });
+  const me = M.me, op = M.op, p = M.pass;
+  const r1 = passHit(me, op, p), r2 = passHit(op, me, p);
+  op.hp -= r1.dmg; me.hp -= r2.dmg; me.hp -= r1.thorn; op.hp -= r2.thorn;
+  float(250, 70, fmtHit(r1), r1.crit ? '#ffeb3b' : '#fff', r1.crit); float(80, 112, fmtHit(r2), '#ff8a80', r2.crit);
+  if (r1.thorn) float(80, 96, t('反彈') + ' -' + r1.thorn, '#ce93d8');
+  if (r2.thorn) float(250, 54, t('反彈') + ' -' + r2.thorn, '#ce93d8');
+  if (!r1.miss) sparks(170, 100, D.LANCES[G.S.lance].color, 14);
+  if (!r2.miss) sparks(150, 110, '#e0e0e0', 8);
+  M.res = { r1, r2 };
+  // 回合結束回復
+  for (const [f, x, y] of [[me, 80, 128], [op, 250, 86]]) if (f.hp > 0 && f.b.mend) { const h = Math.round(f.max * f.b.mend / 100); f.hp = Math.min(f.max, f.hp + h); float(x, y, '+' + h, '#69f0ae'); }
+  me.hp = Math.max(0, me.hp); op.hp = Math.max(0, op.hp);
+  top();
 }
 function joustTick(dt) {
   M.t += dt; M.pt += dt;
-  if (M.phase === 'intro' && M.pt > 1.6) { M.phase = 'charge'; M.pt = 0; say(t('第 {n} 回合：連點「催馬」加速！', { n: M.pass }), 1.4); setButtons(); }
+  if (M.phase === 'intro' && M.pt > 1.1) { M.phase = 'charge'; M.pt = 0; M.mx = 40; M.ox = VW - 40; }
   if (M.phase === 'charge') {
-    M.spd = Math.max(0.15, M.spd - dt * 0.22); M.kick = Math.max(0, (M.kick || 0) - dt);
-    const hv = 0.7 + M.st.horse.spd * 0.06;
-    M.mx += (28 + M.spd * 60 * hv) * dt; M.ox -= (28 + Math.min(1, M.ospd) * 60 * (0.7 + M.o.spd * 0.06)) * dt;
-    if (M.ox - M.mx < 120) { M.phase = 'aim'; M.pt = 0; say(t('瞄準！按「出槍」'), 1.6); setButtons(); }
-  }
-  if (M.phase === 'aim') {
-    M.aimT += dt * (M.lock ? 0 : 1);
-    M.mx += 6 * dt; M.ox -= 6 * dt;
-    if (!M.lock && M.pt > 1.8) lockAim();
-    if (M.lock && M.pt > 0.25) { M.phase = 'impact'; M.pt = 0; resolvePass(); setButtons(); }
+    const v = 55 + M.pt * 90;
+    M.mx += v * dt; M.ox -= v * dt;
+    if (M.ox - M.mx < 40) { M.phase = 'impact'; M.pt = 0; resolvePass(); }
   }
   if (M.phase === 'impact') {
-    const k = Math.min(1, M.pt / 0.25);
-    if (M.pt < 0.25) { M.mx += 200 * dt; M.ox -= 200 * dt; }
-    else { M.mx += 60 * dt; M.ox -= 60 * dt; }
-    if (M.hitRes.oFall) M.oFall = Math.min(1, M.oFall + dt * 2); if (M.hitRes.mFall) M.mFall = Math.min(1, M.mFall + dt * 2);
-    if (M.pt > 2.4) {
-      const done = M.hitRes.oFall || M.hitRes.mFall || (M.pass >= D.JOUST_PASSES && M.me !== M.op) || M.pass >= D.JOUST_PASSES + 2;
-      if (done) finish(M.hitRes.oFall ? true : M.hitRes.mFall ? false : M.me > M.op ? true : M.me < M.op ? false : null);
-      else { M.pass++; resetPass(); M.phase = 'intro'; M.pt = 0.4; say(M.pass > D.JOUST_PASSES ? t('平手！加賽一回合') : t('第 {n} 回合', { n: M.pass }), 1.2); }
+    M.mx += 70 * dt * Math.max(0, 1 - M.pt); M.ox -= 70 * dt * Math.max(0, 1 - M.pt);
+    if (M.pt > 2.2) {
+      const me = M.me, op = M.op;
+      if (me.hp <= 0 || op.hp <= 0) finish(op.hp <= 0 && me.hp > 0 ? true : me.hp <= 0 && op.hp > 0 ? false : null);
+      else if (M.pass >= D.JOUST_PASSES) finish(null);
+      else { M.pass++; M.phase = 'intro'; M.pt = 0; say(t('第 {n} 回合', { n: M.pass }), 1.1); top(); }
     }
   }
-  for (const f of M.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 200 * dt; }
-  M.fx = M.fx.filter(f => f.t > 0);
-  drawJoust();
+  drawJoust(dt);
 }
 function bg() {
   const sky = g.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#8fd3ff'); sky.addColorStop(1, '#d8f1ff');
   g.fillStyle = sky; g.fillRect(0, 0, VW, 70);
   for (let i = 0; i < 4; i++) { const x = (i * 97 + M.t * 4) % (VW + 40) - 30; px(g, x, 12 + i * 7, 26, 6, '#fff'); px(g, x + 5, 8 + i * 7, 14, 5, '#fff'); }
-  // 看台
   px(g, 0, 44, VW, 30, '#8a5a3b'); px(g, 0, 44, VW, 3, '#a8744c');
   for (let x = 0; x < VW; x += 64) g.drawImage(A.crowd(x, Math.floor(M.t * 3) % 2), x, 40);
   for (let x = 0; x < VW; x += 64) g.drawImage(A.crowd(x + 9, Math.floor(M.t * 3 + 1) % 2), x + 20, 54);
@@ -118,157 +140,166 @@ function bg() {
   px(g, 0, 78, VW, VH - 78, '#f2dfae');
   for (let i = 0; i < 60; i++) px(g, (A.hash(i, 1) * VW) | 0, 80 + ((A.hash(i, 2) * 100) | 0), 2, 1, '#e5cd93');
 }
-function drawJoust() {
+function drawFx(dt) {
+  for (const f of M.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 200 * dt; px(g, f.x, f.y, 3, 2, f.c); }
+  M.fx = M.fx.filter(f => f.t > 0);
+  g.textAlign = 'center';
+  for (const x of M.txt) {
+    x.t -= dt; x.y -= 14 * dt;
+    g.font = `bold ${x.big ? 15 : 11}px monospace`; g.lineWidth = 3; g.strokeStyle = '#2b1d18'; g.fillStyle = x.col;
+    g.strokeText(x.txt, x.x, x.y); g.fillText(x.txt, x.x, x.y);
+  }
+  M.txt = M.txt.filter(x => x.t > 0);
+}
+function drawJoust(dt) {
   bg();
-  const st = M.st, fr = Math.floor(M.t * (6 + M.spd * 8)) % 4, ofr = Math.floor(M.t * 9) % 4;
-  // 後排：對手（面向左）
-  const orider = A.flip(A.rider(M.olook, 'black', ofr, '#e0e0e0', { broken: M.phase === 'impact' && M.hitRes && M.hitRes.oz !== 'miss' }));
-  g.save(); if (M.oFall) { g.translate(M.ox, 104); g.rotate(-M.oFall * 0.9); g.drawImage(orider, -38, -52 + M.oFall * 10); } else g.drawImage(orider, M.ox - 38, 52 + 4); g.restore();
-  // 隔欄
+  const moving = M.phase === 'charge' || (M.phase === 'impact' && M.pt < 0.6), fr = moving ? Math.floor(M.t * 12) % 4 : 0;
+  const hitO = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r1.miss, hitM = M.phase !== 'charge' && M.phase !== 'intro' && M.res && !M.res.r2.miss;
+  const oDown = M.op && M.op.hp <= 0, mDown = M.me && M.me.hp <= 0;
+  const fall = Math.min(1, (M.phase === 'impact' ? M.pt : 1) * 2) * 0.9;
+  const orider = A.flip(A.rider(M.olook, 'black', fr, '#e0e0e0', { broken: hitO }));
+  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -38, -48); } else g.drawImage(orider, M.ox - 38, 56); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
-  // 前排：自己（面向右）
-  const me = A.rider(M.look, G.S.horse, fr, D.LANCES[G.S.lance].color, { broken: M.phase === 'impact' && M.broke });
-  g.save(); if (M.mFall) { g.translate(M.mx, 150); g.rotate(M.mFall * 0.9); g.drawImage(me, -38, -52 + M.mFall * 10); } else g.drawImage(me, M.mx - 38, 96 + (M.kick > 0 ? -1 : 0)); g.restore();
-  for (const f of M.fx) px(g, f.x, f.y, 3, 2, f.c);
-  // 速度表
-  if (M.phase === 'charge' || M.phase === 'aim') {
-    px(g, 8, 160, 82, 10, '#3b2a24'); px(g, 9, 161, 80 * M.spd, 8, M.spd > 0.75 ? '#ff7043' : '#ffca28');
-  }
-  // 特寫瞄準框
-  if (M.phase === 'aim' || (M.phase === 'impact' && M.pt < 0.5)) {
-    const P = PANEL;
-    px(g, P.x - 2, P.y - 2, P.w + 4, P.h + 4, '#3b2a24'); px(g, P.x, P.y, P.w, P.h, '#cdeeff');
-    g.save(); g.beginPath(); g.rect(P.x, P.y, P.w, P.h); g.clip();
-    const kn = A.flip(A.knight(M.olook, 0, 'stand'));
-    g.drawImage(kn, 0, 0, 28, 30, 140, 22, 28 * 3, 30 * 3);
-    // 盾牌
-    px(g, SHIELD.x, SHIELD.y, SHIELD.w, SHIELD.h, M.o.color); px(g, SHIELD.x, SHIELD.y, SHIELD.w, 2, '#ffd54f'); px(g, SHIELD.x, SHIELD.y, 2, SHIELD.h, '#ffd54f'); px(g, SHIELD.x + SHIELD.w - 2, SHIELD.y, 2, SHIELD.h, '#ffd54f');
-    const cx = SHIELD.x + SHIELD.w / 2, cy = SHIELD.y + SHIELD.h / 2;
-    for (const [r, c] of [[7, '#fff'], [4, '#e53935'], [2, '#fff']]) { g.fillStyle = c; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
-    // 準心
-    const w = M.lock || wobble();
-    g.strokeStyle = M.lock ? '#ff1744' : '#1b1b1b'; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(w.x, w.y, 5, 0, 7); g.moveTo(w.x - 9, w.y); g.lineTo(w.x + 9, w.y); g.moveTo(w.x, w.y - 9); g.lineTo(w.x, w.y + 9); g.stroke();
-    g.restore();
-  }
-  top();
+  const me = A.rider(M.look, G.S.horse, fr, D.LANCES[G.S.lance].color, { broken: hitM });
+  g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -48); } else g.drawImage(me, M.mx - 38, 96); g.restore();
+  drawFx(dt || 0);
 }
 
-// ── 劍術比武 ─────────────────────────────────────────────────────────
-const MOVES = { atk: { n: '快攻', i: '⚔' }, blk: { n: '格擋', i: '🛡' }, hvy: { n: '重擊', i: '💥' } };
-const HINT = { atk: '對手腳步往前踏…（快攻？）', blk: '對手舉起了盾牌…（格擋？）', hvy: '對手深吸一口氣、把劍舉高…（重擊？）' };
-// [我受到的倍率, 對手受到的倍率]
-const TABLE = {
-  'atk-atk': [1, 1, '互砍！'], 'atk-blk': [0.6, 0, '被格擋反擊！'], 'atk-hvy': [0, 1.2, '快攻打斷了重擊！'],
-  'blk-atk': [0, 0.6, '格擋成功，反擊！'], 'blk-blk': [0, 0, '兩邊都在防守…'], 'blk-hvy': [1.6, 0, '重擊打破了格擋！'],
-  'hvy-atk': [1.2, 0, '重擊被快攻打斷…'], 'hvy-blk': [0, 1.6, '重擊打破了格擋！'], 'hvy-hvy': [1.5, 1.5, '兩記重擊對撞！'],
-};
-function aiMove() {
-  const o = M.o, h = M.hist.slice(-3);
-  if (h.length && Math.random() < o.skill) {
-    const cnt = { atk: 0, blk: 0, hvy: 0 }; h.forEach(m => cnt[m]++);
-    const fav = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-    return { atk: 'blk', blk: 'hvy', hvy: 'atk' }[fav];
+// ── 劍術比武（自動對打＋即時技能）──────────────────────────────────
+function fighter(o) { return Object.assign({ t: 0.8 + R() * 0.4, stun: 0, buffs: [], cds: {}, pose: 'idle', poseT: 0, queue: [] }, o); }
+function startDuel() {
+  const S = G.S, st = M.st, o = M.o;
+  M.me = fighter({ hp: st.hp, max: st.hp, atk: st.duelAtk, def: st.def, crit: st.crit, dodge: st.dodge, blk: st.blk, pierce: st.pierce, rid: st.rid, acts: SK.actives(S), x: 116, side: 1 });
+  M.op = fighter({ hp: o.hp, max: o.hp, atk: o.atk, def: o.def, crit: D.BASE_CRIT + o.skill * 10, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, pierce: 0, rid: o.rid, acts: o.sk, enemy: true, x: 204, side: -1 });
+  M.me.foe = M.op; M.op.foe = M.me;
+  M.phase = 'intro'; M.pt = 0; M.clock = D.DUEL_TIME;
+  say(t('{n} 對戰 {o}', { n: t('{n} 爵士', { n: esc(G.S.name) }), o: t(o.n) }) + '<br><small>' + t('自動對打！冷卻好了就按技能（數字鍵 1~9）') + '</small>', 1.8);
+  skillBar();
+}
+const buffV = (f, k) => f.buffs.filter(b => b.k === k).reduce((a, b) => a + b.v, 0);
+function interval(f) { return Math.max(0.6, 1.6 / (1 + f.rid * 0.006)) / (1 + buffV(f, 'aspd')); }
+function doHit(a, d, mul, opt = {}) {
+  a.weak = Math.min(0.8, buffV(a, 'weak'));
+  const r = strike(a, d, Object.assign({ mul }, opt));
+  d.hp = Math.max(0, d.hp - r.dmg);
+  a.pose = 'attack'; a.poseT = 0.25;
+  if (!r.miss) { d.pose = 'hurt'; d.poseT = 0.25; sparks(d.x, 112, r.crit ? '#ffeb3b' : '#fff', r.crit ? 14 : 7); }
+  float(d.x, 64, fmtHit(r), d.enemy ? (r.crit ? '#ffeb3b' : '#fff') : '#ff8a80', r.crit);
+  return r;
+}
+function cast(a, d, id) {
+  if (M.phase !== 'fight' || a.hp <= 0 || a.stun > 0 || (a.cds[id] || 0) > 0) return false;
+  if (a.enemy) {
+    const s = D.ESK[id]; a.cds[id] = s.cd;
+    float(a.x, 40, '「' + t(s.n) + '」', '#ffcc80');
+    if (s.mul) { const r = doHit(a, d, s.mul); if (s.stun && !r.miss) d.stun = Math.max(d.stun, s.stun); }
+    if (s.heal) { const h = Math.round(a.max * s.heal); a.hp = Math.min(a.max, a.hp + h); float(a.x, 80, '+' + h, '#69f0ae'); }
+    if (s.atkDown) d.buffs.push({ k: 'weak', v: s.atkDown, t: s.dur });
+    if (s.aspd) a.buffs.push({ k: 'aspd', v: s.aspd, t: s.dur });
+    return true;
   }
-  return ['atk', 'blk', 'hvy'][Math.floor(Math.random() * 3)];
+  const s = D.SKILLS[id], l = SK.lv(G.S, id), v = s.v(l);
+  a.cds[id] = s.cd;
+  float(a.x, 40, '「' + t(s.n) + '」', '#81d4fa', true);
+  if (id === 's_slash') doHit(a, d, v / 100);
+  if (id === 's_bash') { const r = doHit(a, d, v / 100); if (!r.miss) d.stun = Math.max(d.stun, s.d(l)); }
+  if (id === 's_dance') a.buffs.push({ k: 'aspd', v: v / 100, t: s.d(l) });
+  if (id === 's_combo') for (let i = 0; i < 4; i++) a.queue.push({ at: i * 0.16, mul: v / 100 });
+  if (id === 's_ult') { doHit(a, d, v / 100, { crit: true }); sparks(d.x, 100, '#81d4fa', 24); }
+  if (id === 'p_lick') { const h = Math.round(a.max * v / 100); a.hp = Math.min(a.max, a.hp + h); float(a.x, 80, '+' + h, '#69f0ae', true); }
+  if (id === 'p_roar') d.buffs.push({ k: 'weak', v: v / 100, t: s.d(l) });
+  skillBar(true);
+  return true;
 }
-function newExchange() {
-  M.omove = aiMove();
-  const read = Math.max(0.15, Math.min(0.85, 0.55 + (M.st.rid - M.o.rid) * 0.03 - M.o.skill * 0.25));
-  M.hint = Math.random() < read ? t(HINT[M.omove]) : t('看不出對手想幹嘛…');
-  M.phase = 'choose'; M.pt = 0; M.pose = M.opose = 'idle';
-  say(M.hint, 99); setButtons();
-}
-function dmg(att, def, mul) { return mul ? Math.max(1, Math.round(att * mul * (0.85 + Math.random() * 0.3) - def * 0.45)) : 0; }
-function choose(m) {
-  if (M.phase !== 'choose') return;
-  M.hist.push(m); const r = TABLE[m + '-' + M.omove];
-  const toMe = dmg(M.o.atk, M.st.def, r[0]), toOp = dmg(M.st.duelAtk, M.o.def, r[1]);
-  M.hp = Math.max(0, M.hp - toMe); M.ohp = Math.max(0, M.ohp - toOp);
-  M.pose = m === 'atk' ? 'attack' : m === 'blk' ? 'block' : 'heavy'; M.opose = M.omove === 'atk' ? 'attack' : M.omove === 'blk' ? 'block' : 'heavy';
-  M.dmgs = [toMe, toOp];
-  M.phase = 'clash'; M.pt = 0;
-  say(`${MOVES[m].i} ${t(MOVES[m].n)} vs ${MOVES[M.omove].i} ${t(MOVES[M.omove].n)}<br>${t(r[2])}`, 1.4);
-  if (toOp) for (let i = 0; i < 10; i++) M.fx.push({ x: 196, y: 118, vx: (Math.random() - 0.3) * 90, vy: -Math.random() * 70, t: 0.6, c: '#ffeb3b' });
-  if (toMe) for (let i = 0; i < 10; i++) M.fx.push({ x: 124, y: 118, vx: (Math.random() - 0.7) * 90, vy: -Math.random() * 70, t: 0.6, c: '#ff8a80' });
-  setButtons();
+function fTick(f, dt) {
+  f.poseT -= dt; if (f.poseT <= 0) f.pose = 'idle';
+  for (const k in f.cds) f.cds[k] = Math.max(0, f.cds[k] - dt);
+  f.buffs.forEach(b => (b.t -= dt)); f.buffs = f.buffs.filter(b => b.t > 0);
+  for (const q of f.queue) q.at -= dt;
+  while (f.queue.length && f.queue[0].at <= 0 && M.phase === 'fight' && f.foe.hp > 0) { const q = f.queue.shift(); doHit(f, f.foe, q.mul); }
+  if (f.stun > 0) { f.stun -= dt; return; }
+  f.t -= dt;
+  if (f.t <= 0) { f.t = interval(f); doHit(f, f.foe, 1); }
+  // 對手的技能 AI
+  if (f.enemy && f.acts.length) {
+    for (const id of f.acts) {
+      if ((f.cds[id] || 0) > 0 || R() > dt * (0.4 + M.o.skill)) continue;
+      if (id === 'heal' && f.hp > f.max * 0.55) continue;
+      if (cast(f, f.foe, id)) break;
+    }
+  }
 }
 function duelTick(dt) {
   M.t += dt; M.pt += dt;
-  if (M.phase === 'intro' && M.pt > 1.6) newExchange();
-  if (M.phase === 'clash' && M.pt > 1.3) {
-    if (M.hp <= 0 || M.ohp <= 0) finish(M.ohp <= 0 && M.hp > 0 ? true : M.hp <= 0 && M.ohp > 0 ? false : null);
-    else newExchange();
+  if (M.phase === 'intro' && M.pt > 1.6) { M.phase = 'fight'; M.pt = 0; skillBar(); }
+  if (M.phase === 'fight') {
+    M.clock -= dt;
+    fTick(M.me, dt); if (M.op.hp > 0 && M.me.hp > 0) fTick(M.op, dt);
+    if (M.me.hp <= 0 || M.op.hp <= 0) finish(M.op.hp <= 0 && M.me.hp > 0 ? true : M.me.hp <= 0 && M.op.hp > 0 ? false : null);
+    else if (M.clock <= 0) finish(null);
+    M.barT = (M.barT || 0) + dt; if (M.barT > 0.1 && M.phase === 'fight') { M.barT = 0; skillBar(true); top(); }
   }
-  for (const f of M.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 200 * dt; }
-  M.fx = M.fx.filter(f => f.t > 0);
   bg();
-  const sw = D.SWORDS[G.S.sword].color, k = M.phase === 'clash' ? Math.min(1, M.pt / 0.2) * (M.pt < 0.7 ? 1 : Math.max(0, 1 - (M.pt - 0.7) / 0.4)) : 0;
-  const myPose = M.phase === 'clash' && M.pt > 0.35 && M.dmgs[0] ? 'hurt' : M.pose, opPose = M.phase === 'clash' && M.pt > 0.35 && M.dmgs[1] ? 'hurt' : M.opose;
-  const me = A.fighter(M.look, myPose, sw), op = A.flip(A.fighter(M.olook, opPose, '#e0e0e0'));
-  const bob = Math.floor(M.t * 3) % 2;
-  g.drawImage(me, 0, 0, 48, 40, 70 + k * 40, 70 + bob, 96, 80); g.drawImage(op, 0, 0, 48, 40, 154 - k * 40, 70 + (1 - bob), 96, 80);
-  for (const f of M.fx) px(g, f.x, f.y, 3, 3, f.c);
-  // 傷害數字
-  if (M.phase === 'clash' && M.pt > 0.3) {
-    g.font = 'bold 14px monospace'; g.textAlign = 'center';
-    if (M.dmgs[0]) { g.fillStyle = '#c62828'; g.fillText('-' + M.dmgs[0], 116, 72 - M.pt * 12); }
-    if (M.dmgs[1]) { g.fillStyle = '#fff'; g.strokeStyle = '#3b2a24'; g.lineWidth = 3; g.strokeText('-' + M.dmgs[1], 204, 72 - M.pt * 12); g.fillText('-' + M.dmgs[1], 204, 72 - M.pt * 12); }
+  const sw = D.SWORDS[G.S.sword].color, bob = Math.floor(M.t * 3) % 2;
+  const pose = f => (f.hp <= 0 ? 'hurt' : f.pose);
+  const lunge = f => (f.pose === 'attack' ? 12 * f.side : f.pose === 'hurt' ? -5 * f.side : 0);
+  const me = A.fighter(M.look, pose(M.me), sw), op = A.flip(A.fighter(M.olook, pose(M.op), '#e0e0e0'));
+  g.drawImage(me, 0, 0, 48, 40, M.me.x - 48 + lunge(M.me), 70 + bob, 96, 80);
+  g.drawImage(op, 0, 0, 48, 40, M.op.x - 48 + lunge(M.op), 70 + (1 - bob), 96, 80);
+  for (const f of [M.me, M.op]) {
+    if (f.stun > 0) for (let i = 0; i < 3; i++) { const a = M.t * 5 + i * 2.1; px(g, f.x + Math.cos(a) * 12, 66 + Math.sin(a) * 3, 3, 3, '#ffeb3b'); }
+    let bx = f.x - 20; for (const b of f.buffs) { px(g, bx, 152, 8, 8, b.k === 'weak' ? '#ab47bc' : '#29b6f6'); bx += 10; }
   }
-  top();
+  drawFx(Math.min(0.05, dt));
+  if (M.phase === 'fight') { g.font = 'bold 12px monospace'; g.textAlign = 'center'; g.fillStyle = '#3b2a24'; g.fillText(Math.ceil(M.clock) + 's', 160, 176); }
+}
+function skillBar(cdOnly) {
+  if (!M || M.mode !== 'duel' || M.phase === 'result') return;
+  const f = M.me;
+  if (cdOnly && ui.querySelector('.skbar')) {
+    ui.querySelectorAll('[data-cast]').forEach(b => { const id = b.dataset.cast, cd = f.cds[id] || 0; b.disabled = cd > 0 || f.stun > 0 || M.phase !== 'fight'; b.querySelector('i').style.height = (cd / D.SKILLS[id].cd * 100) + '%'; b.querySelector('em').textContent = cd > 0 ? Math.ceil(cd) : ''; });
+    return;
+  }
+  const btns = f.acts.map((id, i) => { const s = D.SKILLS[id]; return `<button class="skb" data-cast="${id}" ${M.phase !== 'fight' ? 'disabled' : ''}><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`; }).join('');
+  ui.innerHTML = `<div class="skbar">${btns || `<div class="dim">${t('還沒學會主動技能。到 📜 技能樹的「劍術」或「貓狗之力」學習吧！')}</div>`}</div><button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
+  ui.onpointerdown = e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; e.preventDefault();
+    if (b.dataset.cast) cast(M.me, M.op, b.dataset.cast);
+    if (b.dataset.jquit != null) finish(false, true);
+  };
 }
 
 // ── 共用 ─────────────────────────────────────────────────────────────
 function top() {
-  const el = root.querySelector('#jtop'), o = M.o;
-  if (M.mode === 'joust') el.innerHTML = `<div class="jside"><b>${t('{n} 爵士', { n: esc(G.S.name) })}</b><span>${t('得分')} ${M.me}</span></div><div class="jmid">${t('第 {n} 回合', { n: M.pass })}</div><div class="jside r"><b>${t(o.n)}</b><span>${t('得分')} ${M.op}</span></div>`;
-  else el.innerHTML = `<div class="jside"><b>${t('{n} 爵士', { n: esc(G.S.name) })}</b><div class="hpb"><i style="width:${M.hp / M.st.hp * 100}%"></i><span>${M.hp}/${M.st.hp}</span></div></div><div class="jmid">VS</div><div class="jside r"><b>${t(o.n)}</b><div class="hpb op"><i style="width:${M.ohp / o.hp * 100}%"></i><span>${M.ohp}/${o.hp}</span></div></div>`;
-}
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function setButtons() {
   if (!M) return;
-  let h = '';
-  if (M.phase === 'result') h = `<button class="btn big gold" data-jend>${t('回到村莊')}</button>`;
-  else if (M.mode === 'joust') {
-    if (M.phase === 'charge') h = `<button class="btn big" data-jpress>🐎 ${t('催馬！')}<small>${t('連點／空白鍵')}</small></button>`;
-    else if (M.phase === 'aim') h = `<button class="btn big gold" data-jpress>🎯 ${t('出槍！')}<small>${t('空白鍵')}</small></button>`;
-    else h = `<button class="btn big" disabled>…</button>`;
-    h += `<button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
-  } else {
-    const dis = M.phase !== 'choose' ? 'disabled' : '';
-    h = Object.entries(MOVES).map(([k, m], i) => `<button class="btn mid" data-jmove="${k}" ${dis}>${m.i} ${t(m.n)}<small>${i + 1}</small></button>`).join('') + `<button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
-    h = `<div class="jrules">${t('快攻 克 重擊　重擊 克 格擋　格擋 克 快攻')}</div>` + h;
-  }
-  ui.innerHTML = h;
-  ui.onclick = null;
-  ui.onpointerdown = e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
-    e.preventDefault();
-    if (b.dataset.jpress != null) press();
-    if (b.dataset.jmove) choose(b.dataset.jmove);
-    if (b.dataset.jend != null) end();
-    if (b.dataset.jquit != null) finish(false, true);
-  };
+  const el = root.querySelector('#jtop'), o = M.o;
+  const bar = (f, op) => f ? `<div class="hpb ${op ? 'op' : ''}"><i style="width:${f.hp / f.max * 100}%"></i><span>${Math.ceil(f.hp)}/${f.max}</span></div>` : '';
+  const mid = M.mode === 'joust' ? (M.pass ? t('第 {n} 回合', { n: M.pass }) + ` / ${D.JOUST_PASSES}` : t('準備')) : 'VS';
+  el.innerHTML = `<div class="jside"><b>${t('{n} 爵士', { n: esc(G.S.name) })}</b>${bar(M.me)}</div><div class="jmid">${mid}</div><div class="jside r"><b>${t(o.n)}</b>${bar(M.op, true)}</div>`;
 }
 function finish(win, quit) {
   const S = G.S, o = M.o, list = S.wins[M.mode];
   M.phase = 'result'; M.pt = 0;
-  let h;
+  let h, xp;
   if (win) {
     const first = !list.includes(M.idx);
-    S.gold += o.reward; S.stats[M.mode]++;
+    S.gold += o.reward; S.stats[M.mode]++; xp = D.XP.win[M.idx];
     if (first) list.push(M.idx);
     h = `<b class="big">🏆 ${t('勝利！')}</b><br>💰 +${o.reward}`;
     if (first && o.pet) { G.game.addPet(S, o.pet); h += `<br>🐾 ${t('{n} 被你的英姿感動，加入了隊伍！', { n: t(D.PETS[o.pet].n) })}`; }
     if (first && M.idx + 1 < (M.mode === 'joust' ? D.JOUST : D.DUEL).length) h += `<br>${t('解鎖下一位對手！')}`;
-  } else if (win === null) { h = `<b class="big">${t('平手')}</b><br>${t('裁判宣布不分勝負。')}`; }
-  else { S.gold += quit ? 0 : D.CONSOLATION; S.stats.lose++; h = `<b class="big bad">${quit ? t('棄權了') : t('輸了…')}</b>${quit ? '' : `<br>💰 +${D.CONSOLATION}（${t('安慰獎')}）`}<br>${t('回去把盔甲塞滿一點再來！')}`; }
-  say(h, 999); setButtons(); G.game.save();
+  } else if (win === null) { xp = D.XP.draw; h = `<b class="big">${t('平手')}</b><br>${M.mode === 'joust' ? t('三回合都沒人倒下，裁判宣布平手。') : t('時間到，裁判宣布平手。')}`; }
+  else { xp = quit ? 0 : D.XP.lose; S.gold += quit ? 0 : D.CONSOLATION; S.stats.lose++; h = `<b class="big bad">${quit ? t('棄權了') : t('輸了…')}</b>${quit ? '' : `<br>💰 +${D.CONSOLATION}（${t('安慰獎')}）`}<br>${t('回去把盔甲塞滿、點點技能再來！')}`; }
+  if (xp) { const up = SK.gainXp(S, xp); h += `<br>⭐ EXP +${xp}`; if (up) h += `<br><b class="big">${t('升級！Lv {n}', { n: S.lv })}</b> ${t('技能點 +{n}', { n: up })}`; }
+  say(h, 999); top();
+  ui.innerHTML = `<button class="btn big gold" data-jend>${t('回到村莊')}</button>`;
+  ui.onpointerdown = e => { const b = e.target.closest('button'); if (b && b.dataset.jend != null) { e.preventDefault(); end(); } };
+  G.game.save();
 }
 J.tick = function (dt) {
   if (!M) return;
   if (M.msgT != null) { M.msgT -= dt; if (M.msgT <= 0 && M.phase !== 'result') { msgEl.innerHTML = ''; M.msgT = null; } }
-  if (M.phase === 'result') { M.pt += dt; M.t += dt; if (M.mode === 'joust') drawJoust(); else { M.fx = []; duelTick(0); M.phase = 'result'; } return; }
-  if (M.mode === 'joust') joustTick(dt); else duelTick(dt);
+  if (M.mode === 'joust') { if (M.phase === 'result' || M.phase === 'prep') { M.t += dt; M.pt += dt; drawJoust(dt); return; } joustTick(dt); }
+  else { if (M.phase === 'result') { M.t += dt; M.pt += dt; } duelTick(dt); }
 };
 })();
