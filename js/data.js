@@ -52,6 +52,34 @@ D.PET_MUL = { atk: 5, def: 2, hp: 10 };
 D.BASE_HP = 40;
 D.PET_ORDER = Object.keys(D.PETS);
 D.START_PETS = ['kitten', 'siam', 'shiba', 'loaf', 'dachs', 'calico'];
+// ── 特殊貓狗（一小格，村子廣場的許願井搜到的）：放在穿著的盔甲裡才有效，同一種機制重複放無效 ──
+D.MECH = {
+  cdr:     '技能冷卻 -20%',
+  critDmg: '暴擊傷害 +25%',
+  skill:   '技能傷害 +30%',
+  regen:   '每秒恢復 2 HP',
+  hp:      'HP 總量 +15%',
+  blk:     '格擋率 +10%',
+  dodge:   '閃避 +10%',
+  taunt:   '自動挑釁：怪物永遠優先打你',
+  share:   '生命共享：你被打時，夥伴幫你分擔 5% 傷害',
+  leech:   '吸血 +5%',
+};
+const SPC = (n, kind, mech, fur, dark, style, desc) => ({ n, kind, shape: ['H'], atk: 1, def: 1, hp: 1, price: 400, special: mech, look: { fur, dark, belly: '#ffffff', pat: 'plain', ear: style.ear === 'dog' ? 'point' : style.ear }, style, desc });
+D.SPECIAL_PETS = {
+  sp_cdr:   SPC('懷錶貓', 'cat', 'cdr', '#cfd8dc', '#455a64', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ffd54f' }, '脖子上掛著懷錶，叫你的技能快一點好。'),
+  sp_crit:  SPC('利牙狼犬', 'dog', 'critDmg', '#90a4ae', '#455a64', { ear: 'dog', face: 'husky', tail: 'curl', eye: '#ff5252' }, '一咬就是要害。'),
+  sp_skill: SPC('魔法小黑貓', 'cat', 'skill', '#37343f', '#1d1b22', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#b388ff' }, '尾巴尖會冒出紫色火花。'),
+  sp_regen: SPC('療癒奶油柯基', 'dog', 'regen', '#ffe0b2', '#ffb74d', { ear: 'dog', face: 'shiba', tail: 'stub' }, '光是看著牠就回血了。'),
+  sp_hp:    SPC('圓滾滾胖橘', 'cat', 'hp', '#ffab40', '#e65100', { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true }, '肉肉的，很耐撞。'),
+  sp_blk:   SPC('盾牌小柴', 'dog', 'blk', '#f0a04b', '#c46a1d', { ear: 'dog', face: 'shiba', tail: 'curl', tip: true }, '叼著一面小盾牌。'),
+  sp_dodge: SPC('忍者灰貓', 'cat', 'dodge', '#9aa3ad', '#37343f', { ear: 'cat', face: 'point', tail: 'cat', darkTail: true, eye: '#80deea' }, '一眨眼就不見了。'),
+  sp_taunt: SPC('大嗓門吉娃娃', 'dog', 'taunt', '#f3c69b', '#a1662f', { ear: 'dog', face: 'plain', tail: 'thin', eye: '#3b2a24' }, '一直叫，怪物都氣得只想打你。'),
+  sp_share: SPC('守護小白狗', 'dog', 'share', '#fafafa', '#d7ccc8', { ear: 'flop', face: 'plain', tail: 'fluff' }, '會把你的痛分一點給夥伴。'),
+  sp_leech: SPC('吸血鬼黑貓', 'cat', 'leech', '#2b2b34', '#7f0000', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ff1744' }, '有兩顆小尖牙。'),
+};
+Object.assign(D.PETS, D.SPECIAL_PETS); // 特殊貓狗不在 PET_ORDER（不會變成流浪貓狗、也不會被救出）
+D.WELL_CD = 300;          // 許願井每幾秒可以搜一次
 
 // ── 盔甲（格子）──────────────────────────────────────────────────────
 // grid：. 不能放、o 一般、H 頭盔（每格 +6 體力）、A 手臂（每格 +2 攻擊）、C 胸甲（每格 +2 防禦）、G 腿甲（每格攻速 +2%）
@@ -294,11 +322,13 @@ D.PLACES = {
   arena: { n: '比武大會場地', x: 0, z: -27, npc: [2, -14.4], door: [0.6, -13.2] },
   home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
   house: { n: '待售的房子', x: 29, z: -2.5, door: [29, 1.9] },
+  guild: { n: '冒險者公會', x: -29, z: -3, npc: [-26.8, 0.9], door: [-26.8, 2.4] },
+  well:  { n: '許願井', x: 3.3, z: 3, door: [3.3, 4.6], small: true },
 };
 // ── 自己的家（村子右邊）────────────────────────────────────────────────
 D.HOUSE_PRICE = 2500;
-D.HOME = { cols: 12, rows: 8 };          // 家裡的地板格子
-D.HOME_START = [['catbed', 1, 1], ['dogbed', 8, 1], ['bowl', 5, 5]];
+D.HOME = { cols: 20, rows: 13 };         // 家裡的地板格子（第 21 輪放大，可以縮放）
+D.HOME_START = [['catbed', 2, 1], ['dogbed', 12, 1], ['bowl', 8, 6]];
 // 家具：w×h 佔幾格、act 貓狗會去做什麼（sleep 睡覺、eat 吃飯、play 玩、sit 坐、lie 躺、warm 取暖、watch 看）、who 誰會用、comfort 舒適度
 D.FURN = {
   catbed:   { n: '貓窩',     price: 60,  w: 1, h: 1, act: 'sleep', who: 'cat', comfort: 3 },
@@ -336,24 +366,64 @@ D.MOBS = {
   ghost:   { n: '森林幽靈',     hp: 140, atk: 30, def: 4,  spd: 3.5, range: 5,   gap: 1.8, h: 1.4, ranged: '#80deea', dodge: 20, fly: true },
   treant:  { n: '老樹精',       hp: 400, atk: 34, def: 25, spd: 2,   range: 1.8, gap: 1.8, h: 2.6, elite: true },
   catcher: { n: '捕狗大隊長',   hp: 300, atk: 30, def: 15, spd: 4.5, range: 1.6, gap: 1.2, h: 1.6, elite: true, rescue: 0.35 },
+  frog:    { n: '沼澤毒蛙',     hp: 160, atk: 24, def: 8,  spd: 4,   range: 1.4, gap: 1.2, h: 0.9, poison: 0.12 },
+  croc:    { n: '泥沼鱷魚',     hp: 320, atk: 30, def: 22, spd: 3.5, range: 1.6, gap: 1.5, h: 1.0, elite: true },
+  bog:     { n: '爛泥怪',       hp: 260, atk: 28, def: 14, spd: 2.5, range: 4.5, gap: 1.9, h: 1.7, ranged: '#8d6e63', rescue: 0.12 },
+  frogking:{ n: '沼澤巨蛙王',   hp: 750, atk: 42, def: 24, spd: 3.5, range: 2.4, gap: 1.4, h: 2.4, boss: true, rescue: 1, poison: 0.15 },
+  hydra:   { n: '迷霧三頭蛇',   hp: 820, atk: 45, def: 26, spd: 3,   range: 6,   gap: 1.3, h: 2.8, ranged: '#76ff03', boss: true, rescue: 1 },
   witch:   { n: '黑森林魔女',   hp: 700, atk: 40, def: 20, spd: 3,   range: 6,   gap: 1.6, h: 2.4, ranged: '#ce93d8', boss: true, rescue: 1 },
 };
 D.mobScale = L => ({ hp: 1 + 0.2 * (L - 1) + 0.004 * (L - 1) ** 2, atk: 1 + 0.18 * (L - 1) + 0.005 * (L - 1) ** 2, def: 1 + 0.12 * (L - 1) });
 D.mobXp = (L, m) => Math.round((5 + L * 2.5) * (m.boss ? 12 : m.elite ? 2 : 1));
 D.mobGold = (L, m) => Math.round((4 + L * 2) * (m.boss ? 15 : m.elite ? 2 : 1) * (0.8 + Math.random() * 0.4));
 D.RESCUE = 0.05;          // 一般怪物救出貓狗的機率
+D.SWAMP_Z = 124;          // 森林再往南是沼澤
+D.WORLD_Z = 172;          // 地圖最南邊
 D.FOREST = {
   z0: 34,                 // 從這裡往南是森林
   zones: [
     { n: '森林入口', z0: 34, z1: 62, lv: [1, 6], mobs: ['slime', 'slime', 'shroom', 'goblin'] },
     { n: '幽暗林道', z0: 62, z1: 90, lv: [7, 16], mobs: ['goblin', 'crow', 'wolf', 'ghost', 'shroom'] },
     { n: '黑暗森林深處', z0: 90, z1: 124, lv: [17, 28], mobs: ['wolf', 'ghost', 'treant', 'catcher', 'crow'] },
+    { n: '迷霧沼澤', z0: 124, z1: 172, lv: [26, 32], mobs: ['frog', 'frog', 'croc', 'bog', 'ghost'], swamp: true },
   ],
-  boss: { id: 'witch', x: -2, z: 117, lv: 30, respawn: 180 },
-  max: 8,                 // 同時最多幾隻怪
-  every: 2.5,             // 幾秒補一隻
+  // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
+  bosses: [
+    { id: 'witch', x: -2, z: 117, lv: 30, respawn: 180 },
+    { id: 'frogking', x: -18, z: 150, lv: 32, respawn: 200 },
+    { id: 'hydra', x: 14, z: 164, lv: 34, respawn: 240 },
+  ],
+  max: 14,                // 同時最多幾隻怪
+  every: 1.2,             // 幾秒補一隻
   pathX: z => -2 + Math.sin(z / 9) * 7,   // 森林小路（樹不會長在路上）
 };
+// ── 冒險者公會：懸賞任務（打完當場領獎）、雇用夥伴 ───────────────────────
+// kind kill：打倒 need 隻 mob；boss：打倒那隻王
+D.BOUNTY_MAX = 3;          // 同時最多接幾個
+D.BOUNTIES = [
+  { id: 'b_slime',   mob: 'slime',   need: 15, gold: 120,  xp: 60 },
+  { id: 'b_shroom',  mob: 'shroom',  need: 12, gold: 150,  xp: 70 },
+  { id: 'b_goblin',  mob: 'goblin',  need: 12, gold: 220,  xp: 100, cans: 3 },
+  { id: 'b_crow',    mob: 'crow',    need: 12, gold: 320,  xp: 150 },
+  { id: 'b_wolf',    mob: 'wolf',    need: 15, gold: 450,  xp: 220 },
+  { id: 'b_ghost',   mob: 'ghost',   need: 12, gold: 500,  xp: 240 },
+  { id: 'b_treant',  mob: 'treant',  need: 6,  gold: 700,  xp: 320 },
+  { id: 'b_catcher', mob: 'catcher', need: 6,  gold: 800,  xp: 360, cans: 10 },
+  { id: 'b_frog',    mob: 'frog',    need: 15, gold: 950,  xp: 420 },
+  { id: 'b_croc',    mob: 'croc',    need: 8,  gold: 1100, xp: 480 },
+  { id: 'b_bog',     mob: 'bog',     need: 8,  gold: 1200, xp: 500 },
+  { id: 'k_witch',   mob: 'witch',   need: 1,  gold: 1500, xp: 600, cans: 15, boss: true },
+  { id: 'k_frogking',mob: 'frogking',need: 1,  gold: 2000, xp: 800, cans: 20, boss: true },
+  { id: 'k_hydra',   mob: 'hydra',   need: 1,  gold: 2600, xp: 1000, cans: 25, boss: true },
+];
+// 夥伴：也是騎士（人頭、沒有頭盔），等級跟你一樣、能力是你的 70%；技能 6 個體系選 1 個開啟，技能點跟你一樣多
+D.MATE_PRICE = 1500;
+D.MATE_RATIO = 0.7;
+D.MATE_RANGE = 9;          // 只會在主角這個範圍內移動
+D.MATE_REVIVE = 15;        // 倒下幾秒後回來
+D.MATE_SKINS = ['#f6d2b0', '#eec39a', '#d9a066', '#a86b3c'];
+D.MATE_HAIRS = ['#3e2723', '#6d4c41', '#c46a1d', '#ffd54f', '#e0e0e0', '#ef5da8', '#5c6bc0'];
+D.MATE_DEFAULT = { name: '', gender: 'f', skin: '#f6d2b0', hairCol: '#6d4c41', tabard: '#7bd389', plume: '#2bb3a3', cape: '#2bb3a3', armor: '', logo: 'paw', logoCol: '#fbe8c0', tree: 'sun', skills: {} };
 D.STRAY_MAX = 3;          // 村子裡同時最多幾隻流浪貓狗
 D.STRAY_EVERY = 45;       // 幾秒冒出一隻
 D.ADOPT_MUL = 0.6;        // 收養價格＝貓狗價格 × 這個
@@ -445,5 +515,8 @@ D.HATS = {
   ram:   { n: '羊角',     price: 220 },
   devil: { n: '惡魔角',   price: 260 },
   halo:  { n: '天使環',   price: 300 },
+  frog:  { n: '大眼蛙頭罩', price: 280 },
+  bull:  { n: '巨大血牛角', price: 380 },
+  lich:  { n: '巫妖皇冠', price: 450 },
 };
 })();

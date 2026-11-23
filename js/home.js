@@ -3,7 +3,7 @@ window.G = window.G || {};
 (function () {
 const D = G.D, A = G.A, t = (s, p) => G.t(s, p), HM = G.HM = {}, px = A.px;
 const TS = 16, WALL = 40;
-let root, cv, g, scale = 3, build = false, hold = null, hover = null, pets = [], fx = [], info = '', infoT = 0, time = 0, cat = 'furn';
+let root, cv, g, zoom = 1, pinch = null, scale = 3, build = false, hold = null, hover = null, pets = [], fx = [], info = '', infoT = 0, time = 0, cat = 'furn';
 const fl = new WeakMap(), flip = c => { if (!fl.has(c)) fl.set(c, A.flip(c)); return fl.get(c); };
 const COLS = () => D.HOME.cols, ROWS = () => D.HOME.rows;
 const W = () => COLS() * TS, H = () => WALL + ROWS() * TS;
@@ -22,6 +22,7 @@ function render() {
   const S = G.S, F = S.home;
   const comfort = F.furn.reduce((a, f) => a + (D.FURN[f.t].comfort || 0), 0);
   root.innerHTML = `<div class="hhead"><b>🏡 ${t('{n} 的家', { n: esc(S.name || '???') })}</b><span class="hinfo">💰 ${S.gold}　🐾 ${S.pets.length}　🛋 ${t('舒適度')} ${comfort}</span>
+      <button class="btn sm" data-hzoom="-1" title="${t('縮小')}">🔍−</button><button class="btn sm" data-hzoom="1" title="${t('放大')}">🔍＋</button>
       <button class="btn sm ${build ? 'gold' : ''}" data-hbuild>${build ? '✔ ' + t('佈置完成') : '🛠 ' + t('佈置')}</button><button class="btn sm" data-hclose>✕</button></div>
     <div class="hmain"><div class="hroom"><canvas id="hcv" width="${W()}" height="${H()}"></canvas><div class="hmsg" id="hmsg"></div></div>
     ${build ? `<div class="hpanel">${panel()}</div>` : `<div class="hhint dim small">${t('點貓狗可以摸摸牠。按「佈置」可以買家具、移動家具、換地板和牆壁。')}</div>`}</div>`;
@@ -48,8 +49,9 @@ function panel() {
 function fit() {
   const room = root.querySelector('.hroom'), r = room.getBoundingClientRect();
   const aw = Math.max(200, r.width - 8), ah = Math.max(160, (innerHeight - (build ? (innerWidth < 760 ? 300 : 90) : 120)));
-  scale = Math.max(1, Math.min(6, Math.min(aw / W(), ah / H())));
+  scale = Math.max(1, Math.min(6, Math.min(aw / W(), ah / H()))) * zoom;
   cv.style.width = W() * scale + 'px'; cv.style.height = H() * scale + 'px';
+  room.classList.toggle('zoomed', zoom > 1.01);
 }
 function bind() {
   root.onclick = e => {
@@ -58,15 +60,32 @@ function bind() {
     if (d.hclose != null) HM.close();
     if (d.hbuild != null) { if (build && hold) cancelHold(); build = !build; hold = null; render(); }
     if (d.hcat) { cat = d.hcat; render(); }
+    if (d.hzoom) setZoom(zoom * (+d.hzoom > 0 ? 1.25 : 0.8));
     if (d.hbuy) { if (hold && !hold.isNew) cancelHold(); hold = { t: d.hbuy, isNew: true }; render(); }
     if (d.hcancel != null) { cancelHold(); render(); }
     if (d.hsell != null && hold) { const v = Math.floor(D.FURN[hold.t].price * D.FURN_SELL); S.gold += v; G.UI.toast(t('賣掉了 {n}（+💰{v}）', { n: t(D.FURN[hold.t].n), v })); hold = null; G.game.save(); render(); }
     if (d.hdeco) { const [k, v] = d.hdeco.split(':'); if (S.home[k] === v) return; if (S.gold < D.DECO_COST) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.DECO_COST; S.home[k] = v; G.game.save(); render(); }
   };
-  cv.onpointerdown = e => { const p = tileAt(e); if (!p) return; e.preventDefault(); tap(p, e); };
-  cv.onpointermove = e => { hover = tileAt(e); };
+  // 縮放：按鈕、滑鼠滾輪、雙指捏合
+  const room = root.querySelector('.hroom');
+  room.onwheel = e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.12 : 0.89)); };
+  const pts = new Map(); root._room = room;
+  cv.onpointerdown = e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; return; }
+    const p = tileAt(e); if (!p) return; e.preventDefault(); tap(p, e);
+  };
+  cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+  cv.onpointermove = e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; setZoom(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d); return; }
+    // 一根手指拖：放大後可以拖著看（拿著家具時不拖）
+    if (pts.size === 1 && pts.has(e.pointerId) && !hold && zoom > 1.01) { const o = pts.get(e.pointerId); room.scrollLeft -= e.movementX || 0; room.scrollTop -= e.movementY || 0; }
+    hover = tileAt(e);
+  };
   cv.onpointerleave = () => { hover = null; };
 }
+function setZoom(z) { zoom = Math.max(0.6, Math.min(3, z)); fit(); }
 function tileAt(e) {
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W(), y = (e.clientY - r.top) / r.height * H();
   return { px: x, py: y, x: Math.floor(x / TS), y: Math.floor((y - WALL) / TS) };

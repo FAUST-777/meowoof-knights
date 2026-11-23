@@ -68,6 +68,41 @@ const MOB = {
     px(g, 21, 6 - s, 2, 28, '#5d4037'); blob(g, 22, 4 - s, 3, 3, '#e040fb'); px(g, 21, 3 - s, 1, 1, '#fff');
     px(g, 18, 18, 4, 3, '#9ccc65');
   }),
+  frog: f => mk('frog' + f, 18, 14, g => {
+    const y = f ? -1 : 0;
+    blob(g, 9, 9 + y, 7, 4, '#558b2f'); blob(g, 9, 10 + y, 5, 2, '#c5e1a5');
+    blob(g, 6, 5 + y, 2, 2, '#558b2f'); blob(g, 12, 5 + y, 2, 2, '#558b2f'); px(g, 6, 5 + y, 1, 1, '#1d1d24'); px(g, 12, 5 + y, 1, 1, '#1d1d24');
+    px(g, 7, 10 + y, 5, 1, '#33691e'); px(g, 2, 12, 4, 2, '#558b2f'); px(g, 12, 12, 4, 2, '#558b2f'); px(g, 8, 7 + y, 1, 1, '#ab47bc'); px(g, 11, 8 + y, 1, 1, '#ab47bc');
+  }),
+  croc: f => mk('croc' + f, 30, 13, g => {
+    const st = f ? 1 : 0;
+    px(g, 1, 5, 8, 3, '#4e6b2c'); px(g, 7, 3, 14, 6, '#4e6b2c'); for (let x = 8; x < 20; x += 3) px(g, x, 2, 2, 1, '#33691e');
+    px(g, 20, 4, 9, 4, '#4e6b2c'); px(g, 20, 7, 9, 1, '#e0e0e0'); for (let x = 21; x < 29; x += 2) px(g, x, 8, 1, 1, '#fff'); px(g, 21, 3, 2, 2, '#ffeb3b'); px(g, 22, 3, 1, 1, '#1d1d24');
+    px(g, 9 + st, 9, 2, 3, '#33691e'); px(g, 16 - st, 9, 2, 3, '#33691e'); px(g, 8, 8, 12, 1, '#8bc34a');
+  }),
+  bog: f => mk('bog' + f, 22, 26, g => {
+    const s2 = f ? 1 : 0;
+    blob(g, 11, 15, 8, 10, '#5d4037'); blob(g, 11, 13, 6, 7, '#6d4c41'); px(g, 3, 23, 16, 3, '#4e342e');
+    px(g, 8, 10, 2, 2, '#c6ff00'); px(g, 13, 10, 2, 2, '#c6ff00'); px(g, 9, 15, 5, 2, '#3e2723');
+    px(g, 1, 12 + s2, 4, 3, '#5d4037'); px(g, 17, 12 - s2, 4, 3, '#5d4037'); px(g, 10, 4, 2, 3, '#7cb342'); px(g, 12, 3, 2, 2, '#9ccc65');
+  }),
+  frogking: f => mk('frogking' + f, 34, 28, g => {
+    const y = f ? -1 : 0;
+    blob(g, 17, 18 + y, 15, 9, '#33691e'); blob(g, 17, 20 + y, 11, 5, '#dcedc8');
+    blob(g, 10, 9 + y, 4, 4, '#33691e'); blob(g, 24, 9 + y, 4, 4, '#33691e'); blob(g, 10, 9 + y, 2, 2, '#ffeb3b'); blob(g, 24, 9 + y, 2, 2, '#ffeb3b'); px(g, 10, 9 + y, 1, 2, '#1d1d24'); px(g, 24, 9 + y, 1, 2, '#1d1d24');
+    px(g, 11, 18 + y, 12, 1, '#1b5e20'); for (let x = 11; x < 24; x += 4) px(g, x, 14 + y, 2, 2, '#827717');
+    px(g, 12, 1 + y, 10, 4, '#ffd54f'); px(g, 12, 0 + y, 2, 2, '#ffd54f'); px(g, 16, 0 + y, 2, 2, '#ffd54f'); px(g, 20, 0 + y, 2, 2, '#ffd54f'); px(g, 15, 2 + y, 3, 2, '#e53935');
+    px(g, 2, 25, 8, 3, '#33691e'); px(g, 24, 25, 8, 3, '#33691e');
+  }),
+  hydra: f => mk('hydra' + f, 34, 38, g => {
+    const s2 = f ? 1 : 0;
+    blob(g, 17, 30, 13, 7, '#2e7d32'); blob(g, 17, 32, 9, 4, '#a5d6a7');
+    for (const [hx, hy, k] of [[6, 8, -1], [17, 4, 0], [28, 9, 1]]) {
+      const yy = hy + (k === 0 ? s2 : -s2);
+      for (let i = 0; i < 6; i++) px(g, Math.round(17 + (hx - 17) * i / 6) - 2, 26 - Math.round((26 - yy) * i / 6), 5, 4, '#388e3c');
+      blob(g, hx, yy, 4, 3, '#388e3c'); px(g, hx + 2, yy - 1, 1, 1, '#ff1744'); px(g, hx - 2, yy - 1, 1, 1, '#ff1744'); px(g, hx - 1, yy + 2, 3, 1, '#c6ff00');
+    }
+  }),
 };
 function wolfArt(col, eye, f) {
   return mk('wolf' + col + f, 26, 17, g => {
@@ -129,6 +164,26 @@ A.darkTree = function (v = 0) {
     if (v % 4 === 2) { px(g, 14, 16, 2, 1, '#ffeb3b'); px(g, 19, 16, 2, 1, '#ffeb3b'); }
   }, '#14221a');
 };
+A.swampGround = function () {
+  return mk('sground', 32, 32, g => {
+    px(g, 0, 0, 32, 32, '#4a4a2c');
+    for (let i = 0; i < 90; i++) px(g, Math.floor(hash(i, 51) * 32), Math.floor(hash(i, 52) * 32), 2, 1, hash(i, 53) < 0.5 ? '#3b3b22' : '#5a5a36');
+    for (let i = 0; i < 4; i++) px(g, Math.floor(hash(i, 54) * 28), Math.floor(hash(i, 55) * 30), 4, 2, '#36524c');
+  }, null);
+};
+A.deadTree = function (v = 0) {
+  return mk('deadtr' + v, 30, 46, g => {
+    px(g, 13, 10, 5, 36, '#4e4034'); px(g, 14, 10, 1, 36, '#6b5a48');
+    px(g, 6, 16, 8, 2, '#4e4034'); px(g, 4, 11, 3, 6, '#4e4034'); px(g, 17, 22, 9, 2, '#4e4034'); px(g, 24, 16, 2, 7, '#4e4034');
+    px(g, 10, 4, 2, 7, '#4e4034'); px(g, 18, 2, 2, 9, '#4e4034');
+    if (v) { px(g, 5, 18, 2, 5, '#7cb342'); px(g, 23, 24, 2, 6, '#7cb342'); }
+  }, '#1c1712');
+};
+A.reed = function (v = 0) {
+  return mk('reed' + v, 12, 16, g => {
+    for (let i = 0; i < 5; i++) { const x = 1 + i * 2 + (v ? 1 : 0), h = 9 + ((i * 7 + v) % 5); px(g, x, 16 - h, 1, h, i % 2 ? '#7c8b3c' : '#9aa84a'); if (i % 2 === 0) px(g, x, 16 - h - 2, 1, 3, '#6d4c41'); }
+  }, null);
+};
 // 指示牌：kind forest／sale
 A.sign = function (kind) {
   return mk('sign' + kind, 28, 30, g => {
@@ -138,6 +193,33 @@ A.sign = function (kind) {
   }, '#3b2a24');
 };
 
+// ── 夥伴騎士：盔甲身體一樣，但沒有頭盔、是人頭（男／女、膚色、髮色）──
+A.MATE_HB = 11; // 頭盔底部離 hd.top 幾格
+A.mateLook = m => ({ body: '#b0bec5', trim: '#546e7a', ears: null, tail: null, plume: m.plume, tabard: m.tabard, cape: m.cape, logo: m.logo, logoCol: m.logoCol, armorCol: m.armor || '', hat: '', shieldId: 'iron', shield: '#90a4ae' });
+A.mate = function (m, frame = 0, pose = 'idle') {
+  const key = 'mate' + JSON.stringify([m.gender, m.skin, m.hairCol, m.plume, m.tabard, m.cape, m.logo, m.logoCol, m.armor]) + frame + pose;
+  if (cache[key]) return cache[key];
+  const base = A.knight(A.mateLook(m), frame, pose), c = A.cv(base.width, base.height), g = c.getContext('2d');
+  g.drawImage(base, 0, 0);
+  const hd = base.hd;
+  if (hd) {
+    const x0 = hd.x0, x1 = hd.x1, top = hd.top, bot = top + A.MATE_HB, cx = hd.cx;
+    g.clearRect(x0 - 2, 0, x1 - x0 + 5, bot - 1);
+    const S = m.skin, H = m.hairCol, Hd = sh(H, -0.25), w = x1 - x0 - 3;
+    const fx = cx - (w >> 1) + 1, fy = top - 1;
+    if (m.gender === 'f') { px(g, fx - 2, fy - 1, w + 4, 16, H); px(g, fx - 2, fy + 10, 3, 7, Hd); px(g, fx + w - 1, fy + 10, 3, 7, Hd); }
+    px(g, fx, fy + 1, w, bot - fy - 1, S);                     // 臉
+    px(g, fx - 1, fy - 2, w + 2, 4, H); px(g, fx - 1, fy + 2, 2, 4, H); // 頭髮（瀏海、側邊）
+    px(g, fx + 2, fy + 2, 3, 1, H); px(g, fx + w - 4, fy + 2, 4, 2, H);
+    if (m.gender !== 'f') { px(g, fx + w - 1, fy + 2, 2, 4, H); px(g, fx, fy - 3, w - 2, 1, Hd); }
+    else { px(g, fx + w - 2, fy - 3, 3, 2, '#ef5da8'); px(g, fx + w - 1, fy - 2, 1, 1, '#fff'); } // 髮夾
+    const ey = fy + 6;
+    px(g, cx + 1, ey, 2, 2, '#2b1d1a'); px(g, cx + 5, ey, 2, 2, '#2b1d1a'); px(g, cx + 1, ey, 1, 1, '#fff'); px(g, cx + 5, ey, 1, 1, '#fff');
+    px(g, cx, ey + 3, 2, 1, '#ff9eb5'); px(g, cx + 7, ey + 3, 1, 1, '#ff9eb5'); px(g, cx + 3, ey + 4, 2, 1, '#a0523d');
+    A.outline(c, '#1b252a');
+  }
+  return (cache[key] = c);
+};
 // ── 家具（家裡的房間，1 格 16px；畫在底部對齊的 canvas）──────────────
 const FT = 16;
 const FURN = {

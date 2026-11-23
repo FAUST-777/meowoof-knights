@@ -68,10 +68,11 @@ K.stats = function (S, armorId) {
   const A = D.ARMORS[armorId], g = K.grid(armorId), pack = K.pack(S, armorId);
   const z = () => ({ atk: 0, def: 0, hp: 0, aspd: 0, crit: 0 });
   const pets = z(), slot = z(), syn = z();
-  const owner = {}, kinds = {};
+  const owner = {}, kinds = {}, mech = {};
   let filled = 0;
   for (const p of pack) {
     const pet = K.pet(S, p.u), P = D.PETS[pet.sp];
+    if (P.special) mech[P.special] = true; // 特殊貓狗的機制（重複無效）
     kinds[p.u] = P.kind;
     for (const k of ['atk', 'def', 'hp']) pets[k] += (P[k] || 0) * D.PET_MUL[k];
     for (const c of K.rot(pet.sp, p.r).cells) {
@@ -99,13 +100,13 @@ K.stats = function (S, armorId) {
   const ps = G.SK.passive(S);
   const atk = Math.round(sub('atk') * mult * (1 + ps.atkP / 100)) + W.atk;
   const def = Math.round((sub('def') * mult + A.def + SH.def) * (1 + ps.defP / 100));
-  const hp = Math.round(((D.BASE_HP + sub('hp')) * mult + A.hp + SH.hp) * (1 + ps.hpP / 100));
+  const hp = Math.round(((D.BASE_HP + sub('hp')) * mult + A.hp + SH.hp) * (1 + ps.hpP / 100) * (mech.hp ? 1.15 : 1));
   const st = {
     atk, def, hp, pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
-    sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk,
-    crit: D.BASE_CRIT + syn.crit + ps.crit, critDmg: ps.critDmg,
-    dodge: Math.min(50, D.BASE_DODGE + ps.dodge), aspd: Math.round(slot.aspd * mult + ps.aspdP),
-    thorns: ps.thorns, leech: ps.leech, regen: ps.regen, ps,
+    sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk + (mech.blk ? 10 : 0),
+    crit: D.BASE_CRIT + syn.crit + ps.crit, critDmg: ps.critDmg + (mech.critDmg ? 25 : 0),
+    dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP),
+    thorns: ps.thorns, leech: ps.leech + (mech.leech ? 5 : 0), regen: ps.regen, ps, mech,
     horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
     // 騎馬衝鋒用的攻擊（含長槍、馬速）
     joustAtk: Math.round((atk + L.atk * 3) * (1 + (Hh ? Hh.spd : 0) * 0.04)),

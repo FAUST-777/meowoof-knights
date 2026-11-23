@@ -2,13 +2,14 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
-let root, tree = 'fur', sel = null;
+let root, tree = 'fur', sel = null, pop = false; // pop：手機版點技能後跳出的半透明說明視窗
 const TYPE = { passive: '被動', aura: '靈氣（放進技能列就開著，自己和隊友都有效）', active: '主動（放進技能列）' };
 
 TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
-TR.close = function () { root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
+TR.close = function () { pop = false; root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 TR.isOpen = () => root && !root.hidden;
 TR.render = () => render();
+const mobile = () => innerWidth <= 760;
 
 function render() {
   const S = G.S, need = D.xpNeed(S.lv), ids = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree);
@@ -50,7 +51,7 @@ function render() {
       </div>
       <div class="tspent">${t('這棵樹已投入 {n} 點', { n: spent })}</div>
     </div>
-    <div class="tinfo">${info()}</div>
+    <div class="tinfo ${pop ? 'pop' : ''}">${pop ? '<button class="btn sm tpclose" data-tpclose>✕</button>' : ''}${info()}${pop ? `<div class="dim small">${t('再點一次技能（或按上面的學習）就是加點')}</div>` : ''}</div>
   </div>`;
 }
 function info() {
@@ -72,8 +73,10 @@ TR.bind = function () {
     const b = e.target.closest('button'); if (!b) return;
     const S = G.S, d = b.dataset;
     if (d.tclose != null) TR.close();
-    if (d.tree) { tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
-    if (d.sk) { if (sel === d.sk && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; render(); } }
+    if (d.tree) { pop = false; tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
+    if (d.tpclose != null) { pop = false; render(); return; }
+    // 第一次點：選起來（手機跳出說明視窗）；再點同一個：加點
+    if (d.sk) { if (sel === d.sk && (pop || !mobile()) && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; pop = mobile(); render(); } }
     if (d.learn) learn(d.learn);
     if (d.tbar) { if (SK.autoSlot(S, d.tbar) < 0) { G.UI.toast(t('技能列 6 格都滿了：點上面的格子換掉一個')); G.UI.slotSel = 0; } G.game.save(); render(); }
     if (d.ttoggle != null) {

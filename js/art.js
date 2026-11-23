@@ -365,7 +365,11 @@ const HAT_PX = {
   bunny: { pair: true, at: 'top', col: { a: '#ffffff', b: '#ffb3c6' }, px: ['.oo.', 'oabo', 'oabo', 'oabo', 'oabo', 'oabo', 'oabo', 'oaao', 'oaao'] },
   ram:   { pair: true, at: 'side', col: { a: '#efe2c4', b: '#b89f7a' }, px: ['.oooo.', 'oaaaao', 'oaobbo', 'oaoaao', '.oaao.', '..oo..'] },
   devil: { pair: true, at: 'top', col: { a: '#c62842', b: '#7d1428' }, px: ['o...', 'ao..', 'bao.', 'baao', '.bao'] },
-  halo:  { pair: false, at: 'halo', col: { a: '#ffe066', b: '#fff6c2' }, px: ['.oooooooooo.', 'oabbbbbbbbao', '.oooooooooo.'] },
+  // 天使環：橢圓形、離頭高一點（在 A.knight 裁切後才畫，畫布上方多留空間）
+  halo:  { pair: false, at: 'halo', col: { a: '#ffe066', b: '#fff6c2' }, px: ['...oooooooo...', '.ooaabbbbaaoo.', 'oab........bao', '.ooaabbbbaaoo.', '...oooooooo...'] },
+  lich:  { pair: false, at: 'crown', col: { a: '#4a4458', b: '#7e57c2', g: '#76ff03', c: '#d7ccc8' }, px: ['.o...o...o.', 'oco.ogo.oco', 'oaaoaaaoaao', 'obbbbgbbbbo', 'oaaaaaaaaao', '.ooooooooo.'] },
+  bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['oo.......', 'oco......', 'oaao.....', '.oaao....', '.obaao...', '..obaaoo.', '...obbaao', '....obbbo', '.....oooo'] },
+  frog:  { pair: true, at: 'frog', col: { a: '#ffffff', k: '#111111', g: '#43a047' }, px: ['.ggg.', 'gaaag', 'gakag', 'gaaag', '.ggg.'] },
 };
 function drawSprite(g, rows, col, x, y, flip) {
   const w = rows[0].length;
@@ -374,7 +378,10 @@ function drawSprite(g, rows, col, x, y, flip) {
 function drawHat(g, id, hd) {
   const H = HAT_PX[id]; if (!H || !hd) return;
   const w = H.px[0].length, h = H.px.length;
-  if (H.at === 'halo') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - 4), false); return; }
+  if (H.at === 'halo') return; // 在 A.knight 裡畫
+  if (H.at === 'crown') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - 1), false); return; }
+  if (H.at === 'bigside') { const y = Math.max(0, hd.top - 4); drawSprite(g, H.px, H.col, hd.x0 - w + 3, y, false); drawSprite(g, H.px, H.col, hd.x1 - 2, y, true); return; }
+  if (H.at === 'frog') { px(g, hd.x0 + 1, hd.top, hd.x1 - hd.x0 - 1, 2, '#66bb6a'); const y = Math.max(0, hd.top - 4); drawSprite(g, H.px, H.col, hd.x0 + 1, y, false); drawSprite(g, H.px, H.col, hd.x1 - w, y, true); return; }
   if (H.at === 'top') { const y = hd.top + 3 - h; drawSprite(g, H.px, H.col, hd.x0 + 1, y, false); drawSprite(g, H.px, H.col, hd.x1 - w, y, true); return; }
   const y = hd.top + 2; drawSprite(g, H.px, H.col, hd.x0 - w + 3, y, false); drawSprite(g, H.px, H.col, hd.x1 - 2, y, true);
 }
@@ -439,17 +446,23 @@ function bitmapPose(look, pose, frame, sword) {
     const x=kind==='attack'||kind==='charge'?4:8;
     px(g,x,29,4,2,look.tail.dark);px(g,x,27,2,2,look.tail.fur);
   }
+  c.hd=hd&&kind!=='down'?hd:null;
   return cache[key]=c;
 }
+A.HALO_PAD = 8;
 A.knight = function (look, frame = 0, pose = 'idle') {
   frame = ((frame % 4) + 4) % 4;
   const key = 'kn' + JSON.stringify(look) + frame + pose;
   if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame);
-  const c = A.cv(28, 36), g = c.getContext('2d');
+  const PAD = look.hat === 'halo' ? A.HALO_PAD : 0; // 天使環要飄高一點：畫布上面多留空間
+  const c = A.cv(28, 36 + PAD), g = c.getContext('2d');
   if(bitmap){
     const x=pose==='charge'?3:10;
-    g.drawImage(bitmap,x,2,28,36,0,0,28,36);
+    g.drawImage(bitmap,x,2,28,36,0,PAD,28,36);
+    const hd = bitmap.hd;
+    c.hd = hd ? { x0: hd.x0 - x, x1: hd.x1 - x, top: hd.top - 2 + PAD, ptop: hd.ptop - 2 + PAD, cx: hd.cx - x } : null;
+    if (PAD && c.hd) { const H = HAT_PX.halo; drawSprite(g, H.px, H.col, c.hd.cx - (H.px[0].length >> 1), Math.max(0, c.hd.ptop - 9), false); }
     return cache[key]=c;
   }
   const tint=parseInt(look.body.slice(1),16);
@@ -650,6 +663,7 @@ const NPC_LOOK = {
   stable:  { skin: '#f6d2b0', hair: '#c46a1d', shirt: '#7cb342', apron: '#f5f0e1', hat: '#e8c66a', prop: 'carrot' },
   home:    { skin: '#f3cfae', hair: '#3e2723', shirt: '#ffb3c6', apron: '#ffffff', prop: 'kitten' },
   arena:   { skin: '#eec39a', hair: '#ffd54f', shirt: '#e53935', apron: '#ffd54f', cap: '#1e88e5', prop: 'horn' },
+  guild:   { skin: '#f3cfae', hair: '#5d4037', shirt: '#3949ab', apron: '#e8eaf6', hat: '#283593', prop: 'scroll' },
 };
 A.npc = function (kind, frame = 0) {
   const key = 'npc' + kind + (frame % 2); if (cache[key]) return cache[key];
@@ -672,6 +686,7 @@ A.npc = function (kind, frame = 0) {
   if (L.prop === 'hammer') { p(15, 13, 1, 8, '#8d6e63'); p(13, 11, 5, 3, '#78909c'); }
   if (L.prop === 'carrot') { p(15, 17, 2, 5, '#ff8f00'); p(15, 15, 2, 2, '#43a047'); }
   if (L.prop === 'kitten') { p(6, 16 + b, 6, 5, '#ffab40'); p(6, 14 + b, 2, 2, '#ffab40'); p(10, 14 + b, 2, 2, '#ffab40'); p(7, 17 + b, 1, 1, '#2b1d1a'); p(10, 17 + b, 1, 1, '#2b1d1a'); }
+  if (L.prop === 'scroll') { p(13, 14 + b, 4, 6, '#fff3c4'); p(13, 14 + b, 4, 1, '#c79a2c'); p(13, 19 + b, 4, 1, '#c79a2c'); }
   if (L.prop === 'horn') { p(13, 9 + b, 5, 2, '#ffd54f'); p(16, 8 + b, 2, 4, '#ffd54f'); p(14, 11 + b, 1, 4, '#c79a2c'); }
   A.outline(c, '#2b1d1a');
   return (cache[key] = c);
@@ -767,6 +782,7 @@ A.icon = function (kind) {
   if (kind === 'smith') { px(g, 5, 11, 14, 3, '#546e7a'); px(g, 8, 14, 8, 4, '#546e7a'); px(g, 3, 10, 4, 2, '#546e7a'); px(g, 11, 2, 2, 9, '#90a4ae'); px(g, 9, 8, 6, 1, '#8d6e63'); }
   if (kind === 'stable') { for (let i = 0; i < 7; i++) { px(g, 6 + i * 2, 4 + Math.round(Math.abs(i - 3) ** 1.6), 2, 2, '#8d6e63'); } px(g, 5, 9, 2, 7, '#8d6e63'); px(g, 17, 9, 2, 7, '#8d6e63'); }
   if (kind === 'arena') { for (let i = 0; i < 12; i++) { px(g, 4 + i, 4 + i, 2, 2, '#c0392b'); px(g, 18 - i, 4 + i, 2, 2, '#2980b9'); } }
+  if (kind === 'guild') { px(g, 5, 4, 2, 12, '#90a4ae'); px(g, 17, 4, 2, 12, '#90a4ae'); for (let i = 0; i < 10; i++) { px(g, 5 + i, 4 + i, 2, 2, '#78909c'); px(g, 17 - i, 4 + i, 2, 2, '#78909c'); } px(g, 9, 14, 6, 3, '#c0392b'); }
   if (kind === 'home') { px(g, 9, 9, 6, 6, '#ff8fab'); px(g, 6, 5, 3, 3, '#ff8fab'); px(g, 10, 3, 3, 3, '#ff8fab'); px(g, 14, 3, 3, 3, '#ff8fab'); px(g, 17, 6, 3, 3, '#ff8fab'); }
   return (cache[key] = c);
 };

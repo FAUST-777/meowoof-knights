@@ -1,0 +1,96 @@
+// 第 21 輪：冒險者公會（G.GD）— 懸賞任務（打完當場領獎）＋雇用夥伴騎士（外觀、技能體系選 1 個、加點）
+window.G = window.G || {};
+(function () {
+const D = G.D, SK = G.SK, A = G.A, t = (s, p) => G.t(s, p), GD = G.GD = {};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
+let tab = 'bounty';
+
+// ── 懸賞 ─────────────────────────────────────────────────────────────
+const Q = () => (G.S.quests ||= {});
+GD.onKill = function (mob) {
+  const S = G.S, q = Q();
+  for (const B of D.BOUNTIES) {
+    if (q[B.id] == null || B.mob !== mob) continue;
+    q[B.id]++;
+    if (q[B.id] >= B.need) {
+      delete q[B.id];
+      S.gold += B.gold; if (B.cans) S.cans += B.cans;
+      const up = SK.gainXp(S, B.xp);
+      G.UI.toast(`📜 ${t('懸賞完成！')}「${title(B)}」 💰+${B.gold} ⭐+${B.xp}${B.cans ? ' 🥫+' + B.cans : ''}`);
+      if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv })); G.CB.refresh(); }
+      S.stats.bounty = (S.stats.bounty || 0) + 1;
+    }
+  }
+  if (G.UI.sheet === 'guild') G.UI.render();
+};
+const title = B => (B.boss ? t('討伐王：{n}', { n: t(D.MOBS[B.mob].n) }) : t('打倒 {n} ×{c}', { n: t(D.MOBS[B.mob].n), c: B.need }));
+const zoneOf = mob => { const z = D.FOREST.zones.find(q => q.mobs.includes(mob)); if (z) return `${t(z.n)} Lv${z.lv[0]}～${z.lv[1]}`; const b = D.FOREST.bosses.find(x => x.id === mob); return b ? `Lv${b.lv}` : ''; };
+function bountyHtml() {
+  const q = Q(), n = Object.keys(q).length;
+  return `<p class="dim small">${t('接下懸賞（最多 {n} 個），打完數量或打倒王就當場領獎，可以重複接。', { n: D.BOUNTY_MAX })}</p><div class="list">` + D.BOUNTIES.map(B => {
+    const on = q[B.id] != null;
+    return `<div class="row ${on ? 'on' : ''}"><span class="emo">${B.boss ? '👑' : '📜'}</span><div class="rmain"><b>${title(B)}</b><small>${zoneOf(B.mob)}</small>
+      <span class="rst">💰${B.gold} ⭐${B.xp}${B.cans ? ' 🥫' + B.cans : ''}</span>${on ? `<div class="fbar"><i style="width:${q[B.id] / B.need * 100}%"></i></div><small>${q[B.id]} / ${B.need}</small>` : ''}</div>
+      <div class="rbtn">${on ? `<button class="btn sm" data-gd="drop:${B.id}">${t('放棄')}</button>` : `<button class="btn sm gold" data-gd="take:${B.id}" ${n >= D.BOUNTY_MAX ? 'disabled' : ''}>${t('接受')}</button>`}</div></div>`;
+  }).join('') + '</div>';
+}
+
+// ── 夥伴 ─────────────────────────────────────────────────────────────
+const mateM = () => (G.S.mate ||= Object.assign({ hired: false }, JSON.parse(JSON.stringify(D.MATE_DEFAULT))));
+GD.spTotal = () => D.SP_PER_LV * G.S.lv;
+GD.spUsed = () => Object.values(mateM().skills || {}).reduce((a, b) => a + b, 0);
+function mateHtml() {
+  const S = G.S, m = mateM();
+  if (!m.hired) {
+    const prev = A.mate(Object.assign({}, D.MATE_DEFAULT), 0, 'idle');
+    return `<div class="matehire">${img(prev, 120)}<div><p>${t('雇用一位夥伴騎士和你一起冒險：等級跟你一樣，能力是你的 70%。可以改外觀、選 1 個技能體系加點。')}</p>
+      <p class="dim small">${t('戰鬥時：你打誰牠就跟著打；你被誰打牠就去打誰；怪物靠近也會主動出手。只會在你身邊活動。')}</p>
+      <button class="btn gold big" data-gd="hire" ${S.gold < D.MATE_PRICE ? 'disabled' : ''}>🤝 ${t('雇用夥伴')} 💰${D.MATE_PRICE}</button></div></div>`;
+  }
+  const u = G.CB.mate(), M = G.CB.mateState(), avail = GD.spTotal() - GD.spUsed();
+  const sw = (k, list) => list.map(c => `<button class="sw ${m[k] === c ? 'on' : ''}" data-gd="look:${k}:${c}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('');
+  const trees = D.TREES.map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
+  const skills = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === m.tree).sort((a, b) => D.SKILLS[a].row - D.SKILLS[b].row || D.SKILLS[a].col - D.SKILLS[b].col).map(id => {
+    const s = D.SKILLS[id], l = SK.lv(M, id), M2 = Object.assign({}, M, { sp: avail }), why = SK.why(M2, id);
+    return `<div class="mskill ${l ? 'has' : ''}"><span class="emo">${s.icon}</span><div class="rmain"><b>${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></b><small>${SK.desc(id, Math.max(1, l))}</small>${why && !l ? `<small class="bad">${t(why)}</small>` : ''}</div>
+      <button class="btn sm ${why ? '' : 'gold'}" data-gd="learn:${id}" ${why ? 'disabled' : ''}>＋</button></div>`;
+  }).join('');
+  return `<div class="mate">
+    <div class="mprev">${img(A.mate(m, 0, 'idle'), 120)}${img(A.mate(m, 0, 'attack'), 80)}
+      <div class="kst">Lv ${S.lv}　⚔${u ? Math.round(u.atk) : '-'} 🛡${u ? Math.round(u.def) : '-'} ❤${u ? u.max : '-'}</div></div>
+    <div class="adform">
+      <div class="adrow"><b>${t('名字')}</b><input id="mateName" maxlength="${D.NAME_MAX}" value="${esc(m.name)}" placeholder="${t('夥伴')}" autocomplete="off"></div>
+      <div class="adrow"><b>${t('性別')}</b><div class="chips"><button class="chip2 ${m.gender !== 'f' ? 'on' : ''}" data-gd="look:gender:m">👦 ${t('男生')}</button><button class="chip2 ${m.gender === 'f' ? 'on' : ''}" data-gd="look:gender:f">👧 ${t('女生')}</button></div></div>
+      <div class="adrow"><b>${t('膚色')}</b><div class="chips">${sw('skin', D.MATE_SKINS)}</div><b>${t('髮色')}</b><div class="chips">${sw('hairCol', D.MATE_HAIRS)}</div></div>
+      <div class="adrow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
+      <div class="adrow"><b>📜 ${t('技能體系（選 1 個開啟）')}</b><div class="chips">${trees}</div>
+        <p class="dim small">${t('技能點 {a} / {b}（跟你一樣多，換體系會免費退點）', { a: avail, b: GD.spTotal() })}　<button class="btn sm" data-gd="reset">${t('重置')}</button></p>
+        <div class="mskills">${skills}</div></div>
+    </div></div>`;
+}
+
+GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞，還是找個可靠的夥伴？」')}</p>
+  <div class="tabs"><button class="btn sm ${tab === 'bounty' ? 'on' : ''}" data-gd="tab:bounty">📜 ${t('懸賞任務')}</button><button class="btn sm ${tab === 'mate' ? 'on' : ''}" data-gd="tab:mate">🤝 ${t('夥伴')}</button></div>
+  ${tab === 'bounty' ? bountyHtml() : mateHtml()}`;
+GD.afterRender = function () {
+  const el = document.getElementById('mateName');
+  if (el) { el.oninput = e => { mateM().name = G.game.cleanName(e.target.value); }; el.onchange = () => { G.CB.syncMate(); G.game.save(); }; }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-gd]'); if (!b) return;
+  const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
+  if (k === 'tab') tab = a;
+  if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) Q()[a] = 0; }
+  if (k === 'drop') delete Q()[a];
+  if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
+  if (k === 'look') { m[a] = c; G.CB.syncMate(); }
+  if (k === 'tree') { if (m.tree !== a) { m.tree = a; m.skills = {}; G.CB.refresh(); } }
+  if (k === 'reset') { m.skills = {}; G.CB.refresh(); }
+  if (k === 'learn') {
+    const M = Object.assign(G.CB.mateState(), { sp: GD.spTotal() - GD.spUsed() });
+    if (!SK.why(M, a)) { m.skills[a] = (m.skills[a] || 0) + 1; G.CB.refresh(); }
+  }
+  G.game.save(); G.UI.render(); G.UI.hud();
+});
+})();

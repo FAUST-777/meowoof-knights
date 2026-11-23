@@ -24,6 +24,10 @@
 - 技能六大體系（`D.TREES`）：fur 毛皮堡壘、aura 費洛蒙靈氣、wolf 華爾街之狼、sun 躺著曬太陽、vamp 吸血鬼之牙、necro 死靈術式。每個體系 10 招（row 0~2 各 3 招＋row 3 大招），最多開 3 個體系（`S.treesOn`）。type：passive（`ps`／`ps2` 加到 `SK.PS` 的能力）、aura（`au`，同時開 1 個，大招「萬獸之王」可開 2 個）、active（效果寫在 combat.js `cast()` 的 switch，`ai` 決定自動施放時機）。刪掉或改 id 的技能，讀檔時 `SK.migrate` 會退點。
 - 技能列 `S.bar`（最多 `D.BAR_MAX` 個，順序＝自動施放優先順序），森林打怪和競技場比武共用；`S.autoCast` 森林裡要不要自動放。
 - 黑暗森林：村子南邊（z > `D.FOREST.z0`）無縫地圖，三個區域 `D.FOREST.zones`（等級越深越高），怪物 `D.MOBS`、等級成長 `D.mobScale`；打倒有機會救出貓狗（`D.RESCUE`／怪物的 `rescue`）。
+- 冒險者公會 `js/guild.js`（G.GD）：懸賞 `D.BOUNTIES`（`S.quests`，打完當場領獎）、夥伴騎士 `S.mate`（人頭 `A.mate`，能力 `D.MATE_RATIO`，技能 1 個體系；戰鬥在 combat.js `mateAI`）。
+- 特殊貓狗 `D.SPECIAL_PETS`（一小格，`special`＝`D.MECH` 機制，放進穿著的盔甲才有效、重複無效），許願井（`D.PLACES.well`）搜到。
+- 小地圖 `js/minimap.js`（G.MM）：可以傳送回自己的家、浪浪動物之家。
+- 迷霧沼澤：森林再往南（`D.SWAMP_Z`～`D.WORLD_Z`），王列表 `D.FOREST.bosses`。
 - 自己的家：`D.PLACES.house`，`S.house` 買了沒、`S.home`（furn 家具、floor、wall）；家具 `D.FURN`。
 - 罐罐：`S.cans`，用來收養流浪貓狗、到浪浪動物之家認養；10 金幣 = 1 罐（`D.CAN_RATE`）。
 - 存檔 key `meowoof-knights-save-v1`，設定 key `meowoof-knights-settings`。

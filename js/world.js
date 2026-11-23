@@ -139,6 +139,7 @@ function build() {
   spr(A.board(), 1.8, 2.4, -13.6);
   buildArena();
   buildHouse();
+  buildGuild();
   buildForest();
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
@@ -148,6 +149,7 @@ function build() {
     if (inVillage && !(Math.abs(x) > 18)) continue;
     if (Math.hypot(x, z + 27) < 17) continue;
     if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
+    if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
     if (z > D.FOREST.z0 - 4) continue;
     spr(A.tree(i % 3), 3.6 + R(i, 3) * 1.4, x, z); n++;
@@ -161,6 +163,15 @@ function build() {
   player.userData.pos = new T.Vector3(G.S.pos ? G.S.pos.x : 0, 0, G.S.pos ? G.S.pos.z : 6);
   // 建築名稱
   W.relabel();
+}
+// ── 冒險者公會（村子左邊）──────────────────────────────────────────
+function buildGuild() {
+  const P = D.PLACES.guild;
+  patch(A.dirt(), -19.6, 0, 14.5, 2.6, [5, 1], 0.012);
+  patch(A.dirt(), P.npc[0], P.door[1] - 0.8, 2.6, 3, [1, 1], 0.013);
+  house({ k: 'guild', x: P.x, z: P.z, w: 7, d: 5, h: 3.6, wall: 'stone', roof: '#3949ab', door: 0.68, win: [0.2, 0.42], sign: 'guild', signX: 0.3 });
+  for (const s2 of [-1, 1]) { const b = spr(A.banner(s2 < 0 ? '#3949ab' : '#ffb300', 0), 2.4, P.x + s2 * 4.1, P.z + 2.7); anim.push({ s: b, col: s2 < 0 ? '#3949ab' : '#ffb300', f: 0 }); }
+  spr(A.board(), 1.7, P.x - 2.2, P.z + 3.4);
 }
 // ── 自己的家（村子右邊；買下來之前掛著「待售」牌子）─────────────────
 function buildHouse() {
@@ -181,13 +192,13 @@ function buildForest() {
   // 村子到森林的路
   patch(A.dirt(), -2, (16.6 + z0) / 2 + 1, 2.6, z0 - 16.6 + 2, [1, 6], 0.011);
   // 森林小路（一段一段的泥土）
-  for (let z = z0; z < 122; z += 2) patch(A.dirt(), F.pathX(z), z + 1, 2.4, 2.3, [1, 1], 0.012);
+  for (let z = z0; z < D.WORLD_Z - 2; z += 2) patch(A.dirt(), F.pathX(z), z + 1, 2.4, 2.3, [1, 1], 0.012);
   // 入口：兩根柱子＋牌子
   for (const s of [-1, 1]) box(-2 + s * 2.4, 0, z0 - 1, 0.5, 2.6, 0.5, 0x4e342e, true);
   spr(A.sign('forest'), 1.8, 1.4, z0 - 2.2);
-  // 魔女的空地
-  const B = F.boss; const clr = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshLambertMaterial({ color: 0x2e2238 }));
-  clr.rotation.x = -Math.PI / 2; clr.position.set(B.x, 0.013, B.z); scene.add(clr);
+  // 王的空地
+  for (const B of F.bosses) { const clr = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshLambertMaterial({ color: B.z > D.SWAMP_Z ? 0x3b3a22 : 0x2e2238 })); clr.rotation.x = -Math.PI / 2; clr.position.set(B.x, 0.014, B.z); scene.add(clr); }
+  const B = F.bosses[0];
   // 樹：小路和空地不長樹
   const R = (i, k) => A.hash(i, k, 77);
   for (let i = 0, n = 0; i < 2200 && n < 330; i++) {
@@ -199,6 +210,26 @@ function buildForest() {
     solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
   }
   for (let i = 0; i < 60; i++) { const z = z0 + R(i, 7) * (124 - z0), x = F.pathX(z) + (R(i, 8) - 0.5) * 18; spr(A.flower(i % 2 ? 3 : 2), 0.4, x, z); }
+  buildSwamp();
+}
+// ── 迷霧沼澤（森林再往南）：泥地、水窪、枯樹、蘆葦，有兩隻王 ──────────
+function buildSwamp() {
+  const F = D.FOREST, z0 = D.SWAMP_Z, z1 = D.WORLD_Z + 4;
+  patch(A.swampGround(), 0, (z0 + z1) / 2, 124, z1 - z0, [42, 18], 0.008);
+  const R = (i, k) => A.hash(i, k, 91);
+  const pool = new T.MeshLambertMaterial({ color: 0x2f5650, transparent: true, opacity: 0.85 });
+  for (let i = 0, n = 0; i < 200 && n < 26; i++) {
+    const x = (R(i, 1) - 0.5) * 76, z = z0 + 3 + R(i, 2) * (z1 - z0 - 6), r = 1.5 + R(i, 3) * 2.5;
+    if (Math.abs(x - F.pathX(z)) < r + 2 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
+    const m = new T.Mesh(new T.CircleGeometry(r, 16), pool); m.rotation.x = -Math.PI / 2; m.scale.set(1.4, 1, 1); m.position.set(x, 0.016, z); scene.add(m); n++;
+  }
+  for (let i = 0, n = 0; i < 1200 && n < 120; i++) {
+    const x = (R(i, 4) - 0.5) * 82, z = z0 + 1 + R(i, 5) * (z1 - z0 - 3);
+    if (Math.abs(x - F.pathX(z)) < 4.5 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
+    if (i % 3) { spr(A.reed(i % 2), 0.9 + R(i, 6) * 0.5, x, z); continue; }
+    spr(A.deadTree(i % 2), 4 + R(i, 6) * 1.5, x, z); n++;
+    solids.push({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 });
+  }
 }
 function buildArena() {
   const P = D.PLACES.arena, cx = P.x, cz = P.z, R = 11;
@@ -256,7 +287,7 @@ W.relabel = function () {
     const el = document.createElement('div'); el.className = 'wlabel'; box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
-    W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
+    W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
@@ -292,7 +323,7 @@ W.strays = strays;
 
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
-  if (Math.abs(x) > 40 || z > 124 || z < -46) return true;
+  if (Math.abs(x) > 40 || z > D.WORLD_Z || z < -46) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
   const b = buckets.get(Math.floor(x / BK) + ',' + Math.floor(z / BK));
   if (b) for (const s of b) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return true;
@@ -312,7 +343,7 @@ function walkTo(x, z, reach) {
   W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false;
 }
 // ── 找路（0.5 格的格子，BFS 八方向，不切角；再用視線檢查把路徑拉直）──
-const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = 340;
+const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
 let grid = null;
 function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + (i + 0.5) * GR, GZ0 + (j + 0.5) * GR) ? 1 : 0; }
 W.rebuildGrid = () => { grid = null; };
@@ -354,7 +385,7 @@ function input(cv) {
   cv.addEventListener('pointerdown', e => {
     if (G.UI && G.UI.busy()) return;
     const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    ray.setFromCamera(v, camera);
+    ray.setFromCamera(v, camera); ray._sx = v.x; ray._sy = v.y;
     // 0) 點到怪物 → 打牠
     if (G.CB && G.CB.pick(ray)) { target = null; pending = null; return; }
     // 1) 點到流浪貓狗（sprite 本身）
@@ -436,7 +467,7 @@ W.tick = function (dt) {
   if (cp && cp.face != null && !moving) faceL = cp.face < 0;
   const animFrame = moving ? frame % 4 : Math.floor(performance.now() / 260) % 4;
   const look = G.K.look(G.S), key = JSON.stringify(look) + animFrame + pose + faceL;
-  if (W._look !== key) { W._look = key; let c = A.knight(look, animFrame, pose); if (faceL) c = flipC(c); setSpr(player, c); }
+  if (W._look !== key) { W._look = key; let c = A.knight(look, animFrame, pose); if (faceL) c = flipC(c); player.userData.h = 2.6 * c.height / 36; setSpr(player, c); }
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機
@@ -470,7 +501,7 @@ W.tick = function (dt) {
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
   // 黑暗森林：越往南越暗
-  const dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16));
+  const dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16)) * (p.z > D.SWAMP_Z ? 0.8 : 1);
   W.dark = dk;
   const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.85).toFixed(2);
   scene.fog.near = 45 - dk * 25; scene.fog.far = 85 - dk * 35;

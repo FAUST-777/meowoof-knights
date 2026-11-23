@@ -176,13 +176,13 @@ function holdBar() {
   if (!hold) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'holdbar'; bar.className = 'holdbar';
-    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放這裡')}</button><button class="btn" data-hb="back">✕ ${t('放回')}</button><small>${matchMedia('(pointer: coarse)').matches ? t('再點一下貓狗也能旋轉') : t('按右鍵、R 或滾輪也能旋轉；點格子放下')}</small>`;
+    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放下')}</button><button class="btn" data-hb="back">↩ ${t('擺回')}</button><small>${t('綠色＝可以放，點一下就放下；紅色＝放不下，點一下會旋轉。沒按「擺回」就會一直拿著。')}</small>`;
     // 用 pointerdown 處理並擋掉，避免被當成「點格子放下」
     bar.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
       const b = e.target.closest('[data-hb]'); if (!b || !hold) return;
       if (b.dataset.hb === 'rot') rotate();
-      else if (b.dataset.hb === 'put') drop(lastPt);
+      else if (b.dataset.hb === 'put') { if (tryPlace(lastPt) !== 'placed') G.UI.toast(t('紅色的地方放不下：換個位置或旋轉看看')); }
       else cancelHold();
     });
     document.body.appendChild(bar);
@@ -211,9 +211,9 @@ function moveGhost(pt) {
     }
     // 吸附到格子
     ghost.style.left = r.left + tc.x * cs + 'px'; ghost.style.top = r.top + tc.y * cs + 'px';
-    ghost.style.opacity = okp ? 0.85 : 0.55;
+    ghost.style.opacity = okp ? 0.9 : 0.6; ghost.classList.toggle('ok', okp); ghost.classList.toggle('bad', !okp);
   } else {
-    ghost.style.left = pt.x - parseFloat(ghost.style.width) / 2 + 'px'; ghost.style.top = pt.y - parseFloat(ghost.style.height) / 2 + 'px'; ghost.style.opacity = 0.9;
+    ghost.style.left = pt.x - parseFloat(ghost.style.width) / 2 + 'px'; ghost.style.top = pt.y - parseFloat(ghost.style.height) / 2 + 'px'; ghost.style.opacity = 0.9; ghost.classList.remove('ok', 'bad');
   }
 }
 function pick(u, pt) {
@@ -221,6 +221,15 @@ function pick(u, pt) {
   hold = { u, r: pl ? pl.r : 0, from: pl ? { x: pl.x, y: pl.y, r: pl.r } : null };
   if (pl) K.remove(G.S, armorId, u);
   lastPt = pt; render();
+}
+// 試著放下：放得下就放（'placed'）；放不下就繼續拿著、維持紅色（'bad'）；不在盔甲上（'out'）
+function tryPlace(pt) {
+  if (!hold || !pt) return 'out';
+  const tc = targetCell(pt);
+  if (!tc || !tc.inside) return 'out';
+  if (!K.place(G.S, armorId, hold.u, tc.x, tc.y, hold.r)) return 'bad';
+  hold = null; if (ghost) { ghost.remove(); ghost = null; } holdBar();
+  render(); G.game.save(); return 'placed';
 }
 function drop(pt) {
   if (!hold) return;
@@ -259,7 +268,7 @@ PK.bind = function () {
   root.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     const pt = { x: e.clientX, y: e.clientY };
-    if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true, onGhost: e.pointerType !== 'mouse' && inGhost(pt) }; return; } // 滑鼠：貓狗跟著游標，點一下就是放下（右鍵／R／滾輪旋轉）；觸控：再點一下貓狗＝旋轉
+    if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true }; return; }
     const card = e.target.closest('.tcard'), pp = e.target.closest('.ppet');
     const el = card || pp; if (!el) return;
     e.preventDefault();
@@ -278,10 +287,12 @@ PK.bind = function () {
     const pt = { x: e.clientX, y: e.clientY }, d = down; down = null;
     if (d.carry) {
       if (e.target.closest('button')) return;
-      if (d.onGhost && !d.moved) { rotate(); return; } // 選取中再點一下＝旋轉
-      drop(pt); return;
+      moveGhost(pt);
+      // 放得下＝放下；放不下（紅色）＝點一下才是旋轉；拖著放開時放不下就繼續拿著
+      if (tryPlace(pt) === 'bad' && !d.moved) rotate();
+      return;
     }
-    if (d.started) drop(pt);
+    if (d.started) { moveGhost(pt); tryPlace(pt); }
     else { pick(d.u, pt); } // 點一下＝拿起來，再點格子放
   });
   addEventListener('keydown', e => {

@@ -12,17 +12,17 @@ UI.toast = function (m, cls) {
 };
 function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.lock = !!lock; }
 function closeModal() { $('#modal').hidden = true; UI.lock = false; }
-UI.busy = () => !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || G.TR.isOpen() || !!G.J.active() || !!(G.HM && G.HM.isOpen()) || !!(G.CB && G.CB.duel());
+UI.busy = () => !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || G.TR.isOpen() || !!G.J.active() || !!(G.HM && G.HM.isOpen()) || !!(G.MM && G.MM.isOpen()) || !!(G.CB && G.CB.duel());
 const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
 
 // ── 抬頭顯示 ─────────────────────────────────────────────────────────
 UI.hud = function () {
-  const S = G.S, st = K.stats(S);
+  const S = G.S;
   $('#pname').textContent = t('{n} 爵士', { n: S.name || '???' });
-  $('#gold').innerHTML = `💰 ${S.gold}　🥫 ${S.cans} <b class="exi" title="${t('金幣 ⇄ 罐罐 兌換')}">⇄</b>　<span class="lvt">Lv ${S.lv}</span>　<span title="${t('天氣')}">${G.WX ? G.WX.icon() : ''}</span>`;
+  // 第 21 輪：主畫面只顯示金錢、罐罐（點了進兌換），能力值不放主畫面
+  $('#gold').innerHTML = `💰 ${S.gold}　🥫 ${S.cans}`;
   $('#btnKnight').classList.toggle('dot', S.sp > 0);
   knightIcon();
-  $('#kstat').innerHTML = `<span>⚔${st.atk}</span><span>🛡${st.def}</span><span>❤${st.hp}</span><span>💥${Math.round(st.crit)}%</span><span class="fillp ${st.fill >= 1 ? 'ok' : ''}">🧩${Math.round(st.fill * 100)}%</span>`;
   if (G.CB) G.CB.refresh();
   const hud = !G.J.active() && S.story && !(G.CB && G.CB.duel());
   $('#hudL').hidden = $('#hudR').hidden = !hud;
@@ -34,7 +34,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡' }[n.k]} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣' }[n.k]} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -54,18 +54,21 @@ function doAct(n) {
 UI.enter = function (k) {
   G.W.stop();
   if (k === 'house') { if (G.S.house) G.HM.open(); else houseModal(); return; }
+  if (k === 'well') { wellModal(); return; }
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);
 };
 
 // ── 面板 ─────────────────────────────────────────────────────────────
+UI.render = () => { if (UI.sheet) renderSheet(); };
 UI.openSheet = function (k) { UI.sheet = k; $('#sheet').hidden = false; renderSheet(); };
 UI.closeSheet = function () { UI.sheet = null; $('#sheet').hidden = true; UI.hud(); G.game.save(); };
 function renderSheet() {
   const k = UI.sheet; if (!k) return;
-  const title = { smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
+  const title = { guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
   $('#sheetTitle').textContent = title;
-  $('#sheetBody').innerHTML = { smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
+  $('#sheetBody').innerHTML = { guild: () => G.GD.html(), smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
+  if (k === 'guild') G.GD.afterRender();
   if (k === 'shelter') { const n = $('#adName'); if (n) n.oninput = e => { UI.ad.name = e.target.value; }; }
   if (k === 'knight') for (const el of document.querySelectorAll('[data-dollpick]')) el.oninput = e => setDoll(e.target.dataset.dollpick, e.target.value);
 }
@@ -75,6 +78,23 @@ function itemRow(o) {
   return `<div class="row ${o.on ? 'on' : ''} ${isL ? 'legend' : ''}">${o.pic || ''}<div class="rmain"><b>${o.name}</b><small>${o.desc}</small><span class="rst">${o.stat}</span></div>
     <div class="rbtn">${o.owned ? (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
       : isL ? `<span class="tag">🏆 ${t('衝鋒冠軍獎品')}</span>` : `<button class="btn sm gold" data-buy="${o.type}:${o.id}" ${G.S.gold < o.price ? 'disabled' : ''}>💰${o.price}</button>`}</div></div>`;
+}
+// 許願井：每 D.WELL_CD 秒可以搜一次，搜到特殊貓狗（一小格，有特殊機制）
+function wellModal(found) {
+  const S = G.S, left = Math.ceil(((S.wellT || 0) - Date.now()) / 1000);
+  let body;
+  if (found) { const P = D.PETS[found]; body = `<div class="story">${img(A.pet(found, 0), 64)}<p><b>${t('撈到了「{n}」！', { n: t(P.n) })}</b><br>✨ ${t(D.MECH[P.special])}<br><small class="dim">${t(P.desc)}</small></p></div><p class="dim small">${t('特殊貓狗只有一小格，放進穿著的盔甲裡才有效；同一種機制重複放無效。')}</p>`; }
+  else if (left > 0) body = `<p>${t('井裡暫時沒有動靜……{s} 秒後再來看看。', { s: left })}</p>`;
+  else body = `<p>${t('廣場的老許願井，聽說偶爾會撈到很特別的貓狗。')}</p><div class="mbtns"><button class="btn gold big" data-well>🪣 ${t('搜尋')}</button></div>`;
+  modal(`<h2>🪣 ${t('許願井')}</h2>${body}<div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
+}
+function searchWell() {
+  const S = G.S; if ((S.wellT || 0) > Date.now()) { wellModal(); return; }
+  const have = new Set(S.pets.map(p => D.PETS[p.sp] && D.PETS[p.sp].special).filter(Boolean));
+  const ids = Object.keys(D.SPECIAL_PETS), fresh = ids.filter(id => !have.has(D.PETS[id].special)), pool = fresh.length ? fresh : ids;
+  const sp = pool[Math.floor(Math.random() * pool.length)];
+  G.game.addPet(S, sp); S.wellT = Date.now() + D.WELL_CD * 1000; G.game.save(); UI.hud();
+  wellModal(sp);
 }
 // 待售的房子
 function houseModal() {
@@ -184,7 +204,7 @@ let kIconKey = '';
 function knightIcon() {
   const look = K.look(G.S), key = JSON.stringify(look); if (key === kIconKey) return; kIconKey = key;
   const src = A.knight(look, 0, 'idle'), c = A.cv(20, 20), g = c.getContext('2d');
-  g.imageSmoothingEnabled = false; g.drawImage(src, 4, 3, 20, 20, 0, 0, 20, 20);
+  g.imageSmoothingEnabled = false; g.drawImage(src, 4, 3 + src.height - 36, 20, 20, 0, 0, 20, 20);
   $('#btnKnight').innerHTML = `<img class="pxi" src="${c.toDataURL()}" alt="">`;
 }
 UI.openKnight = function (tab) { if (tab) UI.tab.knight = tab; UI.openSheet('knight'); };
@@ -255,7 +275,7 @@ UI.duelPrep = function (i) {
   modal(`<h2>⚔ ${t('劍術比武')}：${t(o.n)}</h2><p class="dim small">⚔${o.atk} 🛡${o.def} ❤${o.hp}　${t('開打前可以調整要放哪些技能、順序')}</p>${loadHtml()}
     <div class="mbtns"><button class="btn" data-close>${t('取消')}</button><button class="btn gold big" data-duelgo="${i}">⚔ ${t('開打！')}</button></div>`);
 };
-UI.petDesc = P => P.custom ? `${t(D.BREEDS[P.kind][P.breed].n)}・${t(G.game.poseOf(P.pose).n)}` : t(P.desc);
+UI.petDesc = P => P.special ? `✨ ${t(D.MECH[P.special])}（${t('放進盔甲才有效，同一種重複無效')}）` : P.custom ? `${t(D.BREEDS[P.kind][P.breed].n)}・${t(G.game.poseOf(P.pose).n)}` : t(P.desc);
 
 // ── 浪浪動物之家（客製認養）─────────────────────────────────────────
 UI.ad = { kind: 'cat', breed: 'mix', pose: 'sit', coat: '', pat: '', name: '', custom: false, st: { atk: 0, def: 0, hp: 0 } };
@@ -384,7 +404,7 @@ function settings() {
     <label class="srow">🟫 ${t('像素大小')} <select id="pixSel">${[1, 2, 3, 4].map(p => `<option value="${p}" ${p === (s.pix || 3) ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
     <div class="srow">💾 ${t('存檔')} <button class="btn sm" data-export>${t('匯出')}</button><button class="btn sm" data-import>${t('匯入')}</button></div>
     <textarea id="saveTxt" rows="3" placeholder="${t('匯出的存檔碼會出現在這裡；要匯入就貼上後按「匯入」')}"></textarea>
-    <div class="srow">🔮 ${t('神秘模式')} <input id="secret" placeholder="${t('輸入密碼')}" autocomplete="off"><button class="btn sm" data-secret>${t('確定')}</button></div>
+    <div class="srow">🔮 ${t('神秘模式')} <span class="inbtn"><input id="secret" placeholder="${t('輸入密碼')}" autocomplete="off"><button class="btn sm" data-secret>${t('確定')}</button></span></div>
     <div class="mbtns"><button class="btn sm ghost" data-reset>${t('重新開始')}</button><button class="btn sm" data-donate>☕ ${t('抖內作者')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>${otherGames()}`);
   $('#langSel').onchange = e => { G.settings.lang = e.target.value; G.game.saveSettings(); G.game.save(); location.reload(); };
   $('#bgmOn').onchange = e => { G.settings.bgmOn = e.target.checked; G.game.saveSettings(); };
@@ -417,11 +437,12 @@ UI.init = function () {
   $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
     if (d.bslot != null || d.bpick || d.bclear != null) { barClick(d); return; }
     if (d.house != null) buyHouse();
+    if (d.well != null) searchWell();
     if (d.duelgo != null) { closeModal(); UI._prep = null; UI.closeSheet(); G.CB.startDuel(+d.duelgo); return; }
     if (d.ad) adSet(d.ad);
     if (d.adgo != null) adGo();
@@ -451,7 +472,7 @@ UI.init = function () {
   $('#pname').onclick = donate;
   $('#btnKnight').onclick = () => { if (!UI.busy()) UI.openKnight(); };
   $('#gold').onclick = () => { if (!G.J.active()) exchangeModal(); };
-  $('#kstat').onclick = () => { if (!UI.busy()) G.PK.open(); };
+  $('#btnMap').onclick = () => { if (!UI.busy()) G.MM.open(); };
   $('#btnSet').onclick = () => settings();
   $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !UI.lock) closeModal(); });
   addEventListener('keydown', e => {

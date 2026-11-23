@@ -10,7 +10,9 @@ const D = G.D, K = G.K, A = G.A, SK = G.SK, t = (s, p) => G.t(s, p), CB = G.CB =
 const R = Math.random, T = window.THREE;
 const units = [], projs = [];
 let P = null, uid = 0, mode = 'world', duel = null, ps = {}, st0 = null;
-let fxEl, barEl, topEl, spawnT = 1, bossT = 0, zone = -1, manualT = 0, focus = null, auraT = 0, holyT = 0, castT = 0, hudT = 0, barKey = '';
+const bossT = {};
+let casting = null, mate = null;
+let fxEl, barEl, topEl, spawnT = 1, zone = -1, manualT = 0, focus = null, auraT = 0, holyT = 0, castT = 0, hudT = 0, barKey = '';
 const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 
 // ── 小工具 ───────────────────────────────────────────────────────────
@@ -48,13 +50,34 @@ CB.refresh = function () {
   if (!P) return;
   const S = G.S, st = K.stats(S), ratio = P.max ? P.hp / P.max : 1;
   st0 = st; ps = st.ps;
+  P.ps = ps; P.base = st; P.mech = st.mech; P.lvOf = lvOf;
   Object.assign(P, { max: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, aspd: st.aspd, thorns: st.thorns, leech: st.leech, regen: st.regen, blk: st.blk });
   P.hp = Math.max(1, Math.min(P.max, Math.round(P.max * ratio)));
+  mateStats();
 };
+// ── 夥伴騎士：等級跟你一樣、能力是你的 70%；技能只開 1 個體系，技能點跟你一樣多 ──
+CB.mateState = () => { const m = G.S.mate || {}; return { lv: G.S.lv, skills: m.skills || (m.skills = {}), treesOn: [m.tree], sp: 0 }; };
+function mateStats() {
+  if (!mate || !st0) return;
+  const M = CB.mateState(), mps = SK.passive(M), r = D.MATE_RATIO, mul = k => 1 + (mps[k] || 0) / 100, ratio = mate.max ? mate.hp / mate.max : 1;
+  const base = { atk: st0.atk * r * mul('atkP'), def: st0.def * r * mul('defP'), hp: Math.round(st0.hp * r * mul('hpP')) };
+  Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: D.BASE_CRIT + mps.crit, critDmg: mps.critDmg, dodge: D.BASE_DODGE + mps.dodge, aspd: st0.aspd * r + mps.aspdP,
+    thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5, lvOf: id => SK.eff(M, id) });
+  if (mate.alive) mate.hp = Math.max(1, Math.round(mate.max * ratio));
+}
+CB.syncMate = function () {
+  if (mate) { removeUnit(mate); mate = null; }
+  const m = G.S.mate; if (!m || !m.hired || !P) return;
+  const frames = {}, art = (f, pose) => frames[pose + f] || (frames[pose + f] = A.flip(A.mate(m, f, pose)));
+  mate = mkUnit({ team: 0, kind: 'mate', x: P.x - 1.2, z: P.z + 0.6, h: 2.4, spd: 6.2, art: f => art(f, 'idle'), name: m.name || G.t('夥伴') });
+  mate.knightArt = art; mateStats(); mate.hp = mate.max;
+};
+CB.mate = () => mate;
 CB.init = function () {
   fxEl = document.getElementById('cbfx'); barEl = document.getElementById('cbbar'); topEl = document.getElementById('cbtop');
   P = mkUnit({ team: 0, kind: 'player', h: 2.6, spd: 6 });
   CB.refresh(); P.hp = P.max;
+  CB.syncMate();
   barEl.addEventListener('pointerdown', e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.dataset.cast) cast(b.dataset.cast, true);
@@ -76,8 +99,8 @@ CB.units = units;
 // ── 數值（含狀態、靈氣）──────────────────────────────────────────────
 function atkOf(u) {
   let m = 1 + (sv(u, 'atkP') + (u.aura.atkP || 0)) / 100;
-  if (u === P && ps.rageAtk && P.hp < P.max * 0.5) m *= 1 + ps.rageAtk / 100;
-  if (u === P && P.cstack) m *= 1 + P.cstack * ps.critStack / 100;
+  if (u.ps && u.ps.rageAtk && u.hp < u.max * 0.5) m *= 1 + u.ps.rageAtk / 100;
+  if (u.ps && u.cstack) m *= 1 + u.cstack * u.ps.critStack / 100;
   if (u.owner) m *= 1 + sv(u.owner, 'sumAtk') / 100;
   return u.atk * m * (1 - Math.min(0.8, sv(u, 'weak')));
 }
@@ -86,21 +109,22 @@ const critOf = u => u.crit + sv(u, 'critP') + (u.aura.crit || 0);
 const critDmgOf = u => u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3;
 function aspdOf(u) {
   let a = u.aspd + sv(u, 'aspdP') + (u.aura.aspdP || 0);
-  if (u === P && ps.frenzy) a += ps.frenzy * Math.floor((1 - P.hp / P.max) * 10);
+  if (u.ps && u.ps.frenzy) a += u.ps.frenzy * Math.floor((1 - u.hp / u.max) * 10);
   return a - sv(u, 'slow') * 100;
 }
 const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 const dodgeOf = u => Math.min(60, u.dodge + sv(u, 'dodgeP') + (u.aura.dodge || 0));
 const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1);
 const leechOf = u => u.leech + sv(u, 'leechP') + (u.aura.leech || 0);
-function drOf(u) { let d = sv(u, 'dr'); if (u === P && ps.lowDr && P.hp < P.max * 0.4) d += ps.lowDr; return Math.min(80, d); }
-const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + (u === P ? ps.risk || 0 : 0)) / 100;
+function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; return Math.min(80, d); }
+const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
 CB.speedMul = () => 1 + ((P && P.aura.dodge) || 0) / 100;
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
 function hit(a, d, mul = 1, opt = {}) {
   if (!d || !d.alive) return null;
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
+  if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
   let dmg = atkOf(a) * mul * (0.9 + R() * 0.2) * 100 / (100 + defOf(d));
   const crit = !opt.noCrit && (opt.crit || has(a, 'allcrit') || R() * 100 < critOf(a));
   if (crit) dmg *= (D.CRIT_MUL + critDmgOf(a) / 100) * (opt.critMul || 1);
@@ -109,43 +133,46 @@ function hit(a, d, mul = 1, opt = {}) {
   dmg *= takenMul(d) * (1 - drOf(d) / 100);
   dmg = Math.max(1, Math.round(dmg));
   const done = damage(d, dmg, a, { crit, blk, small: opt.small });
-  if (a === P) {
-    if (crit && ps.critStack) { P.cstack = Math.min(5, (P.cstack || 0) + 1); P.cstackT = 3; }
-    if (crit && ps.critLeech) heal(P, done * ps.critLeech / 100, true);
+  if (a.ps) {
+    if (crit && a.ps.critStack) { a.cstack = Math.min(5, (a.cstack || 0) + 1); a.cstackT = 3; }
+    if (crit && a.ps.critLeech) heal(a, done * a.ps.critLeech / 100, true);
   }
   const lc = leechOf(a); if (lc > 0 && a.alive) heal(a, done * lc / 100, true);
-  if (a.owner && ps.summonLeech && P.alive) heal(P, done * ps.summonLeech / 100, true);
+  if (a.owner && a.owner.ps && a.owner.ps.summonLeech && a.owner.alive) heal(a.owner, done * a.owner.ps.summonLeech / 100, true);
   // 反彈（只反彈近戰）
   if (opt.melee && a.alive && d.alive !== undefined) {
     const th = thornsOf(d);
     if (th > 0) {
       const v = Math.max(1, Math.round(done * th / 100));
       damage(a, v, d, { thorn: true });
-      if (d === P && ps.thornStun && R() * 100 < ps.thornStun) a.stun = Math.max(a.stun, 1);
+      if (d.ps && d.ps.thornStun && R() * 100 < d.ps.thornStun) a.stun = Math.max(a.stun, 1);
     }
   }
   return { dmg: done, crit };
 }
 function damage(u, dmg, src, info = {}) {
   if (!u.alive) return 0;
+  if (u === P && src && src.team === 1) P.lastHitBy = src; // 夥伴：主角被誰打就去打誰
+  // 特殊貓狗：生命共享（夥伴幫你分擔 5%）
+  if (u === P && P.mech && P.mech.share && mate && mate.alive && dmg > 1) { const s5 = dmg * 0.05; dmg -= s5; mate.hp = Math.max(1, mate.hp - s5); }
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
   if (dmg > 0 && u.pose !== 'attack' && u.pose !== 'cast') { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
-  if (u === P && u.hp > 0) {
-    if (ps.stopLoss && u.hp < u.max * 0.3 && !(P.stopT > 0)) { P.stopT = 40; giveShield(P, P.max * ps.stopLoss / 100, 8); float(P, t('停損！'), '#80deea', true); }
+  if (u.ps && u.hp > 0) {
+    if (u.ps.stopLoss && u.hp < u.max * 0.3 && !(u.stopT > 0)) { u.stopT = 40; giveShield(u, u.max * u.ps.stopLoss / 100, 8); float(u, t('停損！'), '#80deea', true); }
   }
   if (u.hp <= 0) {
-    if (u === P && ps.nine && !(P.nineT > 0)) { P.nineT = 90; u.hp = 1; heal(P, P.max * ps.nine / 100); float(P, t('九命！'), '#ffd54f', true); return dmg; }
+    if (u.ps && u.ps.nine && !(u.nineT > 0)) { u.nineT = 90; u.hp = 1; heal(u, u.max * u.ps.nine / 100); float(u, t('九命！'), '#ffd54f', true); return dmg; }
     u.hp = 0; die(u, src);
   }
   return dmg;
 }
 function heal(u, v, quiet) {
   if (!u.alive || v <= 0) return;
-  if (u === P) v *= 1 + (ps.healP || 0) / 100;
+  if (u.ps) v *= 1 + (u.ps.healP || 0) / 100;
   const before = u.hp; u.hp = Math.min(u.max, u.hp + v);
   const got = u.hp - before; if (!quiet && got >= 1) float(u, '+' + Math.round(got), '#69f0ae');
 }
@@ -154,6 +181,7 @@ function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
+  if (u.kind === 'mate') { u.reviveT = D.MATE_REVIVE; u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: D.MATE_REVIVE })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
   if (u.kind === 'mob') reward(u);
   u.dying = 0.45;
@@ -164,7 +192,8 @@ function reward(u) {
   float(u, '💰+' + gold + '  ⭐+' + xp, '#ffe082');
   const up = SK.gainXp(S, xp);
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
-  if (m.boss) { bossT = D.FOREST.boss.respawn; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) })); }
+  if (m.boss) { const B = D.FOREST.bosses.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) })); }
+  if (G.GD) G.GD.onKill(u.mob);
   if (R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m);
   hudT = 0;
 }
@@ -187,96 +216,99 @@ function playerDown() {
   const S = G.S, h = D.PLACES.house;
   if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
+  if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
 }
 
 // ── 召喚 ─────────────────────────────────────────────────────────────
 // 召喚物全部永久（直到被打倒）；每種有上限，全部加起來最多 D.SUMMON_CAP 隻
-function summonCount(type) { return units.filter(u => u.owner === P && (!type || u.type === type) && u.alive).length; }
-function summon(type, n, pct) {
-  const Sm = D.SUMMONS[type], sp = 1 + (ps.summonP || 0) / 100;
-  n = Math.min(n, D.SUMMON_CAP - summonCount());
+function summonCount(c, type) { return units.filter(u => u.owner === c && (!type || u.type === type) && u.alive).length; }
+const allSummons = () => units.filter(u => u.owner && u.alive).length;
+function summon(c, type, n, pct) {
+  const Sm = D.SUMMONS[type], sp = 1 + (c.ps.summonP || 0) / 100, b = c.base;
+  n = Math.min(n, D.SUMMON_CAP - allSummons());
   for (let i = 0; i < n; i++) {
-    const a = R() * Math.PI * 2, x = P.x + Math.cos(a) * 1.4, z = P.z + Math.sin(a) * 1.4;
+    const a = R() * Math.PI * 2, x = c.x + Math.cos(a) * 1.4, z = c.z + Math.sin(a) * 1.4;
     const v = uid;
-    mkUnit({ team: 0, kind: 'summon', type, owner: P, x, z, atk: st0.atk * pct / 100 * sp, def: st0.def * Sm.def, max: Math.round(st0.hp * Sm.hp * sp), hp: Math.round(st0.hp * Sm.hp * sp),
+    mkUnit({ team: 0, kind: 'summon', type, owner: c, x, z, atk: b.atk * pct / 100 * sp, def: b.def * Sm.def, max: Math.round(b.hp * Sm.hp * sp), hp: Math.round(b.hp * Sm.hp * sp),
       range: Sm.range, spd: Sm.spd, gap: Sm.gap, ranged: Sm.ranged, fly: Sm.fly, h: Sm.h, crit: D.BASE_CRIT, art: f => A.summon(type, f, v) });
   }
 }
-function summonMax(id) { const l = lvOf(id); return l ? sv2(id, l) + (/^n_/.test(id) ? ps.summonMax || 0 : 0) : 0; }
+function summonMax(c, id) { const l = c.lvOf(id); return l ? sv2(id, l) + (/^n_/.test(id) ? c.ps.summonMax || 0 : 0) : 0; }
 
 // ── 技能 ─────────────────────────────────────────────────────────────
-function cast(id, manual) {
-  const S = G.S, s = D.SKILLS[id], l = lvOf(id);
-  if (!s || !l || !P.alive || s.type !== 'active') return false;
+function cast(id, manual, c = P) {
+  const s = D.SKILLS[id], l = c.lvOf(id);
+  if (!s || !l || !c.alive || s.type !== 'active') return false;
   if (duel && duel.phase !== 'fight') return false;
-  if ((P.cds[id] || 0) > 0) { if (manual) G.UI.toast(t('{n} 冷卻中（{s} 秒）', { n: t(s.n), s: Math.ceil(P.cds[id]) })); return false; }
-  if (P.stun > 0) return false;
-  const v = s.v(l), d = sv2(id, l), tg = (focus && focus.alive && dist(P, focus) < 7) ? focus : nearestFoe(P, 7);
-  const around = r => foes(P).filter(e => dist(P, e) <= r);
+  if ((c.cds[id] || 0) > 0) { if (manual) G.UI.toast(t('{n} 冷卻中（{s} 秒）', { n: t(s.n), s: Math.ceil(c.cds[id]) })); return false; }
+  if (c.stun > 0) return false;
+  const v = s.v(l), d = sv2(id, l), tg = (c === P && focus && focus.alive && dist(c, focus) < 7) ? focus : (c.tg && c.tg.alive && dist(c, c.tg) < 7) ? c.tg : nearestFoe(c, 7);
+  const around = r => foes(c).filter(e => dist(c, e) <= r);
   const no = msg => { if (manual) G.UI.toast(msg); return false; };
   if (s.ai === 'atk' && !tg) return no(t('附近沒有敵人'));
   if (s.ai === 'aoe' && !around(4.5).length) return no(t('附近沒有敵人'));
-  switch (id) {
-    case 'f_puff': addSt(P, 'dr', v, d); break;
-    case 'f_taunt': for (const e of around(6)) addSt(e, 'taunt', 1, 4); addSt(P, 'thornsP', v, d); break;
-    case 'f_lick': heal(P, P.max * v / 100); break;
-    case 'f_ult': addSt(P, 'dr', v, d); addSt(P, 'fort', 1, d); for (const e of around(8)) addSt(e, 'taunt', 1, d); fxRing(P, '#ffd54f'); break;
+  casting = c;
+  try { switch (id) {
+    case 'f_puff': addSt(c, 'dr', v, d); break;
+    case 'f_taunt': for (const e of around(6)) addSt(e, 'taunt', 1, 4); addSt(c, 'thornsP', v, d); break;
+    case 'f_lick': heal(c, c.max * v / 100); break;
+    case 'f_ult': addSt(c, 'dr', v, d); addSt(c, 'fort', 1, d); for (const e of around(8)) addSt(e, 'taunt', 1, d); fxRing(c, '#ffd54f'); break;
     case 'w_short': addSt(tg, 'mark', v, d); float(tg, t('放空！'), '#ef9a9a'); break;
-    case 'w_allin': if (R() < 0.5) { face(P, tg); hit(P, tg, v / 100, { crit: true }); float(P, t('梭哈成功！'), '#ffeb3b', true); } else { P.hp = Math.max(1, P.hp - P.max * 0.08); float(P, t('賠光了…'), '#ff8a80', true); } break;
-    case 'w_pump': addSt(P, 'critP', v, d); addSt(P, 'aspdP', v, d); break;
-    case 'w_margin': P.hp = Math.max(1, P.hp - P.max * 0.1); face(P, tg); hit(P, tg, v / 100, { critMul: 1.5 }); break;
-    case 'w_ult': addSt(P, 'allcrit', 1, d); addSt(P, 'critDmgP', v, d); addSt(P, 'vuln', 30, d); fxRing(P, '#212121'); break;
-    case 's_belly': for (const u of allies(P)) if (dist(P, u) < 7) heal(u, u.max * v / 100); break;
-    case 's_stretch': addSt(P, 'atkP', v, d); addSt(P, 'aspdP', v / 2, d); break;
-    case 's_nap': addSt(P, 'hot', P.max * v / 100 / d, d); addSt(P, 'dr', 30, d); break;
-    case 's_quilt': giveShield(P, P.max * v / 100, 8); break;
-    case 's_ult': addSt(P, 'hot', P.max * 0.05, d); for (const u of allies(P)) if (dist(P, u) < 9) addSt(u, 'atkP', v, d); for (const e of around(7)) addSt(e, 'blind', 40, d); fxRing(P, '#fff176'); break;
-    case 'v_bite': { face(P, tg); const r = hit(P, tg, v / 100); if (r && r.dmg) heal(P, r.dmg * 0.5); break; }
-    case 'v_bat': { const n = summonMax(id) - summonCount('bat'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon('bat', n, v); break; }
-    case 'v_price': P.hp = Math.max(1, P.hp - P.max * 0.1); addSt(P, 'atkP', v, d); addSt(P, 'leechP', 10, d); break;
-    case 'v_wolf': { const n = summonMax(id) - summonCount('wolf'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon('wolf', n, v); break; }
-    case 'v_mist': for (const e of around(4.5)) { hit(P, e, v / 100); addSt(e, 'bleed', atkOf(P) * 0.15, 4); } fxRing(P, '#c62828'); break;
-    case 'v_ult': { addSt(P, 'atkP', v, d); addSt(P, 'leechP', 20, d); const bl = lvOf('v_bat'); summon('bat', Math.max(0, (bl ? summonMax('v_bat') : 0) + 3 - summonCount('bat')), bl ? D.SKILLS.v_bat.v(bl) : 20); break; }
+    case 'w_allin': if (R() < 0.5) { face(c, tg); hit(c, tg, v / 100, { crit: true }); float(c, t('梭哈成功！'), '#ffeb3b', true); } else { c.hp = Math.max(1, c.hp - c.max * 0.08); float(c, t('賠光了…'), '#ff8a80', true); } break;
+    case 'w_pump': addSt(c, 'critP', v, d); addSt(c, 'aspdP', v, d); break;
+    case 'w_margin': c.hp = Math.max(1, c.hp - c.max * 0.1); face(c, tg); hit(c, tg, v / 100, { critMul: 1.5 }); break;
+    case 'w_ult': addSt(c, 'allcrit', 1, d); addSt(c, 'critDmgP', v, d); addSt(c, 'vuln', 30, d); fxRing(c, '#212121'); break;
+    case 's_belly': for (const u of allies(c)) if (dist(c, u) < 7) heal(u, u.max * v / 100); break;
+    case 's_stretch': addSt(c, 'atkP', v, d); addSt(c, 'aspdP', v / 2, d); break;
+    case 's_nap': addSt(c, 'hot', c.max * v / 100 / d, d); addSt(c, 'dr', 30, d); break;
+    case 's_quilt': giveShield(c, c.max * v / 100, 8); break;
+    case 's_ult': addSt(c, 'hot', c.max * 0.05, d); for (const u of allies(c)) if (dist(c, u) < 9) addSt(u, 'atkP', v, d); for (const e of around(7)) addSt(e, 'blind', 40, d); fxRing(c, '#fff176'); break;
+    case 'v_bite': { face(c, tg); const r = hit(c, tg, v / 100); if (r && r.dmg) heal(c, r.dmg * 0.5); break; }
+    case 'v_bat': { const n = summonMax(c, id) - summonCount(c, 'bat'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon(c, 'bat', n, v); break; }
+    case 'v_price': c.hp = Math.max(1, c.hp - c.max * 0.1); addSt(c, 'atkP', v, d); addSt(c, 'leechP', 10, d); break;
+    case 'v_wolf': { const n = summonMax(c, id) - summonCount(c, 'wolf'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon(c, 'wolf', n, v); break; }
+    case 'v_mist': for (const e of around(4.5)) { hit(c, e, v / 100); addSt(e, 'bleed', atkOf(c) * 0.15, 4); } fxRing(c, '#c62828'); break;
+    case 'v_ult': { addSt(c, 'atkP', v, d); addSt(c, 'leechP', 20, d); const bl = c.lvOf('v_bat'); summon(c, 'bat', Math.max(0, (bl ? summonMax(c, 'v_bat') : 0) + 3 - summonCount(c, 'bat')), bl ? D.SKILLS.v_bat.v(bl) : 20); break; }
     case 'n_cat': case 'n_dog': case 'n_mage': {
       const type = { n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage' }[id];
-      if (summonCount(type) >= summonMax(id) || summonCount() >= D.SUMMON_CAP) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
-      summon(type, 1, v); break;
+      if (summonCount(c, type) >= summonMax(c, id) || allSummons() >= D.SUMMON_CAP) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
+      summon(c, type, 1, v); break;
     }
-    case 'n_bone': giveShield(P, P.max * v / 100, 10); break;
-    case 'n_curse': for (const e of around(6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'mark', v / 2, d); } fxRing(P, '#7e57c2'); break;
+    case 'n_bone': giveShield(c, c.max * v / 100, 10); break;
+    case 'n_curse': for (const e of around(6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'mark', v / 2, d); } fxRing(c, '#7e57c2'); break;
     case 'n_boom': {
-      const sk = units.find(u => u.owner === P && u.alive && /^sk/.test(u.type));
+      const sk = units.find(u => u.owner === c && u.alive && /^sk/.test(u.type));
       if (!sk) return no(t('沒有骷髏可以引爆'));
-      for (const e of foes(P)) if (dist(sk, e) < 3.5) hit(P, e, v / 100, { sure: true });
+      for (const e of foes(c)) if (dist(sk, e) < 3.5) hit(c, e, v / 100, { sure: true });
       fxRing(sk, '#ff7043'); removeUnit(sk); break;
     }
-    case 'n_ult': summon('skarmy', Math.max(0, 6 - summonCount('skarmy')), 25 + 3 * l); addSt(P, 'sumAtk', v, d); fxRing(P, '#b388ff'); break;
+    case 'n_ult': summon(c, 'skarmy', Math.max(0, 6 - summonCount(c, 'skarmy')), 25 + 3 * l); addSt(c, 'sumAtk', v, d); fxRing(c, '#b388ff'); break;
     default: return false;
-  }
-  P.cds[id] = s.cd; P.pose = 'cast'; P.poseT = 0.35; P.hurtT = Math.min(P.hurtT, 2);
-  float(P, '「' + t(s.n) + '」', '#81d4fa', true);
-  if (ps.castHeal) heal(P, P.max * ps.castHeal / 100, true);
+  } } finally { casting = null; }
+  c.cds[id] = s.cd * (c.mech && c.mech.cdr ? 0.8 : 1); c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
+  float(c, '「' + t(s.n) + '」', '#81d4fa', true);
+  if (c.ps.castHeal) heal(c, c.max * c.ps.castHeal / 100, true);
   return true;
 }
 CB.cast = id => cast(id, true);
 // 自動施放：照技能列順序，第一個「現在適合放」的就放
-function autoCast() {
-  const S = G.S, bar = SK.bar(S), near = r => foes(P).some(e => dist(P, e) <= r);
+function autoCast(c = P, bar = SK.bar(G.S)) {
+  const near = r => foes(c).some(e => dist(c, e) <= r);
   for (const id of bar) {
-    const s = D.SKILLS[id]; if (s.type !== 'active' || (P.cds[id] || 0) > 0) continue;
+    const s = D.SKILLS[id]; if (s.type !== 'active' || (c.cds[id] || 0) > 0) continue;
     let ok = false;
     switch (s.ai) {
       case 'atk': ok = near(6.5); break;
       case 'aoe': ok = near(4); break;
       case 'buff': ok = near(7); break;
-      case 'heal': ok = P.hp < P.max * 0.65; break;
-      case 'shield': ok = P.hp < P.max * 0.85 && near(7) && P.shield <= 0; break;
+      case 'heal': ok = c.hp < c.max * 0.65; break;
+      case 'shield': ok = c.hp < c.max * 0.85 && near(7) && c.shield <= 0; break;
       case 'summon': {
-        ok = summonCount(s.sum) < summonMax(id) && summonCount() < D.SUMMON_CAP; break;
+        ok = summonCount(c, s.sum) < summonMax(c, id) && allSummons() < D.SUMMON_CAP; break;
       }
-      case 'boom': ok = units.some(u => u.owner === P && /^sk/.test(u.type) && foes(P).some(e => dist(u, e) < 3)) && summonCount('skcat') + summonCount('skdog') + summonCount('skmage') >= 2; break;
+      case 'boom': ok = units.some(u => u.owner === c && /^sk/.test(u.type) && foes(c).some(e => dist(u, e) < 3)) && summonCount(c, 'skcat') + summonCount(c, 'skdog') + summonCount(c, 'skmage') >= 2; break;
     }
-    if (ok && cast(id, false)) return true;
+    if (ok && cast(id, false, c)) return true;
   }
   return false;
 }
@@ -312,7 +344,7 @@ function unitAI(u, dt) {
   if (u.kind === 'mob' || u.kind === 'duelist') {
     if (u.kind === 'mob' && dist(u, u.home) > 22) { u.tg = null; u.leash = true; }
     if (u.leash) { if (!stepTo(u, u.home.x, u.home.z, dt * 1.5, 0.5)) { u.leash = false; u.hp = u.max; } else return; }
-    if (has(u, 'taunt') && P.alive) tg = P;
+    if (P.alive && (has(u, 'taunt') || (P.mech && P.mech.taunt && dist(u, P) < (u.aggro || 8) + 4))) tg = P; // 嘲諷／特殊貓狗「自動挑釁」
     else {
       if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
       if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; }
@@ -331,6 +363,24 @@ function unitAI(u, dt) {
   const d = dist(u, tg);
   if (d > u.range) { u.moving = stepTo(u, tg.x, tg.z, dt, u.range * 0.85); }
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
+}
+// 夥伴：主角打誰就跟著打、主角被誰打就去打誰、怪物接近也會主動打；只在主角附近 D.MATE_RANGE 內移動
+function mateAI(u, dt) {
+  if (u.stun > 0) { u.stun -= dt; return; }
+  u.t -= dt;
+  const R_ = D.MATE_RANGE;
+  let tg = null;
+  if (P.tg && P.tg.alive && P.tg.team === 1 && dist(P, P.tg) < R_ + 2) tg = P.tg;
+  else if (P.lastHitBy && P.lastHitBy.alive && dist(P, P.lastHitBy) < R_ + 2) tg = P.lastHitBy;
+  else { const n = nearestFoe(u, 7); if (n && dist(P, n) < R_ + 2) tg = n; }
+  u.tg = tg;
+  const dP = dist(u, P);
+  if (dP > 30 && !duel) { u.x = P.x - 1.2; u.z = P.z + 0.6; }
+  if (!tg || dP > R_) { u.moving = dP > 2.4 ? stepTo(u, P.x - 1.2 * (P.face || 1), P.z + 0.6, dt, 0.4) : false; if (!tg) return; }
+  if (tg && dist(u, tg) > u.range) u.moving = stepTo(u, tg.x, tg.z, dt, u.range * 0.85);
+  else { u.moving = false; if (u.t <= 0) attack(u, tg); }
+  u.castT = (u.castT || 0) - dt;
+  if (u.castT <= 0) { u.castT = 0.6; autoCast(u, SK.learned(u.M).filter(id => D.SKILLS[id].type === 'active')); }
 }
 function wander(u, dt) {
   if (!u.home) return;
@@ -373,11 +423,16 @@ CB.pose = function () {
 CB.pick = function (ray) {
   const list = units.filter(u => u.team === 1 && u.alive && u.s);
   const h = ray.intersectObjects(list.map(u => u.s), false)[0];
-  if (!h) return false;
-  focus = h.object.userData.unit; manualT = 0; G.W.stop(); return true;
+  if (h) { focus = h.object.userData.unit; manualT = 0; G.W.stop(); return true; }
+  // 點在怪物附近（螢幕距離）也算
+  const cv = document.querySelector('#view canvas'), r = cv.getBoundingClientRect(), px_ = (ray._sx + 1) / 2 * r.width, py_ = (1 - ray._sy) / 2 * r.height;
+  let best = null, bd = matchMedia('(pointer: coarse)').matches ? 46 : 26;
+  for (const u of list) { const p = G.W.toScreen(u.x, (u.h || 1) * 0.6, u.z); const d = Math.hypot(p.x - px_, p.y - py_); if (d < bd) { bd = d; best = u; } }
+  if (!best) return false;
+  focus = best; manualT = 0; G.W.stop(); return true;
 };
 CB.pickAt = function (x, z) {
-  let best = null, bd = 1.6;
+  let best = null, bd = matchMedia('(pointer: coarse)').matches ? 3 : 1.8; // 手機手指比較粗：範圍大一點
   for (const u of units) if (u.team === 1 && u.alive) { const d = Math.hypot(u.x - x, u.z - z); if (d < bd) { bd = d; best = u; } }
   if (!best) return false; focus = best; manualT = 0; G.W.stop(); return true;
 };
@@ -393,16 +448,17 @@ function forestTick(dt) {
   const F = D.FOREST, zi = P.z > F.z0 ? zoneAt(P.z) : -1;
   if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast('🌲 ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
-  for (const u of units.slice()) if (u.kind === 'mob' && dist(u, P) > 46) removeUnit(u);
-  bossT -= dt;
-  const B = F.boss;
-  if (bossT <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.aggro = 12; G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT = 9999; }
+  for (const u of units.slice()) if (u.kind === 'mob' && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
+  for (const B of F.bosses) {
+    bossT[B.id] = (bossT[B.id] || 0) - dt;
+    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.aggro = 12; G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+  }
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
   if (units.filter(u => u.kind === 'mob').length >= F.max) return;
   for (let k = 0; k < 8; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-    const q = F.zones[zoneAt(z)]; if (!q || G.W.blocked(x, z) || Math.hypot(x - B.x, z - B.z) < 10) continue;
+    const q = F.zones[zoneAt(z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
     const depth = (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
     spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
   }
@@ -416,7 +472,8 @@ CB.startDuel = function (idx) {
   for (const u of units.slice()) if (u.kind === 'mob') removeUnit(u);
   CB.refresh(); P.hp = P.max; P.st = []; P.cds = {}; P.shield = 0; P.stun = 0; P.x = -5; P.z = -22; P.face = 1;
   G.W.teleport(P.x, P.z);
-  for (const u of units) if (u.owner) { u.x = P.x - 1 - R(); u.z = P.z + (R() - 0.5) * 2; }
+  for (const u of units) if (u.owner || u === mate) { u.x = P.x - 1 - R(); u.z = P.z + (R() - 0.5) * 2; }
+  if (mate) { mate.alive = true; mate.hp = mate.max; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; }
   const look = oppLook(o), frames = {};
   const art = (f, pose) => { const k = pose + f; return frames[k] || (frames[k] = A.flip(A.knight(look, f, pose))); };
   const u = mkUnit({ team: 1, kind: 'duelist', x: 5, z: -22, max: o.hp, hp: o.hp, atk: o.atk, def: o.def, spd: o.spd, crit: D.BASE_CRIT + o.skill * 10, dodge: o.skill * 10, blk: 5 + o.skill * 10, h: 2.6, sk: o.sk, art: f => art(f, 'idle'), face: -1 });
@@ -484,6 +541,7 @@ function duelLeave() {
   if (duel.u) removeUnit(duel.u);
   duel = null; topEl.hidden = true; topEl.innerHTML = ''; document.getElementById('labels').hidden = false;
   const d = D.PLACES.arena.door; G.W.teleport(d[0], d[1] + 1.2);
+  for (const u of units) if (u.owner || u === mate) { u.x = d[0] - 1 - R(); u.z = d[1] + 1.8 + R(); }
   P.hp = P.max; P.st = []; P.shield = 0; P.stun = 0; P.pose = ''; P.poseT = 0;
   CB.refresh(); G.UI.hud(); G.game.save(); barKey = '';
 }
@@ -499,6 +557,7 @@ CB.tick = function (dt) {
     auraT = 0.25;
     const on = SK.activeAuras(G.S), mul = 1 + (ps.auraP || 0) / 100, ag = {};
     for (const id of on) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(lvOf(id)) * mul; }
+    if (mate && mate.alive) { const M = mate.M, mm = 1 + (mate.ps.auraP || 0) / 100; for (const id of SK.auras(M).slice(0, SK.auraMax(M))) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(SK.eff(M, id)) * mm; } }
     for (const u of units) u.aura = u.team === 0 && (u === P || dist(u, P) < 9) ? ag : {};
   }
   // 聖火靈氣
@@ -524,12 +583,13 @@ CB.tick = function (dt) {
     if (u.poseT > 0) { u.poseT -= dt; if (u.poseT <= 0) u.pose = ''; }
     if (u.flashT > 0) { u.flashT -= dt; if (u.flashT <= 0 && u.s) u.s.material.color.setRGB(1, 1, 1); }
   }
-  if (P.cstackT > 0) { P.cstackT -= dt; if (P.cstackT <= 0) P.cstack = 0; }
-  if (P.nineT > 0) P.nineT -= dt; if (P.stopT > 0) P.stopT -= dt;
+  for (const u of [P, mate]) { if (!u) continue; if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.stopT > 0) u.stopT -= dt; }
+  if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
+  if (P.mech && P.mech.regen && P.alive) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP
   // AI
   if (!duel || duel.phase === 'fight') {
     playerAI(dt);
-    for (const u of units.slice()) if (u !== P && u.alive) unitAI(u, dt);
+    for (const u of units.slice()) if (u !== P && u.alive) (u === mate ? mateAI : unitAI)(u, dt);
   } else { const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; } }
   if (duel) duelTick(dt); else forestTick(dt);
   // 子彈
@@ -566,12 +626,13 @@ function draw(dt) {
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）
-  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P));
+  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || u === mate));
   for (const u of show) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
       u.bar = document.createElement('div'); u.bar.className = 'ubar ' + (u.team === 0 ? (u === P ? 'me' : 'ally') : u.boss || u.kind === 'duelist' ? 'boss' : '');
       u.bar.innerHTML = (u.kind === 'mob' ? `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>` : '') + '<i></i><em></em>';
+      if (u.team === 1) { u.bar.classList.add('tap'); u.bar.addEventListener('pointerdown', e => { if (G.UI.busy() && !duel) return; e.stopPropagation(); e.preventDefault(); focus = u; manualT = 0; G.W.stop(); }); } // 點名字／血條也能選怪
       fxEl.appendChild(u.bar);
     }
     u.bar.style.display = p.ok ? '' : 'none';
@@ -616,9 +677,10 @@ function hud(dt) {
       return `<button class="skb t-${s.tree}" data-cast="${id}"><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`;
     }).join('');
     const au = '';
-    barEl.innerHTML = `<div class="cbme"><div class="hpb me"><i></i><em></em><span></span></div></div>
-      <div class="skrow">${btns || `<span class="dim small">${t('還沒學會主動技能：到 📜 技能樹學，再到「騎士 → 技能列」排順序')}</span>`}
-      ${duel ? '<span class="autotag">🤖 ' + t('自動') + '</span>' : `<button class="autob ${S.autoCast ? 'on' : ''}" data-cbauto>🤖<small>${S.autoCast ? t('自動') : t('手動')}</small></button>`}</div>${au}`;
+    // 上面一排：6 個技能＋右邊自動開關；最下面：HP
+    barEl.innerHTML = `<div class="skrow"><div class="sks">${btns || `<span class="dim small">${t('還沒學會主動技能：到 📜 技能樹學，再到「騎士 → 技能列」排順序')}</span>`}</div>
+      ${duel ? '<span class="autotag">🤖 ' + t('自動') + '</span>' : `<button class="autob ${S.autoCast ? 'on' : ''}" data-cbauto>🤖<small>${S.autoCast ? t('自動') : t('手動')}</small></button>`}</div>${au}
+      <div class="cbme"><div class="hpb me"><i></i><em></em><span></span></div></div>`;
   }
   hudT -= dt;
   const hb = barEl.querySelector('.hpb.me');
