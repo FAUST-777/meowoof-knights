@@ -663,6 +663,7 @@ const NPC_LOOK = {
   stable:  { skin: '#f6d2b0', hair: '#c46a1d', shirt: '#7cb342', apron: '#f5f0e1', hat: '#e8c66a', prop: 'carrot' },
   home:    { skin: '#f3cfae', hair: '#3e2723', shirt: '#ffb3c6', apron: '#ffffff', prop: 'kitten' },
   arena:   { skin: '#eec39a', hair: '#ffd54f', shirt: '#e53935', apron: '#ffd54f', cap: '#1e88e5', prop: 'horn' },
+  egg:     { skin: '#f6d2b0', hair: '#f6d2b0', shirt: '#8d6e63', apron: '#a1887f', bald: true, prop: 'none' },
   guild:   { skin: '#f3cfae', hair: '#5d4037', shirt: '#3949ab', apron: '#e8eaf6', hat: '#283593', prop: 'scroll' },
 };
 A.npc = function (kind, frame = 0) {

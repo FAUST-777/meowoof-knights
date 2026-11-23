@@ -10,6 +10,21 @@ const W = () => COLS() * TS, H = () => WALL + ROWS() * TS;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 HM.isOpen = () => root && !root.hidden;
+// 舒適度＝家具舒適度加總；照顧度＝睡覺／吃飯的家具夠不夠所有貓狗用
+HM.comfort = S => (S.home.furn || []).reduce((a, f) => a + ((D.FURN[f.t] && D.FURN[f.t].comfort) || 0), 0);
+HM.care = S => { let c = 0; for (const f of S.home.furn || []) { const F = D.FURN[f.t]; if (!F) continue; if (F.act === 'sleep') c += F.w * F.h * 2; else if (F.act === 'eat') c += 3; else if (F.act) c += 1; } return Math.min(1, c / Math.max(1, S.pets.length)); };
+HM.rate = S => D.offlineRate(HM.comfort(S), S.pets.length, HM.care(S));
+// 讀檔時結算離線收入
+HM.offline = function () {
+  const S = G.S, last = G.game.lastSeen; G.game.lastSeen = 0;
+  if (!S.house || !last) return;
+  const hrs = Math.min(D.OFFLINE_MAX, (Date.now() - last) / 3600000);
+  if (hrs * 60 < D.OFFLINE_MIN) return;
+  const r = HM.rate(S), gold = Math.floor(r.gold * hrs), cans = Math.floor(r.cans * hrs);
+  if (gold <= 0 && cans <= 0) return;
+  S.gold += gold; S.cans += cans; G.game.save(); G.UI.hud();
+  G.UI.offlineModal(hrs, gold, cans, HM.comfort(S), Math.round(HM.care(S) * 100));
+};
 HM.open = function () {
   root = document.getElementById('home'); root.hidden = false; build = false; hold = null;
   G.W.stop();
@@ -21,7 +36,8 @@ HM.close = function () { if (hold && !hold.isNew) place(hold.x, hold.y, true); h
 function render() {
   const S = G.S, F = S.home;
   const comfort = F.furn.reduce((a, f) => a + (D.FURN[f.t].comfort || 0), 0);
-  root.innerHTML = `<div class="hhead"><b>🏡 ${t('{n} 的家', { n: esc(S.name || '???') })}</b><span class="hinfo">💰 ${S.gold}　🐾 ${S.pets.length}　🛋 ${t('舒適度')} ${comfort}</span>
+  const rt = HM.rate(S);
+  root.innerHTML = `<div class="hhead"><b>🏡 ${t('{n} 的家', { n: esc(S.name || '???') })}</b><span class="hinfo">💰 ${S.gold}　🐾 ${S.pets.length}　🛋 ${t('舒適度')} ${comfort}　💗 ${t('照顧度')} ${Math.round(HM.care(S) * 100)}%<br><small>💤 ${t('離線收入：每小時 💰{g} 🥫{c}（最多 {h} 小時）', { g: rt.gold, c: rt.cans, h: D.OFFLINE_MAX })}</small></span>
       <button class="btn sm" data-hzoom="-1" title="${t('縮小')}">🔍−</button><button class="btn sm" data-hzoom="1" title="${t('放大')}">🔍＋</button>
       <button class="btn sm ${build ? 'gold' : ''}" data-hbuild>${build ? '✔ ' + t('佈置完成') : '🛠 ' + t('佈置')}</button><button class="btn sm" data-hclose>✕</button></div>
     <div class="hmain"><div class="hroom"><canvas id="hcv" width="${W()}" height="${H()}"></canvas><div class="hmsg" id="hmsg"></div></div>

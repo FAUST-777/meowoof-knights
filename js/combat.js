@@ -51,6 +51,7 @@ CB.refresh = function () {
   const S = G.S, st = K.stats(S), ratio = P.max ? P.hp / P.max : 1;
   st0 = st; ps = st.ps;
   P.ps = ps; P.base = st; P.mech = st.mech; P.lvOf = lvOf;
+  P.spd = 6 * (1 + (st.move || 0) / 100);
   Object.assign(P, { max: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, aspd: st.aspd, thorns: st.thorns, leech: st.leech, regen: st.regen, blk: st.blk });
   P.hp = Math.max(1, Math.min(P.max, Math.round(P.max * ratio)));
   mateStats();
@@ -62,7 +63,7 @@ function mateStats() {
   const M = CB.mateState(), mps = SK.passive(M), r = D.MATE_RATIO, mul = k => 1 + (mps[k] || 0) / 100, ratio = mate.max ? mate.hp / mate.max : 1;
   const base = { atk: st0.atk * r * mul('atkP'), def: st0.def * r * mul('defP'), hp: Math.round(st0.hp * r * mul('hpP')) };
   Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: D.BASE_CRIT + mps.crit, critDmg: mps.critDmg, dodge: D.BASE_DODGE + mps.dodge, aspd: st0.aspd * r + mps.aspdP,
-    thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5, lvOf: id => SK.eff(M, id) });
+    thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5, spd: 6.2 * (1 + (st0.move || 0) / 100), lvOf: id => SK.eff(M, id) }); // 夥伴也吃馬的走路速度
   if (mate.alive) mate.hp = Math.max(1, Math.round(mate.max * ratio));
 }
 CB.syncMate = function () {
@@ -123,7 +124,7 @@ const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (ha
 const leechOf = u => u.leech + sv(u, 'leechP') + (u.aura.leech || 0);
 function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
-CB.speedMul = () => 1 + ((P && P.aura.dodge) || 0) / 100;
+CB.speedMul = () => (1 + ((P && P.aura.dodge) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100); // 靈氣＋馬的走路速度
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
 function hit(a, d, mul = 1, opt = {}) {

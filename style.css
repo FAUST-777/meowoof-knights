@@ -442,3 +442,11 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .bghost.del { border-color: #ff5252; opacity: .7; }
 .bghost.del::after { content: ' 🗑'; }
 .mbslots { grid-template-columns: repeat(3, minmax(0, 72px)); }
+
+/* ── 第 25 輪 ── */
+.tcard.special { border-color: #b388ff; box-shadow: 0 0 0 2px #b388ff, 0 0 12px 2px rgba(179, 136, 255, .85); background: #f6f0ff; }
+.ppet.special { filter: drop-shadow(0 0 3px #b388ff) drop-shadow(0 0 6px #d1b3ff); outline: 2px solid #b388ff; outline-offset: -2px; }
+.tcard .mech, .rst .mech { display: block; font-style: normal; color: #7e57c2; font-weight: 700; font-size: 11px; }
+.kquick { position: sticky; top: -10px; z-index: 2; background: var(--paper); padding: 6px 0; margin-top: -6px; }
+.tnode { touch-action: none; }
+.mtray .tcard.special small { display: block; font-size: 0; } .mtray .tcard.special small .mech { font-size: 10px; }

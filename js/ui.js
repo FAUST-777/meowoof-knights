@@ -34,7 +34,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣' }[n.k]} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚' }[n.k]} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -55,13 +55,14 @@ UI.enter = function (k) {
   G.W.stop();
   if (k === 'house') { if (G.S.house) G.HM.open(); else houseModal(); return; }
   if (k === 'well') { wellModal(); return; }
+  if (k === 'egg') { eggTalk(); return; }
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);
 };
 
 // ── 面板 ─────────────────────────────────────────────────────────────
 UI.render = () => { if (UI.sheet) renderSheet(); };
-UI.openSheet = function (k) { UI.sheet = k; $('#sheet').hidden = false; renderSheet(); };
+UI.openSheet = function (k) { UI.sheet = k; $('#sheet').hidden = false; renderSheet(); $('#sheetBody').scrollTop = 0; }; // 打開時一律從最上面開始（看得到配置盔甲＋技能樹）
 UI.closeSheet = function () { UI.sheet = null; $('#sheet').hidden = true; UI.hud(); G.game.save(); };
 function renderSheet() {
   const k = UI.sheet; if (!k) return;
@@ -78,6 +79,17 @@ function itemRow(o) {
   return `<div class="row ${o.on ? 'on' : ''} ${isL ? 'legend' : ''}">${o.pic || ''}<div class="rmain"><b>${o.name}</b><small>${o.desc}</small><span class="rst">${o.stat}</span></div>
     <div class="rbtn">${o.owned ? (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
       : isL ? `<span class="tag">🏆 ${t('衝鋒冠軍獎品')}</span>` : `<button class="btn sm gold" data-buy="${o.type}:${o.id}" ${G.S.gold < o.price ? 'disabled' : ''}>💰${o.price}</button>`}</div></div>`;
+}
+// 離線收入
+UI.offlineModal = function (hrs, gold, cans, comfort, care) {
+  modal(`<h2>🏡 ${t('歡迎回家！')}</h2><p>${t('你不在的 {h} 小時裡，貓狗們在家被照顧得很好，幫你賺了：', { h: hrs.toFixed(1) })}</p>
+    <p class="big"><b>💰 +${gold}　🥫 +${cans}</b></p><p class="dim small">${t('舒適度 {c}・照顧度 {p}%：多擺家具（睡窩、飼料碗）可以賺更多，最多算 {m} 小時。', { c: comfort, p: care, m: D.OFFLINE_MAX })}</p>
+    <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
+};
+// EGG：隨機說一句台詞
+function eggTalk() {
+  const L = D.EGG_LINES, i = Math.floor(Math.random() * L.length);
+  modal(`<div class="story">${img(A.npc('egg', 0), 90)}<p><b>🥚 ${t('光頭小孩 EGG')}</b><br>「${t(L[i], { name: esc(G.S.name || '???') })}」</p></div><div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-egg>${t('再聊一下')}</button></div>`);
 }
 // 許願井：每 D.WELL_CD 秒可以搜一次，搜到特殊貓狗（一小格，有特殊機制）
 function wellModal(found) {
@@ -135,15 +147,15 @@ function smithHtml() {
   const tabs = `<div class="tabs">${[['armor', '🧥 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')], ['shield', '🛡 ' + t('盾牌')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
   let rows = '';
   if (tab === 'armor') rows = D.ARMOR_ORDER.map(id => { const a = D.ARMORS[id], cells = K.grid(id).total; return itemRow({ type: 'armor', id, name: t(a.n), desc: t(a.desc), stat: `${cells} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, price: a.price, owned: S.armors.includes(id), on: S.armor === id, pic: gridPic(id) }); }).join('');
-  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
+  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
   if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: `<span class="emo">🗡</span>` })).join('');
   if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: img(A.mountGear('shield', id), 40) })).join('');
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
 function stableHtml() {
   const S = G.S;
-  return `<p class="npc">👩‍🌾 ${t('馬廄老闆娘：「速度快，衝鋒就撞得大力；穩定好，瞄準就不會晃。」')}</p><div class="list">` +
-    Object.entries(D.HORSES).map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `${t('速度')} ${h.spd}・${t('穩定')} ${h.steady}`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
+  return `<p class="npc">👩‍🌾 ${t('馬廄老闆娘：「馬跑得越快，你平常走得越快，騎馬衝鋒也撞得越大力！」')}</p><div class="list">` +
+    Object.entries(D.HORSES).map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `🏃 ${t('走路速度')} +${h.move || 0}%`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
 }
 function ladder(mode) {
   const S = G.S, list = mode === 'joust' ? D.JOUST : D.DUEL, won = S.wins[mode];
@@ -158,7 +170,7 @@ function ladder(mode) {
 function arenaHtml() {
   const S = G.S, st = K.stats(S), tab = UI.tab.arena || 'duel';
   const mine = tab === 'joust'
-    ? `⚔${st.joustAtk}（${t('含長槍、馬速')}）🛡${st.def} ❤${st.hp}・${t(D.HORSES[S.horse].n)}（${t('速度')}${st.horse.spd}／${t('穩定')}${st.horse.steady}）`
+    ? `⚔${st.joustAtk}（${t('含長槍、馬速')}）🛡${st.def} ❤${st.hp}・${t(D.HORSES[S.horse].n)}（🏃+${st.move}%）・⚡+${st.aspd}%`
     : `⚔${st.atk} 🛡${st.def} ❤${st.hp} 💥${Math.round(st.crit)}%`;
   return `<p class="npc">📯 ${t('傳令官：「歡迎來到騎士比武大會！……這位騎士，你的盔甲剛剛是不是喵了一聲？」')}</p>
     <div class="tabs"><button class="btn sm ${tab === 'duel' ? 'on' : ''}" data-tab="arena:duel">⚔ ${t('劍術比武')}</button><button class="btn sm ${tab === 'joust' ? 'on' : ''}" data-tab="arena:joust">🐎 ${t('騎馬衝鋒（傳說裝備）')}</button></div>
@@ -224,8 +236,8 @@ function gearHtml() {
     sec('🧥 ' + t('盔甲'), own('armor', D.ARMORS, S.armors, (a, id) => `${K.grid(id).total} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, id => gridPic(id))) +
     sec('🛡 ' + t('盾牌'), own('shield', D.SHIELDS, S.shields, a => `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, id => img(A.mountGear('shield', id), 40))) +
     sec('🗡 ' + t('劍'), own('sword', D.SWORDS, S.swords, a => `⚔+${a.atk}`, () => '<span class="emo">🗡</span>')) +
-    sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}`, id => lancePic(id))) +
-    sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `${t('速度')} ${h.spd}・${t('穩定')} ${h.steady}`, id => img(A.horse(id, 0), 44)));
+    sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, id => lancePic(id))) +
+    sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `🏃 ${t('走路速度')} +${h.move || 0}%`, id => img(A.horse(id, 0), 44)));
 }
 // ── 技能列：6 格（點格子 → 挑要放的技能；靈氣放進來就是開著）──────────
 UI.slotSel = null;
@@ -237,12 +249,9 @@ UI.barHtml = function () {
     const tag = s && s.type === 'aura' ? `<em class="on">🌸 ${t('開著')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
     return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
   };
-  const have = SK.learned(S);
-  const chip = id => { const s = D.SKILLS[id], at = slots.indexOf(id); return `<button class="chip2 bchip ${at >= 0 ? 'on' : ''}" data-bpick="${id}">${s.icon} ${t(s.n)}<small>${s.type === 'aura' ? '🌸 ' + t('靈氣') : 'CD ' + s.cd + 's'}${at >= 0 ? '・' + t('在第 {n} 格', { n: at + 1 }) : ''}</small></button>`; };
-  const selBar = sel != null ? `<div class="chips"><b class="small">${t('第 {n} 格：點下面的技能放進來', { n: sel + 1 })}</b>${slots[sel] ? `<button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button>` : ''}<button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div>` : '';
+  const selBar = sel != null && slots[sel] ? `<div class="chips"><button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button><button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div>` : '';
   return `<div class="bslots">${slots.map(cell).join('')}</div>${selBar}
-    <div class="bpick"><small class="dim">${t('把技能拖進格子就是裝備（拖到有技能的格子會覆蓋）；把格子裡的技能拖到空白處就是拿掉。也可以點一下技能放進第一個空格。靈氣放進技能列就會開著，放幾個都有效。')}</small>
-    <div class="chips">${have.length ? have.map(chip).join('') : `<span class="dim small">${t('還沒學會主動技能或靈氣。到 📜 技能樹學習吧！')}</span>`}</div></div>`;
+    <small class="dim">${t('在技能樹把學會的技能直接拖進格子就是裝備（拖到有技能的格子會覆蓋）；把格子裡的技能拖到空白處就是拿掉，格子拖到格子是交換。靈氣放進技能列就會開著，放幾個都有效。')}</small>`;
 };
 // 拖曳
 let bdrag = null, bDragAt = 0;
@@ -252,7 +261,7 @@ document.addEventListener('pointerdown', e => {
   let id = null, from = null;
   if (src.dataset.bslot != null) { from = +src.dataset.bslot; id = G.SK.slots(G.S)[from]; }
   else if (src.dataset.bpick) id = src.dataset.bpick;
-  else { if (e.pointerType !== 'mouse') return; id = src.dataset.sk; if (!G.SK.slottable(id) || !G.SK.eff(G.S, id)) return; }
+  else { id = src.dataset.sk; if (!G.SK.slottable(id) || !G.SK.eff(G.S, id)) return; }
   if (id) bdrag = { id, from, x: e.clientX, y: e.clientY, started: false };
 }, true);
 addEventListener('pointermove', e => {
@@ -296,7 +305,7 @@ function barClick(d) {
 }
 function loadHtml() {
   const S = G.S;
-  return `<div class="adrow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}</div>
+  return `<div class="adrow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}<button class="btn sm gold" data-kgo="tree">📜 ${t('到技能樹拖技能進來')}</button></div>
     <div class="adrow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
 }
 function loadSet(spec) {
@@ -475,19 +484,20 @@ UI.init = function () {
   $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-egg],[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
     if (d.bslot != null || d.bpick || d.bclear != null) { barClick(d); return; }
     if (d.house != null) buyHouse();
     if (d.well != null) searchWell();
+    if (d.egg != null) eggTalk();
     if (d.duelgo != null) { closeModal(); UI._prep = null; UI.closeSheet(); G.CB.startDuel(+d.duelgo); return; }
     if (d.ad) adSet(d.ad);
     if (d.adgo != null) adGo();
     if (d.exch != null) exchangeModal();
     if (d.exdo) exDo(d.exdo);
     if (d.ld) loadSet(d.ld);
-    if (d.kgo) { UI.closeSheet(); UI.kback = true; if (d.kgo === 'pack') G.PK.open(); else G.TR.open(); }
+    if (d.kgo) { if (!$('#modal').hidden) { closeModal(); UI._prep = null; } UI.closeSheet(); UI.kback = true; if (d.kgo === 'pack') G.PK.open(); else G.TR.open(); }
     if (d.doll != null) { const i = d.doll.indexOf(':'); setDoll(d.doll.slice(0, i), d.doll.slice(i + 1)); }
     if (d.hatbuy) { const S = G.S, h = D.HATS[d.hatbuy]; if (S.gold < h.price) UI.toast(t('金幣不夠')); else { S.gold -= h.price; S.hats.push(d.hatbuy); S.doll.hat = d.hatbuy; UI.toast(t('買下了 {n}！', { n: t(h.n) })); G.game.save(); renderSheet(); UI.hud(); } }
     if (d.dollreset != null) { G.S.doll = Object.assign({}, D.DOLL_DEFAULT, { hat: G.S.doll.hat }); G.game.save(); renderSheet(); }
@@ -523,6 +533,7 @@ UI.init = function () {
   });
   UI.hud();
   if (!G.S.name) askName(); else if (!G.S.story) story(0);
+  else setTimeout(() => G.HM.offline(), 600);
   if (G.S._refund) { const n = G.S._refund; delete G.S._refund; setTimeout(() => UI.toast(t('六大技能體系全部翻新了！退還了 {n} 點技能點，到 📜 技能樹重新點吧！', { n })), 800); }
 };
 })();

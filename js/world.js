@@ -130,7 +130,7 @@ function build() {
   W.npcs = [];
   for (const [k, pl] of Object.entries(P)) {
     if (!pl.npc) continue;
-    const n = spr(A.npc(k, 0), 1.55, pl.npc[0], pl.npc[1]); n.userData.k = k; shadow(pl.npc[0], pl.npc[1], 0.4);
+    const n = spr(A.npc(k, 0), pl.h || 1.55, pl.npc[0], pl.npc[1]); n.userData.k = k; shadow(pl.npc[0], pl.npc[1], 0.4);
     picks.push({ obj: n, place: k }); W.npcs.push(n);
     solids.push({ x0: pl.npc[0] - 0.35, x1: pl.npc[0] + 0.35, z0: pl.npc[1] - 0.3, z1: pl.npc[1] + 0.3 });
   }

@@ -39,7 +39,7 @@ function end() { root.hidden = true; root.innerHTML = ''; M = null; if (G.CB) G.
 function float(x, y, txt, col, big) { const n = M.txt.filter(o => Math.abs(o.x - x) < 30 && o.t > 0.75).length; M.txt.push({ x: x + (n % 2 ? 14 : 0), y: y - n * 13, txt, col, t: 1.1, big }); }
 function sparks(x, y, col, n = 10) { for (let i = 0; i < n; i++) M.fx.push({ x, y, vx: (R() - 0.5) * 120, vy: -R() * 90, t: 0.7, c: col }); }
 function fighterFromStats(st) {
-  return { atk: st.joustAtk, def: st.def, crit: st.crit + (st.horse ? st.horse.steady : 0), critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, leech: st.leech, regen: st.regen, rageAtk: st.ps.rageAtk || 0, dotAmp: 0 };
+  return { atk: st.joustAtk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, leech: st.leech, regen: st.regen, rageAtk: st.ps.rageAtk || 0, dotAmp: 0 };
 }
 function fighterFromOpp(o) {
   return { atk: o.atk * (1 + o.spd * 0.04), def: o.def, crit: D.BASE_CRIT + o.skill * 10, critDmg: 0, dodge: o.skill * 8, blk: 5 + o.skill * 10, thorns: 0, leech: 0, regen: 0, rageAtk: 0, dotAmp: 0 };

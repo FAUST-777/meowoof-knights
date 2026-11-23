@@ -64,6 +64,7 @@ D.MECH = {
   taunt:   '自動挑釁：怪物永遠優先打你',
   share:   '生命共享：你被打時，夥伴幫你分擔 5% 傷害',
   leech:   '吸血 +5%',
+  aspd:    '攻擊速度 +25%',
 };
 const SPC = (n, kind, mech, fur, dark, style, desc) => ({ n, kind, shape: ['H'], atk: 1, def: 1, hp: 1, price: 400, special: mech, look: { fur, dark, belly: '#ffffff', pat: 'plain', ear: style.ear === 'dog' ? 'point' : style.ear }, style, desc });
 D.SPECIAL_PETS = {
@@ -76,6 +77,7 @@ D.SPECIAL_PETS = {
   sp_dodge: SPC('忍者灰貓', 'cat', 'dodge', '#9aa3ad', '#37343f', { ear: 'cat', face: 'point', tail: 'cat', darkTail: true, eye: '#80deea' }, '一眨眼就不見了。'),
   sp_taunt: SPC('大嗓門吉娃娃', 'dog', 'taunt', '#f3c69b', '#a1662f', { ear: 'dog', face: 'plain', tail: 'thin', eye: '#3b2a24' }, '一直叫，怪物都氣得只想打你。'),
   sp_share: SPC('守護小白狗', 'dog', 'share', '#fafafa', '#d7ccc8', { ear: 'flop', face: 'plain', tail: 'fluff' }, '會把你的痛分一點給夥伴。'),
+  sp_aspd:  SPC('疾風虎斑貓', 'cat', 'aspd', '#bcaaa4', '#5d4037', { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true, eye: '#69f0ae' }, '爪子快到看不見。'),
   sp_leech: SPC('吸血鬼黑貓', 'cat', 'leech', '#2b2b34', '#7f0000', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ff1744' }, '有兩顆小尖牙。'),
 };
 Object.assign(D.PETS, D.SPECIAL_PETS); // 特殊貓狗不在 PET_ORDER（不會變成流浪貓狗、也不會被救出）
@@ -113,11 +115,11 @@ D.SYNERGY = { cat: { stat: 'crit', v: 1, n: '喵喵共鳴' }, dog: { stat: 'def'
 
 // ── 武器 ─────────────────────────────────────────────────────────────
 D.LANCES = {
-  wood:  { n: '木頭長槍', price: 0, atk: 1, color: '#c8a26b', desc: '一戳就斷。' },
-  iron:  { n: '鐵頭長槍', price: 150, atk: 4, color: '#90a4ae', desc: '槍頭包了鐵皮。' },
-  knight:{ n: '騎士長槍', price: 450, atk: 8, color: '#5c6bc0', desc: '掛著藍金旗幟的正式比武用槍。' },
-  solar: { n: '黑金太陽矛', price: 950, atk: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
-  // 長槍只在騎馬衝鋒用
+  wood:  { n: '木頭長槍', price: 0, atk: 1, aspd: 0, color: '#c8a26b', desc: '一戳就斷。' },
+  iron:  { n: '鐵頭長槍', price: 150, atk: 4, aspd: 4, color: '#90a4ae', desc: '槍頭包了鐵皮。' },
+  knight:{ n: '騎士長槍', price: 450, atk: 8, aspd: 8, color: '#5c6bc0', desc: '掛著藍金旗幟的正式比武用槍。' },
+  solar: { n: '黑金太陽矛', price: 950, atk: 12, aspd: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
+  // aspd：攻擊速度 +%（平常戰鬥、騎馬衝鋒都有效）；atk 只加騎馬衝鋒
 };
 D.SWORDS = {
   wood:  { n: '木劍', price: 0, atk: 1, color: '#c8a26b', desc: '練習用的。' },
@@ -134,13 +136,13 @@ D.SHIELDS = {
   aegis: { n: '傳說・獅心神盾', price: 0, legend: true, def: 16, hp: 40, blk: 25, color: '#ffd54f', desc: '騎馬衝鋒冠軍獎品。盾面上的獅子會對敵人吼。' },
 };
 // ── 馬 ──────────────────────────────────────────────────────────────
-// spd 速度（衝鋒力道）、steady 穩定（瞄準晃動越小）
+// move：走路速度 +%（主角和夥伴都有效；騎馬衝鋒時速度越快傷害越高）
 D.HORSES = {
-  donkey: { n: '老驢子', price: 0, spd: 2, steady: 2, color: '#9e9e9e', mane: '#616161', desc: '走得慢，但很努力。', donkey: true },
-  pony:   { n: '棕色小馬', price: 120, spd: 4, steady: 4, color: '#a0522d', mane: '#4e2a14', desc: '溫順的小馬。' },
-  white:  { n: '白色戰馬', price: 380, spd: 7, steady: 6, color: '#f5f5f5', mane: '#cfd8dc', desc: '受過訓練的戰馬。' },
-  black:  { n: '黑色駿馬', price: 700, spd: 10, steady: 5, color: '#2b2b33', mane: '#111', desc: '衝很快，但脾氣有點大。' },
-  pegasus:{ n: '傳說・天馬', price: 0, legend: true, spd: 14, steady: 9, color: '#e8f4ff', mane: '#9ad0ff', desc: '騎馬衝鋒冠軍獎品。跑起來好像在飛。' },
+  donkey: { n: '老驢子', price: 0, move: 0, color: '#9e9e9e', mane: '#616161', desc: '走得慢，但很努力。', donkey: true },
+  pony:   { n: '棕色小馬', price: 120, move: 8, color: '#a0522d', mane: '#4e2a14', desc: '溫順的小馬。' },
+  white:  { n: '白色戰馬', price: 380, move: 15, color: '#f5f5f5', mane: '#cfd8dc', desc: '受過訓練的戰馬。' },
+  black:  { n: '黑色駿馬', price: 700, move: 22, color: '#2b2b33', mane: '#111', desc: '衝很快，但脾氣有點大。' },
+  pegasus:{ n: '傳說・天馬', price: 0, legend: true, move: 32, color: '#e8f4ff', mane: '#9ad0ff', desc: '騎馬衝鋒冠軍獎品。跑起來好像在飛。' },
 };
 
 // ── 比武大會 ─────────────────────────────────────────────────────────
@@ -326,6 +328,7 @@ D.PLACES = {
   home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
   house: { n: '待售的房子', x: 29, z: -2.5, door: [29, 1.9] },
   guild: { n: '冒險者公會', x: -29, z: -3, npc: [-26.8, 0.9], door: [-26.8, 2.4] },
+  egg:   { n: '光頭小孩 EGG', x: -3.6, z: -14.2, npc: [-3.6, -14.2], door: [-3.6, -12.8], small: true, talk: true, h: 1.15 },
   well:  { n: '許願井', x: 3.3, z: 3, door: [3.3, 4.6], small: true },
 };
 // ── 自己的家（村子右邊）────────────────────────────────────────────────
@@ -356,6 +359,10 @@ D.FURN_SELL = 0.5;      // 賣掉家具退回幾成
 D.HOME_FLOORS = { wood: ['木地板', '#c89a64'], cream: ['奶油磁磚', '#efe0c2'], pink: ['粉紅地毯', '#f3c4d4'], mint: ['薄荷磁磚', '#bfe6d2'], blue: ['天空藍', '#b9d3f0'], walnut: ['胡桃木', '#8a5d3b'], gray: ['水泥灰', '#a9a9b2'] };
 D.HOME_WALLS = { cream: ['奶油', '#f5e6c8'], pink: ['粉紅', '#fadbe4'], mint: ['薄荷', '#d6f2e4'], sky: ['天藍', '#d7e8fa'], lilac: ['淡紫', '#e6dcff'], brick: ['磚紅', '#c8664a'], navy: ['深藍', '#2f3f6e'], green: ['墨綠', '#3f6b52'] };
 D.DECO_COST = 20;
+// 離線收入：買了房子，家裡越舒適、貓狗越被照顧好，離線時賺越多（最多算 D.OFFLINE_MAX 小時）
+D.OFFLINE_MAX = 12;
+D.OFFLINE_MIN = 5;          // 離開幾分鐘以上才算
+D.offlineRate = (comfort, pets, care) => ({ gold: Math.round((comfort * 8 + Math.min(pets, 40) * 3) * (0.4 + 0.6 * care)), cans: Math.round(comfort / 8 * (0.4 + 0.6 * care) * 10) / 10 });
 
 // ── 黑暗森林（村子下方，無縫地圖）：越往南越深、怪越強；打倒怪物有機會救出被抓走的貓狗 ──
 // 怪物基本數值是 Lv 1 的；等級越高越強（D.mobScale）
@@ -428,6 +435,21 @@ D.MATE_REVIVE = 15;        // 倒下幾秒後回來
 D.MATE_SKINS = ['#f6d2b0', '#eec39a', '#d9a066', '#a86b3c'];
 D.MATE_HAIRS = ['#3e2723', '#6d4c41', '#c46a1d', '#ffd54f', '#e0e0e0', '#ef5da8', '#5c6bc0'];
 D.MATE_DEFAULT = { name: '', gender: 'f', skin: '#f6d2b0', hairCol: '#6d4c41', tabard: '#7bd389', plume: '#2bb3a3', cape: '#2bb3a3', armor: '', logo: 'paw', logoCol: '#fbe8c0', tree: 'sun', skills: {} };
+// 比武大會門口的光頭小孩 EGG（彩蛋：向《冰與火之歌》的鄧克與伊戈致敬）
+D.EGG_LINES = [
+  '我叫 EGG。不是因為我的頭像蛋……好啦，可能有一點。',
+  '我的頭是剃的，不是禿！比武大會這麼熱，剃光比較涼快。',
+  '笨蛋{name}爵士，你的腦袋硬得像城牆一樣！',
+  '讓我當你的侍從吧！我會幫你擦盔甲、餵馬……還有幫盔甲裡的貓狗梳毛。',
+  '真正的騎士要保護弱小的人。弱小的貓也算。',
+  '騎士要勇敢、要正直、要守護別人。可是沒有人規定盔甲裡不能有狗。',
+  '長槍出手要快、馬要跑得快，衝鋒才撞得大力！這是我在馬廄偷聽到的。',
+  '我其實有一個很長很長的名字，可是你叫我 EGG 就好。',
+  '我認得好多家族的紋章喔，可是你胸口那個肉球，我真的沒看過。',
+  '輸了也沒關係，連最高大的騎士也會從馬上摔下來。重點是再爬上去。',
+  '你的盔甲剛剛……是不是打了一個噴嚏？',
+  '等我長大，也要穿一副塞滿貓的盔甲。',
+];
 D.STRAY_MAX = 3;          // 村子裡同時最多幾隻流浪貓狗
 D.STRAY_EVERY = 45;       // 幾秒冒出一隻
 D.ADOPT_MUL = 0.6;        // 收養價格＝貓狗價格 × 這個

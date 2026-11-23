@@ -38,7 +38,7 @@ function trayHtml(S, mobile) {
         <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
       ${shapes}<div class="tray ${mobile ? 'mtray' : ''}" id="tray"></div>`;
 }
-function statLine(o) { return `⚔${o.atk} 🛡${o.def} ❤${o.hp}`; }
+function statLine(o) { return `⚔${o.atk} 🛡${o.def} ❤${o.hp}` + (o.special ? `<em class="mech">✨ ${t(D.MECH[o.special])}</em>` : ''); }
 function render() {
   const S = G.S, g = K.grid(armorId), st = K.stats(S, armorId);
   const owned = S.armors, mob = innerWidth < 760;
@@ -74,7 +74,7 @@ function render() {
   for (const p of K.pack(S, armorId)) {
     const pet = K.pet(S, p.u), c = A.pet(pet.sp, p.r), img = new Image();
     const el = document.createElement('canvas'); el.width = c.width; el.height = c.height; el.getContext('2d').drawImage(c, 0, 0);
-    el.className = 'ppet'; el.dataset.u = p.u;
+    el.className = 'ppet' + (D.PETS[pet.sp].special ? ' special' : ''); el.dataset.u = p.u; // 特殊貓狗：紫色螢光框
     Object.assign(el.style, { left: p.x * cs + 'px', top: p.y * cs + 'px', width: c.width / A.CELL * cs + 'px', height: c.height / A.CELL * cs + 'px' });
     board.appendChild(el);
   }
@@ -83,7 +83,7 @@ function render() {
   free.sort((a, b) => K.size(b.sp) - K.size(a.sp));
   for (const p of free) {
     const P = D.PETS[p.sp], c = A.pet(p.sp, 0), card = document.createElement('div');
-    card.className = 'tcard'; card.dataset.u = p.u;
+    card.className = 'tcard' + (P.special ? ' special' : ''); card.dataset.u = p.u;
     const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
     const lim = tray.classList.contains('mtray') ? 30 : 56, sc = Math.min((lim === 30 ? 1.3 : 2.2) * 14 / A.CELL, lim / Math.max(c.width, c.height) * 1.6);
     cv.style.width = c.width * sc + 'px'; cv.style.height = c.height * sc + 'px';

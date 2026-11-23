@@ -105,12 +105,14 @@ K.stats = function (S, armorId) {
     atk, def, hp, pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
     sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk + (mech.blk ? 10 : 0),
     crit: D.BASE_CRIT + syn.crit + ps.crit, critDmg: ps.critDmg + (mech.critDmg ? 25 : 0),
-    dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP),
+    dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP + (L.aspd || 0) + (mech.aspd ? 25 : 0)),
     thorns: ps.thorns, leech: ps.leech + (mech.leech ? 5 : 0), regen: ps.regen, ps, mech,
-    horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
+    horse: Hh ? { move: Hh.move || 0 } : null, move: Hh ? Hh.move || 0 : 0,
     // 騎馬衝鋒用的攻擊（含長槍、馬速）
-    joustAtk: Math.round((atk + L.atk * 3) * (1 + (Hh ? Hh.spd : 0) * 0.04)),
+    joustAtk: 0,
   };
+  // 騎馬衝鋒：長槍＋攻速＋馬的速度越高傷害越強
+  st.joustAtk = Math.round((atk + L.atk * 3) * (1 + st.aspd * 0.5 / 100) * (1 + st.move / 100));
   return st;
 };
 // 戰力（排序／顯示用）

@@ -29,6 +29,7 @@ game.load = function () {
   if (S.duel && !S.bar.length) S.bar = (S.duel.sk || []).slice(); delete S.duel; delete S.autoCan;
   S.stats = Object.assign({ kill: 0, rescue: 0 }, S.stats);
   S.home = Object.assign({ furn: [], floor: 'wood', wall: 'cream' }, S.home || {}); S.home.furn = (S.home.furn || []).filter(f => f && D.FURN[f.t]);
+  game.lastSeen = S.lastSeen || 0; // 離線收入用（存檔時會更新成現在）
   S._refund = G.SK.migrate(S);
   S.pets = S.pets.filter(p => D.PETS[p.sp]);
   K.clean(S);
@@ -44,7 +45,7 @@ game.exchange = function (dir, n) {
   game.save(); return true;
 };
 game.exchangeMax = dir => (dir === 'toCan' ? Math.floor(G.S.gold / D.CAN_RATE) : Math.floor(G.S.cans));
-game.save = function () { try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
+game.save = function () { if (G.S) G.S.lastSeen = Date.now(); try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
 game.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
 game.importCode = function (txt) {
   const S = JSON.parse(decodeURIComponent(escape(atob(txt.trim()))));
