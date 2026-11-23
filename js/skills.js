@@ -35,7 +35,7 @@ SK.why = function (S, id) {
   if (S.sp <= 0) return '沒有技能點';
   return '';
 };
-SK.learn = function (S, id) { if (SK.why(S, id)) return false; S.skills[id] = SK.lv(S, id) + 1; S.sp--; return true; };
+SK.learn = function (S, id) { if (SK.why(S, id)) return false; S.skills[id] = SK.lv(S, id) + 1; S.sp--; if (S.skills[id] === 1 && SK.on(S, D.SKILLS[id].tree)) SK.autoSlot(S, id); return true; };
 SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a + b, 0); S.skills = {}; S.sp += n; };
 // 被動總和
 SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', 'thornStun', 'leech', 'regen', 'rageAtk', 'lowDr', 'nine', 'risk',
@@ -49,21 +49,32 @@ SK.passive = function (S) {
   }
   return o;
 };
-// 靈氣：學會的靈氣、目前開著的（最多 1 個；學了「萬獸之王」可以 2 個）
+// 技能列：固定 D.BAR_MAX 格（S.bar，空格＝null），可以放主動技能和靈氣
+//   靈氣放進技能列就是開著（前 SK.auraMax 個有效），主動技能照格子順序自動施放
+SK.slottable = id => D.SKILLS[id] && (D.SKILLS[id].type === 'active' || D.SKILLS[id].type === 'aura');
+SK.slots = function (S) {
+  const b = (Array.isArray(S.bar) ? S.bar : []).slice(0, D.BAR_MAX).map(id => (SK.slottable(id) ? id : null));
+  while (b.length < D.BAR_MAX) b.push(null);
+  return b;
+};
+SK.learned = S => Object.keys(D.SKILLS).filter(id => SK.slottable(id) && SK.eff(S, id));
+SK.bar = S => SK.slots(S).filter(id => id && SK.eff(S, id));
+SK.setSlot = function (S, i, id) {
+  const b = SK.slots(S); const j = b.indexOf(id);
+  if (j >= 0) b[j] = b[i]; // 已經在別格：兩格交換
+  b[i] = id; S.bar = b;
+};
+SK.clearSlot = function (S, i) { const b = SK.slots(S); b[i] = null; S.bar = b; };
+// 新學會的主動技能／靈氣自動放進第一個空格
+SK.autoSlot = function (S, id) {
+  if (!SK.slottable(id)) return -1;
+  const b = SK.slots(S); if (b.includes(id)) return b.indexOf(id);
+  const i = b.indexOf(null); if (i < 0) return -1;
+  b[i] = id; S.bar = b; return i;
+};
 SK.auraMax = S => (SK.eff(S, 'a_ult') ? 2 : 1);
 SK.auras = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].type === 'aura' && SK.eff(S, id));
-SK.activeAuras = function (S) {
-  const have = SK.auras(S);
-  let on = (S.auras || []).filter(id => have.includes(id)).slice(0, SK.auraMax(S));
-  if (!on.length && have.length) on = [have[0]];
-  return on;
-};
-SK.setAura = function (S, id) {
-  const on = SK.activeAuras(S), max = SK.auraMax(S), i = on.indexOf(id);
-  if (i >= 0) { if (on.length > 1) on.splice(i, 1); }
-  else { on.push(id); while (on.length > max) on.shift(); }
-  S.auras = on;
-};
+SK.activeAuras = S => SK.bar(S).filter(id => D.SKILLS[id].type === 'aura').slice(0, SK.auraMax(S));
 // 讀檔：已經不存在的技能把點數退回來
 SK.migrate = function (S) {
   let back = 0;
@@ -76,14 +87,14 @@ SK.migrate = function (S) {
   if (!S.sk7) { S.sk7 = 1; S.treesOn = []; }
   if (!S.treesOn.length) S.treesOn = D.TREES_DEFAULT.slice();
   S.sp += back; delete S.jsel;
-  S.bar = (S.bar || []).filter(id => D.SKILLS[id] && D.SKILLS[id].type === 'active');
-  S.auras = (S.auras || []).filter(id => D.SKILLS[id] && D.SKILLS[id].type === 'aura');
+  // 第 20 輪：技能列固定 6 格，靈氣也放進技能列（舊的靈氣選擇搬進空格）
+  const old = (S.bar || []).filter(SK.slottable).concat((S.auras || []).filter(SK.slottable));
+  S.bar = SK.slots({ bar: [...new Set(old)] }); delete S.auras;
+  if (!S.bar.some(Boolean)) for (const id of SK.learned(S)) SK.autoSlot(S, id);
   return back;
 };
-// 學會的主動技能（技能列可以放的）
+// 學會的主動技能
 SK.actives = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].type === 'active' && SK.eff(S, id));
-// 技能列：照順序；沒設定就自動帶前 D.BAR_MAX 個學會的
-SK.bar = function (S) { const have = SK.actives(S), sel = (S.bar || []).filter(id => have.includes(id)); return (sel.length ? sel : have).slice(0, D.BAR_MAX); };
 
 // 經驗值；回傳升了幾級
 SK.gainXp = function (S, n) {

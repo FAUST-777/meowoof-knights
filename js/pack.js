@@ -176,7 +176,7 @@ function holdBar() {
   if (!hold) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'holdbar'; bar.className = 'holdbar';
-    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放這裡')}</button><button class="btn" data-hb="back">✕ ${t('放回')}</button><small>${t('再點一下貓狗也能旋轉')}</small>`;
+    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放這裡')}</button><button class="btn" data-hb="back">✕ ${t('放回')}</button><small>${matchMedia('(pointer: coarse)').matches ? t('再點一下貓狗也能旋轉') : t('按右鍵、R 或滾輪也能旋轉；點格子放下')}</small>`;
     // 用 pointerdown 處理並擋掉，避免被當成「點格子放下」
     bar.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
@@ -259,7 +259,7 @@ PK.bind = function () {
   root.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     const pt = { x: e.clientX, y: e.clientY };
-    if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true, onGhost: inGhost(pt) }; return; }
+    if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true, onGhost: e.pointerType !== 'mouse' && inGhost(pt) }; return; } // 滑鼠：貓狗跟著游標，點一下就是放下（右鍵／R／滾輪旋轉）；觸控：再點一下貓狗＝旋轉
     const card = e.target.closest('.tcard'), pp = e.target.closest('.ppet');
     const el = card || pp; if (!el) return;
     e.preventDefault();

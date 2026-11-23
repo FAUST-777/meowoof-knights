@@ -375,3 +375,23 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   .hmain { flex-direction: column; } .hpanel { width: auto; max-height: 42vh; }
   #cbbar .skb { width: 54px; height: 54px; } #cbbar .skb b { display: none; }
 }
+
+/* ── 第 20 輪：技能列 6 格 ── */
+.bslots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.bslot { position: relative; font: inherit; min-height: 66px; border-radius: 12px; border: 3px solid #81d4fa; background: #23313b; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; min-width: 0; }
+.bslot.empty { border: 3px dashed #8a7a66; background: rgba(0,0,0,.12); color: #8a7a66; }
+.bslot .plus { font-size: 24px; font-weight: 900; }
+.bslot span { font-size: 22px; line-height: 1; }
+.bslot b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bslot em { font-style: normal; font-size: 10px; opacity: .8; white-space: nowrap; } .bslot em.on { color: #f8bbd0; opacity: 1; }
+.bslot small { position: absolute; top: 2px; left: 5px; font-size: 10px; opacity: .7; }
+.bslot.sel { box-shadow: 0 0 0 3px #ffd54f; transform: translateY(-2px); }
+.bslot.off { opacity: .5; }
+.bslot.t-fur { border-color: #90caf9; } .bslot.t-aura { border-color: #f48fb1; } .bslot.t-wolf { border-color: #ffd54f; } .bslot.t-sun { border-color: #ffb74d; } .bslot.t-vamp { border-color: #ef5350; } .bslot.t-necro { border-color: #b388ff; }
+.bpick { background: rgba(255, 213, 79, .15); border: 2px solid #ffd54f; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.tbar { width: 100%; max-width: 420px; background: rgba(0,0,0,.25); border-radius: 10px; padding: 6px 8px; }
+.tbar .chip2 { color: var(--ink); }
+.skb.aura { border-style: dashed; } .skb.aura.on { box-shadow: 0 0 10px #f48fb1; } .skb.aura.off { opacity: .5; }
+@media (max-width: 760px) { .bslot { min-height: 56px; } .bslot b { display: none; } .bslot span { font-size: 20px; } }
+.bpick .btn.ghost { color: inherit; } .tbar .bpick { color: #fff; }
+.chkrow { display: flex; gap: 8px; align-items: center; cursor: pointer; }

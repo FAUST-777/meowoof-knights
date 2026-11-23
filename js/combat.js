@@ -59,12 +59,12 @@ CB.init = function () {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.dataset.cast) cast(b.dataset.cast, true);
     if (b.dataset.cbauto != null) { G.S.autoCast = !G.S.autoCast; barKey = ''; G.UI.toast(G.S.autoCast ? t('🤖 自動施放：開') : t('🤖 自動施放：關（自己按技能）')); G.game.save(); }
-    if (b.dataset.aura) { SK.setAura(G.S, b.dataset.aura); barKey = ''; G.game.save(); G.UI.toast(t('靈氣：{n}', { n: SK.activeAuras(G.S).map(id => t(D.SKILLS[id].n)).join('＋') })); }
+    if (b.dataset.aura) G.UI.toast(SK.activeAuras(G.S).includes(b.dataset.aura) ? t('「{n}」靈氣開著（放在技能列就會一直開著）', { n: t(D.SKILLS[b.dataset.aura].n) }) : t('靈氣同時只能 {n} 個有效：技能列裡前面的優先', { n: SK.auraMax(G.S) }));
   });
   topEl.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.cbquit != null) duelEnd(false, true); if (b.dataset.cbend != null) duelLeave(); });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (G.UI.busy() && !duel)) return;
-    const n = +e.key; if (n >= 1 && n <= D.BAR_MAX) { const id = SK.bar(G.S)[n - 1]; if (id) cast(id, true); }
+    const n = +e.key; if (n >= 1 && n <= D.BAR_MAX) { const id = SK.slots(G.S)[n - 1]; if (id && SK.eff(G.S, id) && D.SKILLS[id].type === 'active') cast(id, true); }
     if (duel && duel.phase === 'result' && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); duelLeave(); }
   });
 };
@@ -190,17 +190,19 @@ function playerDown() {
 }
 
 // ── 召喚 ─────────────────────────────────────────────────────────────
-function summonCount(type) { return units.filter(u => u.owner === P && u.type === type && u.alive).length; }
+// 召喚物全部永久（直到被打倒）；每種有上限，全部加起來最多 D.SUMMON_CAP 隻
+function summonCount(type) { return units.filter(u => u.owner === P && (!type || u.type === type) && u.alive).length; }
 function summon(type, n, pct) {
   const Sm = D.SUMMONS[type], sp = 1 + (ps.summonP || 0) / 100;
+  n = Math.min(n, D.SUMMON_CAP - summonCount());
   for (let i = 0; i < n; i++) {
     const a = R() * Math.PI * 2, x = P.x + Math.cos(a) * 1.4, z = P.z + Math.sin(a) * 1.4;
     const v = uid;
     mkUnit({ team: 0, kind: 'summon', type, owner: P, x, z, atk: st0.atk * pct / 100 * sp, def: st0.def * Sm.def, max: Math.round(st0.hp * Sm.hp * sp), hp: Math.round(st0.hp * Sm.hp * sp),
-      range: Sm.range, spd: Sm.spd, gap: Sm.gap, ranged: Sm.ranged, ttl: Sm.ttl, fly: Sm.fly, h: Sm.h, crit: D.BASE_CRIT, art: f => A.summon(type, f, v) });
+      range: Sm.range, spd: Sm.spd, gap: Sm.gap, ranged: Sm.ranged, fly: Sm.fly, h: Sm.h, crit: D.BASE_CRIT, art: f => A.summon(type, f, v) });
   }
 }
-function summonMax(id) { const l = lvOf(id); return l ? sv2(id, l) + (ps.summonMax || 0) : 0; }
+function summonMax(id) { const l = lvOf(id); return l ? sv2(id, l) + (/^n_/.test(id) ? ps.summonMax || 0 : 0) : 0; }
 
 // ── 技能 ─────────────────────────────────────────────────────────────
 function cast(id, manual) {
@@ -230,14 +232,14 @@ function cast(id, manual) {
     case 's_quilt': giveShield(P, P.max * v / 100, 8); break;
     case 's_ult': addSt(P, 'hot', P.max * 0.05, d); for (const u of allies(P)) if (dist(P, u) < 9) addSt(u, 'atkP', v, d); for (const e of around(7)) addSt(e, 'blind', 40, d); fxRing(P, '#fff176'); break;
     case 'v_bite': { face(P, tg); const r = hit(P, tg, v / 100); if (r && r.dmg) heal(P, r.dmg * 0.5); break; }
-    case 'v_bat': summon('bat', d, v); break;
+    case 'v_bat': { const n = summonMax(id) - summonCount('bat'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon('bat', n, v); break; }
     case 'v_price': P.hp = Math.max(1, P.hp - P.max * 0.1); addSt(P, 'atkP', v, d); addSt(P, 'leechP', 10, d); break;
-    case 'v_wolf': summon('wolf', d, v); break;
+    case 'v_wolf': { const n = summonMax(id) - summonCount('wolf'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon('wolf', n, v); break; }
     case 'v_mist': for (const e of around(4.5)) { hit(P, e, v / 100); addSt(e, 'bleed', atkOf(P) * 0.15, 4); } fxRing(P, '#c62828'); break;
-    case 'v_ult': addSt(P, 'atkP', v, d); addSt(P, 'leechP', 20, d); summon('bat', 6, 30 + 4 * l); break;
+    case 'v_ult': { addSt(P, 'atkP', v, d); addSt(P, 'leechP', 20, d); const bl = lvOf('v_bat'); summon('bat', Math.max(0, (bl ? summonMax('v_bat') : 0) + 3 - summonCount('bat')), bl ? D.SKILLS.v_bat.v(bl) : 20); break; }
     case 'n_cat': case 'n_dog': case 'n_mage': {
       const type = { n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage' }[id];
-      if (summonCount(type) >= summonMax(id)) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
+      if (summonCount(type) >= summonMax(id) || summonCount() >= D.SUMMON_CAP) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
       summon(type, 1, v); break;
     }
     case 'n_bone': giveShield(P, P.max * v / 100, 10); break;
@@ -248,7 +250,7 @@ function cast(id, manual) {
       for (const e of foes(P)) if (dist(sk, e) < 3.5) hit(P, e, v / 100, { sure: true });
       fxRing(sk, '#ff7043'); removeUnit(sk); break;
     }
-    case 'n_ult': summon('skarmy', 6, 40 + 5 * l); addSt(P, 'sumAtk', v, d); fxRing(P, '#b388ff'); break;
+    case 'n_ult': summon('skarmy', Math.max(0, 6 - summonCount('skarmy')), 25 + 3 * l); addSt(P, 'sumAtk', v, d); fxRing(P, '#b388ff'); break;
     default: return false;
   }
   P.cds[id] = s.cd; P.pose = 'cast'; P.poseT = 0.35; P.hurtT = Math.min(P.hurtT, 2);
@@ -261,7 +263,7 @@ CB.cast = id => cast(id, true);
 function autoCast() {
   const S = G.S, bar = SK.bar(S), near = r => foes(P).some(e => dist(P, e) <= r);
   for (const id of bar) {
-    const s = D.SKILLS[id]; if ((P.cds[id] || 0) > 0) continue;
+    const s = D.SKILLS[id]; if (s.type !== 'active' || (P.cds[id] || 0) > 0) continue;
     let ok = false;
     switch (s.ai) {
       case 'atk': ok = near(6.5); break;
@@ -270,8 +272,7 @@ function autoCast() {
       case 'heal': ok = P.hp < P.max * 0.65; break;
       case 'shield': ok = P.hp < P.max * 0.85 && near(7) && P.shield <= 0; break;
       case 'summon': {
-        const type = s.sum, max = /^n_/.test(id) ? summonMax(id) : 1;
-        ok = summonCount(type) < max && (/^n_/.test(id) || near(9)); break;
+        ok = summonCount(s.sum) < summonMax(id) && summonCount() < D.SUMMON_CAP; break;
       }
       case 'boom': ok = units.some(u => u.owner === P && /^sk/.test(u.type) && foes(P).some(e => dist(u, e) < 3)) && summonCount('skcat') + summonCount('skdog') + summonCount('skmage') >= 2; break;
     }
@@ -319,7 +320,6 @@ function unitAI(u, dt) {
     }
     if (!tg) { wander(u, dt); return; }
   } else if (u.kind === 'summon') {
-    if (u.ttl) { u.ttl -= dt; if (u.ttl <= 0) { removeUnit(u); return; } }
     tg = nearestFoe(u, 8, P);
     if (!tg || dist(P, tg) > 10) {
       // 跟在主角身邊（排成一圈）
@@ -482,7 +482,6 @@ function duelEnd(win, quit) {
 function duelLeave() {
   if (!duel) return;
   if (duel.u) removeUnit(duel.u);
-  for (const u of units.slice()) if (u.owner && u.ttl) removeUnit(u);
   duel = null; topEl.hidden = true; topEl.innerHTML = ''; document.getElementById('labels').hidden = false;
   const d = D.PLACES.arena.door; G.W.teleport(d[0], d[1] + 1.2);
   P.hp = P.max; P.st = []; P.shield = 0; P.stun = 0; P.pose = ''; P.poseT = 0;
@@ -606,12 +605,17 @@ function hud(dt) {
   const busy = G.UI.busy() && !duel;
   barEl.hidden = !vis || busy;
   if (barEl.hidden) return;
-  const bar = SK.bar(S), auras = SK.auras(S), on = SK.activeAuras(S);
-  const key = bar.join() + '|' + auras.join() + '|' + on.join() + S.autoCast + !!duel;
+  const slots = SK.slots(S), live = SK.bar(S), on = SK.activeAuras(S);
+  const key = slots.join() + '|' + live.join() + '|' + on.join() + S.autoCast + !!duel;
   if (key !== barKey) {
     barKey = key;
-    const btns = bar.map((id, i) => { const s = D.SKILLS[id]; return `<button class="skb t-${s.tree}" data-cast="${id}"><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`; }).join('');
-    const au = auras.length ? `<div class="aurs">${auras.map(id => `<button class="aur ${on.includes(id) ? 'on' : ''}" data-aura="${id}" title="${t(D.SKILLS[id].n)}">${D.SKILLS[id].icon}</button>`).join('')}</div>` : '';
+    const btns = slots.map((id, i) => {
+      if (!id || !live.includes(id)) return '';
+      const s = D.SKILLS[id];
+      if (s.type === 'aura') return `<button class="skb aura t-${s.tree} ${on.includes(id) ? 'on' : 'off'}" data-aura="${id}"><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em>${on.includes(id) ? '' : '—'}</em></button>`;
+      return `<button class="skb t-${s.tree}" data-cast="${id}"><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`;
+    }).join('');
+    const au = '';
     barEl.innerHTML = `<div class="cbme"><div class="hpb me"><i></i><em></em><span></span></div></div>
       <div class="skrow">${btns || `<span class="dim small">${t('還沒學會主動技能：到 📜 技能樹學，再到「騎士 → 技能列」排順序')}</span>`}
       ${duel ? '<span class="autotag">🤖 ' + t('自動') + '</span>' : `<button class="autob ${S.autoCast ? 'on' : ''}" data-cbauto>🤖<small>${S.autoCast ? t('自動') : t('手動')}</small></button>`}</div>${au}`;

@@ -3,11 +3,12 @@ window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
 let root, tree = 'fur', sel = null;
-const TYPE = { passive: '被動', aura: '靈氣（自己和身邊的隊友都有效）', active: '主動（放進技能列）' };
+const TYPE = { passive: '被動', aura: '靈氣（放進技能列就開著，自己和隊友都有效）', active: '主動（放進技能列）' };
 
 TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
 TR.close = function () { root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 TR.isOpen = () => root && !root.hidden;
+TR.render = () => render();
 
 function render() {
   const S = G.S, need = D.xpNeed(S.lv), ids = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree);
@@ -36,6 +37,7 @@ function render() {
   <div class="tmain">
     <div class="tboard">
       <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''} ${SK.on(S, tr.id) ? 'act' : 'off'}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span><small>${SK.on(S, tr.id) ? '✅' : '💤'} ${SK.treePts(S, tr.id)}</small></button>`).join('')}</div>
+      <div class="tbar"><b>⚔ ${t('技能列')}</b>${G.UI.barHtml()}</div>
       <div class="tdesc">${t(D.TREES.find(x => x.id === tree).desc)}</div>
       <div class="tctl"><button class="btn sm ${SK.on(S, tree) ? 'gold' : ''}" data-ttoggle>${SK.on(S, tree) ? '✅ ' + t('已開啟（點一下關閉）') : '💤 ' + t('開啟這個體系')}</button>
         <button class="btn sm" data-tresetone ${spent ? '' : 'disabled'}>${t('重置這棵樹（退回 {n} 點）', { n: spent })}</button></div>
@@ -61,8 +63,7 @@ function info() {
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>
     <button class="btn gold big" data-learn="${sel}" ${why ? 'disabled' : ''}>${why ? t(why) : t('學習（技能點 -1）')}</button>
-    ${l && s.type === 'aura' && SK.on(S, s.tree) ? `<button class="btn sm ${SK.activeAuras(S).includes(sel) ? 'gold' : ''}" data-taura="${sel}">${SK.activeAuras(S).includes(sel) ? '🌸 ' + t('靈氣開啟中') : t('開啟這個靈氣')}</button>` : ''}
-    ${l && s.type === 'active' && SK.on(S, s.tree) ? `<button class="btn sm ${SK.bar(S).includes(sel) ? 'gold' : ''}" data-tbar="${sel}">${SK.bar(S).includes(sel) ? '✔ ' + t('在技能列裡（點一下拿掉）') : '＋ ' + t('放進技能列')}</button>` : ''}`;
+    ${l && SK.slottable(sel) ? (SK.slots(S).includes(sel) ? `<div class="dim small">✔ ${t('在技能列第 {n} 格', { n: SK.slots(S).indexOf(sel) + 1 })}</div>` : `<button class="btn sm" data-tbar="${sel}">＋ ${t('放進技能列')}</button>`) : ''}`;
 }
 
 TR.bind = function () {
@@ -74,8 +75,7 @@ TR.bind = function () {
     if (d.tree) { tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
     if (d.sk) { if (sel === d.sk && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; render(); } }
     if (d.learn) learn(d.learn);
-    if (d.taura) { SK.setAura(S, d.taura); G.game.save(); render(); }
-    if (d.tbar) { S.bar = SK.bar(S); const i = S.bar.indexOf(d.tbar); if (i >= 0) S.bar.splice(i, 1); else if (S.bar.length < D.BAR_MAX) S.bar.push(d.tbar); else G.UI.toast(t('技能列最多 {n} 個', { n: D.BAR_MAX })); if (!S.bar.length) S.bar = ['-']; G.game.save(); render(); }
+    if (d.tbar) { if (SK.autoSlot(S, d.tbar) < 0) { G.UI.toast(t('技能列 6 格都滿了：點上面的格子換掉一個')); G.UI.slotSel = 0; } G.game.save(); render(); }
     if (d.ttoggle != null) {
       const r = SK.toggle(S, tree);
       if (r === 'full') G.UI.toast(t('最多只能開啟 {n} 個體系，先關掉一個', { n: D.TREE_ON_MAX }));

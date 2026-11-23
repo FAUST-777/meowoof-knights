@@ -153,7 +153,8 @@ D.JB = {
 // 傷害＝攻擊 × 倍率 × 100 ÷ (100 + 防禦)；暴擊 ×(CRIT_MUL + 暴擊傷害%)
 D.PRESET_MAX = 6;      // 盔甲配置可以記住幾組
 D.JB_MAX = 3;
-D.BAR_MAX = 5;         // 技能列最多放幾個主動技能（照順序自動施放／也可以自己按）
+D.BAR_MAX = 6;         // 技能列格數：放主動技能（照順序自動施放／也可以自己按）和靈氣（放進去就開著）
+D.SUMMON_CAP = 10;     // 召喚物（全部永久）同時最多幾隻
 D.DUEL_TIME = 90;      // 競技場劍術比武時間上限（秒）
 D.BASE_CRIT = 5;       // 基礎暴擊率%
 D.BASE_DODGE = 3;      // 基礎閃避%
@@ -172,7 +173,7 @@ D.XP = { win: [30, 45, 65, 90, 120], lose: 8, draw: 15 };
 D.ROW_LV = [1, 4, 8, 14];
 D.TREES = [
   { id: 'fur', n: '毛皮堡壘', icon: '🛡', desc: '防禦、反彈、血量、生存：怎麼打都打不死' },
-  { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：自己和身邊的隊友一起變強（同時只能開 1 個靈氣）' },
+  { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：放進技能列就會開著，自己和身邊的隊友一起變強（同時 1 個有效）' },
   { id: 'wolf', n: '華爾街之狼', icon: '💹', desc: '暴擊率、暴擊傷害：高風險、高報酬' },
   { id: 'sun', n: '躺著曬太陽', icon: '☀️', desc: '回血、補血、護盾、幫自己和隊友加 buff' },
   { id: 'vamp', n: '吸血鬼之牙', icon: '🦇', desc: '吸血、燒自己的血換傷害，還能召喚蝙蝠和狼' },
@@ -207,7 +208,7 @@ D.SKILLS = {
   a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'crit', req: ['a_fury'], v: l => 3 + l, desc: '靈氣：自己和隊友暴擊率 +{v}%、暴擊傷害 +{v}×3%' },
   a_holy:   { tree: 'aura', row: 2, col: 1, n: '聖火費洛蒙', icon: '✨', type: 'aura', au: 'holy', req: ['a_thorn'], v: l => 15 + 6 * l, desc: '靈氣：每秒對身邊的敵人造成攻擊力 {v}% 的傷害' },
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
-  a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 10 + 4 * l, desc: '大招（被動）：可以同時開 2 個靈氣，所有靈氣效果 +{v}%' },
+  a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 10 + 4 * l, desc: '大招（被動）：技能列裡可以有 2 個靈氣同時生效，所有靈氣效果 +{v}%' },
   // 3. 華爾街之狼
   w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', v: l => 2 * l, desc: '被動：暴擊率 +{v}%' },
   w_short:  { tree: 'wolf', row: 0, col: 1, n: '放空', icon: '📉', type: 'active', ai: 'atk', cd: 10, v: l => 15 + 3 * l, d: () => 6, desc: '主動：標記目標，{d} 秒內牠受到的傷害 +{v}%（冷卻 {cd} 秒）' },
@@ -233,35 +234,35 @@ D.SKILLS = {
   // 5. 吸血鬼之牙
   v_fang:   { tree: 'vamp', row: 0, col: 0, n: '尖牙', icon: '🦷', type: 'passive', ps: 'leech', v: l => 2 + l, desc: '被動：吸血 {v}%（造成傷害的 {v}% 回到自己身上）' },
   v_bite:   { tree: 'vamp', row: 0, col: 1, n: '吸血咬', icon: '🩸', type: 'active', ai: 'atk', cd: 8, v: l => 140 + 15 * l, desc: '主動：造成 {v}% 傷害，回復傷害的 50%（冷卻 {cd} 秒）' },
-  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 18, v: l => 25 + 4 * l, d: l => 2 + Math.floor(l / 4), desc: '主動：召喚 {d} 隻蝙蝠（20 秒），每隻攻擊力是你的 {v}%（冷卻 {cd} 秒）' },
+  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 2 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%' },
   v_thirst: { tree: 'vamp', row: 1, col: 0, n: '嗜血', icon: '😈', type: 'passive', ps: 'rageAtk', req: ['v_fang'], v: l => 10 + 4 * l, desc: '被動：體力低於 50% 時攻擊 +{v}%' },
   v_price:  { tree: 'vamp', row: 1, col: 1, n: '血之代價', icon: '🍷', type: 'active', ai: 'buff', cd: 14, req: ['v_bite'], v: l => 20 + 5 * l, d: () => 6, desc: '主動：花掉 10% 體力，{d} 秒內攻擊 +{v}%、吸血 +10%（冷卻 {cd} 秒）' },
-  v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 24, req: ['v_bat'], v: l => 50 + 6 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚 {d} 隻狼（25 秒），攻擊力是你的 {v}%（冷卻 {cd} 秒）' },
+  v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 8, req: ['v_bat'], v: l => 35 + 4 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%' },
   v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_thirst'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
   v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', cd: 12, req: ['v_price'], v: l => 80 + 12 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害並讓牠們流血（冷卻 {cd} 秒）' },
   v_night:  { tree: 'vamp', row: 2, col: 2, n: '夜之眷屬', icon: '🌙', type: 'passive', ps: 'summonP', ps2: 'summonLeech', req: ['v_wolf'], v: l => 10 + 3 * l, v2: () => 10, desc: '被動：召喚物攻擊和體力 +{v}%，牠們造成傷害的 10% 回到你身上' },
-  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並召喚 6 隻蝙蝠（冷卻 {cd} 秒）' },
+  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿、再多 3 隻（永久）（冷卻 {cd} 秒）' },
   // 6. 死靈術式
-  n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 2, v: l => 30 + 5 * l, d: l => 1 + Math.ceil(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，會一直跟著你直到被打倒）' },
-  n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 2, v: l => 20 + 4 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高）' },
-  n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 2, v: l => 30 + 5 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%）' },
+  n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 3, v: l => 18 + 3 * l, d: l => 1 + Math.floor(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，會一直跟著你直到被打倒）' },
+  n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）' },
+  n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: l => 20 + 3 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，永久跟著你）' },
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '🩻', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
   n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{v}%÷2，持續 {d} 秒（冷卻 {cd} 秒）' },
-  n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 3), desc: '被動：每種骷髏的數量上限 +{v}' },
+  n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), desc: '被動：每種骷髏的數量上限 +{v}' },
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '生命虹吸', icon: '🧪', type: 'passive', ps: 'summonLeech', req: ['n_curse'], v: l => 4 + 2 * l, desc: '被動：召喚物造成傷害的 {v}% 回到你身上' },
-  n_ult:    { tree: 'necro', row: 3, col: 1, n: '亡者之王', icon: '🧟', type: 'active', ai: 'buff', cd: 45, req: ['n_army', 'n_boom', 'n_drain'], v: l => 30 + 6 * l, d: () => 15, desc: '大招：召喚 6 隻骷髏貓狗大軍（{d} 秒），所有召喚物攻擊 +{v}%（冷卻 {cd} 秒）' },
+  n_ult:    { tree: 'necro', row: 3, col: 1, n: '亡者之王', icon: '🧟', type: 'active', ai: 'buff', cd: 45, req: ['n_army', 'n_boom', 'n_drain'], v: l => 30 + 6 * l, d: () => 15, desc: '大招：亡者大軍補到 6 隻（永久），{d} 秒內所有召喚物攻擊 +{v}%（冷卻 {cd} 秒）' },
 };
 D.SKILL_MAX = 10;
-// 召喚物：hp＝你最大體力的幾倍、ttl＝存活秒數（0＝一直在）、range 攻擊距離、spd 速度、h 圖的高度
+// 召喚物（全部永久，直到被打倒）：hp＝你最大體力的幾倍、range 攻擊距離、spd 速度、h 圖的高度
 D.SUMMONS = {
-  bat:    { n: '蝙蝠', hp: 0.15, def: 0.3, ttl: 20, range: 1.3, spd: 8, h: 0.9, fly: true, gap: 0.8 },
-  wolf:   { n: '狼', hp: 0.5, def: 0.6, ttl: 25, range: 1.5, spd: 7.5, h: 1.1, gap: 1 },
-  skcat:  { n: '骷髏貓', hp: 0.3, def: 0.5, ttl: 0, range: 1.4, spd: 6.5, h: 0.95, gap: 1 },
-  skdog:  { n: '骷髏狗', hp: 0.7, def: 1, ttl: 0, range: 1.5, spd: 6, h: 1.15, gap: 1.2 },
-  skmage: { n: '骷髏法師貓', hp: 0.25, def: 0.3, ttl: 0, range: 6, spd: 6, h: 1.05, gap: 1.6, ranged: '#b388ff' },
-  skarmy: { n: '亡者大軍', hp: 0.35, def: 0.6, ttl: 15, range: 1.4, spd: 7, h: 1, gap: 1 },
+  bat:    { n: '蝙蝠', hp: 0.15, def: 0.3, range: 1.3, spd: 8, h: 0.9, fly: true, gap: 0.8 },
+  wolf:   { n: '狼', hp: 0.45, def: 0.6, range: 1.5, spd: 7.5, h: 1.1, gap: 1 },
+  skcat:  { n: '骷髏貓', hp: 0.3, def: 0.5, range: 1.4, spd: 6.5, h: 0.95, gap: 1 },
+  skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.15, gap: 1.2 },
+  skmage: { n: '骷髏法師貓', hp: 0.22, def: 0.3, range: 6, spd: 6, h: 1.05, gap: 1.6, ranged: '#b388ff' },
+  skarmy: { n: '亡者大軍', hp: 0.3, def: 0.6, range: 1.4, spd: 7, h: 1, gap: 1 },
 };
 D.JOUST_PASSES = 3;
 D.CONSOLATION = 5;

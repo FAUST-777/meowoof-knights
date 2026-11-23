@@ -207,28 +207,47 @@ function gearHtml() {
     sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}`, id => lancePic(id))) +
     sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `${t('速度')} ${h.spd}・${t('穩定')} ${h.steady}`, id => img(A.horse(id, 0), 44)));
 }
-// 技能列：最多 D.BAR_MAX 個主動技能（順序＝自動施放的優先順序）＋靈氣
+// ── 技能列：6 格（點格子 → 挑要放的技能；靈氣放進來就是開著）──────────
+UI.slotSel = null;
+UI.barHtml = function () {
+  const S = G.S, SK = G.SK, slots = SK.slots(S), live = SK.bar(S), on = SK.activeAuras(S), sel = UI.slotSel;
+  const cell = (id, i) => {
+    const s = id && D.SKILLS[id], off = id && !live.includes(id);
+    const tag = s && s.type === 'aura' ? `<em class="${on.includes(id) ? 'on' : ''}">${on.includes(id) ? '🌸 ' + t('開著') : t('沒生效')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
+    return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
+  };
+  let pick = '';
+  if (sel != null) {
+    const have = SK.learned(S);
+    const chip = id => { const s = D.SKILLS[id], at = slots.indexOf(id); return `<button class="chip2 ${slots[sel] === id ? 'on' : ''}" data-bpick="${id}">${s.icon} ${t(s.n)}<small>${s.type === 'aura' ? '🌸 ' + t('靈氣') : 'CD ' + s.cd + 's'}${at >= 0 && at !== sel ? '・' + t('在第 {n} 格', { n: at + 1 }) : ''}</small></button>`; };
+    pick = `<div class="bpick"><b>${t('第 {n} 格要放：', { n: sel + 1 })}</b>
+      <div class="chips">${have.length ? have.map(chip).join('') : `<span class="dim small">${t('還沒學會主動技能或靈氣。到 📜 技能樹學習吧！')}</span>`}</div>
+      <div class="chips">${slots[sel] ? `<button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button>` : ''}<button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div></div>`;
+  }
+  return `<div class="bslots">${slots.map(cell).join('')}</div>${pick || `<p class="dim small">${t('點格子選要放的技能。主動技能照 1→6 的順序自動施放（也可以按 1～6 自己放）；靈氣放進技能列就會開著，同時 {n} 個有效。', { n: SK.auraMax(S) })}</p>`}`;
+};
+UI.refreshBar = function () {
+  G.game.save();
+  if (G.TR.isOpen()) G.TR.render();
+  if (UI.sheet) renderSheet();
+  else if (UI._prep != null && !$('#modal').hidden) UI.duelPrep(UI._prep);
+};
+function barClick(d) {
+  const S = G.S;
+  if (d.bslot != null) { const i = +d.bslot; UI.slotSel = UI.slotSel === i ? null : i; }
+  if (d.bpick) { G.SK.setSlot(S, UI.slotSel, d.bpick); const nx = G.SK.slots(S).indexOf(null); UI.slotSel = null; if (nx >= 0 && false) UI.slotSel = nx; }
+  if (d.bclear != null && UI.slotSel != null) { G.SK.clearSlot(S, UI.slotSel); UI.slotSel = null; }
+  UI.refreshBar();
+}
 function loadHtml() {
-  const S = G.S, acts = G.SK.actives(S), bar = G.SK.bar(S), auras = G.SK.auras(S), on = G.SK.activeAuras(S);
-  const icon = id => `${D.SKILLS[id].icon} ${t(D.SKILLS[id].n)}`;
-  const order = bar.map((id, i) => `<div class="lrow"><b class="lno">${i + 1}</b><span>${icon(id)} <small class="dim">CD ${D.SKILLS[id].cd}s</small></span><span class="lbtn"><button class="btn sm" data-ld="up:${id}" ${i ? '' : 'disabled'}>▲</button><button class="btn sm" data-ld="down:${id}" ${i < bar.length - 1 ? '' : 'disabled'}>▼</button><button class="btn sm" data-ld="sk:${id}">✕</button></span></div>`).join('');
-  const none = `<div class="dim small">${t('還沒學會。到 📜 技能樹學習吧！')}</div>`;
-  const pick = acts.map(id => `<button class="chip2 ${bar.includes(id) ? 'on' : ''}" data-ld="sk:${id}" ${!bar.includes(id) && bar.length >= D.BAR_MAX ? 'disabled' : ''}>${icon(id)}</button>`).join('');
-  const au = auras.map(id => `<button class="chip2 ${on.includes(id) ? 'on' : ''}" data-ld="aura:${id}">${icon(id)}<small>${G.SK.desc(id, G.SK.lv(S, id)).replace(/^[^：]*：/, '')}</small></button>`).join('');
-  return `<div class="adrow"><b>⚔ ${t('技能列（{n}/{m}）', { n: bar.length, m: D.BAR_MAX })}</b>
-      <p class="dim small">${t('黑暗森林打怪、競技場比武都用這一排。上面的先放：冷卻好了、時機對了就自動施放（也可以按 1～5 或點技能自己放）。沒有選的話，會自動帶前幾個學會的技能。')}</p>
-      ${order}<div class="chips">${acts.length ? pick : none}</div></div>
-    <div class="adrow"><b>🌸 ${t('靈氣（同時開 {n} 個）', { n: G.SK.auraMax(S) })}</b><div class="chips">${auras.length ? au : `<div class="dim small">${t('學會「費洛蒙靈氣」體系的技能後可以選。')}</div>`}</div></div>
-    <div class="adrow"><label class="srow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
+  const S = G.S;
+  return `<div class="adrow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}</div>
+    <div class="adrow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
 }
 function loadSet(spec) {
-  const S = G.S, [k, id] = spec.split(':');
-  if (k === 'sk') { S.bar = G.SK.bar(S); const i = S.bar.indexOf(id); if (i >= 0) S.bar.splice(i, 1); else if (S.bar.length < D.BAR_MAX) S.bar.push(id); if (!S.bar.length) S.bar = ['-']; }
-  if (k === 'up' || k === 'down') { S.bar = G.SK.bar(S); const i = S.bar.indexOf(id), j = i + (k === 'up' ? -1 : 1); if (i >= 0 && j >= 0 && j < S.bar.length) [S.bar[i], S.bar[j]] = [S.bar[j], S.bar[i]]; }
-  if (k === 'aura') G.SK.setAura(S, id);
+  const S = G.S, [k] = spec.split(':');
   if (k === 'auto') S.autoCast = !S.autoCast;
-  G.game.save();
-  if (UI.sheet) renderSheet(); else if (UI._prep != null) UI.duelPrep(UI._prep);
+  UI.refreshBar();
 }
 // 競技場比武前：調整技能列，再開打
 UI.duelPrep = function (i) {
@@ -398,9 +417,10 @@ UI.init = function () {
   $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
+    if (d.bslot != null || d.bpick || d.bclear != null) { barClick(d); return; }
     if (d.house != null) buyHouse();
     if (d.duelgo != null) { closeModal(); UI._prep = null; UI.closeSheet(); G.CB.startDuel(+d.duelgo); return; }
     if (d.ad) adSet(d.ad);
