@@ -322,3 +322,9 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .mtray .tcard { padding: 4px 6px; gap: 4px; }
 .mtray .tcard div { font-size: 11px; } .mtray .tcard small { display: none; }
 @media (max-width: 760px) { .phead { flex-wrap: nowrap; gap: 6px; padding: 8px 10px; } .phead > b { font-size: 15px; white-space: nowrap; } }
+
+/* 拿著貓狗時的底部按鈕列 */
+.holdbar { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 95; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: rgba(60,40,20,.92); padding: 8px 10px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.35); width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; touch-action: none; }
+.holdbar .btn { min-height: 44px; font-size: 16px; padding: 6px 12px; width: auto; flex: 0 0 auto; margin: 0; white-space: nowrap; }
+.holdbar small { color: #f3e2c4; width: 100%; text-align: center; font-size: 11px; }

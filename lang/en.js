@@ -630,5 +630,8 @@ G.I18N.en = {
 "開啟的體系": "Enabled",
 "開啟這個體系": "Enable this discipline",
 "關閉中：點數會保留，但這棵樹的技能不會生效。最多同時開啟 {n} 個體系。": "Disabled: points are kept but this tree's skills have no effect. Up to {n} disciplines can be enabled at once.",
-"關閉了「{n}」（點數保留）": "Disabled \"{n}\" (points kept)"
+"關閉了「{n}」（點數保留）": "Disabled \"{n}\" (points kept)",
+"放這裡": "Place here",
+"放回": "Put back",
+"再點一下貓狗也能旋轉": "Tap the pet again to rotate"
 };

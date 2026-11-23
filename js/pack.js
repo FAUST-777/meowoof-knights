@@ -9,7 +9,7 @@ PK.open = function () {
   root = document.getElementById('pack'); root.hidden = false; armorId = G.S.armor; hold = null;
   render();
 };
-PK.close = function () { if (hold) drop(null); root.hidden = true; G.game.save(); G.W.refreshPlayer(); G.UI.hud();  if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
+PK.close = function () { if (hold) cancelHold(); root.hidden = true; G.game.save(); G.W.refreshPlayer(); G.UI.hud();  if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 PK.isOpen = () => root && !root.hidden;
 
 // 形狀分類（拼圖篩選用）：單格、直條、方塊、L、T、Z/S、其他
@@ -113,7 +113,7 @@ function presetDo(spec) {
   if (k === 'load') {
     const p = list[n]; if (!p) return;
     if (!S.armors.includes(p.armor)) { G.UI.toast(t('還沒有這套盔甲')); return; }
-    if (hold) drop(null);
+    if (hold) cancelHold();
     S.packs[p.armor] = [];
     let miss = 0;
     for (const it of p.items) { if (K.pet(S, it.u) && K.canPlace(S, p.armor, it.u, it.x, it.y, it.r)) S.packs[p.armor].push(Object.assign({}, it)); else miss++; }
@@ -168,6 +168,37 @@ function showGhost() {
   ghost.width = c.width; ghost.height = c.height; ghost.getContext('2d').drawImage(c, 0, 0);
   ghost.style.width = c.width / A.CELL * cs + 'px'; ghost.style.height = c.height / A.CELL * cs + 'px';
   moveGhost(lastPt || { x: innerWidth / 2, y: innerHeight / 2 });
+  holdBar();
+}
+// 拿著貓狗時，畫面底部固定一條按鈕（手機上旋轉按鈕常常被擠到看不到的地方）
+function holdBar() {
+  let bar = document.getElementById('holdbar');
+  if (!hold) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'holdbar'; bar.className = 'holdbar';
+    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放這裡')}</button><button class="btn" data-hb="back">✕ ${t('放回')}</button><small>${t('再點一下貓狗也能旋轉')}</small>`;
+    // 用 pointerdown 處理並擋掉，避免被當成「點格子放下」
+    bar.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      const b = e.target.closest('[data-hb]'); if (!b || !hold) return;
+      if (b.dataset.hb === 'rot') rotate();
+      else if (b.dataset.hb === 'put') drop(lastPt);
+      else cancelHold();
+    });
+    document.body.appendChild(bar);
+  }
+}
+function inGhost(pt) {
+  if (!ghost) return false;
+  const r = ghost.getBoundingClientRect(), pad = 6;
+  return pt.x >= r.left - pad && pt.x <= r.right + pad && pt.y >= r.top - pad && pt.y <= r.bottom + pad;
+}
+// 放回：原本在格子上就放回原位，原本在清單就回清單
+function cancelHold() {
+  if (!hold) return;
+  if (hold.from) K.place(G.S, armorId, hold.u, hold.from.x, hold.from.y, hold.from.r);
+  hold = null; if (ghost) { ghost.remove(); ghost = null; } holdBar();
+  render(); G.game.save();
 }
 function moveGhost(pt) {
   lastPt = pt; if (!ghost || !hold) return;
@@ -198,7 +229,7 @@ function drop(pt) {
   if (tc && tc.inside) ok = K.place(G.S, armorId, hold.u, tc.x, tc.y, hold.r);
   if (!ok && tc && tc.inside && hold.from) K.place(G.S, armorId, hold.u, hold.from.x, hold.from.y, hold.from.r); // 放不下就回原位
   if (!ok && tc && tc.inside) G.UI.toast(t('那裡放不下'));
-  hold = null; if (ghost) { ghost.remove(); ghost = null; }
+  hold = null; if (ghost) { ghost.remove(); ghost = null; } holdBar();
   render(); G.game.save();
 }
 function rotate() {
@@ -211,14 +242,14 @@ PK.bind = function () {
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.pclose != null) PK.close();
-    if (b.dataset.armor) { if (hold) drop(null); armorId = b.dataset.armor; render(); }
+    if (b.dataset.armor) { if (hold) cancelHold(); armorId = b.dataset.armor; render(); }
     if (b.dataset.rot != null) {
       if (hold) rotate();
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
     if (b.dataset.filter) { filter = b.dataset.filter; render(); }
     if (b.dataset.shape) { shape = b.dataset.shape; render(); }
-    if (b.dataset.aprev != null || b.dataset.anext != null) { const o = G.S.armors, i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; if (hold) drop(null); render(); }
+    if (b.dataset.aprev != null || b.dataset.anext != null) { if (hold) cancelHold(); const o = G.S.armors, i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; render(); }
     if (b.dataset.pre) presetDo(b.dataset.pre);
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }
@@ -228,7 +259,7 @@ PK.bind = function () {
   root.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     const pt = { x: e.clientX, y: e.clientY };
-    if (hold) { down = { pt, carry: true }; return; }
+    if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true, onGhost: inGhost(pt) }; return; }
     const card = e.target.closest('.tcard'), pp = e.target.closest('.ppet');
     const el = card || pp; if (!el) return;
     e.preventDefault();
@@ -238,19 +269,25 @@ PK.bind = function () {
     if (!PK.isOpen()) return;
     const pt = { x: e.clientX, y: e.clientY };
     if (down && !down.carry && !down.started && Math.hypot(pt.x - down.pt.x, pt.y - down.pt.y) > 6) { down.started = true; pick(down.u, pt); }
-    if (hold) moveGhost(pt);
+    if (down && down.carry && Math.hypot(pt.x - down.pt.x, pt.y - down.pt.y) > 6) down.moved = true;
+    // 手指按著才跟著動（手機上沒有滑鼠懸停）；滑鼠則一直跟著
+    if (hold && (e.pointerType === 'mouse' || (down && (down.started || down.moved)))) moveGhost(pt);
   });
   addEventListener('pointerup', e => {
     if (!PK.isOpen() || !down) return;
     const pt = { x: e.clientX, y: e.clientY }, d = down; down = null;
-    if (d.carry) { if (!e.target.closest('button')) drop(pt); return; }
+    if (d.carry) {
+      if (e.target.closest('button')) return;
+      if (d.onGhost && !d.moved) { rotate(); return; } // 選取中再點一下＝旋轉
+      drop(pt); return;
+    }
     if (d.started) drop(pt);
     else { pick(d.u, pt); } // 點一下＝拿起來，再點格子放
   });
   addEventListener('keydown', e => {
     if (!PK.isOpen()) return;
     if (e.key === 'r' || e.key === 'R') rotate();
-    if (e.key === 'Escape') { if (hold) drop(null); else PK.close(); }
+    if (e.key === 'Escape') { if (hold) cancelHold(); else PK.close(); }
   });
   addEventListener('resize', () => { if (PK.isOpen()) render(); });
 };
