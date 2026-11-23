@@ -66,10 +66,14 @@ function mateStats() {
   if (mate.alive) mate.hp = Math.max(1, Math.round(mate.max * ratio));
 }
 CB.syncMate = function () {
-  if (mate) { removeUnit(mate); mate = null; }
-  const m = G.S.mate; if (!m || !m.hired || !P) return;
+  const previous = mate;
+  const summons = previous ? units.filter(u => u.owner === previous) : [];
+  if (previous) { removeUnit(previous); mate = null; }
+  const m = G.S.mate;
+  if (!m || !m.hired || !P) { summons.forEach(removeUnit); return; }
   const frames = {}, art = (f, pose) => frames[pose + f] || (frames[pose + f] = A.flip(A.mate(m, f, pose)));
   mate = mkUnit({ team: 0, kind: 'mate', x: P.x - 1.2, z: P.z + 0.6, h: 2.4, spd: 6.2, art: f => art(f, 'idle'), name: m.name || G.t('夥伴') });
+  for (const summon of summons) summon.owner = mate;
   mate.knightArt = art; mateStats(); mate.hp = mate.max;
 };
 CB.mate = () => mate;
@@ -220,12 +224,10 @@ function playerDown() {
 }
 
 // ── 召喚 ─────────────────────────────────────────────────────────────
-// 召喚物全部永久（直到被打倒）；每種有上限，全部加起來最多 D.SUMMON_CAP 隻
+// 存活的召喚物依施法者和種類計數，數量上限由各自的技能決定。
 function summonCount(c, type) { return units.filter(u => u.owner === c && (!type || u.type === type) && u.alive).length; }
-const allSummons = () => units.filter(u => u.owner && u.alive).length;
 function summon(c, type, n, pct) {
   const Sm = D.SUMMONS[type], sp = 1 + (c.ps.summonP || 0) / 100, b = c.base;
-  n = Math.min(n, D.SUMMON_CAP - allSummons());
   for (let i = 0; i < n; i++) {
     const a = R() * Math.PI * 2, x = c.x + Math.cos(a) * 1.4, z = c.z + Math.sin(a) * 1.4;
     const v = uid;
@@ -271,7 +273,7 @@ function cast(id, manual, c = P) {
     case 'v_ult': { addSt(c, 'atkP', v, d); addSt(c, 'leechP', 20, d); const bl = c.lvOf('v_bat'); summon(c, 'bat', Math.max(0, (bl ? summonMax(c, 'v_bat') : 0) + 3 - summonCount(c, 'bat')), bl ? D.SKILLS.v_bat.v(bl) : 20); break; }
     case 'n_cat': case 'n_dog': case 'n_mage': {
       const type = { n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage' }[id];
-      if (summonCount(c, type) >= summonMax(c, id) || allSummons() >= D.SUMMON_CAP) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
+      if (summonCount(c, type) >= summonMax(c, id)) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
       summon(c, type, 1, v); break;
     }
     case 'n_bone': giveShield(c, c.max * v / 100, 10); break;
@@ -304,7 +306,7 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
       case 'heal': ok = c.hp < c.max * 0.65; break;
       case 'shield': ok = c.hp < c.max * 0.85 && near(7) && c.shield <= 0; break;
       case 'summon': {
-        ok = summonCount(c, s.sum) < summonMax(c, id) && allSummons() < D.SUMMON_CAP; break;
+        ok = summonCount(c, s.sum) < summonMax(c, id); break;
       }
       case 'boom': ok = units.some(u => u.owner === c && /^sk/.test(u.type) && foes(c).some(e => dist(u, e) < 3)) && summonCount(c, 'skcat') + summonCount(c, 'skdog') + summonCount(c, 'skmage') >= 2; break;
     }

@@ -193,30 +193,48 @@ A.sign = function (kind) {
   }, '#3b2a24');
 };
 
-// ── 夥伴騎士：盔甲身體一樣，但沒有頭盔、是人頭（男／女、膚色、髮色）──
-A.MATE_HB = 11; // 頭盔底部離 hd.top 幾格
-A.mateLook = m => ({ body: '#b0bec5', trim: '#546e7a', ears: null, tail: null, plume: m.plume, tabard: m.tabard, cape: m.cape, logo: m.logo, logoCol: m.logoCol, armorCol: m.armor || '', hat: '', shieldId: 'iron', shield: '#90a4ae' });
+// ── 公會夥伴：ImageGen 像素動作和可換色的裝備 ──
+const mateFrames = {};
+const mateRGB = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+function matePalette(r, g, b, x, y) {
+  if (y < 41 && b > r + 5 && r > g + 8) return 'hairCol';
+  if (y < 35 && r > g + 20 && g > b + 12 && g >= 96) return 'skin';
+  if (y >= 21 && r > g * 1.43 && r > b * 1.25 && g < 112) return 'cape';
+  if (y >= 28 && x < 51 && b > g + 17 && g > r + 6) return 'tabard';
+  if (y >= 27 && x < 46 && r >= 65 && g >= r && b >= g && b - r <= 45) return 'armor';
+  return '';
+}
+const mateLight = { hairCol: 66, skin: 182, cape: 78, tabard: 87, armor: 157 };
 A.mate = function (m, frame = 0, pose = 'idle') {
-  const key = 'mate' + JSON.stringify([m.gender, m.skin, m.hairCol, m.plume, m.tabard, m.cape, m.logo, m.logoCol, m.armor]) + frame + pose;
+  const phase = frame % 4;
+  const shape = pose === 'walk' ? (phase % 2 ? 'walk' : 'idle') : ['attack', 'cast'].includes(pose) ? pose : 'idle';
+  const frameKey = (m.gender === 'f' ? 'f' : 'm') + shape;
+  const key = 'mate' + JSON.stringify([frameKey, phase, pose, m.skin, m.hairCol, m.tabard, m.cape, m.armor]);
   if (cache[key]) return cache[key];
-  const base = A.knight(A.mateLook(m), frame, pose), c = A.cv(base.width, base.height), g = c.getContext('2d');
-  g.drawImage(base, 0, 0);
-  const hd = base.hd;
-  if (hd) {
-    const x0 = hd.x0, x1 = hd.x1, top = hd.top, bot = top + A.MATE_HB, cx = hd.cx;
-    g.clearRect(x0 - 2, 0, x1 - x0 + 5, bot - 1);
-    const S = m.skin, H = m.hairCol, Hd = sh(H, -0.25), w = x1 - x0 - 3;
-    const fx = cx - (w >> 1) + 1, fy = top - 1;
-    if (m.gender === 'f') { px(g, fx - 2, fy - 1, w + 4, 16, H); px(g, fx - 2, fy + 10, 3, 7, Hd); px(g, fx + w - 1, fy + 10, 3, 7, Hd); }
-    px(g, fx, fy + 1, w, bot - fy - 1, S);                     // 臉
-    px(g, fx - 1, fy - 2, w + 2, 4, H); px(g, fx - 1, fy + 2, 2, 4, H); // 頭髮（瀏海、側邊）
-    px(g, fx + 2, fy + 2, 3, 1, H); px(g, fx + w - 4, fy + 2, 4, 2, H);
-    if (m.gender !== 'f') { px(g, fx + w - 1, fy + 2, 2, 4, H); px(g, fx, fy - 3, w - 2, 1, Hd); }
-    else { px(g, fx + w - 2, fy - 3, 3, 2, '#ef5da8'); px(g, fx + w - 1, fy - 2, 1, 1, '#fff'); } // 髮夾
-    const ey = fy + 6;
-    px(g, cx + 1, ey, 2, 2, '#2b1d1a'); px(g, cx + 5, ey, 2, 2, '#2b1d1a'); px(g, cx + 1, ey, 1, 1, '#fff'); px(g, cx + 5, ey, 1, 1, '#fff');
-    px(g, cx, ey + 3, 2, 1, '#ff9eb5'); px(g, cx + 7, ey + 3, 1, 1, '#ff9eb5'); px(g, cx + 3, ey + 4, 2, 1, '#a0523d');
-    A.outline(c, '#1b252a');
+  const c = A.cv(72, 56), g = c.getContext('2d');
+  const base = mateFrames[frameKey] ||= Uint8ClampedArray.from(atob(G.MATE_PIXELS[frameKey]), ch => ch.charCodeAt(0));
+  const data = Uint8ClampedArray.from(base);
+  const palette = Object.fromEntries(Object.keys(mateLight).filter(k => m[k]).map(k => [k, mateRGB(m[k])]));
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const [r, green, b] = data.subarray(i, i + 3);
+    const style = matePalette(r, green, b, (i / 4) % c.width, Math.floor(i / 4 / c.width));
+    if (!palette[style]) continue;
+    const light = (r * .3 + green * .59 + b * .11) / mateLight[style];
+    palette[style].forEach((tone, channel) => {
+      data[i + channel] = Math.round(light <= 1 ? tone * light : tone + (255 - tone) * Math.min(.9, (light - 1) * .62));
+    });
+  }
+  const sprite = A.cv(c.width, c.height);
+  sprite.getContext('2d').putImageData(new ImageData(data, c.width, c.height), 0, 0);
+  g.imageSmoothingEnabled = false;
+  if (pose === 'down') {
+    g.translate(59, 12);
+    g.rotate(Math.PI / 2);
+    g.drawImage(sprite, 0, 0, 47, 40);
+  } else {
+    const bob = pose === 'idle' && phase === 2 || pose === 'walk' && shape === 'walk' ? -1 : 0;
+    g.drawImage(sprite, 0, bob);
   }
   return (cache[key] = c);
 };
