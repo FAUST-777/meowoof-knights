@@ -1,0 +1,314 @@
+// 3D 村莊（three.js）：地面、建築用方塊＋像素貼圖，人物／樹／貓狗都是 2D 看板 sprite
+window.G = window.G || {};
+(function () {
+const T = window.THREE, D = G.D, A = G.A, W = G.W = {};
+let renderer, scene, camera, ground, player, playerShadow;
+const sprites = [], solids = [], anim = [], strays = [];
+W.pix = 3;
+const texCache = new Map();
+function tex(canvas, repeat) {
+  if (!repeat && texCache.has(canvas)) return texCache.get(canvas);
+  const t = new T.CanvasTexture(canvas);
+  t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.colorSpace = T.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); } else texCache.set(canvas, t);
+  return t;
+}
+W.tex = tex;
+// 看板 sprite：底部中心對齊地面；h＝世界高度
+function spr(canvas, h, x, z, y = 0) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: tex(canvas), alphaTest: 0.5, transparent: false }));
+  s.center.set(0.5, 0); s.scale.set(h * canvas.width / canvas.height, h, 1); s.position.set(x, y, z);
+  s.userData.h = h; scene.add(s); sprites.push(s); return s;
+}
+W.spr = spr;
+function setSpr(s, canvas) { s.material.map = tex(canvas); s.scale.set(s.userData.h * canvas.width / canvas.height, s.userData.h, 1); }
+function shadow(x, z, r) {
+  const m = new T.Mesh(new T.CircleGeometry(r, 12), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); scene.add(m); return m;
+}
+const lam = map => new T.MeshLambertMaterial({ map });
+// 房子：w 寬（x）、d 深（z）、h 牆高；front 朝 +z
+function house(o) {
+  const g = new T.Group(); g.position.set(o.x, 0, o.z);
+  const front = lam(tex(A.wall(o.wall, o.w, o.h, { door: o.door, win: o.win, sign: o.sign, signX: o.signX })));
+  const side = lam(tex(A.wall(o.wall, o.d, o.h, { win: o.d > 3 ? [0.5] : [] })));
+  const back = lam(tex(A.wall(o.wall, o.w, o.h, {})));
+  const box = new T.Mesh(new T.BoxGeometry(o.w, o.h, o.d), [side, side, back, back, front, back]);
+  box.position.y = o.h / 2; g.add(box);
+  // 三角屋頂（沿 x 方向的屋脊）
+  const rh = o.rh || o.d * 0.45, ov = 0.4, hw = o.d / 2 + ov;
+  const roofTex = tex(A.roof(o.roof, Math.ceil(o.w)));
+  const slope = Math.hypot(hw, rh);
+  for (const s of [-1, 1]) {
+    const p = new T.Mesh(new T.PlaneGeometry(o.w + ov * 2, slope), new T.MeshLambertMaterial({ map: roofTex, side: T.DoubleSide }));
+    p.position.set(0, o.h + rh / 2, s * hw / 2); p.rotation.x = -s * (Math.PI / 2 - Math.atan2(hw, rh)); g.add(p);
+  }
+  const gable = new T.Shape(); gable.moveTo(-o.d / 2, 0); gable.lineTo(o.d / 2, 0); gable.lineTo(0, rh); gable.lineTo(-o.d / 2, 0);
+  const gm = new T.MeshLambertMaterial({ color: 0xfbf1dc });
+  for (const s of [-1, 1]) { const m = new T.Mesh(new T.ShapeGeometry(gable), gm); m.rotation.y = Math.PI / 2; m.position.set(s * o.w / 2 * 0.999, o.h, 0); g.add(m); }
+  scene.add(g);
+  solids.push({ x0: o.x - o.w / 2 - 0.3, x1: o.x + o.w / 2 + 0.3, z0: o.z - o.d / 2 - 0.3, z1: o.z + o.d / 2 + 0.3 });
+  return g;
+}
+function box(x, y, z, w, h, d, color, solid) {
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color })); m.position.set(x, y + h / 2, z); scene.add(m);
+  if (solid) solids.push({ x0: x - w / 2 - 0.2, x1: x + w / 2 + 0.2, z0: z - d / 2 - 0.2, z1: z + d / 2 + 0.2 });
+  return m;
+}
+function patch(canvas, x, z, w, d, rep, y = 0.01) {
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: tex(canvas, rep) }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m;
+}
+function fenceLine(x0, z0, x1, z1) {
+  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.4));
+  for (let i = 0; i <= n; i++) box(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, 0.18, 0.9, 0.18, 0xc98b52);
+  const rail = new T.Mesh(new T.BoxGeometry(len, 0.12, 0.08), new T.MeshLambertMaterial({ color: 0xa8744c }));
+  for (const y of [0.4, 0.75]) { const r = rail.clone(); r.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); r.rotation.y = -Math.atan2(z1 - z0, x1 - x0); scene.add(r); }
+}
+function label(text, x, y, z, color = '#fff') {
+  const c = A.cv(256, 48), g = c.getContext('2d');
+  g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = Math.min(250, g.measureText(text).width + 24);
+  g.fillStyle = 'rgba(60,40,30,.75)'; g.beginPath(); g.roundRect(128 - w / 2, 6, w, 36, 12); g.fill();
+  g.fillStyle = color; g.fillText(text, 128, 25);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+  const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  s.scale.set(5.3, 1, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); return s;
+}
+
+W.init = function (el) {
+  renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1 / W.pix);
+  el.appendChild(renderer.domElement); renderer.domElement.style.imageRendering = 'pixelated';
+  scene = new T.Scene(); scene.background = new T.Color(0xbfe6ff); scene.fog = new T.Fog(0xbfe6ff, 45, 85);
+  camera = new T.PerspectiveCamera(38, 1, 0.5, 200);
+  scene.add(new T.HemisphereLight(0xffffff, 0xd8ecb8, 2.4));
+  const sun = new T.DirectionalLight(0xfff2d6, 1.5); sun.position.set(-10, 20, 12); scene.add(sun);
+  build();
+  W.resize(); window.addEventListener('resize', W.resize);
+  input(renderer.domElement);
+};
+W.setPix = function (p) { W.pix = p; if (renderer) { renderer.setPixelRatio(1 / p); W.resize(); } };
+W.resize = function () {
+  const el = renderer.domElement.parentElement, w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight;
+  renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+  camera.aspect = w / h; camera.fov = w < h ? 62 : 38; camera.updateProjectionMatrix();
+};
+
+function build() {
+  patch(A.grass(), 0, 0, 120, 120, [40, 40], 0);
+  // 道路
+  patch(A.dirt(), 0, -1, 3, 32, [1, 10]);
+  patch(A.dirt(), 0.5, 0, 26, 3, [9, 1], 0.012);
+  patch(A.dirt(), -2, 12.5, 3, 4, [1, 1.3], 0.011);
+  // 廣場
+  const plaza = new T.Mesh(new T.CircleGeometry(4.2, 24), new T.MeshLambertMaterial({ map: tex(A.dirt(), [3, 3]) }));
+  plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.014, 0); scene.add(plaza);
+  const P = D.PLACES;
+  // 武器盔甲店（石頭＋木頭）
+  house({ x: P.smith.x, z: P.smith.z, w: 7, d: 5, h: 3.4, wall: 'stone', roof: '#5c7cfa', door: 0.5, win: [0.18, 0.82], sign: 'smith', signX: 0.5 });
+  box(P.smith.x + 4.4, 0, P.smith.z + 1.5, 1.1, 0.7, 0.7, 0x546e7a, true); // 鐵砧
+  spr(A.hay(), 0.8, P.smith.x - 4.3, P.smith.z + 2.2);
+  // 馬廄（木頭）＋圍欄
+  house({ x: P.stable.x, z: P.stable.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#e57373', door: 0.12, win: [0.6], sign: 'stable', signX: 0.62 });
+  fenceLine(16.5, -1.5, 16.5, 5.5); fenceLine(16.5, 5.5, 10, 5.5); fenceLine(10, 5.5, 10, 2.5);
+  solids.push({ x0: 10.2, x1: 16.8, z0: 1.4, z1: 5.8 });
+  spr(A.hay(), 0.9, 15.2, 4.4); spr(A.hay(), 0.8, 11.6, 4.6);
+  W.stableHorses = [];
+  // 貓狗小屋
+  house({ x: P.home.x, z: P.home.z, w: 5, d: 4, h: 2.8, wall: 'timber', roof: '#ff8fab', door: 0.5, win: [0.18, 0.82], sign: 'home', signX: 0.5 });
+  // 廣場水井、告示牌
+  const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 });
+  spr(A.board(), 1.8, 2.4, -13.6);
+  buildArena();
+  // 樹、花
+  const R = (i, k) => A.hash(i, k, 42);
+  for (let i = 0, n = 0; i < 400 && n < 85; i++) {
+    const x = (R(i, 1) - 0.5) * 92, z = (R(i, 2) - 0.5) * 92;
+    const inVillage = Math.abs(x) < 22 && z > -42 && z < 20;
+    if (inVillage && !(Math.abs(x) > 18)) continue;
+    if (Math.hypot(x, z + 27) < 17) continue;
+    spr(A.tree(i % 3), 3.6 + R(i, 3) * 1.4, x, z); n++;
+    if (Math.abs(x) < 40 && Math.abs(z) < 40) solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
+  }
+  for (const [x, z, v] of [[-7, 8], [7, 9], [-6.5, -11], [6, -10], [17, 9], [-17, 6], [-9, 15], [5, 15]].map((p, i) => [...p, i])) spr(A.tree(v), 4, x, z), solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
+  for (let i = 0; i < 70; i++) { const x = (R(i, 5) - 0.5) * 40, z = (R(i, 6) - 0.5) * 40 + 2; if (Math.abs(x) < 2 || Math.abs(z) < 2 || Math.hypot(x, z) < 5) continue; spr(A.flower(i), 0.45, x, z); }
+  // 主角
+  playerShadow = shadow(0, 6, 0.55);
+  player = spr(A.knight(G.K.look(G.S)), 2.6, 0, 6);
+  player.userData.pos = new T.Vector3(G.S.pos ? G.S.pos.x : 0, 0, G.S.pos ? G.S.pos.z : 6);
+  // 建築名稱
+  W.relabel();
+}
+function buildArena() {
+  const P = D.PLACES.arena, cx = P.x, cz = P.z, R = 11;
+  const sand = new T.Mesh(new T.CircleGeometry(R, 40), new T.MeshLambertMaterial({ map: tex(A.sand(), [8, 8]) }));
+  sand.rotation.x = -Math.PI / 2; sand.scale.set(1.35, 1, 1); sand.position.set(cx, 0.015, cz); scene.add(sand);
+  // 圍欄（大門在南邊）
+  const N = 40;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, x = cx + Math.cos(a) * R * 1.35, z = cz + Math.sin(a) * R;
+    if (Math.sin(a) > 0.97) continue;
+    box(x, 0, z, 0.25, 1.1, 0.25, 0xffffff);
+    const a2 = (i + 1) / N * Math.PI * 2; if (Math.sin(a2) > 0.97) continue;
+    const x2 = cx + Math.cos(a2) * R * 1.35, z2 = cz + Math.sin(a2) * R, len = Math.hypot(x2 - x, z2 - z);
+    const rail = new T.Mesh(new T.BoxGeometry(len, 0.18, 0.1), new T.MeshLambertMaterial({ color: i % 2 ? 0xe53935 : 0xffffff }));
+    rail.position.set((x + x2) / 2, 0.8, (z + z2) / 2); rail.rotation.y = -Math.atan2(z2 - z, x2 - x); scene.add(rail);
+  }
+  solids.push({ circle: true, x: cx, z: cz, rx: R * 1.35 + 0.6, rz: R + 0.6 });
+  // 中間的隔欄（比武用）
+  box(cx, 0, cz, 16, 1.1, 0.35, 0xc98b52);
+  for (let x = -8; x <= 8; x += 2) box(cx + x, 0, cz, 0.3, 1.3, 0.45, 0x8a5a3b);
+  // 看台＋觀眾
+  for (const s of [-1, 1]) {
+    const sx = cx + s * 9.5;
+    box(sx, 0, cz - 6.5, 6, 1.2, 2.2, 0x8a5a3b); box(sx, 1.2, cz - 7.2, 6, 1, 1.2, 0x9c6436);
+    W.crowd = W.crowd || [];
+    W.crowd.push(spr(A.crowd(s + 3, 0), 0.9, sx - 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 5, 1), 0.9, sx + 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 7, 0), 0.9, sx, cz - 7.1, 2.2));
+  }
+  // 帳篷
+  const tents = [[-15, -16, '#e53935'], [15, -17, '#1e88e5'], [-14, -38, '#8e24aa'], [14, -38, '#43a047'], [0, -40, '#ffb300']];
+  for (const [x, z, col] of tents) {
+    const t = new T.Mesh(new T.ConeGeometry(2, 3, 8, 1, true), new T.MeshLambertMaterial({ map: tex(A.stripes(col, '#ffffff'), [2, 1]), side: T.DoubleSide }));
+    t.position.set(x, 1.5, z); scene.add(t); solids.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.6, z1: z + 1.6 });
+    const top = spr(A.banner(col, 0), 1.6, x, z, 2.9); anim.push({ s: top, col, f: 0 });
+  }
+  // 大門＋旗子
+  for (const s of [-1, 1]) { box(cx + s * 2.2, 0, cz + R + 0.3, 0.6, 3.2, 0.6, 0xbcaaa4, true); const b = spr(A.banner(s < 0 ? '#e53935' : '#1e88e5', 0), 2.4, cx + s * 2.2, cz + R + 0.3, 3.2); anim.push({ s: b, col: s < 0 ? '#e53935' : '#1e88e5', f: 0 }); }
+  box(cx, 3.2, cz + R + 0.3, 5, 0.5, 0.6, 0xa1887f);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2, col = ['#e53935', '#1e88e5', '#ffb300', '#43a047'][i % 4]; const b = spr(A.banner(col, 0), 2.6, cx + Math.cos(a) * R * 1.5, cz + Math.sin(a) * (R + 2)); anim.push({ s: b, col, f: 0 }); }
+}
+
+// ── 馬廄裡的馬（擁有的馬會站在圍欄）────────────────────────────────
+W.syncStable = function () {
+  for (const s of W.stableHorses) scene.remove(s);
+  W.stableHorses = [];
+  (G.S.horses || []).forEach((h, i) => {
+    const s = spr(A.horse(h, 0), 1.7, 11.5 + (i % 3) * 1.8, 3.2 + Math.floor(i / 3) * 1.2);
+    W.stableHorses.push(s);
+  });
+};
+W.refreshPlayer = function () { W._look = null; };
+// 建築名稱：用 DOM 疊在畫面上（字才清楚）
+W.relabel = function () {
+  const box = document.getElementById('labels'); box.innerHTML = ''; W.labels = [];
+  for (const [k, p] of Object.entries(D.PLACES)) {
+    const el = document.createElement('div'); el.className = 'wlabel'; el.textContent = G.t(p.n); box.appendChild(el);
+    W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
+  }
+};
+const tmpV = new T.Vector3();
+function placeLabels() {
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  for (const l of W.labels) {
+    tmpV.copy(l.v).project(camera);
+    const ok = tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
+    l.el.style.display = ok ? '' : 'none';
+    if (ok) l.el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
+  }
+}
+
+// ── 流浪貓狗 ─────────────────────────────────────────────────────────
+W.addStray = function (sp) {
+  const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 8;
+  const st = { sp, x: Math.cos(a) * r, z: Math.sin(a) * r * 0.8 + 2, tx: 0, tz: 0, t: 0, f: 0, dir: 1 };
+  if (blocked(st.x, st.z)) { st.x = 6; st.z = 6; }
+  st.s = spr(A.stray(sp, 0), 0.75, st.x, st.z); st.sh = shadow(st.x, st.z, 0.35);
+  strays.push(st); return st;
+};
+W.removeStray = function (st) { const i = strays.indexOf(st); if (i >= 0) strays.splice(i, 1); scene.remove(st.s); scene.remove(st.sh); };
+W.strays = strays;
+
+// ── 碰撞 ─────────────────────────────────────────────────────────────
+function blocked(x, z) {
+  if (Math.abs(x) > 40 || z > 34 || z < -46) return true;
+  for (const s of solids) {
+    if (s.circle) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; continue; }
+    if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return true;
+  }
+  return false;
+}
+W.blocked = blocked;
+
+// ── 操作：鍵盤、點地面走過去 ─────────────────────────────────────────
+const keys = {};
+let target = null;
+function input(cv) {
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.key.toLowerCase()] = true; });
+  addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  const ray = new T.Raycaster(), v = new T.Vector2(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3();
+  cv.addEventListener('pointerdown', e => {
+    if (G.UI && G.UI.busy()) return;
+    const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(v, camera);
+    if (ray.ray.intersectPlane(plane, hit)) target = { x: hit.x, z: hit.z };
+  });
+}
+W.stop = () => { target = null; for (const k in keys) keys[k] = false; };
+
+// ── 每格更新 ─────────────────────────────────────────────────────────
+let walkT = 0, frame = 0, faceL = false, animT = 0;
+W.tick = function (dt) {
+  const p = player.userData.pos;
+  let mx = 0, mz = 0;
+  if (!(G.UI && G.UI.busy())) {
+    if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
+    if (keys.arrowup || keys.w) mz -= 1; if (keys.arrowdown || keys.s) mz += 1;
+  }
+  if (mx || mz) target = null;
+  else if (target) { const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; } }
+  const len = Math.hypot(mx, mz), sp = 6;
+  if (len > 0) {
+    mx /= len; mz /= len;
+    const nx = p.x + mx * sp * dt, nz = p.z + mz * sp * dt;
+    let moved = false;
+    if (!blocked(nx, nz)) { p.x = nx; p.z = nz; moved = true; }
+    else if (!blocked(nx, p.z)) { p.x = nx; moved = true; }
+    else if (!blocked(p.x, nz)) { p.z = nz; moved = true; }
+    if (!moved) target = null;
+    if (Math.abs(mx) > 0.2) faceL = mx < 0;
+    walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
+  } else frame = 0;
+  const look = G.K.look(G.S), key = JSON.stringify(look) + (frame % 2) + faceL;
+  if (W._look !== key) { W._look = key; let c = A.knight(look, frame % 2); if (faceL) c = flipC(c); setSpr(player, c); }
+  player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
+  G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
+  // 相機
+  camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5);
+  // 旗子、觀眾
+  animT += dt;
+  if (animT > 0.25) {
+    animT = 0;
+    for (const a of anim) { a.f = (a.f + 1) % 2; setSpr(a.s, A.banner(a.col, a.f)); }
+    (W.crowd || []).forEach((c, i) => { c.position.y = (c.userData.y0 ??= c.position.y) + (Math.random() < 0.5 ? 0.06 : 0); });
+  }
+  // 流浪貓狗閒晃
+  for (const st of strays) {
+    st.t -= dt;
+    if (st.t <= 0) { st.t = 2 + Math.random() * 3; const a = Math.random() * Math.PI * 2; st.tx = st.x + Math.cos(a) * 4; st.tz = st.z + Math.sin(a) * 4; if (Math.random() < 0.35) { st.tx = st.x; st.tz = st.z; } }
+    const dx = st.tx - st.x, dz = st.tz - st.z, d = Math.hypot(dx, dz);
+    if (d > 0.1) {
+      const nx = st.x + dx / d * 1.6 * dt, nz = st.z + dz / d * 1.6 * dt;
+      if (!blocked(nx, nz) && Math.hypot(nx, nz) < 22) { st.x = nx; st.z = nz; } else st.t = 0;
+      st.f += dt * 6; st.dir = dx < 0 ? -1 : 1;
+    }
+    let c = A.stray(st.sp, Math.floor(st.f) % 2); if (st.dir < 0) c = flipC(c);
+    setSpr(st.s, c); st.s.position.set(st.x, 0, st.z); st.sh.position.set(st.x, 0.03, st.z);
+  }
+  renderer.render(scene, camera);
+  placeLabels();
+};
+const flipCache = new WeakMap();
+function flipC(c) { if (!flipCache.has(c)) flipCache.set(c, A.flip(c)); return flipCache.get(c); }
+
+// 離主角最近的互動點
+W.nearby = function () {
+  const p = player.userData.pos;
+  for (const [k, pl] of Object.entries(D.PLACES)) if (Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
+  for (const st of strays) if (Math.hypot(p.x - st.x, p.z - st.z) < 1.8) return { type: 'stray', st };
+  return null;
+};
+W.teleport = function (x, z) { player.userData.pos.set(x, 0, z); target = null; };
+W.render = () => renderer && renderer.render(scene, camera);
+})();
