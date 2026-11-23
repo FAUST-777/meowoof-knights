@@ -57,7 +57,7 @@ function render() {
     const P = D.PETS[p.sp], c = A.pet(p.sp, 0), card = document.createElement('div');
     card.className = 'tcard'; card.dataset.u = p.u;
     const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
-    const sc = Math.min(2.2, 56 / Math.max(c.width, c.height) * 1.6);
+    const sc = Math.min(2.2 * 14 / A.CELL, 56 / Math.max(c.width, c.height) * 1.6);
     cv.style.width = c.width * sc + 'px'; cv.style.height = c.height * sc + 'px';
     card.appendChild(cv);
     card.insertAdjacentHTML('beforeend', `<div><b>${t(P.n)}</b><small>${statLine(P)} · ${K.size(p.sp)}${t('格')}</small></div>`);

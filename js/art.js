@@ -30,7 +30,8 @@ const hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 214
 A.hash = hash;
 
 // ── 盔甲格子裡的貓狗（每格 14 像素）──────────────────────────────────
-A.CELL = 14;
+const BODY_CELL = 14;
+A.CELL = 28;
 function drawApproved(g, rows) {
   rows.forEach((row, y) => [...row].forEach((pixel, x) => {
     if (pixel !== '.') px(g, x, y, 1, 1, G.PET_APPROVED.palette[parseInt(pixel, 16)]);
@@ -58,6 +59,7 @@ function petHead(sp) {
     drawApproved(g, approved);
     return cache[key] = c;
   }
+  g.scale(2, 2);
   const cat = P.kind === 'cat', flop = L.ear === 'flop';
   const outline = '#261b22', fur = L.fur, blush = '#eaa092';
   if (!flop) {
@@ -96,7 +98,7 @@ function petHead(sp) {
 
 A.petPose = function (sp, shape, rotation = 0) {
   rotation = ((rotation % 4) + 4) % 4;
-  const P = D.PETS[sp], L = P.look, C = A.CELL;
+  const P = D.PETS[sp], L = P.look, C = BODY_CELL;
   const W = shape[0].length * C, H = shape.length * C;
   const source = A.cv(W, H), g = source.getContext('2d'), mask = new Uint8Array(W * H);
   const cells = shape.flatMap((row, y) => [...row].flatMap((role, x) => role==='.'?[]:[{x,y,role}]));
@@ -114,24 +116,23 @@ A.petPose = function (sp, shape, rotation = 0) {
       if(!links.length)continue;
       const [dx,dy]=links.find(([a,b])=>roleAt(x+a,y+b)!=='T') || links[0];
       // Follow the connected body into this square and turn the tail at its end.
-      for(let n=0;n<=8;n++){
-        const side=n>5?n-5:0;
-        fill(ox+6+dx*(7-n)+dy*side,oy+6+dy*(7-n)-dx*side,3,3,2);
-      }
+      for(let n=0;n<=9;n++)fill(ox+5+dx*(8-n),oy+5+dy*(8-n),4,4,2);
+      const tx=ox+5-dx,ty=oy+5-dy;
+      for(let n=1;n<=4;n++)fill(tx+(dy?n:0),ty-(dx?n:0),4,4,2);
       continue;
     }
     if(role!=='H'){
-      fill(ox+3,oy+3,8,8,1);fill(ox+4,oy+2,6,10,1);
+      fill(ox+3,oy+3,8,8,1);
     }
     for(const [dx,dy] of links){
-      if(dx)fill(ox+(dx<0?0:7),oy+4,7,6,1);
-      else fill(ox+4,oy+(dy<0?0:7),6,7,1);
+      if(dx)fill(ox+(dx<0?0:7),oy+3,7,8,1);
+      else fill(ox+3,oy+(dy<0?0:7),8,7,1);
     }
     if(role==='L'||(sp==='dachs'&&role==='B')){
       const edge=directions.find(([dx,dy])=>dy===1&&roleAt(x+dx,y+dy)==='.') || directions.find(([dx,dy])=>roleAt(x+dx,y+dy)==='.');
       if(!edge)continue;
       const [dx,dy]=edge;
-      for(const side of [-1,1])fill(ox+6+dx*4+dy*side*3,oy+6+dy*4-dx*side*3,3,3,3);
+      for(const side of [-1,1])fill(ox+6+dx*4+dy*side*2,oy+6+dy*4-dx*side*2,2,2,3);
     }
   }
   const outline='#261b22', belly=L.belly, highlight=sh(L.fur,.28);
@@ -151,15 +152,25 @@ A.petPose = function (sp, shape, rotation = 0) {
     else if(!at(x,y-2)||!at(x-2,y))color=highlight;
     px(g,x,y,1,1,color);
   }
-  for(const {x,y,role} of cells)if(role==='H')g.drawImage(petHead(sp),x*C,y*C);
-  return rotatePet(source, rotation);
+  for(const {x,y,role} of cells){
+    if(role==='B'&&roleAt(x,y-1)==='H'&&roleAt(x,y+1)!=='.'){
+      const ox=x*C,oy=y*C;
+      px(g,ox+4,oy+3,2,3,belly);px(g,ox+8,oy+3,2,3,belly);
+      px(g,ox+5,oy+5,1,1,outline);px(g,ox+8,oy+5,1,1,outline);
+    }
+  }
+  const out=A.cv(W*2,H*2), final=out.getContext('2d');
+  final.imageSmoothingEnabled=false;final.drawImage(source,0,0,out.width,out.height);
+  for(const {x,y,role} of cells)if(role==='H')final.drawImage(petHead(sp),x*A.CELL,y*A.CELL);
+  return rotatePet(out, rotation);
 };
 A.pet = function (sp, r) {
   const rotation=((r%4)+4)%4, key='pet'+sp+rotation;
   if(cache[key])return cache[key];
   if(sp==='loaf'){
     const c=A.cv(2*A.CELL,2*A.CELL);
-    drawApproved(c.getContext('2d'),G.PET_APPROVED.loaf);
+    const g=c.getContext('2d');g.scale(2,2);
+    drawApproved(g,G.PET_APPROVED.loaf);
     return cache[key]=rotatePet(c,rotation);
   }
   return cache[key]=A.petPose(sp,D.PETS[sp].shape,rotation);
