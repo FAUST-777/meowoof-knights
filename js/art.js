@@ -528,14 +528,16 @@ function mountPixels(group, index) {
   c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
   return (cache[key] = c);
 }
+const mountAlias = { aegis: 'royal' }; // 傳說裝備沿用最接近的圖
 A.mountGear = function (group, id) {
-  return mountPixels(group, Math.max(0, mountIds[group].indexOf(id)));
+  return mountPixels(group, Math.max(0, mountIds[group].indexOf(mountAlias[id] || id)));
 };
 
 const mountCoats = {
   donkey: [132, 128, 132],
   white: [207, 204, 188],
   black: [69, 66, 76],
+  pegasus: [236, 244, 255],
 };
 function drawShield(g, id, x, y, height) {
   const shield = A.mountGear('shield', id);

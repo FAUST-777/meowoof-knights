@@ -62,16 +62,18 @@ K.clean = function (S) {
 };
 
 // ── 能力 ─────────────────────────────────────────────────────────────
+// 第 18 輪：戰力主要來自「盔甲裡的貓狗」（×D.PET_MUL）＋格子加成＋塞滿加成，再乘上技能；武器只是小加成
 K.stats = function (S, armorId) {
   armorId = armorId || S.armor;
   const A = D.ARMORS[armorId], g = K.grid(armorId), pack = K.pack(S, armorId);
-  const pets = { atk: 0, def: 0, rid: 0, hp: 0 }, slot = { atk: 0, def: 0, rid: 0, hp: 0 }, syn = { atk: 0, def: 0, rid: 0, hp: 0 };
+  const z = () => ({ atk: 0, def: 0, hp: 0, aspd: 0, crit: 0 });
+  const pets = z(), slot = z(), syn = z();
   const owner = {}, kinds = {};
   let filled = 0;
   for (const p of pack) {
     const pet = K.pet(S, p.u), P = D.PETS[pet.sp];
     kinds[p.u] = P.kind;
-    for (const k of ['atk', 'def', 'rid', 'hp']) pets[k] += P[k];
+    for (const k of ['atk', 'def', 'hp']) pets[k] += (P[k] || 0) * D.PET_MUL[k];
     for (const c of K.rot(pet.sp, p.r).cells) {
       const x = p.x + c.x, y = p.y + c.y, sl = D.SLOT[g.slot(x, y)];
       owner[x + ',' + y] = p.u; filled++;
@@ -93,25 +95,25 @@ K.stats = function (S, armorId) {
   const fb = D.FILL_BONUS.find(f => fill >= f[0] - 1e-9) || [0, 0, ''];
   const mult = 1 + fb[1];
   const sub = k => pets[k] + slot[k] + syn[k];
-  const L = D.LANCES[S.lance], W = D.SWORDS[S.sword], Hh = D.HORSES[S.horse], SH = D.SHIELDS[S.shield] || D.SHIELDS.wood;
-  const ps = G.SK.passive(S), all = 1 + ps.all / 100;
+  const W = D.SWORDS[S.sword] || D.SWORDS.wood, L = D.LANCES[S.lance] || D.LANCES.wood, Hh = D.HORSES[S.horse], SH = D.SHIELDS[S.shield] || D.SHIELDS.wood;
+  const ps = G.SK.passive(S);
+  const atk = Math.round(sub('atk') * mult * (1 + ps.atkP / 100)) + W.atk;
+  const def = Math.round((sub('def') * mult + A.def + SH.def) * (1 + ps.defP / 100));
+  const hp = Math.round(((D.BASE_HP + sub('hp')) * mult + A.hp + SH.hp) * (1 + ps.hpP / 100));
   const st = {
-    atk: Math.round(sub('atk') * mult * all), def: Math.round((sub('def') * mult + A.def + SH.def) * all * (1 + ps.defP / 100)),
-    rid: Math.round(sub('rid') * mult * all * (1 + ps.ridP / 100)), hp: Math.round((10 + Math.round(sub('hp') * mult) * 3 + A.hp + SH.hp) * (1 + ps.hp / 100) * all),
-  };
-  return Object.assign(st, {
-    pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
-    lance: L.atk, sword: W.atk, shieldDef: SH.def, blk: SH.blk,
-    joustAtk: Math.round((st.atk + L.atk) * (1 + ps.jpow / 100)), duelAtk: st.atk + W.atk,
-    dodge: Math.min(45, st.rid * 0.25 + ps.dodge), crit: D.BASE_CRIT + (Hh ? Hh.steady : 0) + ps.crit, critDmg: ps.critDmg,
-    thorns: ps.thorns, counter: ps.counter, leech: ps.leech, bleedP: ps.bleedP, bleedDps: ps.bleedDps, dotAmp: ps.dotAmp, regen: ps.regen,
+    atk, def, hp, pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
+    sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk,
+    crit: D.BASE_CRIT + syn.crit + ps.crit, critDmg: ps.critDmg,
+    dodge: Math.min(50, D.BASE_DODGE + ps.dodge), aspd: Math.round(slot.aspd * mult + ps.aspdP),
+    thorns: ps.thorns, leech: ps.leech, regen: ps.regen, ps,
     horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
-    aspd: Math.round((st.rid * D.ASPD_PER_RID + ps.aspdP) * 10) / 10, rageAtk: ps.rageAtk,
-  });
+    // 騎馬衝鋒用的攻擊（含長槍、馬速）
+    joustAtk: Math.round((atk + L.atk * 3) * (1 + (Hh ? Hh.spd : 0) * 0.04)),
+  };
+  return st;
 };
-// 薪水（罐罐）：盔甲裡每隻貓狗每次出場要領的
 // 戰力（排序／顯示用）
-K.power = st => st.atk * 2 + st.def * 2 + st.rid + Math.round(st.hp / 3);
+K.power = st => Math.round(st.atk * 2 + st.def * 2 + st.hp / 4);
 
 // 騎士外觀：頭盔格裡有貓狗的頭 → 盔甲冒出耳朵；有尾巴的 → 屁股冒出尾巴
 K.look = function (S) {

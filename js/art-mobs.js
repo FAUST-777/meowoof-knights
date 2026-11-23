@@ -1,0 +1,166 @@
+// 第 18 輪：黑暗森林的怪物、召喚物（蝙蝠／狼／骷髏貓狗）、家具、森林貼圖（全部程式畫，面向右）
+window.G = window.G || {};
+(function () {
+const A = G.A, px = A.px, sh = A.shade, hash = A.hash, cache = {};
+const blob = (g, cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx + 0.3) + (y * y) / (ry * ry + 0.3) <= 1) px(g, cx + x, cy + y, 1, 1, col); };
+const mk = (key, w, h, fn, outline = '#1d1418') => {
+  if (cache[key]) return cache[key];
+  const c = A.cv(w, h), g = c.getContext('2d'); fn(g, c); if (outline) A.outline(c, outline);
+  return (cache[key] = c);
+};
+
+// ── 怪物 ─────────────────────────────────────────────────────────────
+const MOB = {
+  slime: f => mk('slime' + f, 20, 15, g => {
+    const y = f ? 1 : 0, ry = f ? 5 : 6;
+    blob(g, 10, 9 + y, 8, ry, '#3f9a3a'); blob(g, 10, 8 + y, 7, ry - 1, '#6ccf5a'); blob(g, 7, 6 + y, 2, 1, '#b9f5a8');
+    px(g, 12, 7 + y, 1, 2, '#1d1d24'); px(g, 15, 7 + y, 1, 2, '#1d1d24'); px(g, 13, 10 + y, 2, 1, '#1d1d24');
+  }),
+  shroom: f => mk('shroom' + f, 16, 19, g => {
+    const y = f ? 1 : 0;
+    px(g, 5, 10, 6, 8, '#f3e2c4'); px(g, 4, 17, 3, 2, '#c9b28f'); px(g, 9, 17, 3, 2, '#c9b28f');
+    px(g, 6, 12, 1, 2, '#1d1d24'); px(g, 9, 12, 1, 2, '#1d1d24'); px(g, 5, 11, 2, 1, '#6d4c41'); px(g, 9, 11, 2, 1, '#6d4c41');
+    for (let yy = 0; yy < 6; yy++) { const w = [6, 10, 12, 14, 14, 14][yy]; px(g, 8 - w / 2, 3 + yy - y, w, 1, yy < 5 ? '#e53935' : '#b71c1c'); }
+    px(g, 4, 4 - y, 2, 2, '#fff'); px(g, 9, 3 - y, 2, 2, '#fff'); px(g, 11, 6 - y, 2, 1, '#fff'); px(g, 6, 7 - y, 2, 1, '#fff');
+  }),
+  goblin: f => mk('goblin' + f, 20, 22, g => {
+    const st = f ? 1 : 0;
+    px(g, 7 - st, 17, 3, 5, '#5d4037'); px(g, 11 + st, 17, 3, 5, '#5d4037');
+    px(g, 6, 10, 9, 8, '#8d6e63'); px(g, 6, 14, 9, 1, '#5d4037');
+    // 背上的籠子（裡面有貓）
+    px(g, 1, 8, 6, 7, '#6d4c41'); px(g, 2, 9, 4, 5, '#ffcc80'); px(g, 3, 10, 1, 1, '#1d1d24'); px(g, 5, 10, 1, 1, '#1d1d24'); px(g, 2, 9, 1, 5, '#6d4c41'); px(g, 4, 9, 1, 5, '#6d4c41');
+    blob(g, 12, 6, 5, 4, '#7cb342'); px(g, 15, 3, 4, 2, '#7cb342'); px(g, 5, 3, 3, 2, '#7cb342');
+    px(g, 13, 5, 2, 2, '#ff1744'); px(g, 16, 5, 1, 2, '#ff1744'); px(g, 13, 8, 4, 1, '#33691e'); px(g, 14, 9, 1, 1, '#fff');
+    px(g, 15, 11, 3, 2, '#7cb342'); px(g, 17, 9 - st, 1, 6, '#8d6e63');
+  }),
+  crow: f => mk('crow' + f, 20, 15, g => {
+    blob(g, 9, 9, 6, 4, '#26232b'); blob(g, 15, 6, 3, 3, '#26232b'); px(g, 18, 6, 2, 1, '#ffb300'); px(g, 16, 5, 1, 1, '#ff1744');
+    px(g, 2, 9, 3, 2, '#26232b'); px(g, 8, 13, 1, 2, '#ffb300'); px(g, 11, 13, 1, 2, '#ffb300');
+    if (f) { px(g, 5, 2, 7, 5, '#3a3542'); px(g, 6, 1, 4, 1, '#3a3542'); } else { px(g, 4, 10, 8, 3, '#3a3542'); }
+  }),
+  wolf: f => wolfArt('#4a3f5c', '#ff1744', f),
+  ghost: f => mk('ghost' + f, 16, 20, g => {
+    blob(g, 8, 7, 6, 6, '#e0f7fa'); px(g, 2, 7, 13, 9, '#e0f7fa');
+    for (let x = 2; x < 15; x += 3) px(g, x + (f ? 1 : 0), 16, 2, 2, '#e0f7fa');
+    px(g, 6, 6, 2, 3, '#263238'); px(g, 10, 6, 2, 3, '#263238'); px(g, 8, 11, 2, 2, '#263238'); px(g, 3, 4, 2, 2, '#ffffff');
+  }, '#4dd0e1'),
+  treant: f => mk('treant' + f, 28, 38, g => {
+    const s = f ? 1 : 0;
+    px(g, 9, 16, 10, 20, '#6d4c41'); px(g, 10, 16, 2, 20, '#8d6e63'); px(g, 6, 34, 5, 4, '#5d4037'); px(g, 17, 34, 5, 4, '#5d4037');
+    px(g, 3, 19 - s, 7, 3, '#6d4c41'); px(g, 1, 16 - s, 3, 4, '#6d4c41'); px(g, 19, 20 + s, 7, 3, '#6d4c41'); px(g, 24, 17 + s, 3, 4, '#6d4c41');
+    px(g, 11, 21, 2, 2, '#ffeb3b'); px(g, 15, 21, 2, 2, '#ffeb3b'); px(g, 11, 26, 6, 2, '#3e2723');
+    blob(g, 14, 10, 12, 9, '#2e5d34'); blob(g, 12, 8, 9, 6, '#3f7a44'); blob(g, 9, 5, 3, 2, '#5c9a5e');
+  }),
+  catcher: f => mk('catcher' + f, 22, 27, g => {
+    const st = f ? 1 : 0;
+    px(g, 6 - st, 20, 3, 7, '#37474f'); px(g, 10 + st, 20, 3, 7, '#37474f'); px(g, 5, 25, 4, 2, '#212121'); px(g, 10, 25, 4, 2, '#212121');
+    px(g, 5, 11, 9, 10, '#455a64'); px(g, 5, 15, 9, 1, '#263238'); px(g, 8, 12, 2, 2, '#ffd54f');
+    blob(g, 9, 7, 4, 4, '#ffcc80'); px(g, 4, 2, 10, 3, '#263238'); px(g, 8, 1, 4, 1, '#263238'); px(g, 11, 6, 1, 2, '#1d1d24'); px(g, 10, 9, 3, 1, '#6d4c41');
+    // 捕網
+    px(g, 14, 2, 1, 20, '#8d6e63'); blob(g, 17, 3, 4, 3, '#cfd8dc'); for (let i = 0; i < 6; i++) px(g, 14 + i, 1 + (i % 3) * 2, 1, 1, '#90a4ae');
+    px(g, 13, 13, 3, 2, '#ffcc80');
+  }),
+  witch: f => mk('witch' + f, 26, 36, g => {
+    const s = f ? 1 : 0;
+    px(g, 5, 16, 14, 18, '#4a148c'); px(g, 3, 28, 18, 6, '#4a148c'); px(g, 6, 16, 2, 18, '#6a1b9a'); px(g, 5, 22, 14, 1, '#ce93d8');
+    blob(g, 12, 13, 4, 4, '#9ccc65'); px(g, 13, 12, 1, 2, '#1d1d24'); px(g, 15, 12, 1, 2, '#1d1d24'); px(g, 15, 15, 2, 1, '#33691e'); px(g, 16, 13, 2, 2, '#9ccc65');
+    px(g, 3, 9, 18, 2, '#311b92'); px(g, 7, 5, 10, 4, '#311b92'); px(g, 9, 2, 6, 3, '#311b92'); px(g, 12, 0, 3, 2, '#311b92'); px(g, 7, 8, 10, 1, '#ffd54f');
+    px(g, 21, 6 - s, 2, 28, '#5d4037'); blob(g, 22, 4 - s, 3, 3, '#e040fb'); px(g, 21, 3 - s, 1, 1, '#fff');
+    px(g, 18, 18, 4, 3, '#9ccc65');
+  }),
+};
+function wolfArt(col, eye, f) {
+  return mk('wolf' + col + f, 26, 17, g => {
+    const st = f ? 1 : 0, dk = sh(col, -0.3), lt = sh(col, 0.25);
+    px(g, 1, 4, 3, 2, col); px(g, 2, 5, 4, 3, col);
+    px(g, 5, 6, 13, 6, col); px(g, 6, 6, 11, 2, lt); px(g, 6, 11, 10, 1, dk);
+    px(g, 6 + st, 12, 2, 5, dk); px(g, 9 - st, 12, 2, 5, col); px(g, 14 + st, 12, 2, 5, dk); px(g, 16 - st, 12, 2, 5, col);
+    px(g, 16, 3, 7, 6, col); px(g, 22, 6, 3, 3, col); px(g, 24, 6, 1, 1, '#1d1d24'); px(g, 17, 1, 2, 3, dk); px(g, 20, 1, 2, 3, dk);
+    px(g, 20, 5, 1, 1, eye); px(g, 21, 9, 3, 1, '#fff');
+  });
+}
+A.mob = (id, f = 0) => (MOB[id] || MOB.slime)(f % 2);
+
+// ── 召喚物 ───────────────────────────────────────────────────────────
+function skel(kind, f, hood) {
+  return mk('sk' + kind + f + (hood ? 'h' : ''), kind === 'dog' ? 24 : 20, 17, g => {
+    const st = f ? 1 : 0, B = '#f1efe6', Dk = '#9e9a8c', L = kind === 'dog' ? 4 : 0;
+    // 尾巴骨
+    for (let i = 0; i < 4; i++) px(g, 1 + i, kind === 'cat' ? 3 + i : 6, 1, 1, B);
+    px(g, 4, 7, 10 + L, 1, B); // 脊椎
+    for (let x = 6; x < 13 + L; x += 2) px(g, x, 8, 1, 3, B); // 肋骨
+    px(g, 5, 11, 9 + L, 1, Dk);
+    px(g, 5 + st, 11, 1, 5, B); px(g, 8 - st, 11, 1, 5, B); px(g, 11 + L + st, 11, 1, 5, B); px(g, 13 + L - st, 11, 1, 5, B);
+    const hx = 13 + L; blob(g, hx + 3, 6, 3, 3, B); px(g, hx + 5, 7, 2, 2, B);
+    if (kind === 'cat') { px(g, hx + 1, 2, 1, 2, B); px(g, hx + 5, 2, 1, 2, B); } else { px(g, hx + 1, 3, 2, 3, Dk); }
+    px(g, hx + 3, 5, 1, 1, '#ff5252'); px(g, hx + 5, 5, 1, 1, '#ff5252'); px(g, hx + 4, 8, 3, 1, '#2b2b33');
+    if (hood) { px(g, hx, 1, 7, 3, '#6a1b9a'); px(g, hx - 1, 3, 2, 4, '#6a1b9a'); blob(g, hx + 7, 11, 2, 2, '#b388ff'); px(g, hx + 7, 10, 1, 1, '#fff'); }
+  }, '#2b2b33');
+}
+const SUM = {
+  bat: f => mk('bat' + f, 18, 11, g => {
+    blob(g, 9, 6, 3, 3, '#4a2c5c'); px(g, 7, 2, 1, 2, '#4a2c5c'); px(g, 11, 2, 1, 2, '#4a2c5c'); px(g, 8, 5, 1, 1, '#ff1744'); px(g, 10, 5, 1, 1, '#ff1744');
+    if (f) { px(g, 1, 2, 5, 3, '#6a3d80'); px(g, 12, 2, 5, 3, '#6a3d80'); } else { px(g, 1, 6, 5, 3, '#6a3d80'); px(g, 12, 6, 5, 3, '#6a3d80'); }
+  }),
+  wolf: f => wolfArt('#9fb3c8', '#ffd54f', f),
+  skcat: f => skel('cat', f),
+  skdog: f => skel('dog', f),
+  skmage: f => skel('cat', f, true),
+  skarmy: f => skel(f > 1 ? 'dog' : 'cat', f % 2),
+};
+A.summon = (id, f = 0, v = 0) => (id === 'skarmy' ? SUM.skarmy(f % 2 + (v % 2) * 2) : (SUM[id] || SUM.skcat)(f % 2));
+// 遠程子彈
+A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);
+
+// ── 黑暗森林 ─────────────────────────────────────────────────────────
+A.darkGrass = function () {
+  return mk('dgrass', 32, 32, g => {
+    px(g, 0, 0, 32, 32, '#3d5e36');
+    for (let i = 0; i < 90; i++) px(g, Math.floor(hash(i, 41) * 32), Math.floor(hash(i, 42) * 32), 1, 2, hash(i, 43) < 0.5 ? '#2f4d2b' : '#4c7243');
+    for (let i = 0; i < 4; i++) px(g, Math.floor(hash(i, 44) * 30), Math.floor(hash(i, 45) * 30), 2, 1, '#5d4a3a');
+  }, null);
+};
+A.darkTree = function (v = 0) {
+  return mk('dtree' + v, 36, 50, g => {
+    px(g, 15, 30, 6, 20, '#3e2a1e'); px(g, 16, 30, 2, 20, '#5a3d2b'); px(g, 11, 46, 4, 4, '#3e2a1e'); px(g, 21, 46, 4, 4, '#3e2a1e');
+    const leaf = ['#2a4a33', '#33452a', '#253f3a', '#3a3a2a'][v % 4], dk = sh(leaf, -0.3), lt = sh(leaf, 0.22);
+    blob(g, 18, 20, 15, 14, dk); blob(g, 16, 17, 12, 11, leaf); blob(g, 13, 12, 5, 4, lt);
+    if (v % 3 === 1) { px(g, 9, 44, 3, 2, '#ab47bc'); px(g, 10, 46, 1, 3, '#e1bee7'); px(g, 25, 45, 3, 2, '#80deea'); px(g, 26, 47, 1, 2, '#e0f7fa'); }
+    if (v % 4 === 2) { px(g, 14, 16, 2, 1, '#ffeb3b'); px(g, 19, 16, 2, 1, '#ffeb3b'); }
+  }, '#14221a');
+};
+// 指示牌：kind forest／sale
+A.sign = function (kind) {
+  return mk('sign' + kind, 28, 30, g => {
+    px(g, 12, 12, 4, 18, '#6d4c41'); px(g, 0, 0, 28, 16, '#8a5a3b'); px(g, 2, 2, 24, 12, kind === 'sale' ? '#fff3e0' : '#d7ccc8');
+    if (kind === 'sale') { px(g, 4, 4, 20, 3, '#e53935'); for (let x = 5; x < 23; x += 4) px(g, x, 9, 2, 3, '#e53935'); }
+    else { px(g, 6, 9, 4, 4, '#2e5d34'); px(g, 7, 6, 2, 3, '#2e5d34'); px(g, 15, 8, 5, 5, '#2e5d34'); px(g, 16, 5, 3, 3, '#2e5d34'); px(g, 21, 6, 3, 2, '#5d4037'); }
+  }, '#3b2a24');
+};
+
+// ── 家具（家裡的房間，1 格 16px；畫在底部對齊的 canvas）──────────────
+const FT = 16;
+const FURN = {
+  catbed: g => { blob(g, 8, 11, 7, 4, '#c2185b'); blob(g, 8, 11, 5, 2, '#f8bbd0'); },
+  dogbed: g => { px(g, 1, 6, 30, 10, '#5d4037'); px(g, 3, 8, 26, 6, '#90caf9'); px(g, 3, 8, 26, 1, '#bbdefb'); },
+  bowl: g => { px(g, 3, 10, 10, 4, '#e53935'); px(g, 4, 9, 8, 2, '#8d6e63'); px(g, 5, 9, 2, 1, '#a1887f'); px(g, 9, 9, 1, 1, '#6d4c41'); },
+  water: g => { px(g, 3, 10, 10, 4, '#1e88e5'); px(g, 4, 9, 8, 2, '#81d4fa'); px(g, 5, 9, 2, 1, '#e1f5fe'); },
+  tower: g => { px(g, 6, 4, 3, 28, '#d7ccc8'); for (let y = 6; y < 30; y += 3) px(g, 6, y, 3, 1, '#a1887f'); px(g, 1, 2, 14, 4, '#8d6e63'); px(g, 2, 16, 12, 4, '#8d6e63'); px(g, 1, 28, 14, 4, '#8d6e63'); px(g, 12, 6, 2, 4, '#ffd54f'); },
+  ball: g => { blob(g, 8, 11, 4, 4, '#ff7043'); px(g, 6, 9, 5, 1, '#ffab91'); px(g, 5, 12, 6, 1, '#d84315'); px(g, 12, 13, 3, 1, '#ff7043'); },
+  bone: g => { px(g, 3, 11, 10, 3, '#fff8e1'); blob(g, 3, 11, 2, 2, '#fff8e1'); blob(g, 13, 11, 2, 2, '#fff8e1'); },
+  toybox: g => { px(g, 2, 6, 12, 10, '#ffb300'); px(g, 2, 6, 12, 2, '#ff8f00'); px(g, 4, 3, 3, 4, '#e53935'); px(g, 9, 4, 3, 3, '#42a5f5'); px(g, 7, 10, 2, 2, '#fff'); },
+  sofa: g => { px(g, 1, 2, 30, 8, '#7e57c2'); px(g, 1, 9, 30, 7, '#9575cd'); px(g, 0, 6, 3, 10, '#5e35b1'); px(g, 29, 6, 3, 10, '#5e35b1'); px(g, 15, 9, 1, 6, '#7e57c2'); },
+  rug: g => { blob(g, 16, 16, 15, 13, '#ef9a9a'); blob(g, 16, 16, 11, 9, '#fff3e0'); blob(g, 16, 16, 6, 5, '#ef9a9a'); },
+  fire: g => { px(g, 0, 0, 32, 26, '#a1887f'); for (let y = 0; y < 26; y += 4) for (let x = (y / 4) % 2 ? -3 : 0; x < 32; x += 7) px(g, x, y, 1, 4, '#8d6e63'); px(g, 0, 0, 32, 3, '#6d4c41'); px(g, 7, 10, 18, 16, '#3e2723'); blob(g, 16, 21, 6, 4, '#ff6d00'); blob(g, 16, 22, 4, 3, '#ffd600'); },
+  tank: g => { px(g, 1, 4, 30, 12, '#4fc3f7'); px(g, 1, 4, 30, 2, '#b3e5fc'); px(g, 0, 15, 32, 3, '#5d4037'); px(g, 6, 9, 4, 2, '#ff9800'); px(g, 10, 9, 1, 2, '#ff9800'); px(g, 19, 11, 4, 2, '#ffeb3b'); px(g, 17, 11, 1, 2, '#ffeb3b'); px(g, 26, 7, 1, 8, '#43a047'); },
+  plant: g => { px(g, 4, 14, 8, 6, '#bf6c3a'); px(g, 4, 14, 8, 1, '#8d4a24'); blob(g, 8, 9, 5, 5, '#43a047'); blob(g, 6, 7, 2, 2, '#66bb6a'); },
+  lamp: g => { px(g, 7, 6, 2, 20, '#5d4037'); px(g, 4, 25, 8, 3, '#5d4037'); px(g, 3, 0, 10, 7, '#ffe082'); px(g, 3, 6, 10, 1, '#ffb300'); },
+  shelf: g => { px(g, 0, 0, 32, 26, '#6d4c41'); for (let y = 2; y < 24; y += 8) { px(g, 2, y, 28, 6, '#4e342e'); for (let x = 3; x < 29; x += 3) px(g, x, y + 1 + (x % 2), 2, 5 - (x % 2), ['#e53935', '#42a5f5', '#ffb300', '#66bb6a'][(x + y) % 4]); } },
+  table: g => { px(g, 1, 4, 30, 4, '#a1887f'); px(g, 1, 4, 30, 1, '#d7ccc8'); px(g, 3, 8, 2, 8, '#6d4c41'); px(g, 27, 8, 2, 8, '#6d4c41'); px(g, 12, 1, 4, 3, '#fff'); px(g, 13, 0, 2, 1, '#bcaaa4'); },
+};
+const FURN_H = { tower: 32, fire: 26, shelf: 26, lamp: 28, plant: 20, rug: 32, sofa: 16, tank: 18 };
+A.furn = function (id) {
+  const F = G.D.FURN[id], w = F.w * FT, h = Math.max(F.h * FT, FURN_H[id] || FT);
+  return mk('fn' + id, w, h, g => { g.translate(0, h - Math.max(F.h * FT, FURN_H[id] || FT)); (FURN[id] || FURN.plant)(g); }, id === 'rug' ? null : '#2b1d18');
+};
+})();

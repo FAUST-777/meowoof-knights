@@ -38,7 +38,7 @@ function trayHtml(S, mobile) {
         <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
       ${shapes}<div class="tray ${mobile ? 'mtray' : ''}" id="tray"></div>`;
 }
-function statLine(o) { return `⚔${o.atk} 🛡${o.def} 🐴${o.rid} ❤${o.hp}`; }
+function statLine(o) { return `⚔${o.atk} 🛡${o.def} ❤${o.hp}`; }
 function render() {
   const S = G.S, g = K.grid(armorId), st = K.stats(S, armorId);
   const owned = S.armors, mob = innerWidth < 760;
@@ -131,26 +131,26 @@ function cansHtml() {
 function statsHtml(st) {
   const fb = st.fillName ? `<b class="ok">${t(st.fillName)} +${Math.round(st.fillBonus * 100)}%</b>` : `<span class="dim">${t('塞到 75% 以上有加成')}</span>`;
   const syn = [];
-  if (st.synList.cat) syn.push(`${t(D.SYNERGY.cat.n)} ×${st.synList.cat}（🐴+${st.synList.cat}）`);
-  if (st.synList.dog) syn.push(`${t(D.SYNERGY.dog.n)} ×${st.synList.dog}（🛡+${st.synList.dog}）`);
+  if (st.synList.cat) syn.push(`${t(D.SYNERGY.cat.n)} ×${st.synList.cat}（💥+${st.synList.cat * D.SYNERGY.cat.v}%）`);
+  if (st.synList.dog) syn.push(`${t(D.SYNERGY.dog.n)} ×${st.synList.dog}（🛡+${st.synList.dog * D.SYNERGY.dog.v}）`);
+  const M = D.PET_MUL;
   return `<div class="fill"><div class="fbar"><i style="width:${Math.round(st.fill * 100)}%"></i></div><span>${t('塞滿')} ${st.filled}/${st.total}（${Math.round(st.fill * 100)}%）</span> ${fb}</div>
     <div class="sgrid">
       <div>⚔ ${t('攻擊')}<b>${st.atk}</b></div><div>🛡 ${t('防禦')}<b>${st.def}</b></div>
-      <div>🐴 ${t('騎術')}<b>${st.rid}</b></div><div>❤ ${t('體力')}<b>${st.hp}</b></div>
+      <div>❤ ${t('體力')}<b>${st.hp}</b></div><div>⚡ ${t('攻速')}<b>+${st.aspd}%</b></div>
     </div>
     <div class="sdet">
-      <div title="${t('劍術：普攻間隔變短；騎馬：衝鋒傷害加成')}">⚡ ${t('攻速')}<b>+${st.aspd}%</b><small>${t('劍術每 {s} 秒一刀・騎馬傷害 +{j}%', { s: (Math.max(0.55, 1.6 / (1 + st.aspd / 100))).toFixed(2), j: Math.round(st.aspd * D.ASPD_JOUST * 10) / 10 })}</small></div>
       <div>💥 ${t('暴擊率')}<b>${Math.round(st.crit)}%</b></div>
       <div>🔥 ${t('暴擊傷害')}<b>${Math.round(D.CRIT_MUL * 100 + st.critDmg)}%</b></div>
       <div>💨 ${t('閃避')}<b>${Math.round(st.dodge * 10) / 10}%</b></div>
       <div>🔰 ${t('格擋率')}<b>${st.blk}%</b></div>
-      <div>↩ ${t('反擊傷害')}<b>${st.counter ? st.counter + '%' : '—'}</b></div>
       <div>🌵 ${t('反彈')}<b>${st.thorns ? st.thorns + '%' : '—'}</b></div>
       <div>🩸 ${t('吸血')}<b>${st.leech ? st.leech + '%' : '—'}</b></div>
-      <div>🐎 ${t('衝鋒攻擊')}<b>${st.joustAtk}</b></div>
-      <div>🗡 ${t('劍術攻擊')}<b>${st.duelAtk}</b></div>
+      <div>💗 ${t('回血')}<b>${st.regen ? st.regen + '%/s' : '—'}</b></div>
+      <div>🏆 ${t('戰力')}<b>${K.power(st)}</b></div>
     </div>
-    <div class="dim small">${t('格子加成')}：⛑${t('頭盔')} ❤+2／${t('格')}　⚔${t('手臂')} ⚔+1　🛡${t('胸甲')} 🛡+1　🐴${t('腿甲')} 🐴+1</div>
+    <div class="dim small">${t('貓狗能力在盔甲裡：⚔×{a}、🛡×{d}、❤×{h}（再乘上塞滿加成）。武器只是小加成。', { a: M.atk, d: M.def, h: M.hp })}</div>
+    <div class="dim small">${t('格子加成')}：⛑${t('頭盔')} ❤+${D.SLOT.H.v}／${t('格')}　⚔${t('手臂')} ⚔+${D.SLOT.A.v}　🛡${t('胸甲')} 🛡+${D.SLOT.C.v}　👢${t('腿甲')} ⚡+${D.SLOT.G.v}%</div>
     ${syn.length ? `<div class="small ok">${syn.join('　')}</div>` : `<div class="dim small">${t('貓貼貓、狗貼狗有額外加成')}</div>`}`;
 }
 

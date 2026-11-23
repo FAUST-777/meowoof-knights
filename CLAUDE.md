@@ -17,12 +17,15 @@
 - 更新完不要主動幫用戶開瀏覽器，給網址或檔案路徑就好。
 
 ## 架構
-- `js/data.js` 數值文字 → `js/skills.js` 等級／技能點（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K，含盾牌與被動技能）→ `js/art.js` 像素美術（G.A）→ `js/world.js` 3D 村莊（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 比武（G.J：衝鋒＝選 buff 自動對拼、劍術＝自動打＋即時技能）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
+- `js/data.js` 數值文字 → `js/skills.js` 等級／技能點／靈氣（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）＋`js/art-mobs.js`（怪物、召喚物、家具、森林）→ `js/world.js` 3D 村莊＋黑暗森林＋自己的家外觀（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 騎馬衝鋒（G.J，2D 畫面）→ `js/combat.js` 即時戰鬥（G.CB：森林打怪＋競技場劍術比武）→ `js/home.js` 家裡（G.HM：擺家具、貓狗跑來跑去）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。
-- 盔甲格子：`D.ARMORS[id].grid`，o 一般、H 頭盔、A 手臂、C 胸甲、G 腿甲、. 不能放。新增盔甲後確認現有貓狗能塞滿。
-- 技能五大系統（`D.TREES`）：附魔 hex、防禦刮痧 tank、爆擊賭狗 crit、騎士衝鋒 joust、貓狗之力 paw。被動技能用 `ps` 指定加到哪個能力（skills.js `SK.PS`），主動效果寫在 joust.js `cast()` 的 switch；狀態（流血、中毒、致盲、破防…）在 joust.js 開頭說明。刪掉或改 id 的技能，讀檔時 `SK.migrate` 會退點。
-- 罐罐：`S.cans`，盔甲裡每隻貓狗每場薪水 `D.salary(P)`，出場時 `J.payCans` 扣（不夠且 `S.autoCan` 就用金幣 `D.CAN_PRICE` 補）。
-- 技能：`D.SKILLS`（tree/row/col 決定技能樹位置，row 需要等級 `D.ROW_LV`，req＝前置技能；type passive／jbuff（衝鋒前可選，最多 `D.JB_MAX` 個）／active（劍術主動）；有 jb 欄位的主動技能也能當衝鋒 buff）。新增技能效果要同時改 joust.js（cast／passHit）或 skills.js（SK.passive）。
+- 貓狗能力只有 atk／def／hp（第 18 輪拿掉騎術）。戰力主要來自盔甲裡的貓狗：`D.PET_MUL` 倍率＋格子加成（`D.SLOT`，腿甲＝攻速）＋塞滿加成，武器只是小加成。
+- 盔甲格子：`D.ARMORS[id].grid`，o 一般、H 頭盔、A 手臂、C 胸甲、G 腿甲、. 不能放。新增盔甲後確認現有貓狗能塞滿。`legend: true` 的裝備（傳說）不能買，是騎馬衝鋒第一次打贏的獎品（`D.JOUST[i].legend`）。
+- 技能六大體系（`D.TREES`）：fur 毛皮堡壘、aura 費洛蒙靈氣、wolf 華爾街之狼、sun 躺著曬太陽、vamp 吸血鬼之牙、necro 死靈術式。每個體系 10 招（row 0~2 各 3 招＋row 3 大招），最多開 3 個體系（`S.treesOn`）。type：passive（`ps`／`ps2` 加到 `SK.PS` 的能力）、aura（`au`，同時開 1 個，大招「萬獸之王」可開 2 個）、active（效果寫在 combat.js `cast()` 的 switch，`ai` 決定自動施放時機）。刪掉或改 id 的技能，讀檔時 `SK.migrate` 會退點。
+- 技能列 `S.bar`（最多 `D.BAR_MAX` 個，順序＝自動施放優先順序），森林打怪和競技場比武共用；`S.autoCast` 森林裡要不要自動放。
+- 黑暗森林：村子南邊（z > `D.FOREST.z0`）無縫地圖，三個區域 `D.FOREST.zones`（等級越深越高），怪物 `D.MOBS`、等級成長 `D.mobScale`；打倒有機會救出貓狗（`D.RESCUE`／怪物的 `rescue`）。
+- 自己的家：`D.PLACES.house`，`S.house` 買了沒、`S.home`（furn 家具、floor、wall）；家具 `D.FURN`。
+- 罐罐：`S.cans`，用來收養流浪貓狗、到浪浪動物之家認養；10 金幣 = 1 罐（`D.CAN_RATE`）。
 - 存檔 key `meowoof-knights-save-v1`，設定 key `meowoof-knights-settings`。
 
 ## 框架（幾款遊戲共用的習慣）

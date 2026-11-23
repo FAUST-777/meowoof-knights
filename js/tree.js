@@ -2,11 +2,11 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
-let root, tree = 'joust', sel = null;
-const TYPE = { passive: '被動', jbuff: '衝鋒 buff', active: '主動（劍術比武）' };
+let root, tree = 'fur', sel = null;
+const TYPE = { passive: '被動', aura: '靈氣（自己和身邊的隊友都有效）', active: '主動（放進技能列）' };
 
 TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
-TR.close = function () { root.hidden = true; G.game.save(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
+TR.close = function () { root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 TR.isOpen = () => root && !root.hidden;
 
 function render() {
@@ -56,11 +56,13 @@ function info() {
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
   const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${D.SKILLS[r].icon} ${t(D.SKILLS[r].n)}</span>`).join('、');
   return `<div class="tname">${s.icon} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
-    <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.jb && s.type === 'active' ? '＋' + t('衝鋒 buff') : ''}</div>
+    <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${s.cd}s` : ''}</div>
     ${l ? `<div class="tcur"><small>${t('目前')}</small>${SK.desc(sel, l)}</div>` : ''}
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>
-    <button class="btn gold big" data-learn="${sel}" ${why ? 'disabled' : ''}>${why ? t(why) : t('學習（技能點 -1）')}</button>`;
+    <button class="btn gold big" data-learn="${sel}" ${why ? 'disabled' : ''}>${why ? t(why) : t('學習（技能點 -1）')}</button>
+    ${l && s.type === 'aura' && SK.on(S, s.tree) ? `<button class="btn sm ${SK.activeAuras(S).includes(sel) ? 'gold' : ''}" data-taura="${sel}">${SK.activeAuras(S).includes(sel) ? '🌸 ' + t('靈氣開啟中') : t('開啟這個靈氣')}</button>` : ''}
+    ${l && s.type === 'active' && SK.on(S, s.tree) ? `<button class="btn sm ${SK.bar(S).includes(sel) ? 'gold' : ''}" data-tbar="${sel}">${SK.bar(S).includes(sel) ? '✔ ' + t('在技能列裡（點一下拿掉）') : '＋ ' + t('放進技能列')}</button>` : ''}`;
 }
 
 TR.bind = function () {
@@ -72,6 +74,8 @@ TR.bind = function () {
     if (d.tree) { tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
     if (d.sk) { if (sel === d.sk && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; render(); } }
     if (d.learn) learn(d.learn);
+    if (d.taura) { SK.setAura(S, d.taura); G.game.save(); render(); }
+    if (d.tbar) { S.bar = SK.bar(S); const i = S.bar.indexOf(d.tbar); if (i >= 0) S.bar.splice(i, 1); else if (S.bar.length < D.BAR_MAX) S.bar.push(d.tbar); else G.UI.toast(t('技能列最多 {n} 個', { n: D.BAR_MAX })); if (!S.bar.length) S.bar = ['-']; G.game.save(); render(); }
     if (d.ttoggle != null) {
       const r = SK.toggle(S, tree);
       if (r === 'full') G.UI.toast(t('最多只能開啟 {n} 個體系，先關掉一個', { n: D.TREE_ON_MAX }));

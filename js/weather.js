@@ -45,14 +45,15 @@ function pick(not) {
 WX.set = function (mode) { forced = mode; if (mode) cur = mode; else { cur = pick(cur); timer = rnd(); } if (G.UI) G.UI.hud(); };
 WX.cur = () => cur;
 WX.icon = () => D.WEATHER.icon[cur] || '';
-const col = new T.Color(), tmp = new T.Color();
+const col = new T.Color(), tmp = new T.Color(), DARK = new T.Color(0x1c2e22);
 WX.tick = function (dt, p) {
   if (!ready) { init(); if (!ready) return; }
   if (!forced) { timer -= dt; if (timer <= 0) { cur = pick(cur); timer = rnd(); if (G.UI) G.UI.hud(); } }
   const W = G.W, k = Math.min(1, dt * 0.6);
   // 天空、霧、光線慢慢變
-  tmp.setHex(SKY[cur]); W.scene.background.lerp(tmp, k); W.scene.fog.color.copy(W.scene.background);
-  const L = LIGHT[cur]; W.hemi.intensity += (L[0] - W.hemi.intensity) * k; W.sun.intensity += (L[1] - W.sun.intensity) * k;
+  const dk = W.dark || 0; // 黑暗森林：天空變暗綠、光線變弱
+  tmp.setHex(SKY[cur]).lerp(DARK, dk); W.scene.background.lerp(tmp, k); W.scene.fog.color.copy(W.scene.background);
+  const L = LIGHT[cur]; W.hemi.intensity += (L[0] * (1 - dk * 0.5) - W.hemi.intensity) * k; W.sun.intensity += (L[1] * (1 - dk * 0.6) - W.sun.intensity) * k;
   // 積雪：下雪時慢慢變白，停了慢慢融化
   if (!tintEl) tintEl = document.getElementById('wxTint');
   const tg = TINT[cur]; tint = tint.map((v, i) => v + (tg[i] - v) * k);

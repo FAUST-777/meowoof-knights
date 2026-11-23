@@ -3,7 +3,10 @@ window.G = window.G || {};
 (function () {
 const T = window.THREE, D = G.D, A = G.A, W = G.W = {};
 let renderer, scene, camera, ground, player, playerShadow;
-const sprites = [], solids = [], anim = [], strays = [], picks = [];
+const sprites = [], anim = [], strays = [], picks = [];
+// 碰撞物：圓形的放 circles，長方形的依 4×4 格子分桶（森林很多樹，查詢才快）
+const circles = [], buckets = new Map(), BK = 4;
+const solids = { push(o) { if (o.circle) { circles.push(o); return; } for (let i = Math.floor(o.x0 / BK); i <= Math.floor(o.x1 / BK); i++) for (let j = Math.floor(o.z0 / BK); j <= Math.floor(o.z1 / BK); j++) { const k = i + ',' + j; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(o); } } };
 W.pix = 3;
 const texCache = new Map();
 function tex(canvas, repeat) {
@@ -21,11 +24,15 @@ function spr(canvas, h, x, z, y = 0) {
   s.userData.h = h; scene.add(s); sprites.push(s); return s;
 }
 W.spr = spr;
-function setSpr(s, canvas) { s.material.map = tex(canvas); s.scale.set(s.userData.h * canvas.width / canvas.height, s.userData.h, 1); }
+function setSpr(s, canvas) { if (s.material.map !== tex(canvas)) s.material.map = tex(canvas); s.scale.set(s.userData.h * canvas.width / canvas.height, s.userData.h, 1); }
+W.setSpr = setSpr;
+W.unspr = function (s) { if (!s) return; scene.remove(s); const i = sprites.indexOf(s); if (i >= 0) sprites.splice(i, 1); s.material.dispose(); };
 function shadow(x, z, r) {
   const m = new T.Mesh(new T.CircleGeometry(r, 12), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.03, z); scene.add(m); return m;
 }
+W.shadow = shadow;
+W.unshadow = m => { if (m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
 const lam = map => new T.MeshLambertMaterial({ map });
 // 房子：w 寬（x）、d 深（z）、h 牆高；front 朝 +z
 function house(o) {
@@ -113,7 +120,7 @@ function build() {
   spr(A.hay(), 0.8, P.smith.x - 4.3, P.smith.z + 2.2);
   // 馬廄（木頭）＋圍欄
   house({ k: 'stable', x: P.stable.x, z: P.stable.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#e57373', door: 0.12, win: [0.6], sign: 'stable', signX: 0.62 });
-  fenceLine(16.5, -1.5, 16.5, 5.5); fenceLine(16.5, 5.5, 10, 5.5); fenceLine(10, 5.5, 10, 2.5);
+  fenceLine(16.5, 1.6, 16.5, 5.5); fenceLine(16.5, 5.5, 10, 5.5); fenceLine(10, 5.5, 10, 2.5);
   solids.push({ x0: 10.2, x1: 16.8, z0: 1.4, z1: 5.8 });
   spr(A.hay(), 0.9, 15.2, 4.4); spr(A.hay(), 0.8, 11.6, 4.6);
   W.stableHorses = [];
@@ -131,6 +138,8 @@ function build() {
   const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 });
   spr(A.board(), 1.8, 2.4, -13.6);
   buildArena();
+  buildHouse();
+  buildForest();
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -138,6 +147,9 @@ function build() {
     const inVillage = Math.abs(x) < 22 && z > -42 && z < 20;
     if (inVillage && !(Math.abs(x) > 18)) continue;
     if (Math.hypot(x, z + 27) < 17) continue;
+    if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
+    if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
+    if (z > D.FOREST.z0 - 4) continue;
     spr(A.tree(i % 3), 3.6 + R(i, 3) * 1.4, x, z); n++;
     if (Math.abs(x) < 40 && Math.abs(z) < 40) solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
   }
@@ -149,6 +161,44 @@ function build() {
   player.userData.pos = new T.Vector3(G.S.pos ? G.S.pos.x : 0, 0, G.S.pos ? G.S.pos.z : 6);
   // 建築名稱
   W.relabel();
+}
+// ── 自己的家（村子右邊；買下來之前掛著「待售」牌子）─────────────────
+function buildHouse() {
+  const P = D.PLACES.house;
+  patch(A.dirt(), 20, 0, 13.5, 2.6, [4.5, 1], 0.012);
+  patch(A.dirt(), P.x, P.door[1] - 0.6, 2.6, 2.6, [1, 1], 0.013);
+  house({ k: 'house', x: P.x, z: P.z, w: 6, d: 5, h: 3, wall: 'timber', roof: '#7a5cff', door: 0.5, win: [0.18, 0.82] });
+  W.saleSign = spr(A.sign('sale'), 1.6, P.x - 3.8, P.door[1] - 0.2);
+  for (const [x, z] of [[P.x - 4.5, P.z - 1], [P.x + 4.5, P.z + 1.5]]) { spr(A.flower(3), 0.45, x, z + 2.5); }
+  fenceLine(P.x - 4.5, P.z + 4.5, P.x - 1.6, P.z + 4.5); fenceLine(P.x + 1.6, P.z + 4.5, P.x + 4.5, P.z + 4.5);
+  W.syncHouse();
+}
+W.syncHouse = function () { if (W.saleSign) W.saleSign.visible = !G.S.house; };
+// ── 黑暗森林（村子南邊，無縫接上；樹很密，中間有一條彎彎的小路）──────
+function buildForest() {
+  const F = D.FOREST, z0 = F.z0;
+  patch(A.darkGrass(), 0, (z0 + 128) / 2 - 2, 124, 128 - z0 + 4, [42, 32], 0.006);
+  // 村子到森林的路
+  patch(A.dirt(), -2, (16.6 + z0) / 2 + 1, 2.6, z0 - 16.6 + 2, [1, 6], 0.011);
+  // 森林小路（一段一段的泥土）
+  for (let z = z0; z < 122; z += 2) patch(A.dirt(), F.pathX(z), z + 1, 2.4, 2.3, [1, 1], 0.012);
+  // 入口：兩根柱子＋牌子
+  for (const s of [-1, 1]) box(-2 + s * 2.4, 0, z0 - 1, 0.5, 2.6, 0.5, 0x4e342e, true);
+  spr(A.sign('forest'), 1.8, 1.4, z0 - 2.2);
+  // 魔女的空地
+  const B = F.boss; const clr = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshLambertMaterial({ color: 0x2e2238 }));
+  clr.rotation.x = -Math.PI / 2; clr.position.set(B.x, 0.013, B.z); scene.add(clr);
+  // 樹：小路和空地不長樹
+  const R = (i, k) => A.hash(i, k, 77);
+  for (let i = 0, n = 0; i < 2200 && n < 330; i++) {
+    const x = (R(i, 1) - 0.5) * 82, z = z0 + 2 + R(i, 2) * (124 - z0);
+    if (Math.abs(x - F.pathX(z)) < 4.5 || Math.hypot(x - B.x, z - B.z) < 9) continue;
+    // 每隔一段留一塊空地讓怪物站
+    if (Math.abs(x - F.pathX(z)) < 12 && (Math.floor(z / 9) % 2) && Math.abs(x - F.pathX(z)) > 7) continue;
+    spr(A.darkTree(i % 4), 4.2 + R(i, 3) * 1.8, x, z); n++;
+    solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
+  }
+  for (let i = 0; i < 60; i++) { const z = z0 + R(i, 7) * (124 - z0), x = F.pathX(z) + (R(i, 8) - 0.5) * 18; spr(A.flower(i % 2 ? 3 : 2), 0.4, x, z); }
 }
 function buildArena() {
   const P = D.PLACES.arena, cx = P.x, cz = P.z, R = 11;
@@ -203,12 +253,22 @@ W.refreshPlayer = function () { W._look = null; };
 W.relabel = function () {
   const box = document.getElementById('labels'); box.innerHTML = ''; W.labels = [];
   for (const [k, p] of Object.entries(D.PLACES)) {
-    const el = document.createElement('div'); el.className = 'wlabel'; el.textContent = G.t(p.n); box.appendChild(el);
+    const el = document.createElement('div'); el.className = 'wlabel'; box.appendChild(el);
+    el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
     W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
   }
+  const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
+  fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
+  W.labels.push({ el: fl, v: new T.Vector3(-2, 3.6, D.FOREST.z0 - 1) });
 };
 const tmpV = new T.Vector3();
+// 世界座標 → 螢幕座標（戰鬥血條、傷害數字用）
+W.toScreen = function (x, y, z) {
+  tmpV.set(x, y, z).project(camera);
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, ok: tmpV.z < 1 && Math.abs(tmpV.x) < 1.15 && Math.abs(tmpV.y) < 1.15 };
+};
 function placeLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
   for (const l of W.labels) {
@@ -232,11 +292,10 @@ W.strays = strays;
 
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
-  if (Math.abs(x) > 40 || z > 34 || z < -46) return true;
-  for (const s of solids) {
-    if (s.circle) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; continue; }
-    if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return true;
-  }
+  if (Math.abs(x) > 40 || z > 124 || z < -46) return true;
+  for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
+  const b = buckets.get(Math.floor(x / BK) + ',' + Math.floor(z / BK));
+  if (b) for (const s of b) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return true;
   return false;
 }
 W.blocked = blocked;
@@ -253,7 +312,7 @@ function walkTo(x, z, reach) {
   W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false;
 }
 // ── 找路（0.5 格的格子，BFS 八方向，不切角；再用視線檢查把路徑拉直）──
-const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = 160;
+const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = 340;
 let grid = null;
 function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + (i + 0.5) * GR, GZ0 + (j + 0.5) * GR) ? 1 : 0; }
 W.rebuildGrid = () => { grid = null; };
@@ -296,6 +355,8 @@ function input(cv) {
     if (G.UI && G.UI.busy()) return;
     const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(v, camera);
+    // 0) 點到怪物 → 打牠
+    if (G.CB && G.CB.pick(ray)) { target = null; pending = null; return; }
     // 1) 點到流浪貓狗（sprite 本身）
     const sh = ray.intersectObjects(strays.map(st => st.s), false)[0];
     if (sh) { goStray(strays.find(st => st.s === sh.object)); return; }
@@ -310,8 +371,10 @@ function input(cv) {
     const A_ = D.PLACES.arena, ex = (hit.x - A_.x) / 16, ez = (hit.z - A_.z) / 12.5;
     if (ex * ex + ez * ez < 1) { goPlace('arena'); return; }
     // 5) 一般地板
+    if (G.CB && G.CB.pickAt(hit.x, hit.z)) { target = null; pending = null; return; }
     walkTo(hit.x, hit.z, 0.35); pending = null;
     W.marker(hit.x, hit.z);
+    if (G.CB) G.CB.manual();
   });
 }
 W.stop = () => { target = null; pending = null; for (const k in keys) keys[k] = false; };
@@ -329,11 +392,12 @@ W.tick = function (dt) {
   W.npcT = (W.npcT || 0) + dt; if (W.npcs && W.npcT > 0.7) { W.npcT = 0; W.npcF = 1 - (W.npcF || 0); for (const n of W.npcs) setSpr(n, A.npc(n.userData.k, W.npcF)); }
   const p = player.userData.pos;
   let mx = 0, mz = 0;
-  if (!(G.UI && G.UI.busy())) {
+  const ctrl = G.CB && G.CB.ctrl();
+  if (!(G.UI && G.UI.busy()) && !ctrl) {
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) mz -= 1; if (keys.arrowdown || keys.s) mz += 1;
   }
-  if (mx || mz) { target = null; pending = null; }
+  if (mx || mz) { target = null; pending = null; if (G.CB) G.CB.manual(); }
   else if (target) {
     if (target.st) { if (!strays.includes(target.st)) { target = null; pending = null; } else { target.x = target.st.x; target.z = target.st.z; } }
   }
@@ -344,12 +408,15 @@ W.tick = function (dt) {
     const dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz);
     if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; }
   }
-  const len = Math.hypot(mx, mz), sp = 6;
+  // 自動戰鬥：沒在操作的時候，走向要打的怪
+  let auto = false;
+  if (!mx && !mz && !target && G.CB && !ctrl && !(G.UI && G.UI.busy())) { const m = G.CB.wantMove(p.x, p.z); if (m) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz); if (d > 0.05) { mx = dx / d; mz = dz / d; auto = true; } } }
+  const len = ctrl ? 0 : Math.hypot(mx, mz), sp = 6 * (G.CB ? G.CB.speedMul() : 1);
   if (len > 0) {
     mx /= len; mz /= len;
     let moved = false;
     // 擋住時試著往左右轉（點建築背面也能繞到門口）；同一次目標固定往同一邊繞，才不會左右抖
-    const angs = target ? [0, 0.6, 1.2, 1.57, 2.2].map(a => a * (W._side || 1)) : [0];
+    const angs = target || auto ? [0, 0.6, 1.2, 1.57, 2.2].map(a => a * (W._side || 1)) : [0];
     for (const a of angs) {
       const c = Math.cos(a), s2 = Math.sin(a), dx = mx * c - mz * s2, dz = mx * s2 + mz * c;
       const nx = p.x + dx * sp * dt, nz = p.z + dz * sp * dt;
@@ -361,7 +428,12 @@ W.tick = function (dt) {
     if (Math.abs(mx) > 0.2) faceL = mx < 0;
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
-  const moving = Boolean(mx || mz), pose = moving ? 'walk' : 'idle';
+  const cp = G.CB ? G.CB.pose() : null;
+  if (ctrl && cp) { faceL = cp.faceL; }
+  const moving = ctrl ? !!(cp && cp.moving) : Boolean(mx || mz);
+  if (ctrl && moving) { walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; } }
+  const pose = cp && cp.pose ? cp.pose : moving ? 'walk' : 'idle';
+  if (cp && cp.face != null && !moving) faceL = cp.face < 0;
   const animFrame = moving ? frame % 4 : Math.floor(performance.now() / 260) % 4;
   const look = G.K.look(G.S), key = JSON.stringify(look) + animFrame + pose + faceL;
   if (W._look !== key) { W._look = key; let c = A.knight(look, animFrame, pose); if (faceL) c = flipC(c); setSpr(player, c); }
@@ -397,6 +469,11 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
+  // 黑暗森林：越往南越暗
+  const dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16));
+  W.dark = dk;
+  const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.85).toFixed(2);
+  scene.fog.near = 45 - dk * 25; scene.fog.far = 85 - dk * 35;
   if (G.WX) G.WX.tick(dt, p);
   renderer.render(scene, camera);
   placeLabels();
@@ -412,6 +489,9 @@ W.nearby = function () {
   for (const st of strays) if (Math.hypot(p.x - st.x, p.z - st.z) < 1.8) return { type: 'stray', st };
   return null;
 };
-W.teleport = function (x, z) { player.userData.pos.set(x, 0, z); target = null; };
+W.teleport = function (x, z) { player.userData.pos.set(x, 0, z); target = null; pending = null; };
+W.pos = () => player.userData.pos;
+W.walkTo = (x, z, r) => { walkTo(x, z, r || 0.4); pending = null; };
+W.walking = () => !!target;
 W.render = () => renderer && renderer.render(scene, camera);
 })();

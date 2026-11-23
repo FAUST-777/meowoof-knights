@@ -36,38 +36,54 @@ SK.why = function (S, id) {
   return '';
 };
 SK.learn = function (S, id) { if (SK.why(S, id)) return false; S.skills[id] = SK.lv(S, id) + 1; S.sp--; return true; };
-SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a + b, 0); S.skills = {}; S.sp += n; S.jsel = []; };
+SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a + b, 0); S.skills = {}; S.sp += n; };
 // 被動總和
-SK.PS = ['bleedP', 'dotAmp', 'defP', 'thorns', 'counter', 'leech', 'crit', 'critDmg', 'jpow', 'ridP', 'dodge', 'hp', 'regen', 'all', 'aspdP', 'rageAtk'];
+SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', 'thornStun', 'leech', 'regen', 'rageAtk', 'lowDr', 'nine', 'risk',
+  'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP'];
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
-  for (const [id, s] of Object.entries(D.SKILLS)) if (s.ps && SK.eff(S, id)) o[s.ps] += s.v(SK.eff(S, id));
-  o.bleedDps = D.SKILLS.e_bleed.d();
+  for (const [id, s] of Object.entries(D.SKILLS)) {
+    if (s.type !== 'passive') continue;
+    const l = SK.eff(S, id); if (!l) continue;
+    o[s.ps] += s.v(l); if (s.ps2) o[s.ps2] += s.v2(l);
+  }
   return o;
 };
-// 衝鋒 buff 的數值（有 jv 的技能，衝鋒用另一個數值）
-SK.jbVal = (id, l) => (D.SKILLS[id].jv ? D.SKILLS[id].jv(l) : D.SKILLS[id].v(l));
+// 靈氣：學會的靈氣、目前開著的（最多 1 個；學了「萬獸之王」可以 2 個）
+SK.auraMax = S => (SK.eff(S, 'a_ult') ? 2 : 1);
+SK.auras = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].type === 'aura' && SK.eff(S, id));
+SK.activeAuras = function (S) {
+  const have = SK.auras(S);
+  let on = (S.auras || []).filter(id => have.includes(id)).slice(0, SK.auraMax(S));
+  if (!on.length && have.length) on = [have[0]];
+  return on;
+};
+SK.setAura = function (S, id) {
+  const on = SK.activeAuras(S), max = SK.auraMax(S), i = on.indexOf(id);
+  if (i >= 0) { if (on.length > 1) on.splice(i, 1); }
+  else { on.push(id); while (on.length > max) on.shift(); }
+  S.auras = on;
+};
 // 讀檔：已經不存在的技能把點數退回來
 SK.migrate = function (S) {
   let back = 0;
   for (const id of Object.keys(S.skills || {})) if (!D.SKILLS[id]) { back += S.skills[id]; delete S.skills[id]; }
   for (const id of Object.keys(S.skills || {})) if (S.skills[id] > D.SKILL_MAX) { back += S.skills[id] - D.SKILL_MAX; S.skills[id] = D.SKILL_MAX; }
-  // 第 16 輪：升級改給 6 點、6 大體系選 3 個開啟 → 舊存檔補點數、自動開啟投資最多的 3 個體系
-  if (!S.sk6) {
-    S.sk6 = 1; back += (D.SP_PER_LV - 1) * (S.lv || 1);
-    if (!Array.isArray(S.treesOn) || !S.treesOn.length) {
-      const pts = D.TREES.map(t => [t.id, Object.keys(S.skills || {}).filter(id => D.SKILLS[id] && D.SKILLS[id].tree === t.id).reduce((a, id) => a + S.skills[id], 0)]).sort((a, b) => b[1] - a[1]);
-      S.treesOn = pts.filter(p => p[1] > 0).slice(0, D.TREE_ON_MAX).map(p => p[0]);
-      for (const d of D.TREES_DEFAULT) if (S.treesOn.length < D.TREE_ON_MAX && !S.treesOn.includes(d)) S.treesOn.push(d);
-    }
-  }
-  S.sp += back; S.jsel = (S.jsel || []).filter(id => D.SKILLS[id] && D.SKILLS[id].jb);
+  // 第 16 輪：升級改給 6 點 → 舊存檔補點數
+  if (!S.sk6) { S.sk6 = 1; back += (D.SP_PER_LV - 1) * (S.lv || 1); }
+  // 第 18 輪：六大體系整個翻新（舊技能全部退點）→ 重新開啟預設的 3 個體系
+  S.treesOn = (S.treesOn || []).filter(x => D.TREES.some(t => t.id === x));
+  if (!S.sk7) { S.sk7 = 1; S.treesOn = []; }
+  if (!S.treesOn.length) S.treesOn = D.TREES_DEFAULT.slice();
+  S.sp += back; delete S.jsel;
+  S.bar = (S.bar || []).filter(id => D.SKILLS[id] && D.SKILLS[id].type === 'active');
+  S.auras = (S.auras || []).filter(id => D.SKILLS[id] && D.SKILLS[id].type === 'aura');
   return back;
 };
-// 學會的衝鋒 buff 技能
-SK.jbuffs = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].jb && SK.eff(S, id));
-// 學會的劍術主動技能
+// 學會的主動技能（技能列可以放的）
 SK.actives = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].type === 'active' && SK.eff(S, id));
+// 技能列：照順序；沒設定就自動帶前 D.BAR_MAX 個學會的
+SK.bar = function (S) { const have = SK.actives(S), sel = (S.bar || []).filter(id => have.includes(id)); return (sel.length ? sel : have).slice(0, D.BAR_MAX); };
 
 // 經驗值；回傳升了幾級
 SK.gainXp = function (S, n) {

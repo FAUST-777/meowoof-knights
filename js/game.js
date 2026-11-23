@@ -8,7 +8,8 @@ game.newState = function () {
     v: 1, name: '', story: 0, gold: D.START_GOLD, pets: [], nid: 1,
     armor: 'scare', armors: ['scare'], lance: 'wood', lances: ['wood'], sword: 'wood', swords: ['wood'],
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
-    lv: 1, xp: 0, sp: 1, skills: {}, jsel: [], cans: D.START_CANS, duel: { sk: [], buf: [] }, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0 },
+    lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
+    house: false, home: { furn: [], floor: 'wood', wall: 'cream' },
     pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [],
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
@@ -23,9 +24,11 @@ game.load = function () {
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
-  for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.PETS[id] = P; }
+  for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.ridToStats(P); D.PETS[id] = P; }
   S.doll = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
-  S.duel = Object.assign({ sk: [], buf: [] }, S.duel || {}); delete S.autoCan;
+  if (S.duel && !S.bar.length) S.bar = (S.duel.sk || []).slice(); delete S.duel; delete S.autoCan;
+  S.stats = Object.assign({ kill: 0, rescue: 0 }, S.stats);
+  S.home = Object.assign({ furn: [], floor: 'wood', wall: 'cream' }, S.home || {}); S.home.furn = (S.home.furn || []).filter(f => f && D.FURN[f.t]);
   S._refund = G.SK.migrate(S);
   S.pets = S.pets.filter(p => D.PETS[p.sp]);
   K.clean(S);
@@ -56,6 +59,8 @@ game.saveSettings = () => { try { localStorage.setItem(D.SET_KEY, JSON.stringify
 // 背景音樂要放哪首
 game.mood = function () {
   if (G.J && G.J.active()) return G.J.active() === 'joust' ? 'joust' : 'duel';
+  if (G.CB && G.CB.duel()) return 'duel';
+  if (G.S && G.S.pos && G.S.pos.z > D.FOREST.z0) return 'duel';
   return G.S && G.S.pos && G.S.pos.z < -14 ? 'arena' : 'village';
 };
 
@@ -85,12 +90,12 @@ game.statRange = cells => [Math.round(D.statBudget(cells) * 0.85), Math.round(D.
 game.customMax = cells => Math.round(D.statBudget(cells) * D.CUSTOM_MAX);
 game.rollStats = function (kind, cells) {
   const tot = Math.max(1, Math.round(D.statBudget(cells) * (0.85 + Math.random() * 0.3)));
-  const base = kind === 'cat' ? [1.2, 0.8, 1.2, 0.8] : [1, 1.2, 0.8, 1.2], w = base.map(x => x * (0.3 + Math.random() * 1.4)), sw = w.reduce((a, b) => a + b, 0);
+  const base = kind === 'cat' ? [1.4, 0.8, 1] : [1, 1.2, 1.2], w = base.map(x => x * (0.3 + Math.random() * 1.4)), sw = w.reduce((a, b) => a + b, 0);
   const raw = w.map(x => x / sw * tot), out = raw.map(Math.floor);
   let left = tot - out.reduce((a, b) => a + b, 0);
   raw.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i]++; left--; } });
-  if (!out[3]) { const j = out.indexOf(Math.max(...out)); out[j]--; out[3]++; }
-  return { atk: out[0], def: out[1], rid: out[2], hp: out[3] };
+  if (!out[2]) { const j = out.indexOf(Math.max(...out)); out[j]--; out[2]++; }
+  return { atk: out[0], def: out[1], hp: out[2] };
 };
 game.adoptCost = function (o) {
   const cells = game.poseCells(o.pose);
@@ -102,8 +107,8 @@ game.petDef = function (o) {
   const style = Object.assign({}, B.style);
   if (pat === 'point') { style.darkLeg = true; style.darkTail = true; }
   if (o.kind === 'cat' && pat === 'tabby') style.ringTail = true;
-  const st = o.stats || { atk: 0, def: 0, rid: 0, hp: 0 };
-  return { n: game.cleanName(o.name) || B.n, kind: o.kind, shape: P.shape.slice(), atk: st.atk, def: st.def, rid: st.rid, hp: st.hp, price: game.adoptCost(o),
+  const st = o.stats || { atk: 0, def: 0, hp: 0 };
+  return { n: game.cleanName(o.name) || B.n, kind: o.kind, shape: P.shape.slice(), atk: st.atk, def: st.def, hp: st.hp, price: game.adoptCost(o),
     look: { fur: C.fur, dark: C.dark, belly: C.belly, pat, ear: style.ear === 'dog' ? 'point' : style.ear }, style, custom: true, breed: o.breed, pose: P.id, desc: '' };
 };
 game.adoptCustom = function (o) {
@@ -111,7 +116,7 @@ game.adoptCustom = function (o) {
   if (S.cans < cost) return null;
   const cells = game.poseCells(o.pose);
   let stats = o.custom ? Object.assign({}, o.stats) : game.rollStats(o.kind, cells);
-  if (o.custom) { const tot = stats.atk + stats.def + stats.rid + stats.hp; if (tot > game.customMax(cells) || Object.values(stats).some(v => v < 0)) return null; }
+  if (o.custom) { stats = { atk: stats.atk | 0, def: stats.def | 0, hp: stats.hp | 0 }; const tot = stats.atk + stats.def + stats.hp; if (tot > game.customMax(cells) || Object.values(stats).some(v => v < 0)) return null; }
   const def = game.petDef(Object.assign({}, o, { stats })), id = 'c' + S.nid;
   S.cans -= cost; S.custom[id] = def; D.PETS[id] = def;
   const p = game.addPet(S, id); game.save();
@@ -124,6 +129,8 @@ function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (G.J && G.J.active()) { G.J.tick(dt); return; }
+  if (G.HM && G.HM.isOpen()) { G.HM.tick(dt); return; }
+  if (G.CB) G.CB.tick(dt);
   G.W.tick(dt);
   game.strayTick(dt);
   G.UI.tick(dt);
@@ -134,6 +141,7 @@ game.start = function () {
   G.W.pix = G.settings.pix || 3;
   G.W.init(document.getElementById('view'));
   G.W.syncStable();
+  if (G.CB) G.CB.init();
   G.UI.init();
   if (G.BGM) G.BGM.init();
   requestAnimationFrame(loop);
