@@ -205,11 +205,53 @@ function sh2(col) { return col.map(v => Math.min(255, v + 40)); }
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
 // look：{body, trim, ears, tail, plume, tabard}；human＝人類對手（沒有耳朵尾巴）
+function bitmapPose(look, pose, frame, sword) {
+  if(look.human||!G.KNIGHT_PIXELS)return null;
+  const kind=pose==='walk'?(['walkA','idle','walkB','idle'][frame%4]):pose==='idle'&&frame%4===2?'breathe':
+    ['attack','cast','down','charge'].includes(pose)?pose:'idle';
+  const key='imagegen-knight'+kind+JSON.stringify(look)+(sword||'');
+  if(cache[key])return cache[key];
+  const c=A.cv(48,40), g=c.getContext('2d');
+  const data=Uint8ClampedArray.from(atob(G.KNIGHT_PIXELS[kind]),ch=>ch.charCodeAt(0));
+  const rgb=hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];};
+  const armor=rgb(look.body), shield=look.shield?rgb(look.shield):null, blade=sword?rgb(sword):null;
+  for(let i=0;i<data.length;i+=4){
+    if(!data[i+3])continue;
+    const [r,g,b]=data.subarray(i,i+3), x=(i/4)%48,y=Math.floor(i/4/48);
+    const steel=b>=r+4&&Math.abs(g-b)<26&&g>65&&Math.max(r,g,b)-Math.min(r,g,b)<63;
+    const weapon=blade&&steel&&((kind==='attack'&&x>=29&&y>=20&&y<=26)||(kind==='cast'&&x>=28&&y<=18));
+    const plate=shield&&r>g+5&&g>b+10&&r<210&&y>=22&&y<=36&&
+      (kind==='attack'||kind==='charge'?x<17:kind==='cast'?x<20:kind==='down'?x<20:x>26);
+    const tint=weapon?blade:plate?shield:steel?armor:null;
+    if(!tint)continue;
+    const blend=weapon?.42:plate?.5:.18;
+    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-blend)+tint[k]*blend);
+  }
+  g.putImageData(new ImageData(data,48,40),0,0);
+  if(kind!=='down'&&look.ears){
+    const e=look.ears, headLeft=kind==='attack'||kind==='charge'?12:17;
+    for(const x of [headLeft,headLeft+12]){
+      px(g,x,7,3,4,e.dark);px(g,x+1,6,1,4,e.fur);
+      if(e.kind==='flop')px(g,x,10,2,3,e.fur);
+    }
+  }
+  if(kind!=='down'&&look.tail){
+    const x=kind==='attack'||kind==='charge'?4:8;
+    px(g,x,29,4,2,look.tail.dark);px(g,x,27,2,2,look.tail.fur);
+  }
+  return cache[key]=c;
+}
 A.knight = function (look, frame = 0, pose = 'idle') {
   frame = ((frame % 4) + 4) % 4;
   const key = 'kn' + JSON.stringify(look) + frame + pose;
   if (cache[key]) return cache[key];
+  const bitmap=bitmapPose(look,pose,frame);
   const c = A.cv(28, 36), g = c.getContext('2d');
+  if(bitmap){
+    const x=pose==='charge'?3:10;
+    g.drawImage(bitmap,x,2,28,36,0,0,28,36);
+    return cache[key]=c;
+  }
   const tint=parseInt(look.body.slice(1),16);
   const metal=look.human?look.body:'#'+[170,194,205].map((base,i)=>
     Math.round(base*.7+((tint>>((2-i)*8))&255)*.3).toString(16).padStart(2,'0')).join('');
@@ -326,6 +368,8 @@ A.rider = function (look, hid, frame, lance, opt = {}) {
 // 劍術比武的騎士（面向右 40×38）：pose idle/attack/block/heavy/hurt
 A.fighter = function (look, pose, sword, frame = 0) {
   const key = 'ft' + JSON.stringify(look) + pose + sword + frame; if (cache[key]) return cache[key];
+  const bitmap=bitmapPose(look,pose,frame,sword);
+  if(bitmap)return cache[key]=bitmap;
   const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);
   const lean = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
   if(pose==='down'){
