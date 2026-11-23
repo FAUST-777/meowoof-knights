@@ -330,7 +330,7 @@ function buy(type, id) {
 
 // ── 開場 ─────────────────────────────────────────────────────────────
 function askName() {
-  modal(`<h2>🐾 ${t('貓狗騎士')}</h2><p>${t('幫你們的騎士取個名字吧！')}</p>
+  modal(`<h2>🐾 ${t('貓狗裝盔甲')}</h2><p>${t('幫你們的騎士取個名字吧！')}</p>
     <input id="nameIn" maxlength="12" placeholder="${t('例如：喵喵')}" autocomplete="off"><span class="dim">${t('爵士')}</span>
     <div class="mbtns"><button class="btn gold" data-name>${t('決定')}</button></div>`, true);
   const inp = $('#nameIn'); setTimeout(() => inp.focus(), 50);
@@ -389,6 +389,13 @@ function donate() {
 
 // ── 綁定 ─────────────────────────────────────────────────────────────
 UI.init = function () {
+  document.title = t('貓狗裝盔甲');
+  const splashTitle = $('#splashTitle b');
+  if (splashTitle) splashTitle.textContent = document.title;
+  $('#pname').title = t('支持作者');
+  $('#gold').title = t('金幣 ⇄ 罐罐');
+  $('#btnKnight').title = t('騎士');
+  $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
