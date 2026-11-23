@@ -34,6 +34,18 @@ A.CELL = 14;
 A.pet = function (sp, r) {
   const key = 'pet' + sp + r; if (cache[key]) return cache[key];
   const P = D.PETS[sp], L = P.look, R = G.K.rot(sp, r), C = A.CELL, W = R.w * C, H = R.h * C;
+  const rows = G.PET_PIXELS?.[sp];
+  if (rows) {
+    const c = A.cv(W, H), g = c.getContext('2d'), rotation = ((r % 4) + 4) % 4;
+    g.imageSmoothingEnabled = false;
+    g.translate([0, W, W, 0][rotation], [0, 0, H, H][rotation]);
+    g.rotate(rotation * Math.PI / 2);
+    rows.forEach((row, y) => [...row].forEach((pixel, x) => {
+      if (pixel !== '.') px(g, x, y, 1, 1, G.PET_PALETTE[parseInt(pixel, 16)]);
+    }));
+    return cache[key] = c;
+  }
+
   const has = {}; R.cells.forEach(c => { has[c.x + ',' + c.y] = c.role; });
   const nb = (c, dx, dy) => has[(c.x + dx) + ',' + (c.y + dy)];
   const m = new Uint8Array(W * H); // 1 身體 2 尾巴 3 耳朵
