@@ -213,6 +213,7 @@ D.TIPS = [
   '貓貼著貓、狗貼著狗會有額外加成。',
   '頭盔、手臂、胸甲、腿甲的格子各有不同加成。',
   '村子裡會有流浪貓狗，走過去就能收養。',
+  '到「浪浪動物之家」可以挑品種、姿勢、毛色，認養一隻專屬的貓狗。',
 ];
 
 // ── 村莊 ─────────────────────────────────────────────────────────────
@@ -221,9 +222,98 @@ D.PLACES = {
   smith: { n: '武器盔甲店', x: -12, z: -4, door: [-12, -0.6] },
   stable:{ n: '馬廄', x: 13, z: -4, door: [10.5, -0.2] },
   arena: { n: '比武大會場地', x: 0, z: -27, door: [0, -15.5] },
-  home:  { n: '貓狗小屋', x: -2, z: 12, door: [-2, 14.6] },
+  home:  { n: '浪浪動物之家', x: -2, z: 12, door: [-2, 14.6] },
 };
 D.STRAY_MAX = 3;          // 村子裡同時最多幾隻流浪貓狗
 D.STRAY_EVERY = 45;       // 幾秒冒出一隻
 D.ADOPT_MUL = 0.6;        // 收養價格＝貓狗價格 × 這個
+
+// ── 浪浪動物之家（客製認養）──────────────────────────────────────────
+// 品種：style 是畫法（耳朵、臉、尾巴、眼睛），coat/pat 是預設毛色和花紋，price 是基本認養費
+D.BREEDS = {
+  cat: {
+    mix:     { n: '米克斯',     price: 40,  coat: 'grey',    pat: 'tabby',  style: { ear: 'cat', face: 'tabby', tail: 'cat' } },
+    orange:  { n: '橘貓',       price: 60,  coat: 'orange',  pat: 'tabby',  style: { ear: 'cat', face: 'tabby', tail: 'cat' } },
+    tabby:   { n: '虎斑貓',     price: 70,  coat: 'mocha',   pat: 'tabby',  style: { ear: 'cat', face: 'tabby', tail: 'cat' } },
+    calico:  { n: '三花貓',     price: 80,  coat: 'calico',  pat: 'calico', style: { ear: 'cat', face: 'calico', tail: 'cat' } },
+    black:   { n: '黑貓',       price: 70,  coat: 'black',   pat: 'plain',  style: { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ffd54f' } },
+    siam:    { n: '暹羅貓',     price: 90,  coat: 'siam',    pat: 'point',  style: { ear: 'cat', face: 'point', tail: 'cat', eye: '#5ab0ff' } },
+    british: { n: '英國短毛貓', price: 100, coat: 'blue',    pat: 'plain',  style: { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ffa726' } },
+    persian: { n: '波斯貓',     price: 110, coat: 'white',   pat: 'plain',  style: { ear: 'cat', face: 'plain', tail: 'fluff' } },
+    ragdoll: { n: '布偶貓',     price: 120, coat: 'cream',   pat: 'point',  style: { ear: 'cat', face: 'point', tail: 'fluff', eye: '#5ab0ff' } },
+  },
+  dog: {
+    mix:     { n: '台灣土狗',   price: 40,  coat: 'black',   pat: 'tux',    style: { ear: 'dog', face: 'plain', tail: 'curl' } },
+    shiba:   { n: '柴犬',       price: 80,  coat: 'tan',     pat: 'tux',    style: { ear: 'dog', face: 'shiba', tail: 'curl', tip: true } },
+    jack:    { n: '傑克羅素㹴', price: 90,  coat: 'whiteTan',pat: 'patch',  style: { ear: 'flop', face: 'jack', tail: 'stub' } },
+    dachs:   { n: '臘腸狗',     price: 80,  coat: 'brown',   pat: 'plain',  style: { ear: 'flop', face: 'plain', tail: 'thin' } },
+    pug:     { n: '巴哥',       price: 80,  coat: 'fawn',    pat: 'plain',  style: { ear: 'flop', face: 'pug', tail: 'curl' } },
+    corgi:   { n: '柯基',       price: 100, coat: 'corgi',   pat: 'tux',    style: { ear: 'dog', face: 'shiba', tail: 'stub' } },
+    husky:   { n: '哈士奇',     price: 110, coat: 'silver',  pat: 'tux',    style: { ear: 'dog', face: 'husky', tail: 'curl', tip: true, eye: '#5ab0ff' } },
+    poodle:  { n: '貴賓狗',     price: 110, coat: 'apricot', pat: 'plain',  style: { ear: 'flop', face: 'plain', tail: 'fluff' } },
+    golden:  { n: '黃金獵犬',   price: 120, coat: 'gold',    pat: 'plain',  style: { ear: 'flop', face: 'plain', tail: 'feather', tip: true } },
+    pyr:     { n: '大白熊犬',   price: 150, coat: 'white',   pat: 'plain',  style: { ear: 'flop', face: 'plain', tail: 'feather' } },
+  },
+};
+// 姿勢版型（格子形狀）；格子越多越貴、能力總和越高
+D.POSES = [
+  { id: 'dot',     n: '縮成一顆',   shape: ['H'] },
+  { id: 'curl',    n: '捲成長條',   shape: ['HT'] },
+  { id: 'sit',     n: '圓滾滾坐著', shape: ['H', 'L'] },
+  { id: 'stand',   n: '直挺挺站著', shape: ['H', 'B', 'L'] },
+  { id: 'loaf',    n: '麵包',       shape: ['HB', 'LT'] },
+  { id: 'long',    n: '長長一條',   shape: ['TBBH'] },
+  { id: 'L',       n: 'L 形伸懶腰', shape: ['H.', 'B.', 'LT'] },
+  { id: 'T',       n: 'T 字短腿',   shape: ['TBH', '.L.'] },
+  { id: 'Z',       n: 'Z 字扭扭',   shape: ['HB.', '.LT'] },
+  { id: 'S',       n: 'S 字鬧脾氣', shape: ['.BH', 'TL.'] },
+  { id: 'flat',    n: '攤平',       shape: ['H.T', 'BBL'] },
+  { id: 'big',     n: '乖乖坐好（大隻）', shape: ['BH', 'BB', 'TL'] },
+  { id: 'stretch', n: '整隻伸展',   shape: ['H...', 'LBBT'] },
+  { id: 'huge',    n: '大隻站立',   shape: ['TBH', 'LBL'] },
+];
+// 毛色：fur 主色、dark 深色（耳朵、斑紋）、belly 肚子
+D.COATS = {
+  orange:  { n: '橘色',     fur: '#ffab40', dark: '#e65100', belly: '#ffe0b2' },
+  cream:   { n: '奶油',     fur: '#fff3e0', dark: '#a1887f', belly: '#ffffff' },
+  white:   { n: '白色',     fur: '#fafafa', dark: '#d7ccc8', belly: '#ffffff' },
+  black:   { n: '黑色',     fur: '#37343f', dark: '#1d1b22', belly: '#e9e4dc' },
+  grey:    { n: '灰色',     fur: '#9aa3ad', dark: '#545b66', belly: '#e3e7eb' },
+  blue:    { n: '藍灰',     fur: '#8796a8', dark: '#5b6878', belly: '#c9d2dc' },
+  mocha:   { n: '奶茶',     fur: '#a1887f', dark: '#5d4037', belly: '#d7ccc8' },
+  brown:   { n: '咖啡',     fur: '#8d5524', dark: '#4e2a0e', belly: '#c58c5c' },
+  tan:     { n: '赤柴色',   fur: '#f0a04b', dark: '#c46a1d', belly: '#fff5e6' },
+  corgi:   { n: '焦糖',     fur: '#f4a259', dark: '#c9752d', belly: '#ffffff' },
+  gold:    { n: '金色',     fur: '#f6c453', dark: '#d89a2b', belly: '#fde7a8' },
+  apricot: { n: '杏色',     fur: '#f3c69b', dark: '#c98a55', belly: '#fbe6cf' },
+  fawn:    { n: '淺褐',     fur: '#e8c999', dark: '#4e342e', belly: '#f3dcb5' },
+  silver:  { n: '銀灰',     fur: '#cfd8dc', dark: '#546e7a', belly: '#ffffff' },
+  siam:    { n: '海豹色',   fur: '#f5e6cc', dark: '#6d4c41', belly: '#fffaf0' },
+  calico:  { n: '三花',     fur: '#ffffff', dark: '#ff9800', belly: '#ffffff' },
+  whiteTan:{ n: '白底褐斑', fur: '#fafafa', dark: '#b5652b', belly: '#ffffff' },
+  pink:    { n: '粉紅（染的）', fur: '#ffc1d6', dark: '#e57ba0', belly: '#fff0f5' },
+};
+// 花紋
+D.PATTERNS = { plain: '純色', tabby: '虎斑條紋', calico: '三花斑', patch: '大塊斑', tux: '白肚子', point: '重點色（深色腳和尾巴）' };
+D.ADOPT_CELL = 15;           // 每多一格認養費 +15
+D.CUSTOM_STAT_FEE = 600;     // 自訂能力值：基本加價
+D.CUSTOM_STAT_CELL = 150;    //   每一格再加
+D.statBudget = cells => 2 + 2.4 * cells;          // 能力總和的基準
+D.CUSTOM_MAX = 1.2;          // 自訂能力值最多可以到基準的幾倍
+D.NAME_MAX = 10;
+
+// ── 騎士紙娃娃 ───────────────────────────────────────────────────────
+D.DOLL_DEFAULT = { armor: '', tabard: '#3366c0', logo: 'sun', logoCol: '#fbe8c0', plume: '#e03a5c', cape: '#e03a5c', hat: '' };
+D.DOLL_COLORS = ['#e03a5c', '#ff8a3d', '#ffd54f', '#7bd389', '#2bb3a3', '#3366c0', '#7a5cff', '#ff7eb6', '#fafafa', '#9aa3ad', '#37343f', '#8d5524'];
+D.ARMOR_COLORS = ['', '#c0c6cd', '#ffd36b', '#e8a87c', '#9fd3ff', '#b39ddb', '#ffb3c6', '#a5d6a7', '#5c6470', '#2b2b34'];
+D.LOGOS = { sun: '太陽紋', paw: '肉球', heart: '愛心', star: '星星', crown: '皇冠', fish: '小魚乾', bone: '骨頭', none: '不要' };
+D.HATS = {
+  cat:   { n: '貓耳',     price: 120 },
+  dog:   { n: '狗狗耳',   price: 120 },
+  fox:   { n: '狐狸耳',   price: 160 },
+  bunny: { n: '兔耳',     price: 160 },
+  ram:   { n: '羊角',     price: 220 },
+  devil: { n: '惡魔角',   price: 260 },
+  halo:  { n: '天使環',   price: 300 },
+};
 })();

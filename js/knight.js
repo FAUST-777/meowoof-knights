@@ -125,6 +125,7 @@ K.look = function (S) {
       if (c.role === 'T' && !tail) tail = { kind: P.kind, fur: P.look.fur, dark: P.look.dark, pat: P.look.pat };
     }
   }
-  return { body: A.color, trim: A.trim, ears, tail, plume: '#ff5a6e', tabard: '#4f8de0', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
+  const dl = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
+  return { body: A.color, trim: A.trim, ears, tail, plume: dl.plume, tabard: dl.tabard, cape: dl.cape, logo: dl.logo, logoCol: dl.logoCol, armorCol: dl.armor || '', hat: dl.hat || '', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
 };
 })();

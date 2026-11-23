@@ -40,7 +40,7 @@ const PET_STYLE = {
   siam:     { ear: 'cat', face: 'point', tail: 'cat', darkTail: true, darkLeg: true, eye: '#5ab0ff' },
   pug:      { ear: 'flop', face: 'pug', tail: 'curl' },
   shiba:    { ear: 'dog', face: 'shiba', tail: 'curl', tip: true },
-  loaf:     { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true, curl: true },
+  loaf:     { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true },
   dachs:    { ear: 'flop', face: 'plain', tail: 'thin' },
   calico:   { ear: 'cat', face: 'calico', tail: 'cat', ringTail: true },
   corgi:    { ear: 'dog', face: 'shiba', tail: 'stub' },
@@ -55,7 +55,7 @@ A.PET_STYLE = PET_STYLE;
 // 頭：16×16（含耳朵），永遠正立
 A.petHead = function (sp) {
   const key = 'phead' + sp; if (cache[key]) return cache[key];
-  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || { ear: 'cat', face: 'plain' };
+  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || P.style || { ear: 'cat', face: 'plain' };
   const c = A.cv(16, 16), g = c.getContext('2d'), F = L.fur, Dk = L.dark, B = L.belly;
   const p = (x, y, w, h, col) => px(g, x, y, w, h, col);
   // 耳朵（尖耳）
@@ -69,6 +69,7 @@ A.petHead = function (sp) {
   // 臉
   p(1, 5, 14, 10, F); p(2, 15, 12, 1, F); p(2, 4, 12, 1, F);
   if (st.face === 'calico') { p(1, 4, 6, 5, '#4a4a4a'); p(2, 4, 5, 1, '#4a4a4a'); p(10, 4, 5, 4, Dk); p(1, 5, 14, 0, F); }
+  if (st.face === 'jack') { p(1, 4, 5, 7, Dk); p(2, 4, 4, 1, Dk); p(11, 4, 4, 5, Dk); p(7, 4, 2, 5, F); }
   if (st.face === 'tabby') { p(6, 4, 1, 3, Dk); p(9, 4, 1, 3, Dk); p(7, 4, 2, 1, Dk); p(1, 9, 2, 1, Dk); p(13, 9, 2, 1, Dk); p(1, 11, 2, 1, Dk); p(13, 11, 2, 1, Dk); }
   if (st.face === 'shiba') { p(2, 11, 12, 4, B); p(3, 15, 10, 1, B); p(1, 10, 3, 3, B); p(12, 10, 3, 3, B); p(4, 7, 2, 1, B); p(10, 7, 2, 1, B); }
   if (st.face === 'point') { p(4, 8, 8, 7, Dk); p(5, 15, 6, 1, Dk); p(3, 10, 1, 3, Dk); p(12, 10, 1, 3, Dk); }
@@ -101,8 +102,8 @@ const TAIL = {
 };
 A.pet = function (sp, r) {
   const key = 'pet' + sp + r; if (cache[key]) return cache[key];
-  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || {}, R = G.K.rot(sp, r), C = A.CELL, W = R.w * C, H = R.h * C;
-  if (st.curl) return (cache[key] = petCurl(sp, R));
+  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || P.style || {}, R = G.K.rot(sp, r), C = A.CELL, W = R.w * C, H = R.h * C;
+  if (A.isBlock(R)) return (cache[key] = petBlock(sp, R));
   const has = {}; R.cells.forEach(c => { has[c.x + ',' + c.y] = c.role; });
   const nb = (c, dx, dy) => has[(c.x + dx) + ',' + (c.y + dy)];
   const m = new Uint8Array(W * H); // 1 身體 2 尾巴 4 腳掌
@@ -181,6 +182,7 @@ A.pet = function (sp, r) {
       // 身體花紋
       const bottomFree = !nb(cell, 0, 1);
       if (L.pat === 'calico') { const n = hash(Math.floor(x / 6), Math.floor(y / 6), 11); col = n < 0.28 ? rgb('#ff9800') : n < 0.42 ? grey : fur; }
+      else if (L.pat === 'patch') { if (hash(Math.floor(x / 7), Math.floor(y / 6), 13) < 0.33) col = dark; }
       else if (L.pat === 'tabby') { const s = horiz && !vert ? (x % 4 === 0 && ly < 9) : vert && !horiz ? (y % 4 === 0 && lx > 3 && lx < 13) : false; if (s) col = dark; }
       if ((L.pat === 'tux' || sp === 'husky' || P.kind === 'dog' && L.pat === 'plain' && sp !== 'dachs') && bottomFree && ly >= C - I - 4 && role !== 'H') col = belly;
       if (st.darkLeg && role === 'L') col = dark;
@@ -202,57 +204,84 @@ A.pet = function (sp, r) {
   for (const cl of R.cells) if (cl.role === 'H') g.drawImage(A.petHead(sp), cl.x * C, cl.y * C);
   return (cache[key] = c);
 };
-// 捲成一團（麵包橘貓 2×2）：整塊是「一隻」圓滾滾的麵包貓，不照格子拆成兩段身體
-//   頭在 H 那一格、永遠正立；尾巴從另一邊繞到身體下緣再往上捲；頭在上排時前腳收在臉下面
-function petCurl(sp, R) {
-  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || {}, C = A.CELL, W = R.w * C, H = R.h * C;
+// 整塊方形的版型（麵包、乖乖坐好、大隻站立…）：畫成「一整隻」正常姿勢，不照格子拆成好幾段身體
+//   頭在 H 那一格、永遠正立；橫的長方形＝四隻腳站著，方形／直的＝坐著（前腳收在臉下面）
+//   頭在下排（轉過來）＝趴著睡；貓的尾巴繞在身體下緣，狗的尾巴從背後翹起來
+A.isBlock = function (R) { return R.cells.length >= 4 && R.cells.length === R.w * R.h && R.w > 1 && R.h > 1; };
+function petBlock(sp, R) {
+  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || P.style || {}, C = A.CELL, W = R.w * C, H = R.h * C;
   const h = R.cells.find(c => c.role === 'H'), hx = h.x, top = h.y === 0;
-  const m = new Uint8Array(W * H); // 1 身體 2 尾巴 4 腳掌
+  const tailRight = hx * C + 8 <= W / 2, sgn = tailRight ? 1 : -1;
+  const standing = top && R.w > R.h, upTail = top && (P.kind === 'dog' || standing), legH = standing ? 6 : 0;
+  const m = new Uint8Array(W * H); // 1 身體 2 尾巴 4 腳掌 5 腿
   const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = v; };
-  // 身體：一個圓角大麵包
-  const bx0 = 1, bx1 = W - 2, by0 = top ? 5 : 2, by1 = top ? H - 4 : H - 2, rad = 7;
+  // 身體：圓角長方形（狗的尾巴要翹起來，背後留 5 像素）
+  const bx0 = 1 + (upTail && !tailRight ? 5 : 0), bx1 = W - 2 - (upTail && tailRight ? 5 : 0);
+  const by0 = top ? 5 : 2, by1 = top ? H - 4 - legH : H - 2, rad = Math.min(7, (by1 - by0) >> 1);
   for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
     const dx = x < bx0 + rad ? bx0 + rad - x : x > bx1 - rad ? x - (bx1 - rad) : 0, dy = y < by0 + rad ? by0 + rad - y : y > by1 - rad ? y - (by1 - rad) : 0;
     if (dx * dx + dy * dy <= rad * rad + 2) set(x, y, 1);
   }
-  // 前腳：兩個白腳掌收在臉下面（頭在下排時被頭擋住就不畫）
-  const paws = [];
-  if (top) for (const lx of [3, 9]) { const x0 = hx * C + lx; paws.push(x0); for (let y = by1 - 2; y <= by1 + 2; y++) for (let x = x0; x < x0 + 5; x++) set(x, y, 4); }
-  // 尾巴：從背後那一側往外、沿著身體外緣繞到下緣，尾巴尖往上翹
-  const tc = 1 - hx, sgn = tc ? 1 : -1, cx = tc ? W - 5 : 3;
-  const pts = [[cx, by0 + 9], [cx, by1 - 4], [cx - sgn * 2, by1 - 2], [cx - sgn * 10, by1 - 2], [cx - sgn * 12, by1 - 4], [cx - sgn * 12, by1 - 7]];
+  // 腳
+  const toes = [];
+  const leg = (x0, y0, y1, pawRows) => { for (let y = y0; y <= y1; y++) for (let x = x0; x < x0 + 5; x++) set(x, y, y > y1 - pawRows ? 4 : 5); toes.push([x0 + 2, y1 - 1]); };
+  if (standing) {
+    const front = hx * C, back = tailRight ? bx1 - 13 : bx0 + 1;
+    for (const x0 of [front + 2, front + 9, back, back + 7]) leg(Math.max(bx0 + 1, Math.min(bx1 - 5, x0)), by1 - 2, H - 2, 3);
+  } else if (top) for (const lx of [3, 9]) leg(hx * C + lx, by1 - 2, by1 + 2, 5);
+  // 尾巴
   const tailK = {}; let k = 0;
-  for (let s = 0; s < pts.length - 1; s++) {
-    const [ax, ay] = pts[s], [ex, ey] = pts[s + 1], n = Math.max(Math.abs(ex - ax), Math.abs(ey - ay)) || 1;
-    for (let i = 0; i <= n; i++, k++) {
-      const x = Math.round(ax + (ex - ax) * i / n), y = Math.round(ay + (ey - ay) * i / n);
-      for (let yy = y - 1; yy <= y + 2; yy++) for (let xx = x - 1; xx <= x + 2; xx++) if (m[yy * W + xx] === 1 && xx > 0 && xx < W - 1 && yy > 0 && yy < H - 1) { if (m[yy * W + xx] !== 2) tailK[yy * W + xx] = k; m[yy * W + xx] = 2; }
+  const path = (pts, th) => {
+    for (let s = 0; s < pts.length - 1; s++) {
+      const [ax, ay] = pts[s], [ex, ey] = pts[s + 1], n = Math.max(Math.abs(ex - ax), Math.abs(ey - ay)) || 1;
+      for (let i = 0; i <= n; i++, k++) {
+        const x = Math.round(ax + (ex - ax) * i / n), y = Math.round(ay + (ey - ay) * i / n), o = th >> 1;
+        for (let yy = y - o; yy < y - o + th; yy++) for (let xx = x - o; xx < x - o + th; xx++) {
+          if (xx < 1 || yy < 1 || xx > W - 2 || yy > H - 2) continue;
+          const q = yy * W + xx; if (upTail ? m[q] === 0 || m[q] === 1 : m[q] === 1) { if (m[q] !== 2) tailK[q] = k; m[q] = 2; }
+        }
+      }
     }
+  };
+  if (upTail) {
+    const ex = tailRight ? bx1 : bx0, curl = st.tail === 'curl' || st.tail === 'cat';
+    const pts = [[ex - sgn * 2, by0 + 7], [ex + sgn * 2, by0 + 3], [ex + sgn * 3, by0 - 1]];
+    if (curl) pts.push([ex + sgn * 1, by0 - 3], [ex - sgn * 1, by0 - 2]);
+    path(pts, st.tail === 'stub' ? 4 : st.tail === 'thin' ? 3 : 4);
+    if (st.tail === 'stub') for (const q of Object.keys(tailK)) if (tailK[q] > 6) { m[q] = 0; delete tailK[q]; }
+  } else {
+    const cx = tailRight ? W - 5 : 3;
+    path([[cx, Math.max(by0 + 9, by1 - 16)], [cx, by1 - 4], [cx - sgn * 2, by1 - 2], [cx - sgn * 10, by1 - 2], [cx - sgn * 12, by1 - 4], [cx - sgn * 12, by1 - 7]], 4);
   }
   const tailLen = k;
-  // 上色（外框：身體跟背景交界；尾巴、腳掌跟身體交界也描線）
+  // 上色
   const c = A.cv(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
   const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const O = rgb(OUTL), fur = rgb(L.fur), dark = rgb(L.dark), belly = rgb(L.belly), hi = rgb(sh(L.fur, 0.3)), white = rgb('#fffaf0');
+  const O = rgb(OUTL), fur = rgb(L.fur), dark = rgb(L.dark), belly = rgb(L.belly), hi = rgb(sh(L.fur, 0.3)), white = rgb('#fffaf0'), grey = rgb('#4a4a4a');
   const put = (i, col) => { d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255; };
+  const darkPt = st.darkLeg || L.pat === 'point';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, v = m[i]; if (!v) continue;
     const ns = [m[i - 1], m[i + 1], m[i - W], m[i + W]];
-    if (ns.some(n => !n) || (v !== 1 && ns.some(n => n === 1))) { put(i, O); continue; }
+    const body = n => n === 1 || n === 5;
+    if (ns.some(n => !n) || (v === 2 && ns.some(body)) || (v === 4 && ns.some(n => n === 1))) { put(i, O); continue; }
     let col = fur;
-    if (v === 4) col = st.darkLeg ? dark : white;
-    else if (v === 2) { const kk = tailK[i] || 0; col = st.darkTail ? dark : st.ringTail && kk % 6 < 3 ? dark : st.tip && kk > tailLen * 0.75 ? white : fur; }
+    if (v === 4) col = darkPt ? dark : white;
+    else if (v === 5) col = darkPt ? dark : fur;
+    else if (v === 2) { const kk = tailK[i] || 0; col = st.darkTail || darkPt ? dark : (st.ringTail || L.pat === 'tabby' && P.kind === 'cat') && kk % 6 < 3 ? dark : st.tip && kk > tailLen * 0.7 ? white : fur; if (L.pat === 'calico') col = kk % 6 < 3 ? rgb('#ff9800') : white; }
     else {
-      const lx = x - bx0, ly = y - by0;
-      if (L.pat === 'tabby' && ly >= 2 && ly < 8 && x % 5 === 0 && Math.floor(x / C) === tc) col = dark; // 背上的虎斑
-      if (ly >= by1 - by0 - 7 && Math.abs(x - (hx * C + 8)) < 7 && top) col = belly;                  // 胸口奶油色
+      const ly = y - by0, underHead = Math.abs(x - (hx * C + 8)) < 7;
+      if (L.pat === 'calico') { const n = hash(Math.floor(x / 6), Math.floor(y / 6), 11); col = n < 0.28 ? rgb('#ff9800') : n < 0.42 ? grey : fur; }
+      if (L.pat === 'patch') { const n = hash(Math.floor(x / 7), Math.floor(y / 6), 13); if (n < 0.33) col = dark; }
+      if (L.pat === 'tabby' && ly >= 2 && ly < 8 && x % 5 === 0 && !underHead) col = dark;          // 背上的條紋
+      if (top && ly >= by1 - by0 - 7 && underHead && L.pat !== 'calico') col = belly;              // 胸口
+      if (L.pat === 'tux' && y >= by1 - 4) col = belly;                                             // 白肚子
       if (col === fur && m[i - W - W] === 0) col = hi;
-      void lx;
     }
     put(i, col);
   }
   g.putImageData(im, 0, 0);
-  for (const x0 of paws) px(g, x0 + 2, by1 + 1, 1, 1, OUTL); // 腳趾縫
+  for (const [x, y] of toes) px(g, x, y, 1, 2, OUTL); // 腳趾縫
   g.drawImage(A.petHead(sp), hx * C, h.y * C);
   return c;
 }
@@ -260,34 +289,123 @@ function sh2(col) { return col.map(v => Math.min(255, v + 40)); }
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
 // look：{body, trim, ears, tail, plume, tabard}；human＝人類對手（沒有耳朵尾巴）
+// ── 騎士紙娃娃 ──────────────────────────────────────────────────────
+// ImageGen 的騎士圖（48×40）依顏色分區：1 盔甲鋼鐵 2 罩衫（身體）3 胸口 logo 4 頭頂羽飾 5 披風
+//   每一區用「亮度比例」換成玩家選的顏色，保留原圖的明暗；logo 可以換圖案；頭頂加頭飾
+const KR = {};
+function knightRegions(kind) {
+  if (KR[kind]) return KR[kind];
+  const W = 48, H = 40, d = Uint8ClampedArray.from(atob(G.KNIGHT_PIXELS[kind]), ch => ch.charCodeAt(0));
+  const lab = new Uint8Array(W * H), raw = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (!d[i * 4 + 3]) continue;
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (r > g + 50 && r > b + 20 && r > 90) raw[i] = 4;                       // 紅（羽飾或披風）
+    else if (b > r + 35 && b > g + 15 && b > 90) raw[i] = 2;                  // 藍色罩衫
+    else if (r > 200 && g > 170 && r > b + 25 && r - g < 45) raw[i] = 3;      // 米色（logo 或盾牌十字）
+    else if (mx - mn < 40 && mx > 70 && b >= r) raw[i] = 1;                    // 鋼鐵
+  }
+  // 連通區塊
+  const comps = t => { const seen = new Uint8Array(W * H), out = [];
+    for (let i = 0; i < W * H; i++) { if (raw[i] !== t || seen[i]) continue; const st = [i], px_ = []; seen[i] = 1;
+      while (st.length) { const j = st.pop(); px_.push(j); const x = j % W, y = (j / W) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (raw[q] === t && !seen[q]) { seen[q] = 1; st.push(q); } } }
+      const xs = px_.map(j => j % W), ys = px_.map(j => (j / W) | 0);
+      out.push({ px: px_, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }); }
+    return out; };
+  for (let i = 0; i < W * H; i++) if (raw[i] === 1 || raw[i] === 2) lab[i] = raw[i];
+  const reds = comps(4).filter(c => c.px.length >= 5);
+  const plume = kind === 'down' ? reds.reduce((a, c) => (c.x1 > a.x1 ? c : a), reds[0]) : reds.reduce((a, c) => (c.y0 < a.y0 ? c : a), reds[0]);
+  for (const c of reds) for (const j of c.px) lab[j] = c === plume ? 4 : 5;
+  // logo：貼著藍色罩衫的米色區塊（盾牌上的十字不算）
+  let logo = null;
+  for (const c of comps(3)) {
+    const near = c.px.some(j => [-1, 1, -W, W, -W - 1, -W + 1, W - 1, W + 1].some(o => raw[j + o] === 2));
+    if (near && c.px.length >= 3 && (!logo || c.px.length > logo.px.length)) logo = c;
+  }
+  if (logo) for (const j of logo.px) lab[j] = 3;
+  // 各區平均亮度
+  const lum = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11, sum = [0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < W * H; i++) if (lab[i]) { sum[lab[i]] += lum(i); n[lab[i]]++; }
+  const ref = sum.map((v, k) => (n[k] ? v / n[k] : 128));
+  // 頭的位置（頭飾用）：羽飾下面那幾列的頭盔寬度
+  let head = null;
+  if (plume && kind !== 'down') {
+    const yy = plume.y1 + 4; let x0 = 99, x1 = -1;
+    for (let x = 0; x < W; x++) { const i = yy * W + x; if (d[i * 4 + 3] && lab[i] !== 5) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+    head = { x0, x1, top: plume.y1 + 1, ptop: plume.y0, cx: (x0 + x1) >> 1 };
+  }
+  const lc = logo ? { x: Math.round(logo.px.reduce((a, j) => a + j % W, 0) / logo.px.length), y: Math.round(logo.px.reduce((a, j) => a + ((j / W) | 0), 0) / logo.px.length) } : null;
+  return (KR[kind] = { d, lab, ref, head, lc });
+}
+// logo 圖案（x＝上色）
+const LOGO_PX = {
+  paw:   ['.x.x.', 'x...x', '.xxx.', '.xxx.'],
+  heart: ['xx.xx', 'xxxxx', '.xxx.', '..x..'],
+  star:  ['..x..', 'xxxxx', '.xxx.', '.x.x.'],
+  crown: ['x.x.x', 'xxxxx', 'xxxxx'],
+  fish:  ['.xx.x', 'xxxxx', '.xx.x'],
+  bone:  ['x...x', '.xxx.', 'x...x'],
+};
+// 頭飾（o 描邊、a 主色、b 內側、k 深色）；左右成對的只畫左邊，右邊鏡像
+const HAT_PX = {
+  cat:   { pair: true, at: 'top', col: { a: '#fafafa', b: '#ffb3c6' }, px: ['..o..', '.oao.', '.obo.', 'oabao', 'oaaao'] },
+  dog:   { pair: true, at: 'side', col: { a: '#a1662f', b: '#7a4a20' }, px: ['ooo.', 'oaao', 'oabo', 'oabo', 'oaao', '.oo.'] },
+  fox:   { pair: true, at: 'top', col: { a: '#ff8a3d', b: '#fff3e0', k: '#3b2a24' }, px: ['...o...', '..oko..', '..oao..', '.oabao.', '.oabao.', 'oaabaao', 'oaaaaao'] },
+  bunny: { pair: true, at: 'top', col: { a: '#ffffff', b: '#ffb3c6' }, px: ['.oo.', 'oabo', 'oabo', 'oabo', 'oabo', 'oabo', 'oabo', 'oaao', 'oaao'] },
+  ram:   { pair: true, at: 'side', col: { a: '#efe2c4', b: '#b89f7a' }, px: ['.oooo.', 'oaaaao', 'oaobbo', 'oaoaao', '.oaao.', '..oo..'] },
+  devil: { pair: true, at: 'top', col: { a: '#c62842', b: '#7d1428' }, px: ['o...', 'ao..', 'bao.', 'baao', '.bao'] },
+  halo:  { pair: false, at: 'halo', col: { a: '#ffe066', b: '#fff6c2' }, px: ['.oooooooooo.', 'oabbbbbbbbao', '.oooooooooo.'] },
+};
+function drawSprite(g, rows, col, x, y, flip) {
+  const w = rows[0].length;
+  rows.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '.') return; px(g, x + (flip ? w - 1 - xx : xx), y + yy, 1, 1, ch === 'o' ? '#1d2230' : col[ch] || col.a); }));
+}
+function drawHat(g, id, hd) {
+  const H = HAT_PX[id]; if (!H || !hd) return;
+  const w = H.px[0].length, h = H.px.length;
+  if (H.at === 'halo') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - 4), false); return; }
+  if (H.at === 'top') { const y = hd.top + 3 - h; drawSprite(g, H.px, H.col, hd.x0 + 1, y, false); drawSprite(g, H.px, H.col, hd.x1 - w, y, true); return; }
+  const y = hd.top + 2; drawSprite(g, H.px, H.col, hd.x0 - w + 3, y, false); drawSprite(g, H.px, H.col, hd.x1 - 2, y, true);
+}
+A.LOGO_PX = LOGO_PX;
 function bitmapPose(look, pose, frame, sword) {
   if(look.human||!G.KNIGHT_PIXELS)return null;
   const kind=pose==='walk'?(['walkA','idle','walkB','idle'][frame%4]):pose==='idle'&&frame%4===2?'breathe':
     ['attack','cast','down','charge'].includes(pose)?pose:'idle';
   const key='imagegen-knight'+kind+JSON.stringify(look)+(sword||'');
   if(cache[key])return cache[key];
-  const c=A.cv(48,40), g=c.getContext('2d');
-  const data=Uint8ClampedArray.from(atob(G.KNIGHT_PIXELS[kind]),ch=>ch.charCodeAt(0));
+  const c=A.cv(48,40), g=c.getContext('2d'), RG=knightRegions(kind);
+  const data=Uint8ClampedArray.from(RG.d);
   const rgb=hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];};
   const armor=rgb(look.body), shield=look.shield?rgb(look.shield):null, blade=sword?rgb(sword):null;
+  const want={1:look.armorCol?rgb(look.armorCol):null,2:look.tabard?rgb(look.tabard):null,3:look.logoCol?rgb(look.logoCol):null,4:look.plume?rgb(look.plume):null,5:look.cape?rgb(look.cape):null};
+  const relum=(i,t,ref)=>{const l=(data[i]*.3+data[i+1]*.59+data[i+2]*.11)/ref;for(let k=0;k<3;k++)data[i+k]=Math.max(0,Math.min(255,Math.round(t[k]*(l<1?l:1+(l-1)*.8)+(l>1?(l-1)*60:0))));};
   for(let i=0;i<data.length;i+=4){
     if(!data[i+3])continue;
-    const [r,g,b]=data.subarray(i,i+3), x=(i/4)%48,y=Math.floor(i/4/48);
-    const steel=b>=r+4&&Math.abs(g-b)<26&&g>65&&Math.max(r,g,b)-Math.min(r,g,b)<63;
+    const p=i/4, L=RG.lab[p], x=p%48, y=Math.floor(p/48);
+    const [r,gg,b]=data.subarray(i,i+3);
+    const steel=b>=r+4&&Math.abs(gg-b)<26&&gg>65&&Math.max(r,gg,b)-Math.min(r,gg,b)<63;
     const weapon=blade&&steel&&((kind==='attack'&&x>=29&&y>=20&&y<=26)||(kind==='cast'&&x>=28&&y<=18));
-    const plate=shield&&r>g+5&&g>b+10&&r<210&&y>=22&&y<=36&&
+    const plate=shield&&r>gg+5&&gg>b+10&&r<210&&y>=22&&y<=36&&
       (kind==='attack'||kind==='charge'?x<17:kind==='cast'?x<20:kind==='down'?x<20:x>26);
-    const tint=weapon?blade:plate?shield:steel?armor:null;
-    if(!tint)continue;
-    const blend=weapon?.42:plate?.5:.18;
-    for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-blend)+tint[k]*blend);
+    if(weapon||plate){const tint=weapon?blade:shield,blend=weapon?.42:.5;for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*(1-blend)+tint[k]*blend);continue;}
+    if(L===3&&look.logo&&look.logo!=="sun"){ if(want[2])for(let k=0;k<3;k++)data[i+k]=want[2][k]; else for(let k=0;k<3;k++)data[i+k]=[51,100,192][k]; continue; }
+    if(L&&want[L]){relum(i,want[L],RG.ref[L]);continue;}
+    if(steel){for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*.82+armor[k]*.18);}
   }
   g.putImageData(new ImageData(data,48,40),0,0);
-  if(kind!=='down'&&look.ears){
-    const e=look.ears, headLeft=kind==='attack'||kind==='charge'?12:17;
-    for(const x of [headLeft,headLeft+12]){
-      px(g,x,7,3,4,e.dark);px(g,x+1,6,1,4,e.fur);
-      if(e.kind==='flop')px(g,x,10,2,3,e.fur);
+  // 換 logo 圖案（只畫在罩衫範圍內）
+  const lp=LOGO_PX[look.logo];
+  if(lp&&RG.lc){const w=lp[0].length,h=lp.length,x0=RG.lc.x-(w>>1),y0=RG.lc.y-(h>>1);
+    lp.forEach((row,yy)=>[...row].forEach((ch,xx)=>{const x=x0+xx,y=y0+yy,L=RG.lab[y*48+x];if(ch==='x'&&(L===2||L===3))px(g,x,y,1,1,look.logoCol||'#fbe8c0');}));}
+  const hd=RG.head;
+  if(kind!=='down'&&look.hat&&hd) drawHat(g,look.hat,hd);
+  else if(kind!=='down'&&look.ears&&hd){
+    const e=look.ears;
+    for(const x of [hd.x0+2,hd.x1-4]){
+      px(g,x,hd.top-1,3,4,e.dark);px(g,x+1,hd.top-2,1,4,e.fur);
+      if(e.kind==='flop')px(g,x,hd.top+2,2,3,e.fur);
     }
   }
   if(kind!=='down'&&look.tail){
