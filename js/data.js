@@ -10,6 +10,16 @@ D.SECRET_ALL = '0727';       // 全部商品（盔甲、武器、盾牌、馬）
 D.SECRET_LV = '8888';        // 等級 +10（多 10 點技能點）
 
 D.START_GOLD = 100;
+// 作者其他遊戲（設定、抖內視窗下方）
+D.OTHER_GAMES = [
+  { i: '☁️', n: '天空裂洞物語', url: 'https://sky-rift-idle.vercel.app' },
+  { i: '🐱', n: '喵汪星人吸貓擼狗店', url: 'https://meowoof-shop-2.vercel.app' },
+  { i: '🧟', n: '殭屍之王', url: 'https://zombie-king.vercel.app' },
+  { i: '🏝', n: '死前去一趟馬爾地夫', url: 'https://maldives-before-i-die.vercel.app' },
+  { i: '🚀', n: '星際貨運', url: 'https://star-freight-game.vercel.app' },
+];
+// 天氣：自動變化時每段持續秒數、各種天氣的機率
+D.WEATHER = { min: 70, max: 150, odds: { clear: 0.4, rain: 0.2, snow: 0.2, petal: 0.2 }, icon: { clear: '☀️', rain: '🌧', snow: '❄️', petal: '🌸' } };
 
 // ── 貓狗 ─────────────────────────────────────────────────────────────
 // shape：每一列一個字串，H＝頭、B＝身體、L＝腳掌、T＝尾巴、.＝空

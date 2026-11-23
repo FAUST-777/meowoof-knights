@@ -327,5 +327,17 @@ G.I18N.en = {
 "騎士塔盾": "Knight Tower Shield",
 "騎士衝鋒": "Knight's Charge",
 "🔮 神秘力量：等級提升！": "🔮 Secret power: level up!",
-"＋": " + "
+"＋": " + ",
+"下雨": "Rain",
+"下雪": "Snow",
+"作者其他遊戲": "More games by the author",
+"喵汪星人吸貓擼狗店": "Meowoof Pet Shop",
+"天氣": "Weather",
+"天空裂洞物語": "Sky Rift Idle",
+"星際貨運": "Star Freight",
+"晴天": "Sunny",
+"死前去一趟馬爾地夫": "Maldives Before I Die",
+"殭屍之王": "Zombie King",
+"自動變化": "Changes automatically",
+"飄花瓣": "Falling petals"
 };

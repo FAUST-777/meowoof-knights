@@ -7,8 +7,9 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 [hidden] { display: none !important; }
 #app, #view { position: fixed; inset: 0; }
 #view canvas { display: block; }
+#wxTint { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
 #labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
-.wlabel { position: absolute; left: 0; top: 0; background: rgba(74, 50, 38, .78); color: #ffe9a8; font-weight: 900; font-size: 15px; padding: 3px 10px; border-radius: 10px; white-space: nowrap; border: 2px solid rgba(255,255,255,.5); }
+.wlabel { position: absolute; left: 0; top: 0; background: rgba(74, 50, 38, .78); color: #ffe9a8; font-weight: 900; font-size: 15px; padding: 3px 10px; border-radius: 10px; white-space: nowrap; border: 2px solid rgba(255,255,255,.5); pointer-events: auto; cursor: pointer; }
 
 /* 開場 */
 #splash { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: #fff;
@@ -216,3 +217,10 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   .txp { width: 110px; }
   .skb { width: 64px; height: 64px; }
 }
+
+/* 作者其他遊戲 */
+.ogames { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #e0c9a6; }
+.ogames .oglabel { font-weight: 900; font-size: 14px; margin-bottom: 6px; }
+.ogames .oglist { display: flex; flex-wrap: wrap; gap: 6px; }
+.ogames a.oglink { display: inline-block; padding: 5px 10px; border-radius: 8px; background: #fff; border: 2px solid var(--line); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 700; }
+.ogames a.oglink:hover { background: #ffe1a8; }

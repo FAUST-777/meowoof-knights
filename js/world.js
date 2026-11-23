@@ -3,7 +3,7 @@ window.G = window.G || {};
 (function () {
 const T = window.THREE, D = G.D, A = G.A, W = G.W = {};
 let renderer, scene, camera, ground, player, playerShadow;
-const sprites = [], solids = [], anim = [], strays = [];
+const sprites = [], solids = [], anim = [], strays = [], picks = [];
 W.pix = 3;
 const texCache = new Map();
 function tex(canvas, repeat) {
@@ -47,6 +47,7 @@ function house(o) {
   const gm = new T.MeshLambertMaterial({ color: 0xfbf1dc });
   for (const s of [-1, 1]) { const m = new T.Mesh(new T.ShapeGeometry(gable), gm); m.rotation.y = Math.PI / 2; m.position.set(s * o.w / 2 * 0.999, o.h, 0); g.add(m); }
   scene.add(g);
+  if (o.k) picks.push({ obj: g, place: o.k });
   solids.push({ x0: o.x - o.w / 2 - 0.3, x1: o.x + o.w / 2 + 0.3, z0: o.z - o.d / 2 - 0.3, z1: o.z + o.d / 2 + 0.3 });
   return g;
 }
@@ -82,9 +83,10 @@ W.init = function (el) {
   el.appendChild(renderer.domElement); renderer.domElement.style.imageRendering = 'pixelated';
   scene = new T.Scene(); scene.background = new T.Color(0xbfe6ff); scene.fog = new T.Fog(0xbfe6ff, 45, 85);
   camera = new T.PerspectiveCamera(38, 1, 0.5, 200);
-  scene.add(new T.HemisphereLight(0xffffff, 0xd8ecb8, 2.4));
-  const sun = new T.DirectionalLight(0xfff2d6, 1.5); sun.position.set(-10, 20, 12); scene.add(sun);
+  W.hemi = new T.HemisphereLight(0xffffff, 0xd8ecb8, 2.4); scene.add(W.hemi);
+  const sun = W.sun = new T.DirectionalLight(0xfff2d6, 1.5); sun.position.set(-10, 20, 12); scene.add(sun);
   build();
+  Object.assign(W, { scene, camera, hemi: W.hemi, sun: W.sun });
   W.resize(); window.addEventListener('resize', W.resize);
   input(renderer.domElement);
 };
@@ -96,7 +98,7 @@ W.resize = function () {
 };
 
 function build() {
-  patch(A.grass(), 0, 0, 120, 120, [40, 40], 0);
+  W.ground = patch(A.grass(), 0, 0, 120, 120, [40, 40], 0);
   // 道路
   patch(A.dirt(), 0, -1, 3, 32, [1, 10]);
   patch(A.dirt(), 0.5, 0, 26, 3, [9, 1], 0.012);
@@ -106,17 +108,17 @@ function build() {
   plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.014, 0); scene.add(plaza);
   const P = D.PLACES;
   // 武器盔甲店（石頭＋木頭）
-  house({ x: P.smith.x, z: P.smith.z, w: 7, d: 5, h: 3.4, wall: 'stone', roof: '#5c7cfa', door: 0.5, win: [0.18, 0.82], sign: 'smith', signX: 0.5 });
+  house({ k: 'smith', x: P.smith.x, z: P.smith.z, w: 7, d: 5, h: 3.4, wall: 'stone', roof: '#5c7cfa', door: 0.5, win: [0.18, 0.82], sign: 'smith', signX: 0.5 });
   box(P.smith.x + 4.4, 0, P.smith.z + 1.5, 1.1, 0.7, 0.7, 0x546e7a, true); // 鐵砧
   spr(A.hay(), 0.8, P.smith.x - 4.3, P.smith.z + 2.2);
   // 馬廄（木頭）＋圍欄
-  house({ x: P.stable.x, z: P.stable.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#e57373', door: 0.12, win: [0.6], sign: 'stable', signX: 0.62 });
+  house({ k: 'stable', x: P.stable.x, z: P.stable.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#e57373', door: 0.12, win: [0.6], sign: 'stable', signX: 0.62 });
   fenceLine(16.5, -1.5, 16.5, 5.5); fenceLine(16.5, 5.5, 10, 5.5); fenceLine(10, 5.5, 10, 2.5);
   solids.push({ x0: 10.2, x1: 16.8, z0: 1.4, z1: 5.8 });
   spr(A.hay(), 0.9, 15.2, 4.4); spr(A.hay(), 0.8, 11.6, 4.6);
   W.stableHorses = [];
   // 貓狗小屋
-  house({ x: P.home.x, z: P.home.z, w: 5, d: 4, h: 2.8, wall: 'timber', roof: '#ff8fab', door: 0.5, win: [0.18, 0.82], sign: 'home', signX: 0.5 });
+  house({ k: 'home', x: P.home.x, z: P.home.z, w: 5, d: 4, h: 2.8, wall: 'timber', roof: '#ff8fab', door: 0.5, win: [0.18, 0.82], sign: 'home', signX: 0.5 });
   // 廣場水井、告示牌
   const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 });
   spr(A.board(), 1.8, 2.4, -13.6);
@@ -194,6 +196,7 @@ W.relabel = function () {
   const box = document.getElementById('labels'); box.innerHTML = ''; W.labels = [];
   for (const [k, p] of Object.entries(D.PLACES)) {
     const el = document.createElement('div'); el.className = 'wlabel'; el.textContent = G.t(p.n); box.appendChild(el);
+    el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
     W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
   }
 };
@@ -232,7 +235,10 @@ W.blocked = blocked;
 
 // ── 操作：鍵盤、點地面走過去 ─────────────────────────────────────────
 const keys = {};
-let target = null;
+// target＝要走去的點；pending＝走到之後要自動做的事（進商店／收養）
+let target = null, pending = null;
+function goPlace(k) { const d = D.PLACES[k].door; target = { x: d[0], z: d[1] }; pending = { type: 'place', k }; W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false; }
+function goStray(st) { target = { x: st.x, z: st.z, st }; pending = { type: 'stray', st }; }
 function input(cv) {
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.key.toLowerCase()] = true; });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -242,10 +248,31 @@ function input(cv) {
     if (G.UI && G.UI.busy()) return;
     const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(v, camera);
-    if (ray.ray.intersectPlane(plane, hit)) target = { x: hit.x, z: hit.z };
+    // 1) 點到流浪貓狗（sprite 本身）
+    const sh = ray.intersectObjects(strays.map(st => st.s), false)[0];
+    if (sh) { goStray(strays.find(st => st.s === sh.object)); return; }
+    // 2) 點到建築物
+    const bh = ray.intersectObjects(picks.map(p => p.obj), true)[0];
+    if (bh) { let o = bh.object; while (o && !picks.some(p => p.obj === o)) o = o.parent; const pk = picks.find(p => p.obj === o); if (pk) { goPlace(pk.place); return; } }
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    // 3) 點在貓狗旁邊（手機手指比較粗）
+    const near = strays.map(st => ({ st, d: Math.hypot(st.x - hit.x, st.z - hit.z) })).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 1.3) { goStray(near.st); return; }
+    // 4) 點比武場的沙地／大門
+    const A_ = D.PLACES.arena, ex = (hit.x - A_.x) / 16, ez = (hit.z - A_.z) / 12.5;
+    if (ex * ex + ez * ez < 1) { goPlace('arena'); return; }
+    // 5) 一般地板
+    target = { x: hit.x, z: hit.z }; pending = null;
+    W.marker(hit.x, hit.z);
   });
 }
-W.stop = () => { target = null; for (const k in keys) keys[k] = false; };
+W.stop = () => { target = null; pending = null; for (const k in keys) keys[k] = false; };
+// 點地板的小圈圈
+let mark = null;
+W.marker = function (x, z) {
+  if (!mark) { mark = new T.Mesh(new T.RingGeometry(0.25, 0.4, 16), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false })); mark.rotation.x = -Math.PI / 2; scene.add(mark); }
+  mark.position.set(x, 0.04, z); mark.userData.t = 0.6; mark.visible = true;
+};
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
 let walkT = 0, frame = 0, faceL = false, animT = 0;
@@ -256,17 +283,25 @@ W.tick = function (dt) {
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) mz -= 1; if (keys.arrowdown || keys.s) mz += 1;
   }
-  if (mx || mz) target = null;
-  else if (target) { const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; } }
+  if (mx || mz) { target = null; pending = null; }
+  else if (target) {
+    if (target.st) { if (!strays.includes(target.st)) { target = null; pending = null; } else { target.x = target.st.x; target.z = target.st.z; } }
+  }
+  if (target && !(mx || mz)) { const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz); if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; } }
   const len = Math.hypot(mx, mz), sp = 6;
   if (len > 0) {
     mx /= len; mz /= len;
-    const nx = p.x + mx * sp * dt, nz = p.z + mz * sp * dt;
     let moved = false;
-    if (!blocked(nx, nz)) { p.x = nx; p.z = nz; moved = true; }
-    else if (!blocked(nx, p.z)) { p.x = nx; moved = true; }
-    else if (!blocked(p.x, nz)) { p.z = nz; moved = true; }
-    if (!moved) target = null;
+    // 擋住時試著往左右轉（點建築背面也能繞到門口）；同一次目標固定往同一邊繞，才不會左右抖
+    const angs = target ? [0, 0.6, 1.2, 1.57, 2.2].map(a => a * (W._side || 1)) : [0];
+    for (const a of angs) {
+      const c = Math.cos(a), s2 = Math.sin(a), dx = mx * c - mz * s2, dz = mx * s2 + mz * c;
+      const nx = p.x + dx * sp * dt, nz = p.z + dz * sp * dt;
+      if (!blocked(nx, nz)) { p.x = nx; p.z = nz; moved = true; break; }
+    }
+    if (!moved && !target) { const nx = p.x + mx * sp * dt, nz = p.z + mz * sp * dt; if (!blocked(nx, p.z)) { p.x = nx; moved = true; } else if (!blocked(p.x, nz)) { p.z = nz; moved = true; } }
+    if (!moved) { if (target) { W._stuck = (W._stuck || 0) + dt; if (W._stuck > 0.2 && !W._flip) { W._flip = true; W._side = -(W._side || 1); } if (W._stuck > 0.7) target = null; } }
+    else W._stuck = 0;
     if (Math.abs(mx) > 0.2) faceL = mx < 0;
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
@@ -296,6 +331,15 @@ W.tick = function (dt) {
     let c = A.stray(st.sp, Math.floor(st.f) % 2); if (st.dir < 0) c = flipC(c);
     setSpr(st.s, c); st.s.position.set(st.x, 0, st.z); st.sh.position.set(st.x, 0.03, st.z);
   }
+  // 走到目的地 → 自動進商店／收養
+  if (pending) {
+    const n = W.nearby();
+    if (n && ((pending.type === 'place' && n.type === 'place' && n.k === pending.k) || (pending.type === 'stray' && n.type === 'stray' && n.st === pending.st))) {
+      const pd = pending; pending = null; target = null; if (G.UI) G.UI.autoAct(pd);
+    } else if (!target) pending = null;
+  }
+  if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
+  if (G.WX) G.WX.tick(dt, p);
   renderer.render(scene, camera);
   placeLabels();
 };
@@ -306,6 +350,7 @@ function flipC(c) { if (!flipCache.has(c)) flipCache.set(c, A.flip(c)); return f
 W.nearby = function () {
   const p = player.userData.pos;
   for (const [k, pl] of Object.entries(D.PLACES)) if (Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
+  if (pending && pending.type === 'stray' && Math.hypot(p.x - pending.st.x, p.z - pending.st.z) < 1.8) return { type: 'stray', st: pending.st };
   for (const st of strays) if (Math.hypot(p.x - st.x, p.z - st.z) < 1.8) return { type: 'stray', st };
   return null;
 };

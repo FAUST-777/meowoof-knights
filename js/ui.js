@@ -19,7 +19,7 @@ const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h
 UI.hud = function () {
   const S = G.S, st = K.stats(S);
   $('#pname').textContent = t('{n} 爵士', { n: S.name || '???' });
-  $('#gold').innerHTML = `💰 ${S.gold}　<span class="lvt">Lv ${S.lv}</span>`;
+  $('#gold').innerHTML = `💰 ${S.gold}　<span class="lvt">Lv ${S.lv}</span>　<span title="${t('天氣')}">${G.WX ? G.WX.icon() : ''}</span>`;
   $('#btnTree').classList.toggle('dot', S.sp > 0);
   $('#kstat').innerHTML = `<span>⚔${st.atk}</span><span>🛡${st.def}</span><span>🐴${st.rid}</span><span>❤${st.hp}</span><span class="fillp ${st.fill >= 1 ? 'ok' : ''}">🧩${Math.round(st.fill * 100)}%</span>`;
   const hud = !G.J.active() && S.story;
@@ -37,6 +37,11 @@ UI.tick = function () {
 };
 function act() {
   const n = G.W.nearby(); if (!n || UI.busy()) return;
+  doAct(n);
+}
+// 點擊走到目的地後自動觸發
+UI.autoAct = function (n) { if (!UI.busy() && G.S.story) doAct(n); };
+function doAct(n) {
   if (n.type === 'place') UI.enter(n.k);
   else {
     const sp = n.st.sp;
@@ -163,14 +168,16 @@ function settings() {
   modal(`<h2>⚙ ${t('設定')}</h2>
     <label class="srow">🌐 ${t('語言')} <select id="langSel">${G.LANGS.filter(l => ['zh-TW', 'zh-CN', 'en'].includes(l.id)).map(l => `<option value="${l.id}" ${l.id === G.lang ? 'selected' : ''}>${l.n}</option>`).join('')}</select></label>
     <label class="srow">🎵 ${t('背景音樂')} <input type="checkbox" id="bgmOn" ${s.bgmOn !== false ? 'checked' : ''}> <input type="range" id="bgmVol" min="0" max="100" value="${s.bgmVol}"></label>
+    <label class="srow">🌦 ${t('天氣')} <select id="wxSel">${[['auto', '自動變化'], ['clear', '晴天'], ['rain', '下雨'], ['snow', '下雪'], ['petal', '飄花瓣']].map(([k, n]) => `<option value="${k}" ${k === (s.weather || 'auto') ? 'selected' : ''}>${t(n)}</option>`).join('')}</select></label>
     <label class="srow">🟫 ${t('像素大小')} <select id="pixSel">${[1, 2, 3, 4].map(p => `<option value="${p}" ${p === (s.pix || 3) ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
     <div class="srow">💾 ${t('存檔')} <button class="btn sm" data-export>${t('匯出')}</button><button class="btn sm" data-import>${t('匯入')}</button></div>
     <textarea id="saveTxt" rows="3" placeholder="${t('匯出的存檔碼會出現在這裡；要匯入就貼上後按「匯入」')}"></textarea>
     <div class="srow">🔮 ${t('神秘模式')} <input id="secret" placeholder="${t('輸入密碼')}" autocomplete="off"><button class="btn sm" data-secret>${t('確定')}</button></div>
-    <div class="mbtns"><button class="btn sm ghost" data-reset>${t('重新開始')}</button><button class="btn sm" data-donate>☕ ${t('抖內作者')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>`);
+    <div class="mbtns"><button class="btn sm ghost" data-reset>${t('重新開始')}</button><button class="btn sm" data-donate>☕ ${t('抖內作者')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>${otherGames()}`);
   $('#langSel').onchange = e => { G.settings.lang = e.target.value; G.game.saveSettings(); G.game.save(); location.reload(); };
   $('#bgmOn').onchange = e => { G.settings.bgmOn = e.target.checked; G.game.saveSettings(); };
   $('#bgmVol').oninput = e => { G.settings.bgmVol = +e.target.value; G.game.saveSettings(); };
+  $('#wxSel').onchange = e => { G.settings.weather = e.target.value; G.game.saveSettings(); G.WX.set(e.target.value === 'auto' ? null : e.target.value); UI.hud(); };
   $('#pixSel').onchange = e => { G.settings.pix = +e.target.value; G.game.saveSettings(); G.W.setPix(G.settings.pix); };
 }
 function secret(code) {
@@ -181,8 +188,10 @@ function secret(code) {
   else { UI.toast(t('密碼不對')); return; }
   G.game.save(); UI.hud();
 }
+// 作者其他遊戲（設定＋抖內視窗）
+const otherGames = () => `<div class="ogames"><div class="oglabel">🎮 ${t('作者其他遊戲')}</div><div class="oglist">${D.OTHER_GAMES.map(g => `<a class="oglink" href="${g.url}" target="_blank" rel="noopener noreferrer">${g.i} ${t(g.n)}</a>`).join('')}</div></div>`;
 function donate() {
-  modal(`<h2>☕ ${t('支持作者')}</h2><p>${t('喜歡這個遊戲的話，可以請作者喝杯咖啡，貓狗們也會很開心！')}</p><div class="mbtns"><a class="btn gold" href="${D.DONATE_URL}" target="_blank" rel="noopener">PayPal</a><button class="btn" data-close>${t('關閉')}</button></div>`);
+  modal(`<h2>☕ ${t('支持作者')}</h2><p>${t('喜歡這個遊戲的話，可以請作者喝杯咖啡，貓狗們也會很開心！')}</p><div class="mbtns"><a class="btn gold" href="${D.DONATE_URL}" target="_blank" rel="noopener">PayPal</a><button class="btn" data-close>${t('關閉')}</button></div>${otherGames()}`);
 }
 
 // ── 綁定 ─────────────────────────────────────────────────────────────
