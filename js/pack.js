@@ -176,14 +176,14 @@ function holdBar() {
   if (!hold) { if (bar) bar.remove(); return; }
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'holdbar'; bar.className = 'holdbar';
-    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放下')}</button><button class="btn" data-hb="back">↩ ${t('擺回')}</button><small>${t('綠色＝可以放，點一下就放下；紅色＝放不下，點一下會旋轉。沒按「擺回」就會一直拿著。')}</small>`;
+    bar.innerHTML = `<button class="btn gold" data-hb="rot">⟳ ${t('旋轉')}</button><button class="btn" data-hb="put">✓ ${t('放下')}</button><button class="btn" data-hb="back">↩ ${t('擺回')}</button><small>${t('綠色＝可以放，點一下就放下；紅色＝放不下，點一下會旋轉。「放下」放到選好的位置（放不下就放回原位）；「擺回」把牠拿出盔甲、放回下面的清單。')}</small>`;
     // 用 pointerdown 處理並擋掉，避免被當成「點格子放下」
     bar.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
       const b = e.target.closest('[data-hb]'); if (!b || !hold) return;
       if (b.dataset.hb === 'rot') rotate();
-      else if (b.dataset.hb === 'put') { if (tryPlace(lastPt) !== 'placed') G.UI.toast(t('紅色的地方放不下：換個位置或旋轉看看')); }
-      else cancelHold();
+      else if (b.dataset.hb === 'put') { if (tryPlace(lastPt) !== 'placed') { if (hold.from) cancelHold(); else G.UI.toast(t('紅色的地方放不下：換個位置或旋轉看看')); } } // 放下：放到選好的位置；放不下就放回原本的位置
+      else toTray(); // 擺回：拿出盔甲、放回下面的清單
     });
     document.body.appendChild(bar);
   }
@@ -192,6 +192,13 @@ function inGhost(pt) {
   if (!ghost) return false;
   const r = ghost.getBoundingClientRect(), pad = 6;
   return pt.x >= r.left - pad && pt.x <= r.right + pad && pt.y >= r.top - pad && pt.y <= r.bottom + pad;
+}
+// 擺回：從盔甲拿出來，放回下面的清單
+function toTray() {
+  if (!hold) return;
+  const n = t(D.PETS[K.pet(G.S, hold.u).sp].n);
+  hold = null; if (ghost) { ghost.remove(); ghost = null; } holdBar();
+  render(); G.game.save(); G.UI.toast(t('{n} 回到清單了', { n }));
 }
 // 放回：原本在格子上就放回原位，原本在清單就回清單
 function cancelHold() {

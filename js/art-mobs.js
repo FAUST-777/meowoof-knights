@@ -142,6 +142,14 @@ const SUM = {
   skdog: f => skel('dog', f),
   skmage: f => skel('cat', f, true),
   skarmy: f => skel(f > 1 ? 'dog' : 'cat', f % 2),
+  golem: f => mk('golem' + f, 28, 30, g => {
+    const st = f ? 1 : 0, S1 = '#8d8d8d', S2 = '#6b6b6b', S3 = '#b0b0b0';
+    px(g, 7 - st, 22, 5, 8, S2); px(g, 16 + st, 22, 5, 8, S2);          // 腳
+    blob(g, 14, 15, 9, 8, S1); px(g, 8, 12, 12, 3, S3); px(g, 10, 18, 3, 2, S2); px(g, 16, 16, 3, 2, S2);
+    px(g, 1, 11 + st, 6, 11, S2); px(g, 21, 11 - st, 6, 11, S2); px(g, 1, 20 + st, 6, 3, S1); px(g, 21, 20 - st, 6, 3, S1); // 手
+    blob(g, 14, 6, 5, 4, S1); px(g, 11, 5, 2, 2, '#76ff03'); px(g, 16, 5, 2, 2, '#76ff03'); px(g, 12, 8, 5, 1, '#424242');  // 頭
+    px(g, 9, 14, 1, 4, '#76ff03'); px(g, 18, 19, 1, 3, '#76ff03');      // 符文
+  }),
 };
 A.summon = (id, f = 0, v = 0) => (id === 'skarmy' ? SUM.skarmy(f % 2 + (v % 2) * 2) : (SUM[id] || SUM.skcat)(f % 2));
 // 遠程子彈

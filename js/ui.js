@@ -229,23 +229,54 @@ function gearHtml() {
 }
 // ── 技能列：6 格（點格子 → 挑要放的技能；靈氣放進來就是開著）──────────
 UI.slotSel = null;
+// 第 24 輪：技能列可以直接拖：技能拖進格子＝裝備（或覆蓋）、格子拖到空白處＝拿掉、格子拖到格子＝交換
 UI.barHtml = function () {
-  const S = G.S, SK = G.SK, slots = SK.slots(S), live = SK.bar(S), on = SK.activeAuras(S), sel = UI.slotSel;
+  const S = G.S, SK = G.SK, slots = SK.slots(S), live = SK.bar(S), sel = UI.slotSel;
   const cell = (id, i) => {
     const s = id && D.SKILLS[id], off = id && !live.includes(id);
-    const tag = s && s.type === 'aura' ? `<em class="${on.includes(id) ? 'on' : ''}">${on.includes(id) ? '🌸 ' + t('開著') : t('沒生效')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
+    const tag = s && s.type === 'aura' ? `<em class="on">🌸 ${t('開著')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
     return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
   };
-  let pick = '';
-  if (sel != null) {
-    const have = SK.learned(S);
-    const chip = id => { const s = D.SKILLS[id], at = slots.indexOf(id); return `<button class="chip2 ${slots[sel] === id ? 'on' : ''}" data-bpick="${id}">${s.icon} ${t(s.n)}<small>${s.type === 'aura' ? '🌸 ' + t('靈氣') : 'CD ' + s.cd + 's'}${at >= 0 && at !== sel ? '・' + t('在第 {n} 格', { n: at + 1 }) : ''}</small></button>`; };
-    pick = `<div class="bpick"><b>${t('第 {n} 格要放：', { n: sel + 1 })}</b>
-      <div class="chips">${have.length ? have.map(chip).join('') : `<span class="dim small">${t('還沒學會主動技能或靈氣。到 📜 技能樹學習吧！')}</span>`}</div>
-      <div class="chips">${slots[sel] ? `<button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button>` : ''}<button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div></div>`;
-  }
-  return `<div class="bslots">${slots.map(cell).join('')}</div>${pick || `<p class="dim small">${t('點格子選要放的技能。主動技能照 1→6 的順序自動施放（也可以按 1～6 自己放）；靈氣放進技能列就會開著，同時 {n} 個有效。', { n: SK.auraMax(S) })}</p>`}`;
+  const have = SK.learned(S);
+  const chip = id => { const s = D.SKILLS[id], at = slots.indexOf(id); return `<button class="chip2 bchip ${at >= 0 ? 'on' : ''}" data-bpick="${id}">${s.icon} ${t(s.n)}<small>${s.type === 'aura' ? '🌸 ' + t('靈氣') : 'CD ' + s.cd + 's'}${at >= 0 ? '・' + t('在第 {n} 格', { n: at + 1 }) : ''}</small></button>`; };
+  const selBar = sel != null ? `<div class="chips"><b class="small">${t('第 {n} 格：點下面的技能放進來', { n: sel + 1 })}</b>${slots[sel] ? `<button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button>` : ''}<button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div>` : '';
+  return `<div class="bslots">${slots.map(cell).join('')}</div>${selBar}
+    <div class="bpick"><small class="dim">${t('把技能拖進格子就是裝備（拖到有技能的格子會覆蓋）；把格子裡的技能拖到空白處就是拿掉。也可以點一下技能放進第一個空格。靈氣放進技能列就會開著，放幾個都有效。')}</small>
+    <div class="chips">${have.length ? have.map(chip).join('') : `<span class="dim small">${t('還沒學會主動技能或靈氣。到 📜 技能樹學習吧！')}</span>`}</div></div>`;
 };
+// 拖曳
+let bdrag = null, bDragAt = 0;
+document.addEventListener('pointerdown', e => {
+  if (e.button === 2) return;
+  const src = e.target.closest('[data-bslot],[data-bpick],.tnode[data-sk]'); if (!src || !G.S) return;
+  let id = null, from = null;
+  if (src.dataset.bslot != null) { from = +src.dataset.bslot; id = G.SK.slots(G.S)[from]; }
+  else if (src.dataset.bpick) id = src.dataset.bpick;
+  else { if (e.pointerType !== 'mouse') return; id = src.dataset.sk; if (!G.SK.slottable(id) || !G.SK.eff(G.S, id)) return; }
+  if (id) bdrag = { id, from, x: e.clientX, y: e.clientY, started: false };
+}, true);
+addEventListener('pointermove', e => {
+  if (!bdrag) return;
+  if (!bdrag.started) { if (Math.hypot(e.clientX - bdrag.x, e.clientY - bdrag.y) < 8) return; bdrag.started = true; const s = D.SKILLS[bdrag.id]; bdrag.el = Object.assign(document.createElement('div'), { className: 'bghost', textContent: s.icon + ' ' + t(s.n) }); document.body.appendChild(bdrag.el); }
+  bdrag.el.style.left = e.clientX + 'px'; bdrag.el.style.top = e.clientY + 'px';
+  document.querySelectorAll('.bslot.hov').forEach(x => x.classList.remove('hov'));
+  const over = document.elementFromPoint(e.clientX, e.clientY); const sl = over && over.closest('.bslot'); if (sl) sl.classList.add('hov');
+  bdrag.el.classList.toggle('del', !sl && bdrag.from != null);
+});
+addEventListener('pointerup', e => {
+  const d = bdrag; bdrag = null; if (!d || !d.started) return;
+  d.el.remove(); document.querySelectorAll('.bslot.hov').forEach(x => x.classList.remove('hov'));
+  const S = G.S, over = document.elementFromPoint(e.clientX, e.clientY), sl = over && over.closest('.bslot');
+  if (sl) {
+    const i = +sl.dataset.bslot;
+    if (d.from != null) { const b = G.SK.slots(S); [b[d.from], b[i]] = [b[i], b[d.from]]; S.bar = b; }
+    else G.SK.setSlot(S, i, d.id);
+  } else if (d.from != null) { G.SK.clearSlot(S, d.from); UI.toast(t('拿掉了「{n}」', { n: t(D.SKILLS[d.id].n) })); }
+  bDragAt = Date.now(); UI.slotSel = null; UI.refreshBar();
+});
+addEventListener('pointercancel', () => { if (bdrag && bdrag.el) bdrag.el.remove(); bdrag = null; });
+// 拖完放開時不要觸發點擊（例如技能樹的加點）
+document.addEventListener('click', e => { if (Date.now() - bDragAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 UI.refreshBar = function () {
   G.game.save();
   if (G.TR.isOpen()) G.TR.render();
@@ -255,7 +286,11 @@ UI.refreshBar = function () {
 function barClick(d) {
   const S = G.S;
   if (d.bslot != null) { const i = +d.bslot; UI.slotSel = UI.slotSel === i ? null : i; }
-  if (d.bpick) { G.SK.setSlot(S, UI.slotSel, d.bpick); const nx = G.SK.slots(S).indexOf(null); UI.slotSel = null; if (nx >= 0 && false) UI.slotSel = nx; }
+  if (d.bpick) {
+    if (UI.slotSel != null) G.SK.setSlot(S, UI.slotSel, d.bpick);
+    else if (!G.SK.slots(S).includes(d.bpick) && G.SK.autoSlot(S, d.bpick) < 0) UI.toast(t('技能列 6 格都滿了：點上面的格子換掉一個'));
+    UI.slotSel = null;
+  }
   if (d.bclear != null && UI.slotSel != null) { G.SK.clearSlot(S, UI.slotSel); UI.slotSel = null; }
   UI.refreshBar();
 }
@@ -278,8 +313,8 @@ UI.duelPrep = function (i) {
 UI.petDesc = P => P.special ? `✨ ${t(D.MECH[P.special])}（${t('放進盔甲才有效，同一種重複無效')}）` : P.custom ? `${t(D.BREEDS[P.kind][P.breed].n)}・${t(G.game.poseOf(P.pose).n)}` : t(P.desc);
 
 // ── 浪浪動物之家（客製認養）─────────────────────────────────────────
-UI.ad = { kind: 'cat', breed: 'mix', pose: 'sit', coat: '', pat: '', name: '', custom: false, st: { atk: 0, def: 0, hp: 0 } };
-function adOpt() { const a = UI.ad, B = D.BREEDS[a.kind][a.breed]; return { kind: a.kind, breed: a.breed, pose: a.pose, coat: a.coat || B.coat, pat: a.pat || B.pat, name: a.name, custom: a.custom, stats: a.custom ? a.st : null }; }
+UI.ad = { kind: 'cat', breed: 'mix', pose: 'sit', coat: '', pat: '', name: '', custom: false, mech: '', st: { atk: 0, def: 0, hp: 0 } };
+function adOpt() { const a = UI.ad, B = D.BREEDS[a.kind][a.breed]; return { kind: a.kind, breed: a.breed, pose: a.pose, coat: a.coat || B.coat, pat: a.pat || B.pat, name: a.name, custom: a.custom, stats: a.custom ? a.st : null, mech: a.mech }; }
 function previewPet(o, pose) {
   const id = '_pv_' + [o.kind, o.breed, pose || o.pose, o.coat, o.pat].join('_');
   if (!D.PETS[id]) D.PETS[id] = G.game.petDef(Object.assign({}, o, { pose: pose || o.pose, stats: null }));
@@ -306,6 +341,8 @@ function shelterHtml() {
       <div class="adrow"><b>5. ${t('命名')}</b><input id="adName" maxlength="${D.NAME_MAX}" value="${esc(a.name)}" placeholder="${esc(t(B.n))}" autocomplete="off"></div>
       <div class="adrow"><b>6. ${t('能力值')}</b><div class="chips">${chip('custom', '0', '🎲 ' + t('隨機（總和 {a}～{b}）', { a: lo, b: hi }), !a.custom)}${chip('custom', '1', '✍ ' + t('自訂（+🥫{n}）', { n: Math.ceil((D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells) / D.CAN_RATE) }), a.custom)}</div>
         ${a.custom ? `<div class="stps">${['atk', 'def', 'hp'].map(stepper).join('')}</div><small class="dim">${t('可分配 {n} 點，剩 {r} 點', { n: max, r: max - used })}</small>` : ''}</div>
+      <div class="adrow"><b>7. ✨ ${t('訂製特效（很貴，+🥫{n}）', { n: Math.ceil(D.CUSTOM_MECH_FEE / D.CAN_RATE) })}</b><div class="chips">${chip('mech', '', t('不要'), !a.mech)}${Object.entries(D.MECH).map(([k, n]) => chip('mech', k, '✨ ' + t(n), a.mech === k)).join('')}</div>
+        <small class="dim">${t('放進穿著的盔甲才有效，同一種重複無效')}</small></div>
       <div class="adgo"><span>${t('認養費')} <b>🥫${cost}</b>　<small class="dim">${t('現有')} 🥫${S.cans}</small> <button class="btn sm" data-exch>⇄ ${t('兌換')}</button></span>
         <button class="btn gold big" data-adgo>🐾 ${t('認養！')}</button></div>
     </div>
@@ -317,6 +354,7 @@ function adSet(spec) {
   if (k === 'breed') { a.breed = v; a.coat = ''; a.pat = ''; }
   if (k === 'pose') { a.pose = v; clampSt(); }
   if (k === 'coat') a.coat = v;
+  if (k === 'mech') a.mech = v;
   if (k === 'pat') a.pat = v;
   if (k === 'custom') { a.custom = v === '1'; if (a.custom && !(a.st.atk + a.st.def + a.st.hp)) a.st = G.game.rollStats(a.kind, G.game.poseCells(a.pose)); }
   if (k === 'st') { const max = G.game.customMax(G.game.poseCells(a.pose)), used = a.st.atk + a.st.def + a.st.hp; if (+d > 0 && used < max) a.st[v]++; if (+d < 0 && a.st[v] > 0) a.st[v]--; }

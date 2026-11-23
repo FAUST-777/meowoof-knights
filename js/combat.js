@@ -86,7 +86,7 @@ CB.init = function () {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.dataset.cast) cast(b.dataset.cast, true);
     if (b.dataset.cbauto != null) { G.S.autoCast = !G.S.autoCast; barKey = ''; G.UI.toast(G.S.autoCast ? t('🤖 自動施放：開') : t('🤖 自動施放：關（自己按技能）')); G.game.save(); }
-    if (b.dataset.aura) G.UI.toast(SK.activeAuras(G.S).includes(b.dataset.aura) ? t('「{n}」靈氣開著（放在技能列就會一直開著）', { n: t(D.SKILLS[b.dataset.aura].n) }) : t('靈氣同時只能 {n} 個有效：技能列裡前面的優先', { n: SK.auraMax(G.S) }));
+    if (b.dataset.aura) G.UI.toast(t('「{n}」靈氣開著（放在技能列就會一直開著）', { n: t(D.SKILLS[b.dataset.aura].n) }));
   });
   topEl.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.cbquit != null) duelEnd(false, true); if (b.dataset.cbend != null) duelLeave(); });
   addEventListener('keydown', e => {
@@ -105,10 +105,11 @@ function atkOf(u) {
   let m = 1 + (sv(u, 'atkP') + (u.aura.atkP || 0)) / 100;
   if (u.ps && u.ps.rageAtk && u.hp < u.max * 0.5) m *= 1 + u.ps.rageAtk / 100;
   if (u.ps && u.cstack) m *= 1 + u.cstack * u.ps.critStack / 100;
-  if (u.owner) m *= 1 + sv(u.owner, 'sumAtk') / 100;
+  if (u.owner) m *= (1 + sv(u.owner, 'sumAtk') / 100) * (golemOf(u.owner) ? 1.05 : 1); // 石魔人在場：召喚物傷害 +5%
   return u.atk * m * (1 - Math.min(0.8, sv(u, 'weak')));
 }
-const defOf = u => u.def * (1 + (u.aura.defP || 0) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100));
+const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem' && x.alive);
+const defOf = u => u.def * (1 + (u.aura.defP || 0) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100)) * (u.owner && golemOf(u.owner) ? 1.05 : 1);
 const critOf = u => u.crit + sv(u, 'critP') + (u.aura.crit || 0);
 const critDmgOf = u => u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3;
 function aspdOf(u) {
@@ -284,7 +285,7 @@ function cast(id, manual, c = P) {
       for (const e of foes(c)) if (dist(sk, e) < 3.5) hit(c, e, v / 100, { sure: true });
       fxRing(sk, '#ff7043'); removeUnit(sk); break;
     }
-    case 'n_ult': summon(c, 'skarmy', Math.max(0, 6 - summonCount(c, 'skarmy')), 25 + 3 * l); addSt(c, 'sumAtk', v, d); fxRing(c, '#b388ff'); break;
+    case 'n_ult': if (summonCount(c, 'golem') >= 1) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon(c, 'golem', 1, v); fxRing(c, '#9e9e9e'); break;
     default: return false;
   } } finally { casting = null; }
   c.cds[id] = s.cd * (c.mech && c.mech.cdr ? 0.8 : 1); c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
@@ -346,7 +347,9 @@ function unitAI(u, dt) {
   if (u.kind === 'mob' || u.kind === 'duelist') {
     if (u.kind === 'mob' && dist(u, u.home) > 22) { u.tg = null; u.leash = true; }
     if (u.leash) { if (!stepTo(u, u.home.x, u.home.z, dt * 1.5, 0.5)) { u.leash = false; u.hp = u.max; } else return; }
+    const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     if (P.alive && (has(u, 'taunt') || (P.mech && P.mech.taunt && dist(u, P) < (u.aggro || 8) + 4))) tg = P; // 嘲諷／特殊貓狗「自動挑釁」
+    else if (gol) tg = gol; // 石魔人嘲諷
     else {
       if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
       if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; }
@@ -354,6 +357,18 @@ function unitAI(u, dt) {
     }
     if (!tg) { wander(u, dt); return; }
   } else if (u.kind === 'summon') {
+    // 石魔人：每 8 秒衝鋒撞暈一個敵人 1.5 秒
+    if (u.type === 'golem') {
+      u.chargeT = (u.chargeT ?? 2) - dt;
+      if (u.dash) {
+        const g_ = u.dash; g_.t -= dt;
+        if (!g_.tg.alive || g_.t <= 0) u.dash = null;
+        else if (!stepTo(u, g_.tg.x, g_.tg.z, dt * 4, u.range * 0.8)) { const r = hit(u, g_.tg, 1.5, { melee: true }); if (r && !r.miss) { g_.tg.stun = Math.max(g_.tg.stun, 1.5); float(g_.tg, t('暈眩！'), '#ffeb3b', true); } u.dash = null; u.pose = 'attack'; u.poseT = 0.3; }
+        return;
+      }
+      const ct = nearestFoe(u, 9, u);
+      if (ct && u.chargeT <= 0 && dist(P, ct) < 12) { u.chargeT = D.SUMMONS.golem.charge; u.dash = { tg: ct, t: 1.2 }; float(u, t('衝鋒！'), '#bdbdbd', true); return; }
+    }
     tg = nearestFoe(u, 8, P);
     if (!tg || dist(P, tg) > 10) {
       // 跟在主角身邊（排成一圈）
@@ -382,7 +397,7 @@ function mateAI(u, dt) {
   if (tg && dist(u, tg) > u.range) u.moving = stepTo(u, tg.x, tg.z, dt, u.range * 0.85);
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
   u.castT = (u.castT || 0) - dt;
-  if (u.castT <= 0) { u.castT = 0.6; autoCast(u, SK.learned(u.M).filter(id => D.SKILLS[id].type === 'active')); }
+  if (u.castT <= 0) { u.castT = 0.6; autoCast(u, G.GD.mateBar()); } // 夥伴：只放自選的 3 個主動技能
 }
 function wander(u, dt) {
   if (!u.home) return;
@@ -559,7 +574,7 @@ CB.tick = function (dt) {
     auraT = 0.25;
     const on = SK.activeAuras(G.S), mul = 1 + (ps.auraP || 0) / 100, ag = {};
     for (const id of on) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(lvOf(id)) * mul; }
-    if (mate && mate.alive) { const M = mate.M, mm = 1 + (mate.ps.auraP || 0) / 100; for (const id of SK.auras(M).slice(0, SK.auraMax(M))) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(SK.eff(M, id)) * mm; } }
+    if (mate && mate.alive) { const M = mate.M, mm = 1 + (mate.ps.auraP || 0) / 100; for (const id of SK.auras(M)) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(SK.eff(M, id)) * mm; } }
     for (const u of units) u.aura = u.team === 0 && (u === P || dist(u, P) < 9) ? ag : {};
   }
   // 聖火靈氣

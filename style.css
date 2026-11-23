@@ -434,3 +434,11 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .mskill { display: flex; gap: 6px; align-items: center; background: #fff; border: 2px solid #e0c9a6; border-radius: 10px; padding: 4px 6px; }
 .mskill.has { border-color: #7bd389; } .mskill .rmain small { display: block; } .mskill .bad { color: #e53935; }
 .row .fbar { height: 6px; margin-top: 3px; }
+
+/* ── 第 24 輪 ── */
+.bslot, .bchip { touch-action: none; }
+.bslot.hov { box-shadow: 0 0 0 3px #69f0ae; transform: scale(1.05); }
+.bghost { position: fixed; z-index: 200; pointer-events: none; transform: translate(-50%, -120%); background: #23313b; color: #fff; border: 3px solid #81d4fa; border-radius: 12px; padding: 6px 10px; font-weight: 900; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.bghost.del { border-color: #ff5252; opacity: .7; }
+.bghost.del::after { content: ' 🗑'; }
+.mbslots { grid-template-columns: repeat(3, minmax(0, 72px)); }

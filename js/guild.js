@@ -39,6 +39,12 @@ function bountyHtml() {
 // ── 夥伴 ─────────────────────────────────────────────────────────────
 const mateM = () => (G.S.mate ||= Object.assign({ hired: false }, JSON.parse(JSON.stringify(D.MATE_DEFAULT))));
 GD.spTotal = () => D.SP_PER_LV * G.S.lv;
+// 夥伴的主動技能：最多 D.MATE_ACT 個，自己選（新學會的自動補進空位）
+GD.mateBar = function () {
+  const m = mateM(), M = G.CB.mateState();
+  m.bar = (m.bar || []).filter(id => D.SKILLS[id] && D.SKILLS[id].type === 'active' && SK.eff(M, id)).slice(0, D.MATE_ACT);
+  return m.bar;
+};
 GD.spUsed = () => Object.values(mateM().skills || {}).reduce((a, b) => a + b, 0);
 function mateHtml() {
   const S = G.S, m = mateM();
@@ -51,10 +57,13 @@ function mateHtml() {
   const u = G.CB.mate(), M = G.CB.mateState(), avail = GD.spTotal() - GD.spUsed();
   const sw = (k, list) => list.map(c => `<button class="sw ${m[k] === c ? 'on' : ''}" data-gd="look:${k}:${c}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('');
   const trees = D.TREES.map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
+  const mbar = GD.mateBar();
+  const slots = Array.from({ length: D.MATE_ACT }, (_, i) => { const id = mbar[i], s = id && D.SKILLS[id]; return `<div class="bslot ${s ? 't-' + s.tree : 'empty'}" style="cursor:default"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>` : '<span class="plus">＋</span>'}</div>`; }).join('');
   const skills = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === m.tree).sort((a, b) => D.SKILLS[a].row - D.SKILLS[b].row || D.SKILLS[a].col - D.SKILLS[b].col).map(id => {
     const s = D.SKILLS[id], l = SK.lv(M, id), M2 = Object.assign({}, M, { sp: avail }), why = SK.why(M2, id);
+    const eq = s.type === 'active' && l ? (mbar.includes(id) ? `<button class="btn sm gold" data-gd="unequip:${id}">✔ ${t('使用中')}</button>` : `<button class="btn sm" data-gd="equip:${id}" ${mbar.length >= D.MATE_ACT ? 'disabled' : ''}>${t('裝上')}</button>`) : '';
     return `<div class="mskill ${l ? 'has' : ''}"><span class="emo">${s.icon}</span><div class="rmain"><b>${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></b><small>${SK.desc(id, Math.max(1, l))}</small>${why && !l ? `<small class="bad">${t(why)}</small>` : ''}</div>
-      <button class="btn sm ${why ? '' : 'gold'}" data-gd="learn:${id}" ${why ? 'disabled' : ''}>＋</button></div>`;
+      ${eq}<button class="btn sm ${why ? '' : 'gold'}" data-gd="learn:${id}" ${why ? 'disabled' : ''}>＋</button></div>`;
   }).join('');
   return `<div class="mate">
     <div class="mprev">${img(A.mate(m, 0, 'idle'), 120)}${img(A.mate(m, 0, 'attack'), 80)}
@@ -66,6 +75,7 @@ function mateHtml() {
       <div class="adrow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
       <div class="adrow"><b>📜 ${t('技能體系（選 1 個開啟）')}</b><div class="chips">${trees}</div>
         <p class="dim small">${t('技能點 {a} / {b}（跟你一樣多，換體系會免費退點）', { a: avail, b: GD.spTotal() })}　<button class="btn sm" data-gd="reset">${t('重置')}</button></p>
+        <b>⚔ ${t('夥伴的主動技能（自選 {n} 個，被動和靈氣學了就有效）', { n: D.MATE_ACT })}</b><div class="bslots mbslots">${slots}</div>
         <div class="mskills">${skills}</div></div>
     </div></div>`;
 }
@@ -85,11 +95,13 @@ document.addEventListener('click', e => {
   if (k === 'drop') delete Q()[a];
   if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
   if (k === 'look') { m[a] = c; G.CB.syncMate(); }
-  if (k === 'tree') { if (m.tree !== a) { m.tree = a; m.skills = {}; G.CB.refresh(); } }
-  if (k === 'reset') { m.skills = {}; G.CB.refresh(); }
+  if (k === 'tree') { if (m.tree !== a) { m.tree = a; m.skills = {}; m.bar = []; G.CB.refresh(); } }
+  if (k === 'reset') { m.skills = {}; m.bar = []; G.CB.refresh(); }
+  if (k === 'equip') { const b_ = GD.mateBar(); if (b_.length < D.MATE_ACT && !b_.includes(a)) b_.push(a); }
+  if (k === 'unequip') { m.bar = GD.mateBar().filter(x => x !== a); }
   if (k === 'learn') {
     const M = Object.assign(G.CB.mateState(), { sp: GD.spTotal() - GD.spUsed() });
-    if (!SK.why(M, a)) { m.skills[a] = (m.skills[a] || 0) + 1; G.CB.refresh(); }
+    if (!SK.why(M, a)) { m.skills[a] = (m.skills[a] || 0) + 1; if (m.skills[a] === 1 && D.SKILLS[a].type === 'active') { const b_ = GD.mateBar(); if (b_.length < D.MATE_ACT) b_.push(a); } G.CB.refresh(); }
   }
   G.game.save(); G.UI.render(); G.UI.hud();
 });

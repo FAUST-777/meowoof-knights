@@ -99,7 +99,7 @@ game.rollStats = function (kind, cells) {
 };
 game.adoptCost = function (o) {
   const cells = game.poseCells(o.pose);
-  return Math.ceil((D.BREEDS[o.kind][o.breed].price + D.ADOPT_CELL * cells + (o.custom ? D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells : 0)) / D.CAN_RATE); // 罐罐
+  return Math.ceil((D.BREEDS[o.kind][o.breed].price + D.ADOPT_CELL * cells + (o.custom ? D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells : 0) + (o.mech && D.MECH[o.mech] ? D.CUSTOM_MECH_FEE : 0)) / D.CAN_RATE); // 罐罐
 };
 game.cleanName = s => String(s || '').replace(/[<>&"'`\\{}]/g, '').trim().slice(0, D.NAME_MAX);
 game.petDef = function (o) {
@@ -109,7 +109,7 @@ game.petDef = function (o) {
   if (o.kind === 'cat' && pat === 'tabby') style.ringTail = true;
   const st = o.stats || { atk: 0, def: 0, hp: 0 };
   return { n: game.cleanName(o.name) || B.n, kind: o.kind, shape: P.shape.slice(), atk: st.atk, def: st.def, hp: st.hp, price: game.adoptCost(o),
-    look: { fur: C.fur, dark: C.dark, belly: C.belly, pat, ear: style.ear === 'dog' ? 'point' : style.ear }, style, custom: true, breed: o.breed, pose: P.id, desc: '' };
+    look: { fur: C.fur, dark: C.dark, belly: C.belly, pat, ear: style.ear === 'dog' ? 'point' : style.ear }, style, custom: true, breed: o.breed, pose: P.id, desc: '', special: o.mech && D.MECH[o.mech] ? o.mech : undefined };
 };
 game.adoptCustom = function (o) {
   const S = G.S, cost = game.adoptCost(o);

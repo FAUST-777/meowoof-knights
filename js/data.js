@@ -99,10 +99,13 @@ D.ARMORS = {
     grid: ['..HHH..', '.HHHHH.', 'AAoCoAA', 'AAoCCAA', 'A.CCC.A', '.ooooo.', '.ooooo.', '.GG.GG.', '.GG.GG.'], desc: '金光閃閃，冠軍穿的那種。' },
   lion:  { n: '傳說・獅心王鎧甲', price: 0, legend: true, def: 14, hp: 40, color: '#ffe08a', trim: '#b8860b',
     grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'AAoCCCoAA', 'A.oCCCo.A', '.ooooooo.', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GGG.GGG.'], desc: '騎馬衝鋒冠軍獎品。裡面可以塞下一整個貓狗社區。' },
+  mk87:  { n: '帝國動力甲Mk-87', price: 4200, def: 16, hp: 48, color: '#7d8b99', trim: '#ff6d00',
+    grid: ['...HHHHH...', '..HHHHHHH..', '..HHHHHHH..', 'AAAAoCoAAAA', 'AAAoCCCoAAA', 'AA.oCCCo.AA', 'AA.oCCCo.AA', '...ooooo...', '..ooooooo..', '..ooooooo..', '.GGGG.GGGG.', '.GGGG.GGGG.', '.GGG...GGG.'],
+    desc: '帝國工坊最新型的動力裝甲，背後的散熱管會噴出蒸氣。裡面大到可以讓貓狗們開運動會。' },
   dragon:{ n: '龍鱗巨人鎧甲', price: 1800, def: 9, hp: 20, color: '#7fc8c0', trim: '#2f6f68',
     grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'A.oCCCo.A', '..ooooo..', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GG...GG.'], desc: '傳說中巨人騎士的龍鱗鎧甲，裡面大到可以開派對。' },
 };
-D.ARMOR_ORDER = Object.keys(D.ARMORS);
+D.ARMOR_ORDER = ['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].filter(k => D.ARMORS[k]).concat(Object.keys(D.ARMORS).filter(k => !['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].includes(k)));
 // 塞滿的獎勵：塞滿比例 → 全能力加成
 D.FILL_BONUS = [[1, 0.35, '完美塞滿'], [0.9, 0.18, '幾乎塞滿'], [0.75, 0.06, '還有點空隙']];
 // 相鄰加成：貓貼貓、狗貼狗（每一組相鄰）
@@ -200,7 +203,7 @@ D.XP = { win: [30, 45, 65, 90, 120], lose: 8, draw: 15 };
 D.ROW_LV = [1, 4, 8, 14];
 D.TREES = [
   { id: 'fur', n: '毛皮堡壘', icon: '🛡', desc: '防禦、反彈、血量、生存：怎麼打都打不死' },
-  { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：放進技能列就會開著，自己和身邊的隊友一起變強（同時 1 個有效）' },
+  { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：放進技能列就會開著（放幾個都有效），自己和身邊的隊友一起變強' },
   { id: 'wolf', n: '華爾街之狼', icon: '💹', desc: '暴擊率、暴擊傷害：高風險、高報酬' },
   { id: 'sun', n: '躺著曬太陽', icon: '☀️', desc: '回血、補血、護盾、幫自己和隊友加 buff' },
   { id: 'vamp', n: '吸血鬼之牙', icon: '🦇', desc: '吸血、燒自己的血換傷害，還能召喚蝙蝠和狼' },
@@ -235,7 +238,7 @@ D.SKILLS = {
   a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'crit', req: ['a_fury'], v: l => 3 + l, desc: '靈氣：自己和隊友暴擊率 +{v}%、暴擊傷害 +{v}×3%' },
   a_holy:   { tree: 'aura', row: 2, col: 1, n: '聖火費洛蒙', icon: '✨', type: 'aura', au: 'holy', req: ['a_thorn'], v: l => 15 + 6 * l, desc: '靈氣：每秒對身邊的敵人造成攻擊力 {v}% 的傷害' },
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
-  a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 10 + 4 * l, desc: '大招（被動）：技能列裡可以有 2 個靈氣同時生效，所有靈氣效果 +{v}%' },
+  a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
   // 3. 華爾街之狼
   w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', v: l => 2 * l, desc: '被動：暴擊率 +{v}%' },
   w_short:  { tree: 'wolf', row: 0, col: 1, n: '放空', icon: '📉', type: 'active', ai: 'atk', cd: 10, v: l => 15 + 3 * l, d: () => 6, desc: '主動：標記目標，{d} 秒內牠受到的傷害 +{v}%（冷卻 {cd} 秒）' },
@@ -279,7 +282,7 @@ D.SKILLS = {
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), desc: '被動：每種骷髏的數量上限 +{v}' },
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '生命虹吸', icon: '🧪', type: 'passive', ps: 'summonLeech', req: ['n_curse'], v: l => 4 + 2 * l, desc: '被動：召喚物造成傷害的 {v}% 回到你身上' },
-  n_ult:    { tree: 'necro', row: 3, col: 1, n: '亡者之王', icon: '🧟', type: 'active', ai: 'buff', cd: 45, req: ['n_army', 'n_boom', 'n_drain'], v: l => 30 + 6 * l, d: () => 15, desc: '大招：亡者大軍補到 6 隻（永久），{d} 秒內所有召喚物攻擊 +{v}%（冷卻 {cd} 秒）' },
+  n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒撞暈一個敵人 1.5 秒。石魔人在場時，所有召喚物傷害 +5%、防禦 +5%' },
 };
 D.SKILL_MAX = 10;
 // 召喚物（全部永久，直到被打倒）：hp＝你最大體力的幾倍、range 攻擊距離、spd 速度、h 圖的高度
@@ -290,6 +293,7 @@ D.SUMMONS = {
   skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.15, gap: 1.2 },
   skmage: { n: '骷髏法師貓', hp: 0.22, def: 0.3, range: 6, spd: 6, h: 1.05, gap: 1.6, ranged: '#b388ff' },
   skarmy: { n: '亡者大軍', hp: 0.3, def: 0.6, range: 1.4, spd: 7, h: 1, gap: 1 },
+  golem:  { n: '石魔人', hp: 1.6, def: 2.2, range: 1.7, spd: 5.5, h: 2, gap: 1.4, taunt: 7, charge: 8 },
 };
 D.JOUST_PASSES = 3;
 D.CONSOLATION = 5;
@@ -418,6 +422,7 @@ D.BOUNTIES = [
 // 夥伴：也是騎士（人頭、沒有頭盔），等級跟你一樣、能力是你的 70%；技能 6 個體系選 1 個開啟，技能點跟你一樣多
 D.MATE_PRICE = 1500;
 D.MATE_RATIO = 0.7;
+D.MATE_ACT = 3;            // 夥伴最多放幾個主動技能（自選）
 D.MATE_RANGE = 9;          // 只會在主角這個範圍內移動
 D.MATE_REVIVE = 15;        // 倒下幾秒後回來
 D.MATE_SKINS = ['#f6d2b0', '#eec39a', '#d9a066', '#a86b3c'];
@@ -498,7 +503,8 @@ D.ADOPT_CELL = 15;           // 每多一格認養費 +15
 D.CUSTOM_STAT_FEE = 600;     // 自訂能力值：基本加價
 D.CUSTOM_STAT_CELL = 150;    //   每一格再加
 D.statBudget = cells => 2 + 2.4 * cells;          // 能力總和的基準
-D.CUSTOM_MAX = 1.2;          // 自訂能力值最多可以到基準的幾倍
+D.CUSTOM_MAX = 1.2;
+D.CUSTOM_MECH_FEE = 3500;    // 訂製特效（D.MECH 的特殊機制）：很貴的加價（換算罐罐 ÷10）          // 自訂能力值最多可以到基準的幾倍
 D.NAME_MAX = 10;
 
 // ── 騎士紙娃娃 ───────────────────────────────────────────────────────

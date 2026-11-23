@@ -50,7 +50,7 @@ SK.passive = function (S) {
   return o;
 };
 // 技能列：固定 D.BAR_MAX 格（S.bar，空格＝null），可以放主動技能和靈氣
-//   靈氣放進技能列就是開著（前 SK.auraMax 個有效），主動技能照格子順序自動施放
+//   靈氣放進技能列就是開著（全部有效），主動技能照格子順序自動施放
 SK.slottable = id => D.SKILLS[id] && (D.SKILLS[id].type === 'active' || D.SKILLS[id].type === 'aura');
 SK.slots = function (S) {
   const b = (Array.isArray(S.bar) ? S.bar : []).slice(0, D.BAR_MAX).map(id => (SK.slottable(id) ? id : null));
@@ -72,9 +72,9 @@ SK.autoSlot = function (S, id) {
   const i = b.indexOf(null); if (i < 0) return -1;
   b[i] = id; S.bar = b; return i;
 };
-SK.auraMax = S => (SK.eff(S, 'a_ult') ? 2 : 1);
 SK.auras = S => Object.keys(D.SKILLS).filter(id => D.SKILLS[id].type === 'aura' && SK.eff(S, id));
-SK.activeAuras = S => SK.bar(S).filter(id => D.SKILLS[id].type === 'aura').slice(0, SK.auraMax(S));
+// 第 24 輪：技能列裡的靈氣全部生效（不限個數）
+SK.activeAuras = S => SK.bar(S).filter(id => D.SKILLS[id].type === 'aura');
 // 讀檔：已經不存在的技能把點數退回來
 SK.migrate = function (S) {
   let back = 0;
