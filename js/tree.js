@@ -6,7 +6,7 @@ let root, tree = 'joust', sel = null;
 const TYPE = { passive: '被動', jbuff: '衝鋒 buff', active: '主動（劍術比武）' };
 
 TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
-TR.close = function () { root.hidden = true; G.game.save(); G.UI.hud(); };
+TR.close = function () { root.hidden = true; G.game.save(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 TR.isOpen = () => root && !root.hidden;
 
 function render() {

@@ -336,7 +336,17 @@ function knightRegions(kind) {
     head = { x0, x1, top: plume.y1 + 1, ptop: plume.y0, cx: (x0 + x1) >> 1 };
   }
   const lc = logo ? { x: Math.round(logo.px.reduce((a, j) => a + j % W, 0) / logo.px.length), y: Math.round(logo.px.reduce((a, j) => a + ((j / W) | 0), 0) / logo.px.length) } : null;
-  return (KR[kind] = { d, lab, ref, head, lc });
+  // 原圖內建的小盾牌（最大塊的棕色＋米色十字）：換成玩家裝備的新盾牌貼圖
+  let shield = null;
+  { const sl = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) { if (!d[i * 4 + 3]) continue; const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      if (r > g + 8 && g > b + 8 && Math.max(r, g, b) < 215 && !(r > g + 50)) sl[i] = 1; else if (raw[i] === 3 && lab[i] !== 3) sl[i] = 2; }
+    const seen = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) { if (!sl[i] || seen[i]) continue; const st = [i], px_ = []; seen[i] = 1; let nw = 0;
+      while (st.length) { const j = st.pop(); px_.push(j); if (sl[j] === 1) nw++; const x = j % W, y = (j / W) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const q = yy * W + xx; if (sl[q] && !seen[q]) { seen[q] = 1; st.push(q); } } }
+      if (nw >= 12 && (!shield || px_.length > shield.px.length)) { const xs = px_.map(j => j % W), ys = px_.map(j => (j / W) | 0); shield = { px: px_, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; } } }
+  return (KR[kind] = { d, lab, ref, head, lc, shield });
 }
 // logo 圖案（x＝上色）
 const LOGO_PX = {
@@ -373,7 +383,7 @@ function bitmapPose(look, pose, frame, sword) {
   if(look.human||!G.KNIGHT_PIXELS)return null;
   const kind=pose==='walk'?(['walkA','idle','walkB','idle'][frame%4]):pose==='idle'&&frame%4===2?'breathe':
     ['attack','cast','down','charge'].includes(pose)?pose:'idle';
-  const key='imagegen-knight'+kind+JSON.stringify(look)+(sword||'');
+  const key='imagegen-knight'+kind+(pose==='block'?'B':'')+JSON.stringify(look)+(sword||'');
   if(cache[key])return cache[key];
   const c=A.cv(48,40), g=c.getContext('2d'), RG=knightRegions(kind);
   const data=Uint8ClampedArray.from(RG.d);
@@ -394,7 +404,21 @@ function bitmapPose(look, pose, frame, sword) {
     if(L&&want[L]){relum(i,want[L],RG.ref[L]);continue;}
     if(steel){for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*.82+armor[k]*.18);}
   }
+  // 擦掉原圖的小盾牌（連外框），擦掉後在身體範圍內的洞補成深色，再把新盾牌貼上去
+  const SB=RG.shield, newShield=SB&&(look.shieldId||look.noShield);
+  if(newShield){
+    const del=new Uint8Array(48*40);for(const j of SB.px)del[j]=1;
+    for(let y=SB.y0-1;y<=SB.y1+1;y++)for(let x=SB.x0-1;x<=SB.x1+1;x++){const j=y*48+x;if(x<0||y<0||x>=48||y>=40||del[j]||!data[j*4+3])continue;
+      const dk=data[j*4]+data[j*4+1]+data[j*4+2]<170;if(dk&&[-1,1,-48,48].some(o=>del[j+o]===1))del[j]=2;}
+    for(let j=0;j<48*40;j++)if(del[j])data[j*4+3]=0;
+    for(let y=SB.y0-1;y<=SB.y1+1;y++){let l=-1,r=-1;for(let x=0;x<48;x++)if(data[(y*48+x)*4+3]){if(l<0)l=x;r=x;}
+      for(let x=SB.x0-1;x<=SB.x1+1;x++){const j=y*48+x;if(del[j]&&x>l&&x<r){data[j*4]=29;data[j*4+1]=34;data[j*4+2]=48;data[j*4+3]=255;}}}
+  }
   g.putImageData(new ImageData(data,48,40),0,0);
+  if(newShield&&!look.noShield){
+    const up=pose==='block'?6:0, h=pose==='block'?17:15, cx=((SB.x0+SB.x1)>>1)+(pose==='block'?2:0);
+    drawShield(g,look.shieldId,cx,Math.min(40-h,SB.y1+2-h)-up,h);
+  }
   // 換 logo 圖案（只畫在罩衫範圍內）
   const lp=LOGO_PX[look.logo];
   if(lp&&RG.lc){const w=lp[0].length,h=lp.length,x0=RG.lc.x-(w>>1),y0=RG.lc.y-(h>>1);
@@ -552,7 +576,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
   g.drawImage(A.horse(hid, frame), 7, 12);
   const shift = opt.recoil ? -3 : opt.charge ? 2 : 0;
   const bob = opt.charge ? [1, 2, 0, 1][frame] : 1;
-  const kn = A.knight(look, frame, opt.charge ? 'charge' : 'ride');
+  const kn = A.knight(Object.assign({}, look, { noShield: true }), frame, opt.charge ? 'charge' : 'ride');
   g.drawImage(kn, 0, 0, 28, 24, 13 + shift, bob, 28, 27);
   px(g, 26 + shift, 24 + bob, 5, 8, sh(look.body, -0.25));
   px(g, 26 + shift, 31 + bob, 6, 2, '#5d4037');
@@ -580,16 +604,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
 A.fighter = function (look, pose, sword, frame = 0) {
   const key = 'ft' + JSON.stringify(look) + pose + sword + frame; if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame,sword);
-  if(bitmap){
-    if (!look.shieldId || pose === 'down') return (cache[key] = bitmap);
-    const c = A.cv(48, 40), g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    g.drawImage(bitmap, 0, 0);
-    const x = pose === 'attack' || pose === 'cast' ? 6 : 26;
-    const y = pose === 'block' ? 15 : 22;
-    drawShield(g, look.shieldId, x + 7, y, 16);
-    return (cache[key] = c);
-  }
+  if(bitmap)return (cache[key] = bitmap); // 新盾牌已經在 bitmapPose 裡換上
   const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);
   const lean = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
   if(pose==='down'){

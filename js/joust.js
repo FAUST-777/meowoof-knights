@@ -1,8 +1,7 @@
 // 比武大會
 //   騎馬衝鋒（joust）：衝鋒前從學會的技能選最多 3 個 buff → 雙方自動衝鋒對拼數值，最多三回合，HP 歸零者輸；三回合都沒人倒＝平手
-//   劍術比武（duel）：自動對打，玩家可以即時施放學會的主動技能
-//   狀態：流血 bleed、中毒 poison、致盲 blind、破防 brk、虛弱 weak、緩速 slow、加速 aspd、舉盾 guard、要塞 fort、暈眩 stun
-//   出場前要付盔甲裡貓狗的薪水（罐罐）
+//   劍術比武（duel）：全自動對打；依「比武設定」的 3 個主動技能順序自動施放，開打前套上 3 個 buff
+//   狀態：流血 bleed、中毒 poison、致盲 blind、破防 brk、虛弱 weak、緩速 slow、加速 aspd、舉盾 guard、要塞 fort、減傷 dr、暈眩 stun
 window.G = window.G || {};
 (function () {
 const D = G.D, K = G.K, A = G.A, SK = G.SK, px = A.px, t = (s, p) => G.t(s, p), J = G.J = {};
@@ -15,26 +14,18 @@ const pct = v => Math.round(v);
 const DEBUFFS = ['bleed', 'poison', 'blind', 'brk', 'weak', 'slow'];
 const ST_COL = { bleed: '#e53935', poison: '#7cb342', blind: '#fff59d', brk: '#8d6e63', weak: '#ab47bc', slow: '#5c6bc0', aspd: '#29b6f6', guard: '#90caf9', fort: '#ffd54f' };
 
-// ── 罐罐（薪水）─────────────────────────────────────────────────────
-// 回傳 true＝付清；不夠時若開了自動兌換就用金幣補
-J.payCans = function (S, quiet) {
-  const need = K.salary(S);
-  if (S.cans >= need) { S.cans -= need; return true; }
-  const lack = need - S.cans, cost = lack * D.CAN_PRICE;
-  if (S.autoCan && S.gold >= cost) { S.gold -= cost; S.cans = 0; if (!quiet) G.UI.toast(t('罐罐不夠，自動用 💰{g} 買了 🥫{n}', { g: cost, n: lack })); return true; }
-  G.UI.toast(t('罐罐不夠！這套盔甲出場要 🥫{n}，現在只有 🥫{h}', { n: need, h: S.cans }));
-  return false;
-};
+// ── 劍術比武的配置：3 個主動技能（照順序優先施放）＋3 個 buff ────────────
+J.duelSkills = S => { const have = SK.actives(S), sel = ((S.duel && S.duel.sk) || []).filter(id => have.includes(id)); return (sel.length ? sel : have).slice(0, D.DUEL_SK_MAX); };
+J.duelBuffs = S => ((S.duel && S.duel.buf) || []).filter(id => SK.lv(S, id) && D.SKILLS[id] && D.SKILLS[id].jb).slice(0, D.JB_MAX);
 
 function oppLook(o) { return { body: '#b0b6c3', trim: '#5f6675', ears: null, tail: null, plume: o.color, tabard: o.color, human: true, emblem: '#fff', shield: o.color }; }
 J.start = function (mode, idx) {
   const S = G.S, st = K.stats(S), list = mode === 'joust' ? D.JOUST : D.DUEL, o = list[idx];
   if (mode === 'joust' && !st.horse) { G.UI.toast(t('要先有一匹馬才能參加騎馬衝鋒')); return false; }
-  if (!J.payCans(S)) return false;
   root = document.getElementById('match'); root.hidden = false;
   root.innerHTML = `<canvas id="jcv" width="${VW}" height="${VH}"></canvas><div id="jtop"></div><div id="jmsg"></div><div id="jui"></div>`;
   cv = root.querySelector('#jcv'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false; ui = root.querySelector('#jui'); msgEl = root.querySelector('#jmsg');
-  M = { mode, idx, o, st, look: K.look(S), olook: oppLook(o), t: 0, pt: 0, fx: [], txt: [], paid: st.salary };
+  M = { mode, idx, o, st, look: K.look(S), olook: oppLook(o), t: 0, pt: 0, fx: [], txt: [] };
   if (mode === 'joust') { M.phase = 'prep'; M.pass = 0; M.mx = 40; M.ox = VW - 40; prepUI(); }
   else startDuel();
   G.UI.hud(); top(); G.game.save();
@@ -45,7 +36,6 @@ function key(e) {
   if (!M) return;
   if (M.phase === 'result' && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); end(); return; }
   if (M.mode === 'joust' && M.phase === 'prep' && e.key === 'Enter') { e.preventDefault(); goJoust(); }
-  if (M.mode === 'duel' && M.phase === 'fight') { const n = +e.key; if (n >= 1 && n <= 9) { const id = M.me.acts[n - 1]; if (id) cast(M.me, M.op, id); } }
 }
 function say(s, dur = 1.4) { msgEl.innerHTML = s ? `<span>${s}</span>` : ''; M.msgT = dur; }
 function end() { root.hidden = true; root.innerHTML = ''; M = null; G.UI.hud(); G.game.save(); }
@@ -86,7 +76,7 @@ function prepUI() {
   ui.innerHTML = `<div class="prep">
     <div class="ptitle">${t('衝鋒前準備：選最多 {n} 個 buff', { n: D.JB_MAX })}（${S.jsel.length}/${D.JB_MAX}）</div>
     <div class="jbs">${have.length ? have.map(card).join('') : `<div class="dim">${t('還沒學會任何衝鋒 buff。到 📜 技能樹學習吧！')}</div>`}</div>
-    <div class="pinfo">${t('你')}：⚔${st.joustAtk} 🛡${st.def} ❤${st.hp} 💥${pct(st.crit)}% 💨${pct(st.dodge)}% 🔰${st.blk}%　🥫-${M.paid}　｜　${t('對手 buff')}：${oppB}</div>
+    <div class="pinfo">${t('你')}：⚔${st.joustAtk} 🛡${st.def} ❤${st.hp} 💥${pct(st.crit)}% 💨${pct(st.dodge)}% 🔰${st.blk}%　｜　${t('對手 buff')}：${oppB}</div>
     <div class="pbtn"><button class="btn big gold" data-jgo>🐎 ${t('開始衝鋒！')}</button><button class="btn sm ghost" data-jquit>${t('棄權')}</button></div></div>`;
   ui.onpointerdown = e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault();
@@ -219,15 +209,34 @@ function drawJoust(dt) {
   drawFx(dt || 0);
 }
 
-// ── 劍術比武（自動對打＋即時技能）──────────────────────────────────
-function fighter(o) { return Object.assign({ t: 0.8 + R() * 0.4, stun: 0, st: [], cds: {}, pose: 'idle', poseT: 0, queue: [], dotAcc: 0, dotT: 0 }, o); }
+// ── 劍術比武（全自動：普攻＋照順序自動放技能）───────────────────────
+function fighter(o) { return Object.assign({ t: 0.8 + R() * 0.4, stun: 0, st: [], cds: {}, pose: 'idle', poseT: 0, queue: [], dotAcc: 0, dotT: 0, gcd: 1.2, firstT: 0, gamble: 0 }, o); }
+// 衝鋒 buff 換算成劍術用的效果（整場有效）
+const FOREVER = 999;
+function duelBuff(me, op, k, v) {
+  if (k === 'atk') me.atk *= 1 + v / 100;
+  else if (k === 'crit') me.crit += v;
+  else if (k === 'dr') addSt(me, 'dr', v, FOREVER);
+  else if (k === 'first') { me.firstT = 8; me.firstMul = 1 + v / 100; }
+  else if (k === 'mend') me.regen += v / 10;
+  else if (k === 'thunder') me.critDmg += v;
+  else if (k === 'dodge') me.dodge += v;
+  else if (k === 'thorns') me.thorns += v;
+  else if (k === 'weaken') addSt(op, 'weak', v / 100, FOREVER);
+  else if (k === 'poison') addSt(op, 'poison', me.atk * v / 100 * 0.3 * (1 + me.dotAmp / 100), 15);
+  else if (k === 'blind') addSt(op, 'blind', v, FOREVER);
+  else if (k === 'break') addSt(op, 'brk', v, FOREVER);
+  else if (k === 'gamble') me.gamble = v;
+}
 function startDuel() {
   const S = G.S, st = M.st, o = M.o;
-  M.me = fighter(Object.assign(fighterFromStats(st), { hp: st.hp, max: st.hp, atk: st.duelAtk, acts: SK.actives(S), x: 116, side: 1 }));
+  M.me = fighter(Object.assign(fighterFromStats(st), { hp: st.hp, max: st.hp, atk: st.duelAtk, acts: J.duelSkills(S), x: 116, side: 1 }));
   M.op = fighter(Object.assign(fighterFromOpp(o), { hp: o.hp, max: o.hp, acts: o.sk, enemy: true, x: 204, side: -1 }));
   M.me.foe = M.op; M.op.foe = M.me;
+  M.buffs = J.duelBuffs(S).map(id => [D.SKILLS[id].jb, SK.jbVal(id, SK.lv(S, id))]);
+  for (const [k, v] of M.buffs) duelBuff(M.me, M.op, k, v);
   M.phase = 'intro'; M.pt = 0; M.clock = D.DUEL_TIME;
-  say(t('{n} 對戰 {o}', { n: t('{n} 爵士', { n: esc(G.S.name) }), o: t(o.n) }) + `<br><small>🥫-${M.paid}　` + t('自動對打！冷卻好了就按技能（數字鍵 1~9）') + '</small>', 1.8);
+  say(t('{n} 對戰 {o}', { n: t('{n} 爵士', { n: esc(G.S.name) }), o: t(o.n) }) + '<br><small>' + t('全自動對打！技能會照「比武設定」的順序自動施放') + '</small>', 1.8);
   skillBar();
 }
 const sv = (f, k) => f.st.filter(b => b.k === k).reduce((a, b) => a + b.v, 0);
@@ -239,7 +248,7 @@ function addSt(f, k, v, dur) {
 }
 function interval(f) { return Math.max(0.55, 1.6 / (1 + f.rid * 0.006)) / Math.max(0.3, 1 + sv(f, 'aspd') - sv(f, 'slow')); }
 function doHit(a, d, mul, opt = {}) {
-  const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') }, opt));
+  const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') + sv(d, 'dr') }, opt));
   d.hp = Math.max(0, d.hp - r.dmg);
   if (a.pose !== 'cast') { a.pose = 'attack'; a.poseT = 0.25; }
   if (!r.miss) { d.pose = r.blk ? 'block' : 'hurt'; d.poseT = 0.25; sparks(d.x, 112, r.crit ? '#ffeb3b' : '#fff', r.crit ? 14 : 7); }
@@ -303,7 +312,22 @@ function fTick(f, dt) {
   while (f.queue.length && f.queue[0].at <= 0 && M.phase === 'fight' && f.foe.hp > 0) { const q = f.queue.shift(); doHit(f, f.foe, q.mul); }
   if (f.stun > 0) { f.stun -= dt; return; }
   f.t -= dt;
-  if (f.t <= 0) { f.t = interval(f); doHit(f, f.foe, 1); }
+  if (f.firstT > 0) f.firstT -= dt;
+  if (f.t <= 0) {
+    f.t = interval(f);
+    let mul = f.firstT > 0 ? f.firstMul : 1;
+    if (f.gamble) { const win = R() < 0.5; mul *= win ? 1 + f.gamble / 100 : 0.6; float(f.x, 30, win ? '🎲' : '🎲✗', win ? '#ffeb3b' : '#bbb'); }
+    doHit(f, f.foe, mul);
+  }
+  // 我方自動施放：照設定順序，第一個冷卻好的就放（體力還多時不放回血）
+  if (!f.enemy && f.acts.length) {
+    f.gcd -= dt;
+    if (f.gcd <= 0) for (const id of f.acts) {
+      if ((f.cds[id] || 0) > 0) continue;
+      if (id === 'p_lick' && f.hp > f.max * 0.7) continue;
+      if (cast(f, f.foe, id)) { f.gcd = 0.7; break; }
+    }
+  }
   // 對手的技能 AI
   if (f.enemy && f.acts.length) {
     for (const id of f.acts) {
@@ -344,16 +368,13 @@ function skillBar(cdOnly) {
   if (!M || M.mode !== 'duel' || M.phase === 'result') return;
   const f = M.me;
   if (cdOnly && ui.querySelector('.skbar')) {
-    ui.querySelectorAll('[data-cast]').forEach(b => { const id = b.dataset.cast, cd = f.cds[id] || 0; b.disabled = cd > 0 || f.stun > 0 || M.phase !== 'fight'; b.querySelector('i').style.height = (cd / D.SKILLS[id].cd * 100) + '%'; b.querySelector('em').textContent = cd > 0 ? Math.ceil(cd) : ''; });
+    ui.querySelectorAll('[data-sk]').forEach(b => { const id = b.dataset.sk, cd = f.cds[id] || 0; b.classList.toggle('cd', cd > 0); b.querySelector('i').style.height = (cd / D.SKILLS[id].cd * 100) + '%'; b.querySelector('em').textContent = cd > 0 ? Math.ceil(cd) : ''; });
     return;
   }
-  const btns = f.acts.map((id, i) => { const s = D.SKILLS[id]; return `<button class="skb t-${s.tree}" data-cast="${id}" ${M.phase !== 'fight' ? 'disabled' : ''}><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`; }).join('');
-  ui.innerHTML = `<div class="skbar">${btns || `<div class="dim">${t('還沒學會主動技能。到 📜 技能樹學習吧！')}</div>`}</div><button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
-  ui.onpointerdown = e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return; e.preventDefault();
-    if (b.dataset.cast) cast(M.me, M.op, b.dataset.cast);
-    if (b.dataset.jquit != null) finish(false, true);
-  };
+  const btns = f.acts.map((id, i) => { const s = D.SKILLS[id]; return `<div class="skb auto t-${s.tree}" data-sk="${id}"><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></div>`; }).join('');
+  const buffs = (M.buffs || []).map(([k, v]) => `<span class="ob me">${t(D.JB[k], { v })}</span>`).join('');
+  ui.innerHTML = `<div class="skbar">${btns || `<div class="dim">${t('還沒學會主動技能。到 📜 技能樹學習吧！')}</div>`}<span class="autotag">🤖 ${t('自動')}</span></div>${buffs ? `<div class="jbshow">${buffs}</div>` : ''}<button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
+  ui.onpointerdown = e => { const b = e.target.closest('button'); if (b && b.dataset.jquit != null) { e.preventDefault(); finish(false, true); } };
 }
 
 // ── 共用 ─────────────────────────────────────────────────────────────
@@ -377,7 +398,6 @@ function finish(win, quit) {
     if (first && M.idx + 1 < (M.mode === 'joust' ? D.JOUST : D.DUEL).length) h += `<br>${t('解鎖下一位對手！')}`;
   } else if (win === null) { xp = D.XP.draw; h = `<b class="big">${t('平手')}</b><br>${M.mode === 'joust' ? t('三回合都沒人倒下，裁判宣布平手。') : t('時間到，裁判宣布平手。')}`; }
   else { xp = quit ? 0 : D.XP.lose; S.gold += quit ? 0 : D.CONSOLATION; S.stats.lose++; h = `<b class="big bad">${quit ? t('棄權了') : t('輸了…')}</b>${quit ? '' : `<br>💰 +${D.CONSOLATION}（${t('安慰獎')}）`}<br>${t('回去把盔甲塞滿、點點技能再來！')}`; }
-  h += `<br><small>🥫 ${t('這場付了 {n} 個罐罐的薪水', { n: M.paid })}</small>`;
   if (xp) { const up = SK.gainXp(S, xp); h += `<br>⭐ EXP +${xp}`; if (up) h += `<br><b class="big">${t('升級！Lv {n}', { n: S.lv })}</b> ${t('技能點 +{n}', { n: up })}`; }
   say(h, 999); top();
   ui.innerHTML = `<button class="btn big gold" data-jend>${t('回到村莊')}</button>`;

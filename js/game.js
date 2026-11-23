@@ -8,7 +8,7 @@ game.newState = function () {
     v: 1, name: '', story: 0, gold: D.START_GOLD, pets: [], nid: 1,
     armor: 'scare', armors: ['scare'], lance: 'wood', lances: ['wood'], sword: 'wood', swords: ['wood'],
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
-    lv: 1, xp: 0, sp: 1, skills: {}, jsel: [], cans: D.START_CANS, autoCan: true, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0 },
+    lv: 1, xp: 0, sp: 1, skills: {}, jsel: [], cans: D.START_CANS, duel: { sk: [], buf: [] }, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0 },
     pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [],
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
@@ -25,11 +25,22 @@ game.load = function () {
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
   for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.PETS[id] = P; }
   S.doll = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
+  S.duel = Object.assign({ sk: [], buf: [] }, S.duel || {}); delete S.autoCan;
   S._refund = G.SK.migrate(S);
   S.pets = S.pets.filter(p => D.PETS[p.sp]);
   K.clean(S);
   return S;
 };
+// 金幣 ⇄ 罐罐（固定匯率，兩個方向一樣，來回換不會變多也不會變少）
+//   dir 'toCan'：花 n×10 金幣換 n 罐；'toGold'：花 n 罐換 n×10 金幣
+game.exchange = function (dir, n) {
+  const S = G.S; n = Math.floor(n); if (!(n > 0)) return false;
+  const g = n * D.CAN_RATE;
+  if (dir === 'toCan') { if (S.gold < g) return false; S.gold -= g; S.cans += n; }
+  else { if (S.cans < n) return false; S.cans -= n; S.gold += g; }
+  game.save(); return true;
+};
+game.exchangeMax = dir => (dir === 'toCan' ? Math.floor(G.S.gold / D.CAN_RATE) : Math.floor(G.S.cans));
 game.save = function () { try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
 game.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
 game.importCode = function (txt) {
@@ -58,11 +69,11 @@ game.strayTick = function (dt) {
   const pool = D.PET_ORDER.filter(sp => D.PETS[sp].price <= 180);
   G.W.addStray(pool[Math.floor(Math.random() * pool.length)]);
 };
-game.adoptPrice = sp => Math.round(D.PETS[sp].price * D.ADOPT_MUL);
+game.adoptPrice = sp => Math.max(1, Math.ceil(D.PETS[sp].price * D.ADOPT_MUL / D.CAN_RATE)); // 收養要罐罐
 game.adopt = function (st) {
   const S = G.S, price = game.adoptPrice(st.sp);
-  if (S.gold < price) return false;
-  S.gold -= price; game.addPet(S, st.sp); G.W.removeStray(st); game.save();
+  if (S.cans < price) return false;
+  S.cans -= price; game.addPet(S, st.sp); G.W.removeStray(st); game.save();
   return true;
 };
 
@@ -83,7 +94,7 @@ game.rollStats = function (kind, cells) {
 };
 game.adoptCost = function (o) {
   const cells = game.poseCells(o.pose);
-  return D.BREEDS[o.kind][o.breed].price + D.ADOPT_CELL * cells + (o.custom ? D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells : 0);
+  return Math.ceil((D.BREEDS[o.kind][o.breed].price + D.ADOPT_CELL * cells + (o.custom ? D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells : 0)) / D.CAN_RATE); // 罐罐
 };
 game.cleanName = s => String(s || '').replace(/[<>&"'`\\{}]/g, '').trim().slice(0, D.NAME_MAX);
 game.petDef = function (o) {
@@ -97,12 +108,12 @@ game.petDef = function (o) {
 };
 game.adoptCustom = function (o) {
   const S = G.S, cost = game.adoptCost(o);
-  if (S.gold < cost) return null;
+  if (S.cans < cost) return null;
   const cells = game.poseCells(o.pose);
   let stats = o.custom ? Object.assign({}, o.stats) : game.rollStats(o.kind, cells);
   if (o.custom) { const tot = stats.atk + stats.def + stats.rid + stats.hp; if (tot > game.customMax(cells) || Object.values(stats).some(v => v < 0)) return null; }
   const def = game.petDef(Object.assign({}, o, { stats })), id = 'c' + S.nid;
-  S.gold -= cost; S.custom[id] = def; D.PETS[id] = def;
+  S.cans -= cost; S.custom[id] = def; D.PETS[id] = def;
   const p = game.addPet(S, id); game.save();
   return p;
 };
