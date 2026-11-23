@@ -31,11 +31,33 @@ A.hash = hash;
 
 // ── 盔甲格子裡的貓狗（每格 14 像素）──────────────────────────────────
 A.CELL = 14;
+function drawApproved(g, rows) {
+  rows.forEach((row, y) => [...row].forEach((pixel, x) => {
+    if (pixel !== '.') px(g, x, y, 1, 1, G.PET_APPROVED.palette[parseInt(pixel, 16)]);
+  }));
+}
+function rotatePet(source, rotation) {
+  if (!rotation) return source;
+  const W = source.width, H = source.height;
+  const c = A.cv(rotation % 2 ? H : W, rotation % 2 ? W : H), ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate([0, H, W, 0][rotation], [0, 0, H, W][rotation]);
+  ctx.rotate(rotation * Math.PI / 2);
+  ctx.drawImage(source, 0, 0);
+  return c;
+}
+
 // 頭是獨立的固定 14×14 像素圖，每個姿勢共用，不跟著身體伸縮。
 function petHead(sp) {
   const key = 'head' + sp;
   if (cache[key]) return cache[key];
   const P = D.PETS[sp], L = P.look, c = A.cv(A.CELL, A.CELL), g = c.getContext('2d');
+  const approved = G.PET_APPROVED.heads[sp];
+  if (approved) {
+    g.translate(0, Math.floor((A.CELL - approved.length) / 2));
+    drawApproved(g, approved);
+    return cache[key] = c;
+  }
   const cat = P.kind === 'cat', flop = L.ear === 'flop';
   const outline = '#261b22', fur = L.fur, blush = '#eaa092';
   if (!flop) {
@@ -130,17 +152,17 @@ A.petPose = function (sp, shape, rotation = 0) {
     px(g,x,y,1,1,color);
   }
   for(const {x,y,role} of cells)if(role==='H')g.drawImage(petHead(sp),x*C,y*C);
-  if(rotation===0)return source;
-  const c = A.cv(rotation%2?H:W,rotation%2?W:H), ctx=c.getContext('2d');
-  ctx.imageSmoothingEnabled=false;
-  ctx.translate([0,H,W,0][rotation],[0,0,H,W][rotation]);
-  ctx.rotate(rotation*Math.PI/2);
-  ctx.drawImage(source,0,0);
-  return c;
+  return rotatePet(source, rotation);
 };
 A.pet = function (sp, r) {
   const rotation=((r%4)+4)%4, key='pet'+sp+rotation;
-  return cache[key] ||= A.petPose(sp, D.PETS[sp].shape, rotation);
+  if(cache[key])return cache[key];
+  if(sp==='loaf'){
+    const c=A.cv(2*A.CELL,2*A.CELL);
+    drawApproved(c.getContext('2d'),G.PET_APPROVED.loaf);
+    return cache[key]=rotatePet(c,rotation);
+  }
+  return cache[key]=A.petPose(sp,D.PETS[sp].shape,rotation);
 };
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
