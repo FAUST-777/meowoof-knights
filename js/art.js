@@ -40,7 +40,7 @@ const PET_STYLE = {
   siam:     { ear: 'cat', face: 'point', tail: 'cat', darkTail: true, darkLeg: true, eye: '#5ab0ff' },
   pug:      { ear: 'flop', face: 'pug', tail: 'curl' },
   shiba:    { ear: 'dog', face: 'shiba', tail: 'curl', tip: true },
-  loaf:     { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true },
+  loaf:     { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true, curl: true },
   dachs:    { ear: 'flop', face: 'plain', tail: 'thin' },
   calico:   { ear: 'cat', face: 'calico', tail: 'cat', ringTail: true },
   corgi:    { ear: 'dog', face: 'shiba', tail: 'stub' },
@@ -102,6 +102,7 @@ const TAIL = {
 A.pet = function (sp, r) {
   const key = 'pet' + sp + r; if (cache[key]) return cache[key];
   const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || {}, R = G.K.rot(sp, r), C = A.CELL, W = R.w * C, H = R.h * C;
+  if (st.curl) return (cache[key] = petCurl(sp, R));
   const has = {}; R.cells.forEach(c => { has[c.x + ',' + c.y] = c.role; });
   const nb = (c, dx, dy) => has[(c.x + dx) + ',' + (c.y + dy)];
   const m = new Uint8Array(W * H); // 1 身體 2 尾巴 4 腳掌
@@ -201,6 +202,60 @@ A.pet = function (sp, r) {
   for (const cl of R.cells) if (cl.role === 'H') g.drawImage(A.petHead(sp), cl.x * C, cl.y * C);
   return (cache[key] = c);
 };
+// 捲成一團（麵包橘貓 2×2）：整塊是「一隻」圓滾滾的麵包貓，不照格子拆成兩段身體
+//   頭在 H 那一格、永遠正立；尾巴從另一邊繞到身體下緣再往上捲；頭在上排時前腳收在臉下面
+function petCurl(sp, R) {
+  const P = D.PETS[sp], L = P.look, st = PET_STYLE[sp] || {}, C = A.CELL, W = R.w * C, H = R.h * C;
+  const h = R.cells.find(c => c.role === 'H'), hx = h.x, top = h.y === 0;
+  const m = new Uint8Array(W * H); // 1 身體 2 尾巴 4 腳掌
+  const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = v; };
+  // 身體：一個圓角大麵包
+  const bx0 = 1, bx1 = W - 2, by0 = top ? 5 : 2, by1 = top ? H - 4 : H - 2, rad = 7;
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    const dx = x < bx0 + rad ? bx0 + rad - x : x > bx1 - rad ? x - (bx1 - rad) : 0, dy = y < by0 + rad ? by0 + rad - y : y > by1 - rad ? y - (by1 - rad) : 0;
+    if (dx * dx + dy * dy <= rad * rad + 2) set(x, y, 1);
+  }
+  // 前腳：兩個白腳掌收在臉下面（頭在下排時被頭擋住就不畫）
+  const paws = [];
+  if (top) for (const lx of [3, 9]) { const x0 = hx * C + lx; paws.push(x0); for (let y = by1 - 2; y <= by1 + 2; y++) for (let x = x0; x < x0 + 5; x++) set(x, y, 4); }
+  // 尾巴：從背後那一側往外、沿著身體外緣繞到下緣，尾巴尖往上翹
+  const tc = 1 - hx, sgn = tc ? 1 : -1, cx = tc ? W - 5 : 3;
+  const pts = [[cx, by0 + 9], [cx, by1 - 4], [cx - sgn * 2, by1 - 2], [cx - sgn * 10, by1 - 2], [cx - sgn * 12, by1 - 4], [cx - sgn * 12, by1 - 7]];
+  const tailK = {}; let k = 0;
+  for (let s = 0; s < pts.length - 1; s++) {
+    const [ax, ay] = pts[s], [ex, ey] = pts[s + 1], n = Math.max(Math.abs(ex - ax), Math.abs(ey - ay)) || 1;
+    for (let i = 0; i <= n; i++, k++) {
+      const x = Math.round(ax + (ex - ax) * i / n), y = Math.round(ay + (ey - ay) * i / n);
+      for (let yy = y - 1; yy <= y + 2; yy++) for (let xx = x - 1; xx <= x + 2; xx++) if (m[yy * W + xx] === 1 && xx > 0 && xx < W - 1 && yy > 0 && yy < H - 1) { if (m[yy * W + xx] !== 2) tailK[yy * W + xx] = k; m[yy * W + xx] = 2; }
+    }
+  }
+  const tailLen = k;
+  // 上色（外框：身體跟背景交界；尾巴、腳掌跟身體交界也描線）
+  const c = A.cv(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const O = rgb(OUTL), fur = rgb(L.fur), dark = rgb(L.dark), belly = rgb(L.belly), hi = rgb(sh(L.fur, 0.3)), white = rgb('#fffaf0');
+  const put = (i, col) => { d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, v = m[i]; if (!v) continue;
+    const ns = [m[i - 1], m[i + 1], m[i - W], m[i + W]];
+    if (ns.some(n => !n) || (v !== 1 && ns.some(n => n === 1))) { put(i, O); continue; }
+    let col = fur;
+    if (v === 4) col = st.darkLeg ? dark : white;
+    else if (v === 2) { const kk = tailK[i] || 0; col = st.darkTail ? dark : st.ringTail && kk % 6 < 3 ? dark : st.tip && kk > tailLen * 0.75 ? white : fur; }
+    else {
+      const lx = x - bx0, ly = y - by0;
+      if (L.pat === 'tabby' && ly >= 2 && ly < 8 && x % 5 === 0 && Math.floor(x / C) === tc) col = dark; // 背上的虎斑
+      if (ly >= by1 - by0 - 7 && Math.abs(x - (hx * C + 8)) < 7 && top) col = belly;                  // 胸口奶油色
+      if (col === fur && m[i - W - W] === 0) col = hi;
+      void lx;
+    }
+    put(i, col);
+  }
+  g.putImageData(im, 0, 0);
+  for (const x0 of paws) px(g, x0 + 2, by1 + 1, 1, 1, OUTL); // 腳趾縫
+  g.drawImage(A.petHead(sp), hx * C, h.y * C);
+  return c;
+}
 function sh2(col) { return col.map(v => Math.min(255, v + 40)); }
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
