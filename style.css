@@ -295,3 +295,30 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .pslot .pload b { font-size: 12px; } .pslot .pload small { font-size: 10px; opacity: .7; }
 .pslot span { display: flex; gap: 4px; } .pslot span .btn { padding: 1px 6px; font-size: 11px; }
 @media (max-width: 760px) { .pslots { grid-template-columns: repeat(2, 1fr); } }
+
+/* 6 大體系：開啟／關閉 */
+.ttabs { flex-wrap: wrap; justify-content: center; }
+.ttab { flex-direction: column; gap: 0; padding: 4px 10px; min-width: 64px; }
+.ttab span { font-size: 13px; } .ttab small { font-size: 11px; font-weight: 400; }
+.ttab.act { box-shadow: inset 0 -3px 0 #7bd389; } .ttab.off { opacity: .7; }
+.tctl { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.toffnote { font-size: 12px; color: #ffb38a; text-align: center; max-width: 360px; }
+.tcanvas.off .tnode { filter: grayscale(.8); opacity: .6; }
+.ton { color: #c8b48a; font-size: 13px; } .ton b { color: #7bd389; }
+@media (max-width: 760px) { .ttab { min-width: 0; flex: 1 1 28%; padding: 4px 4px; } }
+
+/* 盔甲配置：◀ 盔甲 ▶ 一行切換、形狀篩選、手機版清單放在格子下面 */
+.asel { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; justify-content: center; }
+.asel .aname { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.15; }
+.asel .aname b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.asel .aname small { font-size: 11px; opacity: .7; }
+.shfilter { display: flex; gap: 5px; flex-wrap: wrap; margin: 2px 0 4px; }
+.shb { font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: #fff8e7; border: 2px solid #d9bf98; border-radius: 999px; padding: 2px 8px; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; }
+.shb i { font-style: normal; } .shb small { font-weight: 400; opacity: .6; }
+.shb.on { background: var(--gold); border-color: var(--line); }
+.mtrayw { width: 100%; margin-top: 8px; }
+.mtrayw .ptray-t { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tray.mtray { max-height: 32vh; overflow-y: auto; gap: 6px; padding-bottom: 6px; }
+.mtray .tcard { padding: 4px 6px; gap: 4px; }
+.mtray .tcard div { font-size: 11px; } .mtray .tcard small { display: none; }
+@media (max-width: 760px) { .phead { flex-wrap: nowrap; gap: 6px; padding: 8px 10px; } .phead > b { font-size: 15px; white-space: nowrap; } }

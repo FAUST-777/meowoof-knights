@@ -158,7 +158,11 @@ D.TREES = [
   { id: 'crit', n: '爆擊賭狗', icon: '🎲', desc: '堆暴擊率、暴擊傷害，賭一把就是爽' },
   { id: 'joust', n: '騎士衝鋒', icon: '🐎', desc: '騎馬衝鋒專用的 buff 與馬術' },
   { id: 'paw', n: '貓狗之力', icon: '🐾', desc: '回血、加速、呼嚕呼嚕，貓狗的支援' },
+  { id: 'rage', n: '狂戰熱血', icon: '🔥', desc: '攻速越堆越快、血越少打越痛，連打到對手站不起來' },
 ];
+D.TREE_ON_MAX = 3;     // 6 大體系最多同時開啟幾個（關閉的體系點數保留但不生效）
+D.SP_PER_LV = 6;
+D.TREES_DEFAULT = ['crit', 'tank', 'joust']; // 新玩家預設開啟的 3 個體系       // 每升一級給幾點技能點（開場也是 6 點）
 // type：passive 被動（ps＝加到哪個能力）、jbuff 衝鋒前可選的 buff、active 劍術比武的主動技能（有 jb＝也能當衝鋒 buff，jv＝衝鋒 buff 用的數值）
 // v(lv)＝數值；desc 裡的 {v}{d}{j}{cd} 會被換成數值
 D.SKILLS = {
@@ -202,6 +206,14 @@ D.SKILLS = {
   p_purr:   { tree: 'paw', row: 2, col: 0, n: '呼嚕呼嚕', icon: '😽', type: 'passive', ps: 'regen', req: ['p_dance'], v: l => +(0.3 * l).toFixed(1), desc: '被動：每秒回復 {v}% 體力（衝鋒每回合結束回復 5 倍）' },
   p_roar:   { tree: 'paw', row: 2, col: 2, n: '汪汪咆哮', icon: '📢', type: 'active', jb: 'weaken', cd: 16, req: ['p_lick'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：對手攻擊 -{v}% 持續 {d} 秒（冷卻 {cd} 秒）／衝鋒 buff：對手衝鋒傷害 -{v}%' },
   p_union:  { tree: 'paw', row: 3, col: 1, n: '貓狗合體', icon: '💞', type: 'passive', ps: 'all', req: ['p_purr', 'p_roar'], v: l => 3 * l, desc: '被動：全部能力 +{v}%' },
+  // 6. 狂戰熱血
+  r_swift:  { tree: 'rage', row: 0, col: 0, n: '疾風步', icon: '🌪', type: 'passive', ps: 'aspdP', v: l => 3 * l, desc: '被動：攻速 +{v}%（劍術出手更快、騎馬衝鋒傷害更高）' },
+  r_slam:   { tree: 'rage', row: 0, col: 2, n: '猛擊', icon: '👊', type: 'active', cd: 7, v: l => 150 + 15 * l, desc: '主動：造成 {v}% 傷害（冷卻 {cd} 秒）' },
+  r_blood:  { tree: 'rage', row: 1, col: 0, n: '熱血沸騰', icon: '❤‍🔥', type: 'passive', ps: 'rageAtk', req: ['r_swift'], v: l => 8 + 4 * l, desc: '被動：體力低於 50% 時，攻擊 +{v}%（兩種比武都有效）' },
+  r_war:    { tree: 'rage', row: 1, col: 2, n: '戰吼', icon: '🗣', type: 'jbuff', jb: 'atk', req: ['r_slam'], v: l => 8 + 3 * l, desc: '衝鋒 buff：衝鋒傷害 +{v}%' },
+  r_frenzy: { tree: 'rage', row: 2, col: 0, n: '狂暴', icon: '😡', type: 'active', cd: 15, req: ['r_blood'], v: l => 25 + 6 * l, d: () => 6, desc: '主動：{d} 秒內攻速 +{v}%、攻擊 +{v}%÷2（冷卻 {cd} 秒）' },
+  r_whirl:  { tree: 'rage', row: 2, col: 2, n: '旋風斬', icon: '🌀', type: 'active', cd: 12, req: ['r_war'], v: l => 60 + 8 * l, desc: '主動：連續 3 下，每下 {v}% 傷害（冷卻 {cd} 秒）' },
+  r_ult:    { tree: 'rage', row: 3, col: 1, n: '血祭狂怒', icon: '🩸', type: 'active', cd: 25, req: ['r_frenzy', 'r_whirl'], v: l => 40 + 8 * l, d: () => 6, desc: '主動：犧牲 10% 體力，{d} 秒內攻速 +100%、攻擊 +{v}%（冷卻 {cd} 秒）' },
 };
 D.SKILL_MAX = 10;
 D.JOUST_PASSES = 3;
@@ -226,10 +238,11 @@ D.TIPS = [
 // ── 村莊 ─────────────────────────────────────────────────────────────
 // 建築位置（x, z）；door 是門口互動點
 D.PLACES = {
-  smith: { n: '武器盔甲店', x: -12, z: -4, door: [-12, -0.6] },
-  stable:{ n: '馬廄', x: 13, z: -4, door: [10.5, -0.2] },
-  arena: { n: '比武大會場地', x: 0, z: -27, door: [0, -15.5] },
-  home:  { n: '浪浪動物之家', x: -2, z: 12, door: [-2, 14.6] },
+// npc＝門口 NPC 站的位置；door＝玩家跟 NPC 交易時站的位置（在 NPC 前面，不會貼著房子）
+  smith: { n: '武器盔甲店', x: -12, z: -4, npc: [-12, -0.1], door: [-12, 1.4] },
+  stable:{ n: '馬廄', x: 13, z: -4, npc: [9.3, -0.1], door: [9.3, 1.3] },
+  arena: { n: '比武大會場地', x: 0, z: -27, npc: [2, -14.4], door: [0.6, -13.2] },
+  home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
 };
 D.STRAY_MAX = 3;          // 村子裡同時最多幾隻流浪貓狗
 D.STRAY_EVERY = 45;       // 幾秒冒出一隻

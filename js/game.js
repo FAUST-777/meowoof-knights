@@ -18,7 +18,7 @@ game.addPet = function (S, sp) { const p = { u: S.nid++, sp }; S.pets.push(p); r
 game.load = function () {
   let S = null;
   try { S = JSON.parse(localStorage.getItem(D.SAVE_KEY)); } catch (e) { S = null; }
-  if (!S || !S.v) return game.newState();
+  if (!S || !S.v) { const n = game.newState(); G.SK.migrate(n); return n; }
   const base = game.newState();
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);

@@ -2,7 +2,7 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, K = G.K, A = G.A, t = (s, p) => G.t(s, p), PK = G.PK = {};
-let root, armorId, cs = 48, hold = null, ghost = null, lastPt = null, down = null, filter = 'all';
+let root, armorId, cs = 48, hold = null, ghost = null, lastPt = null, down = null, filter = 'all', shape = 'all';
 const SLOT_BG = { o: '#f6ead2', H: '#ffd6e0', A: '#ffd2c2', C: '#d4e6ff', G: '#d6f2cf' };
 
 PK.open = function () {
@@ -12,16 +12,42 @@ PK.open = function () {
 PK.close = function () { if (hold) drop(null); root.hidden = true; G.game.save(); G.W.refreshPlayer(); G.UI.hud();  if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
 PK.isOpen = () => root && !root.hidden;
 
+// 形狀分類（拼圖篩選用）：單格、直條、方塊、L、T、Z/S、其他
+const SHAPES = [['dot', '▪', '單格'], ['I', '┃', '直條'], ['box', '■', '方塊'], ['L', '┗', 'L 形'], ['T', '┻', 'T 形'], ['Z', '⚡', 'Z／S 形'], ['other', '✦', '其他']];
+const shapeCache = {};
+PK.shapeOf = function (sp) {
+  if (shapeCache[sp]) return shapeCache[sp];
+  const R = K.rot(sp, 0), cs_ = R.cells, n = cs_.length, has = new Set(cs_.map(c => c.x + ',' + c.y));
+  let k;
+  if (n === 1) k = 'dot';
+  else if (R.w === 1 || R.h === 1) k = 'I';
+  else if (n === R.w * R.h) k = 'box';
+  else if (cs_.some(c => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => has.has((c.x + dx) + ',' + (c.y + dy))).length >= 3)) k = 'T';
+  else {
+    const line = Math.max(...[...Array(R.h).keys()].map(y => cs_.filter(c => c.y === y).length), ...[...Array(R.w).keys()].map(x => cs_.filter(c => c.x === x).length));
+    k = line === n - 1 ? 'L' : n === 4 && R.w * R.h === 6 ? 'Z' : 'other';
+  }
+  return (shapeCache[sp] = k);
+};
+function trayHtml(S, mobile) {
+  const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u));
+  const kindOk = p => filter === 'all' || D.PETS[p.sp].kind === filter, cnt = {};
+  for (const p of free.filter(kindOk)) { const k = PK.shapeOf(p.sp); cnt[k] = (cnt[k] || 0) + 1; }
+  const shapes = `<div class="shfilter"><button class="shb ${shape === 'all' ? 'on' : ''}" data-shape="all">${t('全部形狀')}</button>${SHAPES.filter(([k]) => cnt[k]).map(([k, ic, n]) => `<button class="shb ${shape === k ? 'on' : ''}" data-shape="${k}" title="${t(n)}"><i>${ic}</i>${t(n)}<small>${cnt[k]}</small></button>`).join('')}</div>`;
+  return `<div class="ptray-t">${t('還沒塞進去的貓狗')}（${free.length}）
+        <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
+      ${shapes}<div class="tray ${mobile ? 'mtray' : ''}" id="tray"></div>`;
+}
 function statLine(o) { return `⚔${o.atk} 🛡${o.def} 🐴${o.rid} ❤${o.hp}`; }
 function render() {
   const S = G.S, g = K.grid(armorId), st = K.stats(S, armorId);
-  const owned = S.armors;
+  const owned = S.armors, mob = innerWidth < 760;
   root.innerHTML = `
   <div class="phead"><b>🧩 ${t('盔甲配置')}</b>
-    <div class="atabs">${owned.map(a => `<button class="btn sm ${a === armorId ? 'on' : ''}" data-armor="${a}">${t(D.ARMORS[a].n)}${a === S.armor ? ' ✔' : ''}</button>`).join('')}</div>
+    <div class="asel">${owned.length > 1 ? `<button class="btn sm" data-aprev>◀</button>` : ''}<span class="aname"><b>${t(D.ARMORS[armorId].n)}${armorId === S.armor ? ' ✔' : ''}</b><small>${owned.indexOf(armorId) + 1}/${owned.length}・${g.total}${t('格')}</small></span>${owned.length > 1 ? `<button class="btn sm" data-anext>▶</button>` : ''}</div>
     <button class="btn sm" data-pclose>✕</button></div>
   <div class="pmain">
-    <div class="pleft"><div class="board" id="board"></div>
+    <div class="pleft"><div class="board" id="board"></div>${mob ? `<div class="mtrayw">${trayHtml(S, true)}</div>` : ''}
       <div class="pbtns"><button class="btn" data-rot>⟳ ${t('旋轉')}</button><button class="btn" data-clear>${t('全部拿出來')}</button>${armorId !== S.armor ? `<button class="btn gold" data-wear>${t('穿這套')}</button>` : ''}</div>
       <div class="hint">${t('拖曳貓狗到格子裡；拖著的時候按 R／滑鼠右鍵／⟳ 可以旋轉。點一下也能拿起來再點格子放下。')}</div>
     </div>
@@ -30,14 +56,12 @@ function render() {
       ${cansHtml() ? `<div class="pcans">${cansHtml()}</div>` : ''}
       <div class="presets"><div class="prt"><b>💾 ${t('記住組合')}</b><small class="dim">${t('空的＝記住目前這套；存過的＝一鍵套用並穿上')}</small></div>
         <div class="pslots">${presetsHtml()}</div></div>
-      <div class="ptray-t">${t('還沒塞進去的貓狗')}（${S.pets.filter(p => !K.placed(S, armorId, p.u)).length}）
-        <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
-      <div class="tray" id="tray"></div>
+      ${mob ? '' : trayHtml(S, false)}
     </div>
   </div>`;
   // 格子大小
   const box = root.querySelector('.pleft'), mobile = innerWidth < 760;
-  const availW = mobile ? innerWidth - 28 : Math.min(innerWidth * 0.55, 620), availH = mobile ? innerHeight * 0.42 : innerHeight - 220;
+  const availW = mobile ? innerWidth - 28 : Math.min(innerWidth * 0.55, 620), availH = mobile ? innerHeight * 0.36 : innerHeight - 220;
   cs = Math.max(26, Math.min(64, Math.floor(Math.min(availW / g.w, availH / g.h))));
   const board = root.querySelector('#board');
   board.style.width = g.w * cs + 'px'; board.style.height = g.h * cs + 'px';
@@ -55,19 +79,19 @@ function render() {
     board.appendChild(el);
   }
   const tray = root.querySelector('#tray');
-  const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u) && (filter === 'all' || D.PETS[p.sp].kind === filter));
+  const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u) && (filter === 'all' || D.PETS[p.sp].kind === filter) && (shape === 'all' || PK.shapeOf(p.sp) === shape));
   free.sort((a, b) => K.size(b.sp) - K.size(a.sp));
   for (const p of free) {
     const P = D.PETS[p.sp], c = A.pet(p.sp, 0), card = document.createElement('div');
     card.className = 'tcard'; card.dataset.u = p.u;
     const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
-    const sc = Math.min(2.2 * 14 / A.CELL, 56 / Math.max(c.width, c.height) * 1.6);
+    const lim = tray.classList.contains('mtray') ? 30 : 56, sc = Math.min((lim === 30 ? 1.3 : 2.2) * 14 / A.CELL, lim / Math.max(c.width, c.height) * 1.6);
     cv.style.width = c.width * sc + 'px'; cv.style.height = c.height * sc + 'px';
     card.appendChild(cv);
     card.insertAdjacentHTML('beforeend', `<div><b>${t(P.n)}</b><small>${statLine(P)} · ${K.size(p.sp)}${t('格')}</small></div>`);
     tray.appendChild(card);
   }
-  if (!free.length) tray.innerHTML = `<div class="empty">${t('全部都塞進去了！')}</div>`;
+  if (!free.length) tray.innerHTML = `<div class="empty">${shape !== 'all' || filter !== 'all' ? t('這個篩選沒有貓狗了') : t('全部都塞進去了！')}</div>`;
   if (hold) showGhost();
 }
 // ── 記住組合（最多 6 組）：存盔甲種類＋每隻貓狗的位置和方向 ─────────
@@ -193,6 +217,8 @@ PK.bind = function () {
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
     if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+    if (b.dataset.shape) { shape = b.dataset.shape; render(); }
+    if (b.dataset.aprev != null || b.dataset.anext != null) { const o = G.S.armors, i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; if (hold) drop(null); render(); }
     if (b.dataset.pre) presetDo(b.dataset.pre);
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }

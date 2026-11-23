@@ -408,6 +408,6 @@ UI.init = function () {
   });
   UI.hud();
   if (!G.S.name) askName(); else if (!G.S.story) story(0);
-  if (G.S._refund) { const n = G.S._refund; delete G.S._refund; setTimeout(() => UI.toast(t('技能改版成五大系統，退還了 {n} 點技能點，到 📜 重新點吧！', { n })), 800); }
+  if (G.S._refund) { const n = G.S._refund; delete G.S._refund; setTimeout(() => UI.toast(t('技能改版成六大體系（每升一級給 {p} 點），補發／退還了 {n} 點技能點，到 📜 技能樹看看吧！', { n, p: D.SP_PER_LV })), 800); }
 };
 })();

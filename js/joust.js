@@ -12,11 +12,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const R = () => Math.random();
 const pct = v => Math.round(v);
 const DEBUFFS = ['bleed', 'poison', 'blind', 'brk', 'weak', 'slow'];
-const ST_COL = { bleed: '#e53935', poison: '#7cb342', blind: '#fff59d', brk: '#8d6e63', weak: '#ab47bc', slow: '#5c6bc0', aspd: '#29b6f6', guard: '#90caf9', fort: '#ffd54f' };
+const ST_COL = { bleed: '#e53935', poison: '#7cb342', blind: '#fff59d', brk: '#8d6e63', weak: '#ab47bc', slow: '#5c6bc0', aspd: '#29b6f6', pow: '#ff7043', guard: '#90caf9', fort: '#ffd54f' };
 
 // ── 劍術比武的配置：3 個主動技能（照順序優先施放）＋3 個 buff ────────────
 J.duelSkills = S => { const have = SK.actives(S), sel = ((S.duel && S.duel.sk) || []).filter(id => have.includes(id)); return (sel.length ? sel : have).slice(0, D.DUEL_SK_MAX); };
-J.duelBuffs = S => ((S.duel && S.duel.buf) || []).filter(id => SK.lv(S, id) && D.SKILLS[id] && D.SKILLS[id].jb).slice(0, D.JB_MAX);
+J.duelBuffs = S => ((S.duel && S.duel.buf) || []).filter(id => SK.eff(S, id) && D.SKILLS[id] && D.SKILLS[id].jb).slice(0, D.JB_MAX);
 
 function oppLook(o) { return { body: '#b0b6c3', trim: '#5f6675', ears: null, tail: null, plume: o.color, tabard: o.color, human: true, emblem: '#fff', shield: o.color }; }
 J.start = function (mode, idx) {
@@ -42,10 +42,10 @@ function end() { root.hidden = true; root.innerHTML = ''; M = null; G.UI.hud(); 
 function float(x, y, txt, col, big) { const n = M.txt.filter(o => Math.abs(o.x - x) < 30 && o.t > 0.75).length; M.txt.push({ x: x + (n % 2 ? 14 : 0), y: y - n * 13, txt, col, t: 1.1, big }); }
 function sparks(x, y, col, n = 10) { for (let i = 0; i < n; i++) M.fx.push({ x, y, vx: (R() - 0.5) * 120, vy: -R() * 90, t: 0.7, c: col }); }
 function fighterFromStats(st) {
-  return { atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, counter: st.counter, leech: st.leech, bleedP: st.bleedP, bleedDps: st.bleedDps, dotAmp: st.dotAmp, regen: st.regen, rid: st.rid, aspd: st.aspd };
+  return { atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, counter: st.counter, leech: st.leech, bleedP: st.bleedP, bleedDps: st.bleedDps, dotAmp: st.dotAmp, regen: st.regen, rid: st.rid, aspd: st.aspd, rageAtk: st.rageAtk || 0 };
 }
 function fighterFromOpp(o) {
-  return { atk: o.atk, def: o.def, crit: D.BASE_CRIT + o.skill * 10, critDmg: 0, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, thorns: 0, counter: 0, leech: 0, bleedP: 0, bleedDps: 0, dotAmp: 0, regen: 0, rid: o.rid, aspd: o.rid * D.ASPD_PER_RID };
+  return { atk: o.atk, def: o.def, crit: D.BASE_CRIT + o.skill * 10, critDmg: 0, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, thorns: 0, counter: 0, leech: 0, bleedP: 0, bleedDps: 0, dotAmp: 0, regen: 0, rid: o.rid, aspd: o.rid * D.ASPD_PER_RID, rageAtk: 0 };
 }
 
 // ── 共用：一次攻擊 ───────────────────────────────────────────────────
@@ -66,7 +66,7 @@ function strike(a, d, opt = {}) {
 function fmtHit(r) { return r.miss ? t('閃避！') : (r.crit ? t('暴擊！') + ' ' : '') + (r.blk ? t('格擋') + ' ' : '') + '-' + r.dmg; }
 
 // ── 騎馬衝鋒 ─────────────────────────────────────────────────────────
-function jbOf(S) { return (S.jsel || []).filter(id => SK.lv(S, id) && D.SKILLS[id].jb); }
+function jbOf(S) { return (S.jsel || []).filter(id => SK.eff(S, id) && D.SKILLS[id].jb); }
 function prepUI() {
   const S = G.S, have = SK.jbuffs(S);
   S.jsel = jbOf(S).slice(0, D.JB_MAX);
@@ -100,6 +100,7 @@ function goJoust() {
 function passHit(a, d, pass) {
   const b = a.b;
   let mul = 1 + (b.atk || 0) / 100;
+  if (a.rageAtk && a.hp < a.max * 0.5) mul *= 1 + a.rageAtk / 100; // 熱血沸騰
   if (pass === 1) mul *= 1 + (b.first || 0) / 100;
   if (d.b.weaken) mul *= 1 - d.b.weaken / 100;
   let gamble = 0;
@@ -199,7 +200,8 @@ function drawJoust(dt) {
     guard: Boolean(result?.blk && impact && M.pt < .35),
   });
   const orider = A.flip(A.rider(M.olook, 'black', fr, 'iron', riderMotion(hitO, M.res?.r1)));
-  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -38, -55); } else g.drawImage(orider, M.ox - 38, 49); g.restore();
+  const oo = orider.width - 38; // 翻轉後馬的位置要對齊
+  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -oo, -55); } else g.drawImage(orider, M.ox - oo, 49); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
   const me = A.rider(M.look, G.S.horse, fr, G.S.lance, riderMotion(hitM, M.res?.r2));
   g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -55); } else g.drawImage(me, M.mx - 38, 89); g.restore();
@@ -248,6 +250,7 @@ function addSt(f, k, v, dur) {
 }
 function interval(f) { return Math.max(0.55, 1.6 / (1 + f.aspd / 100)) / Math.max(0.3, 1 + sv(f, 'aspd') - sv(f, 'slow')); }
 function doHit(a, d, mul, opt = {}) {
+  mul *= 1 + sv(a, 'pow'); if (a.rageAtk && a.hp < a.max * 0.5) mul *= 1 + a.rageAtk / 100; // 狂暴／熱血沸騰
   const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') + sv(d, 'dr') }, opt));
   d.hp = Math.max(0, d.hp - r.dmg);
   if (a.pose !== 'cast') { a.pose = 'attack'; a.poseT = 0.25; }
@@ -292,6 +295,10 @@ function cast(a, d, id) {
     case 'c_combo': for (let i = 0; i < 4; i++) a.queue.push({ at: i * 0.16, mul: v / 100 }); break;
     case 'c_ult': doHit(a, d, v / 100, { crit: true }); sparks(d.x, 100, '#81d4fa', 24); break;
     case 'p_dance': addSt(a, 'aspd', v / 100, dur); break;
+    case 'r_slam': doHit(a, d, v / 100); break;
+    case 'r_frenzy': addSt(a, 'aspd', v / 100, dur); addSt(a, 'pow', v / 200, dur); break;
+    case 'r_whirl': for (let i = 0; i < 3; i++) a.queue.push({ at: i * 0.2, mul: v / 100 }); sparks(d.x, 100, '#ff7043', 12); break;
+    case 'r_ult': { const h = Math.round(a.max * 0.1); a.hp = Math.max(1, a.hp - h); float(a.x, 28, '-' + h, '#ff8a80'); addSt(a, 'aspd', 1, dur); addSt(a, 'pow', v / 100, dur); break; }
     case 'p_lick': { const h = Math.round(a.max * v / 100); a.hp = Math.min(a.max, a.hp + h); float(a.x, 80, '+' + h, '#69f0ae', true); break; }
     case 'p_roar': addSt(d, 'weak', v / 100, dur); break;
   }

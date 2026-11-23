@@ -119,6 +119,14 @@ function build() {
   W.stableHorses = [];
   // 貓狗小屋
   house({ k: 'home', x: P.home.x, z: P.home.z, w: 5, d: 4, h: 2.8, wall: 'timber', roof: '#ff8fab', door: 0.5, win: [0.18, 0.82], sign: 'home', signX: 0.5 });
+  // 門口的 NPC（點 NPC 也能進商店）
+  W.npcs = [];
+  for (const [k, pl] of Object.entries(P)) {
+    if (!pl.npc) continue;
+    const n = spr(A.npc(k, 0), 1.55, pl.npc[0], pl.npc[1]); n.userData.k = k; shadow(pl.npc[0], pl.npc[1], 0.4);
+    picks.push({ obj: n, place: k }); W.npcs.push(n);
+    solids.push({ x0: pl.npc[0] - 0.35, x1: pl.npc[0] + 0.35, z0: pl.npc[1] - 0.3, z1: pl.npc[1] + 0.3 });
+  }
   // 廣場水井、告示牌
   const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 });
   spr(A.board(), 1.8, 2.4, -13.6);
@@ -317,6 +325,8 @@ W.marker = function (x, z) {
 // ── 每格更新 ─────────────────────────────────────────────────────────
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
+  // NPC 呼吸動畫
+  W.npcT = (W.npcT || 0) + dt; if (W.npcs && W.npcT > 0.7) { W.npcT = 0; W.npcF = 1 - (W.npcF || 0); for (const n of W.npcs) setSpr(n, A.npc(n.userData.k, W.npcF)); }
   const p = player.userData.pos;
   let mx = 0, mz = 0;
   if (!(G.UI && G.UI.busy())) {

@@ -1,4 +1,4 @@
-// 技能樹介面（暗黑破壞神 2 風格：三棵樹分頁、往下延伸、前置技能連線）
+// 技能樹介面（暗黑破壞神 2 風格）：6 大體系分頁，最多開啟 3 個（關閉的點數保留但不生效），每棵樹可以各自重置
 window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
@@ -31,13 +31,16 @@ function render() {
     <span class="tlv">Lv ${S.lv}</span>
     <div class="txp"><i style="width:${S.lv >= D.LV_MAX ? 100 : S.xp / need * 100}%"></i><span>${S.lv >= D.LV_MAX ? 'MAX' : `${S.xp} / ${need}`}</span></div>
     <span class="tsp ${S.sp ? 'glow' : ''}">${t('技能點')} <b>${S.sp}</b></span>
-    <button class="btn sm" data-treset>${t('重置')}（💰${resetCost()}）</button>
+    <span class="ton">${t('開啟的體系')} <b>${(S.treesOn || []).length}/${D.TREE_ON_MAX}</b></span>
     <button class="btn sm" data-tclose>✕</button></div>
   <div class="tmain">
     <div class="tboard">
-      <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span></button>`).join('')}</div>
+      <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''} ${SK.on(S, tr.id) ? 'act' : 'off'}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span><small>${SK.on(S, tr.id) ? '✅' : '💤'} ${SK.treePts(S, tr.id)}</small></button>`).join('')}</div>
       <div class="tdesc">${t(D.TREES.find(x => x.id === tree).desc)}</div>
-      <div class="tcanvas" style="width:${OX + CW * 3 + 10}px;height:${OY + RH * 4}px">
+      <div class="tctl"><button class="btn sm ${SK.on(S, tree) ? 'gold' : ''}" data-ttoggle>${SK.on(S, tree) ? '✅ ' + t('已開啟（點一下關閉）') : '💤 ' + t('開啟這個體系')}</button>
+        <button class="btn sm" data-tresetone ${spent ? '' : 'disabled'}>${t('重置這棵樹（退回 {n} 點）', { n: spent })}</button></div>
+      ${SK.on(S, tree) ? '' : `<div class="toffnote">${t('關閉中：點數會保留，但這棵樹的技能不會生效。最多同時開啟 {n} 個體系。', { n: D.TREE_ON_MAX })}</div>`}
+      <div class="tcanvas ${SK.on(S, tree) ? '' : 'off'}" style="width:${OX + CW * 3 + 10}px;height:${OY + RH * 4}px">
         <svg width="${OX + CW * 3 + 10}" height="${OY + RH * 4}"><defs>
           <marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6b5a45"/></marker>
           <marker id="arron" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffd36b"/></marker></defs>${lines}</svg>
@@ -48,7 +51,6 @@ function render() {
     <div class="tinfo">${info()}</div>
   </div>`;
 }
-function resetCost() { return 30 * G.S.lv; }
 function info() {
   if (!sel) return '';
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
@@ -70,12 +72,16 @@ TR.bind = function () {
     if (d.tree) { tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
     if (d.sk) { if (sel === d.sk && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; render(); } }
     if (d.learn) learn(d.learn);
-    if (d.treset != null) {
-      const c = resetCost();
-      if (!Object.keys(S.skills).length) { G.UI.toast(t('還沒有點任何技能')); return; }
-      if (S.gold < c) { G.UI.toast(t('金幣不夠')); return; }
-      if (!confirm(t('花 {n} 金幣把技能點全部退回來？', { n: c }))) return;
-      S.gold -= c; SK.reset(S); render(); G.game.save();
+    if (d.ttoggle != null) {
+      const r = SK.toggle(S, tree);
+      if (r === 'full') G.UI.toast(t('最多只能開啟 {n} 個體系，先關掉一個', { n: D.TREE_ON_MAX }));
+      else G.UI.toast(r === 'on' ? t('開啟了「{n}」', { n: t(D.TREES.find(x => x.id === tree).n) }) : t('關閉了「{n}」（點數保留）', { n: t(D.TREES.find(x => x.id === tree).n) }));
+      render(); G.game.save();
+    }
+    if (d.tresetone != null) {
+      const n = SK.treePts(S, tree); if (!n) return;
+      if (!confirm(t('把「{t}」的 {n} 點全部退回來？', { t: t(D.TREES.find(x => x.id === tree).n), n }))) return;
+      SK.resetTree(S, tree); render(); G.game.save(); G.UI.toast(t('退回了 {n} 點', { n }));
     }
   });
   // 右鍵也能點技能（暗黑 2 的習慣是左鍵選、再點一次學）

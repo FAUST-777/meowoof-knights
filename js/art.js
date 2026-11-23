@@ -571,23 +571,34 @@ A.horse = function (hid, frame = 0) {
   return (cache[key] = c);
 };
 
+// 每一格馬的馬鞍位置（從馬的圖找出深棕色馬鞍的範圍），騎士跟著馬鞍一起起伏
+const seatCache = {};
+function horseSeat(frame) {
+  if (seatCache[frame]) return seatCache[frame];
+  const [w, h, raw] = G.MOUNTED_PIXELS.horse[frame % 4], d = Uint8ClampedArray.from(atob(raw), ch => ch.charCodeAt(0));
+  // 座位＝第一列有 5 格以上深棕色的（在馬背 x 20~35、y 16 以下；更上面的棕色是鬃毛）
+  let seat = null;
+  for (let y = 16; y < 34 && !seat; y++) { const xs = [];
+    for (let x = 20; x <= 35; x++) { const i = (y * w + x) * 4; if (!d[i + 3]) continue; const r = d[i], g = d[i + 1], b = d[i + 2]; if (r > g + 15 && g > b && r > 70 && r < 150 && g < 110) xs.push(x); }
+    if (xs.length >= 5) seat = { x: (xs[0] + xs[xs.length - 1]) >> 1, y }; }
+  return (seatCache[frame] = seat || { x: 29, y: 22 });
+}
 A.rider = function (look, hid, frame, lanceId, opt = {}) {
   const key = 'rider/' + JSON.stringify([look, hid, frame, lanceId, opt]);
   if (cache[key]) return cache[key];
-  const c = A.cv(76, 59), g = c.getContext('2d');
+  const c = A.cv(90, 59), g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.drawImage(A.horse(hid, frame), 7, 12);
-  const shift = opt.recoil ? -3 : opt.charge ? 2 : 0;
-  const bob = opt.charge ? [1, 2, 0, 1][frame] : 1;
-  // 騎士：用站姿（不帶劍和自己的長矛）裁到腰部，坐在馬鞍上；大頭騎士的身體在第 22~31 行，之前只裁 24 行所以只剩頭
+  const shift = opt.recoil ? -3 : opt.charge ? 1 : 0;
+  // 騎士坐在馬鞍正中間；高度跟著這一格馬鞍的高低走（馬跳起來騎士也跟著跳）
+  const seat = horseSeat(frame), bob = 0;
   const kn = A.knight(Object.assign({}, look, { noShield: true }), 0, 'ride');
-  const kx = 12 + shift, ky = bob + 2;
+  const kx = 7 + seat.x - 13 + shift, ky = 12 + seat.y + 3 - 31;
   px(g, kx + 12, ky + 27, 5, 9, sh(look.body, -0.25)); px(g, kx + 12, ky + 35, 7, 2, '#3b2a24'); // 垂在馬側的腿＋馬靴
   g.drawImage(kn, 0, 0, 28, 31, kx, ky, 28, 31);
-
   if (lanceId) {
-    const lance = A.mountGear('lance', lanceId), x = 26 + shift;
-    const y = (opt.charge ? 21 : 23) + bob;
+    const lance = A.mountGear('lance', lanceId), x = kx + 14;
+    const y = ky + (opt.charge ? 21 : 23) + bob;
     const sourceWidth = opt.broken ? Math.round(lance.width * .34) : lance.width;
     const width = Math.round(46 * sourceWidth / lance.width);
     g.save();
@@ -600,7 +611,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
     g.restore();
   }
   const raised = opt.guard ? 4 : 0;
-  drawShield(g, look.shieldId || 'iron', 23 + shift + raised, 19 + bob - raised, 17);
+  drawShield(g, look.shieldId || 'iron', kx + 10 + raised, ky + 19 - raised, 17);
   return (cache[key] = c);
 };
 
@@ -628,6 +639,39 @@ A.fighter = function (look, pose, sword, frame = 0) {
   else if (pose === 'hurt') { blade(28 + lean, 26, 12, 2); }
   else { blade(28, 8, 2, 16); px(g, 26, 22, 6, 2, '#8d6e63'); }
   A.outline(c, '#2a1d2e');
+  return (cache[key] = c);
+};
+
+// ── 商店門口的 NPC（18×26，面向玩家）：交易時找 NPC，不用貼著房子 ─────────────
+const NPC_LOOK = {
+  smith:   { skin: '#f1c7a0', hair: '#6d4c41', beard: '#6d4c41', shirt: '#90a4ae', apron: '#8d5524', bald: true, prop: 'hammer' },
+  stable:  { skin: '#f6d2b0', hair: '#c46a1d', shirt: '#7cb342', apron: '#f5f0e1', hat: '#e8c66a', prop: 'carrot' },
+  home:    { skin: '#f3cfae', hair: '#3e2723', shirt: '#ffb3c6', apron: '#ffffff', prop: 'kitten' },
+  arena:   { skin: '#eec39a', hair: '#ffd54f', shirt: '#e53935', apron: '#ffd54f', cap: '#1e88e5', prop: 'horn' },
+};
+A.npc = function (kind, frame = 0) {
+  const key = 'npc' + kind + (frame % 2); if (cache[key]) return cache[key];
+  const L = NPC_LOOK[kind] || NPC_LOOK.smith, c = A.cv(18, 26), g = c.getContext('2d'), p = (x, y, w, h, col) => px(g, x, y, w, h, col);
+  const b = frame % 2 ? 1 : 0; // 呼吸
+  // 腳、身體
+  p(5, 22, 3, 3, '#4e342e'); p(10, 22, 3, 3, '#4e342e');
+  p(4, 13 + b, 10, 10 - b, L.shirt); p(5, 15 + b, 8, 8 - b, L.apron);
+  p(2, 14 + b, 2, 6, L.shirt); p(14, 14 + b, 2, 6, L.shirt); p(2, 20, 2, 2, L.skin); p(14, 20, 2, 2, L.skin);
+  // 頭
+  p(4, 3 + b, 10, 10, L.skin);
+  if (!L.bald) { p(4, 2 + b, 10, 3, L.hair); p(3, 4 + b, 2, 6, L.hair); p(13, 4 + b, 2, 6, L.hair); }
+  else p(5, 3 + b, 8, 1, sh(L.skin, -0.12));
+  if (L.beard) { p(4, 9 + b, 10, 4, L.beard); p(6, 13 + b, 6, 2, L.beard); p(7, 10 + b, 4, 1, L.skin); }
+  if (L.hat) { p(1, 3 + b, 16, 2, L.hat); p(4, 0 + b, 10, 3, L.hat); p(4, 2 + b, 10, 1, sh(L.hat, -0.25)); }
+  if (L.cap) { p(4, 1 + b, 10, 3, L.cap); p(11, 0 + b, 2, 2, '#fff'); }
+  p(6, 7 + b, 2, 2, '#2b1d1a'); p(10, 7 + b, 2, 2, '#2b1d1a'); p(5, 9 + b, 1, 1, '#ff9eb5'); p(12, 9 + b, 1, 1, '#ff9eb5');
+  if (!L.beard) p(8, 10 + b, 2, 1, '#a0523d');
+  // 手上的東西
+  if (L.prop === 'hammer') { p(15, 13, 1, 8, '#8d6e63'); p(13, 11, 5, 3, '#78909c'); }
+  if (L.prop === 'carrot') { p(15, 17, 2, 5, '#ff8f00'); p(15, 15, 2, 2, '#43a047'); }
+  if (L.prop === 'kitten') { p(6, 16 + b, 6, 5, '#ffab40'); p(6, 14 + b, 2, 2, '#ffab40'); p(10, 14 + b, 2, 2, '#ffab40'); p(7, 17 + b, 1, 1, '#2b1d1a'); p(10, 17 + b, 1, 1, '#2b1d1a'); }
+  if (L.prop === 'horn') { p(13, 9 + b, 5, 2, '#ffd54f'); p(16, 8 + b, 2, 4, '#ffd54f'); p(14, 11 + b, 1, 4, '#c79a2c'); }
+  A.outline(c, '#2b1d1a');
   return (cache[key] = c);
 };
 
