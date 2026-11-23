@@ -31,113 +31,116 @@ A.hash = hash;
 
 // ── 盔甲格子裡的貓狗（每格 14 像素）──────────────────────────────────
 A.CELL = 14;
-A.pet = function (sp, r) {
-  const key = 'pet' + sp + r; if (cache[key]) return cache[key];
-  const P = D.PETS[sp], L = P.look, R = G.K.rot(sp, r), C = A.CELL, W = R.w * C, H = R.h * C;
-  const rows = G.PET_PIXELS?.[sp];
-  if (rows) {
-    const c = A.cv(W, H), g = c.getContext('2d'), rotation = ((r % 4) + 4) % 4;
-    g.imageSmoothingEnabled = false;
-    g.translate([0, W, W, 0][rotation], [0, 0, H, H][rotation]);
-    g.rotate(rotation * Math.PI / 2);
-    rows.forEach((row, y) => [...row].forEach((pixel, x) => {
-      if (pixel !== '.') px(g, x, y, 1, 1, G.PET_PALETTE[parseInt(pixel, 16)]);
-    }));
-    return cache[key] = c;
+// 頭是獨立的固定 14×14 像素圖，每個姿勢共用，不跟著身體伸縮。
+function petHead(sp) {
+  const key = 'head' + sp;
+  if (cache[key]) return cache[key];
+  const P = D.PETS[sp], L = P.look, c = A.cv(A.CELL, A.CELL), g = c.getContext('2d');
+  const cat = P.kind === 'cat', flop = L.ear === 'flop';
+  const outline = '#261b22', fur = L.fur, blush = '#eaa092';
+  if (!flop) {
+    for (const x of [2, 10]) {
+      px(g,x,1,2,6,outline);
+      px(g,x + (x===2?2:-1),3,1,4,outline);
+      px(g,x + (x===2?1:0),2,1,4,L.dark);
+    }
   }
+  px(g,3,4,8,1,outline);px(g,2,5,10,1,outline);px(g,1,6,12,5,outline);
+  px(g,2,11,10,1,outline);px(g,3,12,8,1,outline);
+  px(g,3,5,8,1,fur);px(g,2,6,10,5,fur);px(g,3,11,8,1,L.belly);
+  px(g,4,10,6,1,L.belly);
+  if (flop) {
+    for (const x of [0, 11]) {
+      px(g,x,4,3,6,outline);px(g,x+1,5,1,4,L.dark);
+    }
+    px(g,4,8,6,3,L.belly);
+  } else if (!cat) {
+    px(g,3,9,8,2,L.belly);px(g,4,6,1,1,L.belly);px(g,9,6,1,1,L.belly);
+  }
+  if (L.pat === 'calico') {
+    px(g,3,5,4,2,'#61514f');px(g,2,6,3,3,'#61514f');px(g,9,5,3,3,L.dark);
+  } else if (L.pat === 'tabby') {
+    for (const x of [5,7,9]) px(g,x,5,1,2,L.dark);
+  } else if (L.pat === 'point' || L.pat === 'mask') {
+    px(g,4,7,6,4,sh(L.dark,.27));
+  }
+  const eye = sp === 'blackcat' ? '#f5bc63' : sp === 'siam' || sp === 'husky' ? '#8bd3ee' : outline;
+  px(g,4,8,2,sp==='loaf'?1:2,eye);px(g,8,8,2,sp==='loaf'?1:2,eye);
+  px(g,2,9,2,1,blush);px(g,10,9,2,1,blush);
+  px(g,6,9,2,1,outline);px(g,6,10,1,1,outline);
+  px(g,5,11,1,1,outline);px(g,7,11,1,1,outline);
+  return cache[key] = c;
+}
 
-  const has = {}; R.cells.forEach(c => { has[c.x + ',' + c.y] = c.role; });
-  const nb = (c, dx, dy) => has[(c.x + dx) + ',' + (c.y + dy)];
-  const m = new Uint8Array(W * H); // 1 身體 2 尾巴 3 耳朵
-  const fill = (x0, y0, w, h, v = 1) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (x >= 0 && y >= 0 && x < W && y < H && !m[y * W + x]) m[y * W + x] = v; };
-  const tails = [];
-  for (const c of R.cells) {
-    const ox = c.x * C, oy = c.y * C, up = nb(c, 0, -1), dn = nb(c, 0, 1), lf = nb(c, -1, 0), rt = nb(c, 1, 0);
-    if (c.role === 'T') {
-      // 尾巴格：只有靠近身體那一半是肉，剩下畫尾巴
-      const d = rt ? [1, 0] : lf ? [-1, 0] : dn ? [0, 1] : [0, -1];
-      if (d[0] === 1) fill(ox + 7, oy + 2, 7, 10); if (d[0] === -1) fill(ox, oy + 2, 7, 10);
-      if (d[1] === 1) fill(ox + 2, oy + 7, 10, 7); if (d[1] === -1) fill(ox + 2, oy, 10, 7);
-      tails.push({ c, d });
+A.petPose = function (sp, shape, rotation = 0) {
+  rotation = ((rotation % 4) + 4) % 4;
+  const P = D.PETS[sp], L = P.look, C = A.CELL;
+  const W = shape[0].length * C, H = shape.length * C;
+  const source = A.cv(W, H), g = source.getContext('2d'), mask = new Uint8Array(W * H);
+  const cells = shape.flatMap((row, y) => [...row].flatMap((role, x) => role==='.'?[]:[{x,y,role}]));
+  const roleAt = (x, y) => shape[y]?.[x] || '.';
+  const directions = [[0,-1],[1,0],[0,1],[-1,0]];
+  function fill(x, y, w, h, role) {
+    for (let py = y; py < y+h; py++) for (let px = x; px < x+w; px++) {
+      if (px>=0&&py>=0&&px<W&&py<H&&roleAt(Math.floor(px/C),Math.floor(py/C))!=='.') mask[py*W+px]=role;
+    }
+  }
+  for (const cell of cells) {
+    const {x,y,role} = cell, ox=x*C, oy=y*C;
+    const links=directions.filter(([dx,dy])=>roleAt(x+dx,y+dy)!=='.');
+    if (role==='T') {
+      if(!links.length)continue;
+      const [dx,dy]=links.find(([a,b])=>roleAt(x+a,y+b)!=='T') || links[0];
+      // Follow the connected body into this square and turn the tail at its end.
+      for(let n=0;n<=8;n++){
+        const side=n>5?n-5:0;
+        fill(ox+6+dx*(7-n)+dy*side,oy+6+dy*(7-n)-dx*side,3,3,2);
+      }
       continue;
     }
-    const top = c.role === 'H' && !up ? 4 : 1;
-    let x0 = ox + 1, y0 = oy + top, x1 = ox + 13, y1 = oy + 13;
-    if (lf) x0 = ox; if (rt) x1 = ox + 14; if (up) y0 = oy; if (dn) y1 = oy + 14;
-    fill(x0, y0, x1 - x0, y1 - y0);
-    // 圓角
-    const cut = (x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) m[y * W + x] = 0; };
-    if (!up && !lf) { cut(x0, y0); } if (!up && !rt) { cut(x1 - 1, y0); }
-    if (!dn && !lf) { cut(x0, y1 - 1); } if (!dn && !rt) { cut(x1 - 1, y1 - 1); }
-    if (c.role === 'H' && !up && L.ear !== 'flop') {
-      // 尖耳朵
-      [[3, 1], [2, 3], [2, 4], [2, 4]].forEach(([x, w], i) => { fill(ox + x, oy + i, w, 1, 3); fill(ox + 14 - x - w, oy + i, w, 1, 3); });
+    if(role!=='H'){
+      fill(ox+3,oy+3,8,8,1);fill(ox+4,oy+2,6,10,1);
+    }
+    for(const [dx,dy] of links){
+      if(dx)fill(ox+(dx<0?0:7),oy+4,7,6,1);
+      else fill(ox+4,oy+(dy<0?0:7),6,7,1);
+    }
+    if(role==='L'||(sp==='dachs'&&role==='B')){
+      const edge=directions.find(([dx,dy])=>dy===1&&roleAt(x+dx,y+dy)==='.') || directions.find(([dx,dy])=>roleAt(x+dx,y+dy)==='.');
+      if(!edge)continue;
+      const [dx,dy]=edge;
+      for(const side of [-1,1])fill(ox+6+dx*4+dy*side*3,oy+6+dy*4-dx*side*3,3,3,3);
     }
   }
-  // 尾巴：從身體往外，最後往上翹
-  for (const t of tails) {
-    const ox = t.c.x * C, oy = t.c.y * C, cx = ox + 7, cy = oy + 7, [dx, dy] = t.d.map(v => -v);
-    const th = P.kind === 'dog' ? 3 : 2;
-    const perp = dy === 0 ? [0, -1] : [1, 0];
-    const pts = [[cx - dx * 2, cy - dy * 2], [cx + dx * 3, cy + dy * 3], [cx + dx * 4 + perp[0] * 4, cy + dy * 4 + perp[1] * 4]];
-    for (let s = 0; s < pts.length - 1; s++) {
-      const [ax, ay] = pts[s], [bx, by] = pts[s + 1], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) || 1;
-      for (let i = 0; i <= n; i++) { const x = Math.round(ax + (bx - ax) * i / n), y = Math.round(ay + (by - ay) * i / n); fill(x - (th >> 1), y - (th >> 1), th, th, 2); }
-    }
+  const outline='#261b22', belly=L.belly, highlight=sh(L.fur,.28);
+  const at=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&mask[y*W+x];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const role=at(x,y);
+    if(!role)continue;
+    const lx=x%C,ly=y%C;
+    const edge=directions.some(([dx,dy])=>!at(x+dx,y+dy));
+    let color=L.fur;
+    if(edge)color=outline;
+    else if(role===3)color=belly;
+    else if(role===2)color=(L.pat==='calico'||L.pat==='tabby'||L.pat==='point')?L.dark:L.fur;
+    else if(L.pat==='tabby'&&lx>=7&&lx<=9&&ly<7)color=L.dark;
+    else if(L.pat==='calico'&&lx>7&&ly>=7)color=(Math.floor(x/C)+Math.floor(y/C))%2?L.dark:'#65524e';
+    else if(ly>=8&&roleAt(Math.floor(x/C),Math.floor(y/C))!=='H')color=belly;
+    else if(!at(x,y-2)||!at(x-2,y))color=highlight;
+    px(g,x,y,1,1,color);
   }
-  // 上色
-  const c = A.cv(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const OUT = rgb(sh(L.dark, -0.55)), set = (i, col) => { d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255; };
-  const fur = rgb(L.fur), dark = rgb(L.dark), belly = rgb(L.belly), hi = rgb(sh(L.fur, 0.35)), earIn = rgb('#ffb3c6');
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x, v = m[i]; if (!v) continue;
-    const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1 || !m[i - 1] || !m[i + 1] || !m[i - W] || !m[i + W];
-    if (edge) { set(i, OUT); continue; }
-    const cellRole = has[Math.floor(x / C) + ',' + Math.floor(y / C)], lx = x % C, ly = y % C;
-    let col = fur;
-    if (v === 2) col = (L.pat === 'point' || L.pat === 'tabby' || L.pat === 'calico' || L.pat === 'mask') ? dark : fur;
-    else if (v === 3) col = (L.pat === 'point' || L.pat === 'mask' || L.pat === 'calico') ? dark : ((lx === 3 || lx === 10) && ly >= 2 ? earIn : fur);
-    else if (L.pat === 'tabby' && cellRole !== 'H' && (x + (y >> 2)) % 5 === 0) col = dark;
-    else if (L.pat === 'tabby' && cellRole === 'H' && ly < 6 && (lx === 5 || lx === 8)) col = dark;
-    else if (L.pat === 'calico') { const n = hash(x >> 2, y >> 2, 7); col = n < 0.22 ? dark : n < 0.34 ? rgb('#3a3a3a') : fur; }
-    else if (L.pat === 'tux' && cellRole !== 'H' && ly > 8) col = belly;
-    else if (L.pat === 'tux' && cellRole === 'H' && ly > 7 && lx > 2 && lx < 11) col = belly;
-    else if (L.pat === 'point' && cellRole === 'H' && ly > 4 && lx > 2 && lx < 11) col = dark;
-    else if (L.pat === 'mask' && cellRole === 'H' && (sp === 'pug' ? ly > 7 && lx > 3 && lx < 10 : ly < 7 && (lx < 5 || lx > 8))) col = dark;
-    else if (L.pat === 'spot' && hash(x >> 1, y >> 1, 3) < 0.12) col = dark;
-    if (col === fur && (!m[i - W - W] || !m[i - 1 - W])) col = hi; // 上緣亮邊
-    set(i, col);
-  }
-  g.putImageData(im, 0, 0);
-  // 臉、耳朵、腳掌
-  for (const cl of R.cells) {
-    const ox = cl.x * C, oy = cl.y * C;
-    if (cl.role === 'H') {
-      const up = nb(cl, 0, -1);
-      if (L.ear === 'flop') { px(g, ox + 1, oy + (up ? 2 : 4), 3, 6, sh(L.dark, -0.1)); px(g, ox + 10, oy + (up ? 2 : 4), 3, 6, sh(L.dark, -0.1)); px(g, ox + 1, oy + (up ? 7 : 9), 3, 1, sh(L.dark, -0.4)); px(g, ox + 10, oy + (up ? 7 : 9), 3, 1, sh(L.dark, -0.4)); }
-      const eye = sp === 'blackcat' ? '#ffd54f' : sp === 'siam' || sp === 'husky' ? '#5ab0ff' : '#1d1d24';
-      px(g, ox + 4, oy + 7, 2, 2, eye); px(g, ox + 8, oy + 7, 2, 2, eye);
-      if (eye !== '#1d1d24') { px(g, ox + 5, oy + 7, 1, 2, '#111'); px(g, ox + 9, oy + 7, 1, 2, '#111'); }
-      px(g, ox + 4, oy + 7, 1, 1, '#fff'); px(g, ox + 8, oy + 7, 1, 1, '#fff');
-      px(g, ox + 2, oy + 9, 2, 1, '#ff9eb5'); px(g, ox + 10, oy + 9, 2, 1, '#ff9eb5');
-      px(g, ox + 6, oy + 9, 2, 1, P.kind === 'cat' ? '#ff7a9c' : '#2a1f1a');
-      if (P.kind === 'cat') { px(g, ox + 5, oy + 10, 1, 1, '#5a3a3a'); px(g, ox + 8, oy + 10, 1, 1, '#5a3a3a'); px(g, ox + 6, oy + 11, 2, 1, '#5a3a3a'); }
-      else { px(g, ox + 6, oy + 10, 2, 2, '#ff6f8e'); }
-    }
-    if (cl.role === 'L') {
-      // 腳掌放在沒有鄰居的那一邊（優先下面）
-      const free = !nb(cl, 0, 1) ? 'd' : !nb(cl, -1, 0) ? 'l' : !nb(cl, 1, 0) ? 'r' : !nb(cl, 0, -1) ? 'u' : null;
-      if (free) {
-        const paw = (x, y) => { px(g, x, y, 4, 3, sh(L.belly, 0.2)); px(g, x + 1, y + 1, 2, 1, '#ff9eb5'); };
-        if (free === 'd') { paw(ox + 2, oy + 9); paw(ox + 8, oy + 9); }
-        if (free === 'u') { paw(ox + 2, oy + 2); paw(ox + 8, oy + 2); }
-        if (free === 'l') { paw(ox + 2, oy + 3); paw(ox + 2, oy + 8); }
-        if (free === 'r') { paw(ox + 8, oy + 3); paw(ox + 8, oy + 8); }
-      }
-    }
-  }
-  return (cache[key] = c);
+  for(const {x,y,role} of cells)if(role==='H')g.drawImage(petHead(sp),x*C,y*C);
+  if(rotation===0)return source;
+  const c = A.cv(rotation%2?H:W,rotation%2?W:H), ctx=c.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.translate([0,H,W,0][rotation],[0,0,H,W][rotation]);
+  ctx.rotate(rotation*Math.PI/2);
+  ctx.drawImage(source,0,0);
+  return c;
+};
+A.pet = function (sp, r) {
+  const rotation=((r%4)+4)%4, key='pet'+sp+rotation;
+  return cache[key] ||= A.petPose(sp, D.PETS[sp].shape, rotation);
 };
 
 // ── 騎士（村莊裡走路用，24×34，面向右）─────────────────────────────
