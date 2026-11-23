@@ -28,6 +28,8 @@ function render() {
     <div class="pright">
       <div class="pstats">${statsHtml(st)}</div>
       ${cansHtml() ? `<div class="pcans">${cansHtml()}</div>` : ''}
+      <div class="presets"><div class="prt"><b>💾 ${t('記住組合')}</b><small class="dim">${t('空的＝記住目前這套；存過的＝一鍵套用並穿上')}</small></div>
+        <div class="pslots">${presetsHtml()}</div></div>
       <div class="ptray-t">${t('還沒塞進去的貓狗')}（${S.pets.filter(p => !K.placed(S, armorId, p.u)).length}）
         <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
       <div class="tray" id="tray"></div>
@@ -68,6 +70,34 @@ function render() {
   if (!free.length) tray.innerHTML = `<div class="empty">${t('全部都塞進去了！')}</div>`;
   if (hold) showGhost();
 }
+// ── 記住組合（最多 6 組）：存盔甲種類＋每隻貓狗的位置和方向 ─────────
+function presets() { const S = G.S; if (!Array.isArray(S.presets)) S.presets = []; while (S.presets.length < D.PRESET_MAX) S.presets.push(null); return S.presets; }
+function presetsHtml() {
+  return presets().map((p, i) => p
+    ? `<div class="pslot on"><button class="pload" data-pre="load:${i}"><b>${i + 1}. ${p.name ? p.name.replace(/[<>&"]/g, '') : t('組合 {n}', { n: i + 1 })}</b><small>${t(D.ARMORS[p.armor] ? D.ARMORS[p.armor].n : '?')}・${t('{n} 隻', { n: p.items.length })}</small></button><span><button class="btn sm" data-pre="save:${i}" title="${t('用目前這套覆蓋')}">💾</button><button class="btn sm" data-pre="del:${i}" title="${t('刪除')}">✕</button></span></div>`
+    : `<div class="pslot"><button class="pload" data-pre="save:${i}"><b>${i + 1}. ＋ ${t('記住這套')}</b><small class="dim">${t('空的')}</small></button></div>`).join('');
+}
+function presetDo(spec) {
+  const S = G.S, [k, i] = spec.split(':'), list = presets(), n = +i;
+  if (k === 'save') {
+    const items = K.pack(S, armorId).map(p => ({ u: p.u, x: p.x, y: p.y, r: p.r }));
+    if (!items.length) { G.UI.toast(t('這套盔甲是空的，先塞幾隻貓狗再記住')); return; }
+    if (list[n] && !confirm(t('要用目前這套覆蓋「組合 {n}」嗎？', { n: n + 1 }))) return;
+    list[n] = { armor: armorId, items, name: '' }; G.UI.toast(t('記住了！組合 {n}', { n: n + 1 }));
+  }
+  if (k === 'del') { if (!confirm(t('刪除「組合 {n}」？', { n: n + 1 }))) return; list[n] = null; }
+  if (k === 'load') {
+    const p = list[n]; if (!p) return;
+    if (!S.armors.includes(p.armor)) { G.UI.toast(t('還沒有這套盔甲')); return; }
+    if (hold) drop(null);
+    S.packs[p.armor] = [];
+    let miss = 0;
+    for (const it of p.items) { if (K.pet(S, it.u) && K.canPlace(S, p.armor, it.u, it.x, it.y, it.r)) S.packs[p.armor].push(Object.assign({}, it)); else miss++; }
+    armorId = p.armor; S.armor = p.armor;
+    G.UI.toast(t('套用了組合 {n}', { n: n + 1 }) + (miss ? '　' + t('（{m} 隻已經不在了）', { m: miss }) : ''));
+  }
+  G.game.save(); render(); G.UI.hud();
+}
 // 隊伍組成（純貓／純狗／混合）
 function cansHtml() {
   const S = G.S, kinds = new Set(K.pack(S, armorId).map(p => D.PETS[K.pet(S, p.u).sp].kind));
@@ -83,6 +113,18 @@ function statsHtml(st) {
     <div class="sgrid">
       <div>⚔ ${t('攻擊')}<b>${st.atk}</b></div><div>🛡 ${t('防禦')}<b>${st.def}</b></div>
       <div>🐴 ${t('騎術')}<b>${st.rid}</b></div><div>❤ ${t('體力')}<b>${st.hp}</b></div>
+    </div>
+    <div class="sdet">
+      <div title="${t('劍術：普攻間隔變短；騎馬：衝鋒傷害加成')}">⚡ ${t('攻速')}<b>+${st.aspd}%</b><small>${t('劍術每 {s} 秒一刀・騎馬傷害 +{j}%', { s: (Math.max(0.55, 1.6 / (1 + st.aspd / 100))).toFixed(2), j: Math.round(st.aspd * D.ASPD_JOUST * 10) / 10 })}</small></div>
+      <div>💥 ${t('暴擊率')}<b>${Math.round(st.crit)}%</b></div>
+      <div>🔥 ${t('暴擊傷害')}<b>${Math.round(D.CRIT_MUL * 100 + st.critDmg)}%</b></div>
+      <div>💨 ${t('閃避')}<b>${Math.round(st.dodge * 10) / 10}%</b></div>
+      <div>🔰 ${t('格擋率')}<b>${st.blk}%</b></div>
+      <div>↩ ${t('反擊傷害')}<b>${st.counter ? st.counter + '%' : '—'}</b></div>
+      <div>🌵 ${t('反彈')}<b>${st.thorns ? st.thorns + '%' : '—'}</b></div>
+      <div>🩸 ${t('吸血')}<b>${st.leech ? st.leech + '%' : '—'}</b></div>
+      <div>🐎 ${t('衝鋒攻擊')}<b>${st.joustAtk}</b></div>
+      <div>🗡 ${t('劍術攻擊')}<b>${st.duelAtk}</b></div>
     </div>
     <div class="dim small">${t('格子加成')}：⛑${t('頭盔')} ❤+2／${t('格')}　⚔${t('手臂')} ⚔+1　🛡${t('胸甲')} 🛡+1　🐴${t('腿甲')} 🐴+1</div>
     ${syn.length ? `<div class="small ok">${syn.join('　')}</div>` : `<div class="dim small">${t('貓貼貓、狗貼狗有額外加成')}</div>`}`;
@@ -151,6 +193,7 @@ PK.bind = function () {
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
     if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+    if (b.dataset.pre) presetDo(b.dataset.pre);
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }
   });

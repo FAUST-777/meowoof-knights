@@ -63,6 +63,8 @@ D.ARMORS = {
     grid: ['..HH..', '.HHHH.', 'AACCAA', 'AoCCoA', '.oooo.', '.oooo.', '.GG.GG', '.G..G.'], desc: '標準的騎士盔甲，空間大很多。' },
   royal: { n: '王國聖騎士全身甲', price: 900, def: 6, hp: 14, color: '#fff3c4', trim: '#c79a2c',
     grid: ['..HHH..', '.HHHHH.', 'AAoCoAA', 'AAoCCAA', 'A.CCC.A', '.ooooo.', '.ooooo.', '.GG.GG.', '.GG.GG.'], desc: '金光閃閃，冠軍穿的那種。' },
+  dragon:{ n: '龍鱗巨人鎧甲', price: 1800, def: 9, hp: 20, color: '#7fc8c0', trim: '#2f6f68',
+    grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'A.oCCCo.A', '..ooooo..', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GG...GG.'], desc: '傳說中巨人騎士的龍鱗鎧甲，裡面大到可以開派對。' },
 };
 D.ARMOR_ORDER = Object.keys(D.ARMORS);
 // 塞滿的獎勵：塞滿比例 → 全能力加成
@@ -132,6 +134,10 @@ D.JB = {
   poison: '命中讓對手中毒：每回合結束受到你攻擊力 {v}% 的傷害（可疊加）', blind: '致盲：對手命中率 -{v}%', break: '破防：對手防禦 -{v}%',
   gamble: '賭一把：每回合 50% 機率傷害 +{v}%，否則 -40%',
 };
+// 攻速：每 1 點騎術 = 攻速 +0.6%；劍術→普攻間隔變短，騎馬衝鋒→每 1% 攻速傷害 +0.5%
+D.ASPD_PER_RID = 0.6;
+D.ASPD_JOUST = 0.5;
+D.PRESET_MAX = 6;      // 盔甲配置可以記住幾組
 D.JB_MAX = 3;          // 衝鋒前最多選幾個 buff（劍術比武也是 3 個）
 D.DUEL_SK_MAX = 3;     // 劍術比武最多帶幾個主動技能（照順序自動放）
 D.DUEL_TIME = 60;      // 劍術比武時間上限（秒），到了雙方都沒倒＝平手

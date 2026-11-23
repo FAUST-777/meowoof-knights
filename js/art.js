@@ -412,7 +412,10 @@ function bitmapPose(look, pose, frame, sword) {
       const dk=data[j*4]+data[j*4+1]+data[j*4+2]<170;if(dk&&[-1,1,-48,48].some(o=>del[j+o]===1))del[j]=2;}
     for(let j=0;j<48*40;j++)if(del[j])data[j*4+3]=0;
     for(let y=SB.y0-1;y<=SB.y1+1;y++){let l=-1,r=-1;for(let x=0;x<48;x++)if(data[(y*48+x)*4+3]){if(l<0)l=x;r=x;}
-      for(let x=SB.x0-1;x<=SB.x1+1;x++){const j=y*48+x;if(del[j]&&x>l&&x<r){data[j*4]=29;data[j*4+1]=34;data[j*4+2]=48;data[j*4+3]=255;}}}
+      // 補洞：沿用同一列左邊最近的身體顏色（沒有就用深色），看起來像身體延伸過去
+      let src=null;for(let x=SB.x0-2;x>=Math.max(0,SB.x0-6);x--){const q=(y*48+x)*4;if(data[q+3]&&data[q]+data[q+1]+data[q+2]>170){src=[data[q],data[q+1],data[q+2]];break;}}
+      for(let x=SB.x0-1;x<=SB.x1+1;x++){const j=y*48+x;if(del[j]&&x>l&&x<r){const c2=src||[29,34,48];data[j*4]=c2[0];data[j*4+1]=c2[1];data[j*4+2]=c2[2];data[j*4+3]=255;}}
+      if(src){const x=Math.min(r-1,SB.x1+1),j=(y*48+x)*4;if(del[y*48+x]){data[j]=29;data[j+1]=34;data[j+2]=48;}}}
   }
   g.putImageData(new ImageData(data,48,40),0,0);
   if(newShield&&!look.noShield){
@@ -576,10 +579,11 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
   g.drawImage(A.horse(hid, frame), 7, 12);
   const shift = opt.recoil ? -3 : opt.charge ? 2 : 0;
   const bob = opt.charge ? [1, 2, 0, 1][frame] : 1;
-  const kn = A.knight(Object.assign({}, look, { noShield: true }), frame, opt.charge ? 'charge' : 'ride');
-  g.drawImage(kn, 0, 0, 28, 24, 13 + shift, bob, 28, 27);
-  px(g, 26 + shift, 24 + bob, 5, 8, sh(look.body, -0.25));
-  px(g, 26 + shift, 31 + bob, 6, 2, '#5d4037');
+  // 騎士：用站姿（不帶劍和自己的長矛）裁到腰部，坐在馬鞍上；大頭騎士的身體在第 22~31 行，之前只裁 24 行所以只剩頭
+  const kn = A.knight(Object.assign({}, look, { noShield: true }), 0, 'ride');
+  const kx = 12 + shift, ky = bob + 2;
+  px(g, kx + 12, ky + 27, 5, 9, sh(look.body, -0.25)); px(g, kx + 12, ky + 35, 7, 2, '#3b2a24'); // 垂在馬側的腿＋馬靴
+  g.drawImage(kn, 0, 0, 28, 31, kx, ky, 28, 31);
 
   if (lanceId) {
     const lance = A.mountGear('lance', lanceId), x = 26 + shift;

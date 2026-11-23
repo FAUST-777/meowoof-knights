@@ -106,6 +106,7 @@ K.stats = function (S, armorId) {
     dodge: Math.min(45, st.rid * 0.25 + ps.dodge), crit: D.BASE_CRIT + (Hh ? Hh.steady : 0) + ps.crit, critDmg: ps.critDmg,
     thorns: ps.thorns, counter: ps.counter, leech: ps.leech, bleedP: ps.bleedP, bleedDps: ps.bleedDps, dotAmp: ps.dotAmp, regen: ps.regen,
     horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
+    aspd: Math.round(st.rid * D.ASPD_PER_RID * 10) / 10,
   });
 };
 // 薪水（罐罐）：盔甲裡每隻貓狗每次出場要領的

@@ -42,10 +42,10 @@ function end() { root.hidden = true; root.innerHTML = ''; M = null; G.UI.hud(); 
 function float(x, y, txt, col, big) { const n = M.txt.filter(o => Math.abs(o.x - x) < 30 && o.t > 0.75).length; M.txt.push({ x: x + (n % 2 ? 14 : 0), y: y - n * 13, txt, col, t: 1.1, big }); }
 function sparks(x, y, col, n = 10) { for (let i = 0; i < n; i++) M.fx.push({ x, y, vx: (R() - 0.5) * 120, vy: -R() * 90, t: 0.7, c: col }); }
 function fighterFromStats(st) {
-  return { atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, counter: st.counter, leech: st.leech, bleedP: st.bleedP, bleedDps: st.bleedDps, dotAmp: st.dotAmp, regen: st.regen, rid: st.rid };
+  return { atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, blk: st.blk, thorns: st.thorns, counter: st.counter, leech: st.leech, bleedP: st.bleedP, bleedDps: st.bleedDps, dotAmp: st.dotAmp, regen: st.regen, rid: st.rid, aspd: st.aspd };
 }
 function fighterFromOpp(o) {
-  return { atk: o.atk, def: o.def, crit: D.BASE_CRIT + o.skill * 10, critDmg: 0, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, thorns: 0, counter: 0, leech: 0, bleedP: 0, bleedDps: 0, dotAmp: 0, regen: 0, rid: o.rid };
+  return { atk: o.atk, def: o.def, crit: D.BASE_CRIT + o.skill * 10, critDmg: 0, dodge: o.rid * 0.25, blk: 5 + o.skill * 10, thorns: 0, counter: 0, leech: 0, bleedP: 0, bleedDps: 0, dotAmp: 0, regen: 0, rid: o.rid, aspd: o.rid * D.ASPD_PER_RID };
 }
 
 // ── 共用：一次攻擊 ───────────────────────────────────────────────────
@@ -89,8 +89,8 @@ function buffObj(list) { const b = {}; for (const [k, v] of list) b[k] = (b[k] |
 function goJoust() {
   const S = G.S, st = M.st, o = M.o;
   const mine = jbOf(S).map(id => [D.SKILLS[id].jb, SK.jbVal(id, SK.lv(S, id))]);
-  M.me = Object.assign(fighterFromStats(st), { hp: st.hp, max: st.hp, atk: st.joustAtk * (1 + st.horse.spd * 0.05), b: buffObj(mine), bleed: 0, poison: 0 });
-  M.op = Object.assign(fighterFromOpp(o), { hp: o.hp, max: o.hp, atk: o.atk * (1 + o.spd * 0.05), b: buffObj(o.jb), bleed: 0, poison: 0 });
+  M.me = Object.assign(fighterFromStats(st), { hp: st.hp, max: st.hp, atk: st.joustAtk * (1 + st.horse.spd * 0.05) * (1 + st.aspd * D.ASPD_JOUST / 100), b: buffObj(mine), bleed: 0, poison: 0 });
+  M.op = Object.assign(fighterFromOpp(o), { hp: o.hp, max: o.hp, atk: o.atk * (1 + o.spd * 0.05) * (1 + o.rid * D.ASPD_PER_RID * D.ASPD_JOUST / 100), b: buffObj(o.jb), bleed: 0, poison: 0 });
   G.game.save();
   M.phase = 'intro'; M.pt = 0; M.pass = 1;
   ui.innerHTML = `<div class="jbshow">${mine.map(([k, v]) => `<span class="ob me">${t(D.JB[k], { v })}</span>`).join('')}</div><button class="btn sm ghost" data-jquit>${t('棄權')}</button>`;
@@ -246,7 +246,7 @@ function addSt(f, k, v, dur) {
   const old = f.st.find(b => b.k === k);
   if (old) { old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else f.st.push({ k, v, t: dur });
 }
-function interval(f) { return Math.max(0.55, 1.6 / (1 + f.rid * 0.006)) / Math.max(0.3, 1 + sv(f, 'aspd') - sv(f, 'slow')); }
+function interval(f) { return Math.max(0.55, 1.6 / (1 + f.aspd / 100)) / Math.max(0.3, 1 + sv(f, 'aspd') - sv(f, 'slow')); }
 function doHit(a, d, mul, opt = {}) {
   const r = strike(a, d, Object.assign({ mul, weak: sv(a, 'weak'), missAdd: sv(a, 'blind'), defMul: 1 - Math.min(80, sv(d, 'brk')) / 100, blkAdd: sv(d, 'guard'), dr: sv(d, 'guard') + sv(d, 'fort') + sv(d, 'dr') }, opt));
   d.hp = Math.max(0, d.hp - r.dmg);

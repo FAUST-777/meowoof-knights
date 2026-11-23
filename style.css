@@ -281,3 +281,17 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .skb.auto { cursor: default; }
 .autotag { align-self: center; font-weight: 900; color: var(--gold); font-size: 13px; padding: 0 6px; }
 .skb.cd { border-color: #555; }
+
+/* 盔甲配置：詳細能力、記住組合 */
+.sdet { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 13px; border-top: 2px dashed #e0c9a6; padding-top: 6px; }
+.sdet > div { display: flex; flex-wrap: wrap; align-items: baseline; } .sdet b { margin-left: auto; font-size: 14px; }
+.sdet > div:first-child { grid-column: 1 / -1; } .sdet small { flex-basis: 100%; font-size: 11px; opacity: .65; }
+.presets { background: #fff; border: 3px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.prt { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; } .prt small { font-size: 11px; }
+.pslots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pslot { display: flex; flex-direction: column; gap: 3px; background: #fff8e7; border: 2px dashed #d9bf98; border-radius: 10px; padding: 4px; }
+.pslot.on { border-style: solid; border-color: var(--line); background: #fff1c2; }
+.pslot .pload { font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; text-align: left; padding: 2px; display: flex; flex-direction: column; }
+.pslot .pload b { font-size: 12px; } .pslot .pload small { font-size: 10px; opacity: .7; }
+.pslot span { display: flex; gap: 4px; } .pslot span .btn { padding: 1px 6px; font-size: 11px; }
+@media (max-width: 760px) { .pslots { grid-template-columns: repeat(2, 1fr); } }
