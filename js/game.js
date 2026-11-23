@@ -8,7 +8,7 @@ game.newState = function () {
     v: 1, name: '', story: 0, gold: D.START_GOLD, pets: [], nid: 1,
     armor: 'scare', armors: ['scare'], lance: 'wood', lances: ['wood'], sword: 'wood', swords: ['wood'],
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
-    lv: 1, xp: 0, sp: 1, skills: {}, jsel: [], packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0 },
+    lv: 1, xp: 0, sp: 1, skills: {}, jsel: [], cans: D.START_CANS, autoCan: true, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0 },
     pos: { x: 0, z: 6 }, strayT: 20,
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
@@ -23,7 +23,7 @@ game.load = function () {
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
-  for (const id of Object.keys(S.skills)) if (!D.SKILLS[id]) delete S.skills[id];
+  S._refund = G.SK.migrate(S);
   S.pets = S.pets.filter(p => D.PETS[p.sp]);
   K.clean(S);
   return S;

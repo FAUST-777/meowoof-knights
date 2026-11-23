@@ -2,7 +2,7 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, K = G.K, A = G.A, t = (s, p) => G.t(s, p), PK = G.PK = {};
-let root, armorId, cs = 48, hold = null, ghost = null, lastPt = null, down = null;
+let root, armorId, cs = 48, hold = null, ghost = null, lastPt = null, down = null, filter = 'all';
 const SLOT_BG = { o: '#f6ead2', H: '#ffd6e0', A: '#ffd2c2', C: '#d4e6ff', G: '#d6f2cf' };
 
 PK.open = function () {
@@ -27,7 +27,9 @@ function render() {
     </div>
     <div class="pright">
       <div class="pstats">${statsHtml(st)}</div>
-      <div class="ptray-t">${t('還沒塞進去的貓狗')}（${S.pets.filter(p => !K.placed(S, armorId, p.u)).length}）</div>
+      <div class="pcans">${cansHtml(st)}</div>
+      <div class="ptray-t">${t('還沒塞進去的貓狗')}（${S.pets.filter(p => !K.placed(S, armorId, p.u)).length}）
+        <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
       <div class="tray" id="tray"></div>
     </div>
   </div>`;
@@ -51,7 +53,7 @@ function render() {
     board.appendChild(el);
   }
   const tray = root.querySelector('#tray');
-  const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u));
+  const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u) && (filter === 'all' || D.PETS[p.sp].kind === filter));
   free.sort((a, b) => K.size(b.sp) - K.size(a.sp));
   for (const p of free) {
     const P = D.PETS[p.sp], c = A.pet(p.sp, 0), card = document.createElement('div');
@@ -60,11 +62,21 @@ function render() {
     const sc = Math.min(2.2 * 14 / A.CELL, 56 / Math.max(c.width, c.height) * 1.6);
     cv.style.width = c.width * sc + 'px'; cv.style.height = c.height * sc + 'px';
     card.appendChild(cv);
-    card.insertAdjacentHTML('beforeend', `<div><b>${t(P.n)}</b><small>${statLine(P)} · ${K.size(p.sp)}${t('格')}</small></div>`);
+    card.insertAdjacentHTML('beforeend', `<div><b>${t(P.n)}</b><small>${statLine(P)} · ${K.size(p.sp)}${t('格')} · 🥫${D.salary(P)}</small></div>`);
     tray.appendChild(card);
   }
   if (!free.length) tray.innerHTML = `<div class="empty">${t('全部都塞進去了！')}</div>`;
   if (hold) showGhost();
+}
+// 罐罐：這套盔甲每次出場的薪水、一鍵補足
+function cansHtml(st) {
+  const S = G.S, need = st.salary, lack = Math.max(0, need - S.cans), cost = lack * D.CAN_PRICE;
+  const kinds = new Set(K.pack(S, armorId).map(p => D.PETS[K.pet(S, p.u).sp].kind));
+  const team = kinds.size === 1 ? (kinds.has('cat') ? '🐱 ' + t('純貓隊') : '🐶 ' + t('純狗隊')) : kinds.size === 2 ? '🐱🐶 ' + t('貓狗混合隊') : '';
+  return `<div class="crow"><b>🥫 ${t('罐罐')} ${S.cans}</b><span>${t('這套盔甲每次出場要付薪水')} <b class="${lack ? 'bad' : 'ok'}">🥫${need}</b></span>${team ? `<span class="team">${team}</span>` : ''}</div>
+    <div class="crow"><button class="btn sm gold" data-fillcans ${lack ? '' : 'disabled'}>${lack ? t('一鍵補足（💰{g} 換 🥫{n}）', { g: cost, n: lack }) : t('罐罐夠了')}</button>
+    <button class="btn sm" data-buycans="10">${t('買 🥫{n}（💰{g}）', { n: 10, g: 10 * D.CAN_PRICE })}</button>
+    <label class="small"><input type="checkbox" data-autocan ${S.autoCan ? 'checked' : ''}> ${t('出場時不夠自動用金幣兌換')}</label></div>`;
 }
 function statsHtml(st) {
   const fb = st.fillName ? `<b class="ok">${t(st.fillName)} +${Math.round(st.fillBonus * 100)}%</b>` : `<span class="dim">${t('塞到 75% 以上有加成')}</span>`;
@@ -142,9 +154,13 @@ PK.bind = function () {
       if (hold) rotate();
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
+    if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+    if (b.dataset.fillcans != null) { const S = G.S, lack = Math.max(0, K.salary(S, armorId) - S.cans), cost = lack * D.CAN_PRICE; if (S.gold < cost) G.UI.toast(t('金幣不夠')); else { S.gold -= cost; S.cans += lack; G.UI.toast(t('買了 🥫{n}', { n: lack })); G.game.save(); render(); G.UI.hud(); } }
+    if (b.dataset.buycans) { const S = G.S, n = +b.dataset.buycans, cost = n * D.CAN_PRICE; if (S.gold < cost) G.UI.toast(t('金幣不夠')); else { S.gold -= cost; S.cans += n; G.game.save(); render(); G.UI.hud(); } }
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }
   });
+  root.addEventListener('change', e => { if (e.target.dataset.autocan != null) { G.S.autoCan = e.target.checked; G.game.save(); } });
   root.addEventListener('contextmenu', e => { if (hold) { e.preventDefault(); rotate(); } });
   root.addEventListener('wheel', e => { if (hold) { e.preventDefault(); rotate(); } }, { passive: false });
   root.addEventListener('pointerdown', e => {

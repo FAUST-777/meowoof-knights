@@ -36,6 +36,7 @@ function render() {
   <div class="tmain">
     <div class="tboard">
       <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span></button>`).join('')}</div>
+      <div class="tdesc">${t(D.TREES.find(x => x.id === tree).desc)}</div>
       <div class="tcanvas" style="width:${OX + CW * 3 + 10}px;height:${OY + RH * 4}px">
         <svg width="${OX + CW * 3 + 10}" height="${OY + RH * 4}"><defs>
           <marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6b5a45"/></marker>

@@ -19,7 +19,7 @@ const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h
 UI.hud = function () {
   const S = G.S, st = K.stats(S);
   $('#pname').textContent = t('{n} 爵士', { n: S.name || '???' });
-  $('#gold').innerHTML = `💰 ${S.gold}　<span class="lvt">Lv ${S.lv}</span>　<span title="${t('天氣')}">${G.WX ? G.WX.icon() : ''}</span>`;
+  $('#gold').innerHTML = `💰 ${S.gold}　🥫 ${S.cans}　<span class="lvt">Lv ${S.lv}</span>　<span title="${t('天氣')}">${G.WX ? G.WX.icon() : ''}</span>`;
   $('#btnTree').classList.toggle('dot', S.sp > 0);
   $('#kstat').innerHTML = `<span>⚔${st.atk}</span><span>🛡${st.def}</span><span>🐴${st.rid}</span><span>❤${st.hp}</span><span class="fillp ${st.fill >= 1 ? 'ok' : ''}">🧩${Math.round(st.fill * 100)}%</span>`;
   const hud = !G.J.active() && S.story;
@@ -113,7 +113,7 @@ function arenaHtml() {
     : `⚔${st.duelAtk}（${t('含劍')}）🛡${st.def} ❤${st.hp} 🐴${st.rid}`;
   return `<p class="npc">📯 ${t('傳令官：「歡迎來到騎士比武大會！……這位騎士，你的盔甲剛剛是不是喵了一聲？」')}</p>
     <div class="tabs"><button class="btn sm ${tab === 'joust' ? 'on' : ''}" data-tab="arena:joust">🐎 ${t('騎馬衝鋒')}</button><button class="btn sm ${tab === 'duel' ? 'on' : ''}" data-tab="arena:duel">⚔ ${t('劍術比武')}</button></div>
-    <div class="mine">${t('你的騎士')}：${mine}${st.fill < 1 ? `<br><span class="dim">${t('盔甲還沒塞滿（{p}%），回貓狗小屋整理一下會更強。', { p: Math.round(st.fill * 100) })}</span>` : ''}</div>
+    <div class="mine">${t('你的騎士')}：${mine}<br>🥫 ${t('出場薪水')} <b>${st.salary}</b>（${t('現有')} ${S.cans}）${S.cans < st.salary ? ` <button class="btn sm gold" data-fillcans>${t('一鍵補足（💰{g} 換 🥫{n}）', { g: (st.salary - S.cans) * D.CAN_PRICE, n: st.salary - S.cans })}</button>` : ''}${st.fill < 1 ? `<br><span class="dim">${t('盔甲還沒塞滿（{p}%），回貓狗小屋整理一下會更強。', { p: Math.round(st.fill * 100) })}</span>` : ''}</div>
     <p class="dim small">${tab === 'joust' ? t('衝鋒前從學會的技能挑最多 3 個 buff，雙方自動衝鋒、比數值。最多三回合，體力先歸零的輸；三回合都沒人倒就是平手。') : t('雙方自動對打，你可以即時施放學會的主動技能（冷卻好了就按）。騎術越高攻擊越快；60 秒內沒分出勝負就是平手。')}</p>
     <div class="list">${ladder(tab)}</div>`;
 }
@@ -122,7 +122,7 @@ function petsHtml() {
   return `<p class="dim small">${t('共 {n} 隻。到「貓狗小屋」或按 🧩 把牠們塞進盔甲。', { n: S.pets.length })}</p><div class="list">` +
     S.pets.slice().sort((a, b) => D.PET_ORDER.indexOf(a.sp) - D.PET_ORDER.indexOf(b.sp)).map(p => {
       const P = D.PETS[p.sp], inA = K.placed(S, S.armor, p.u);
-      return `<div class="row ${inA ? 'on' : ''}">${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${t(P.n)}</b><small>${t(P.desc)}</small><span class="rst">⚔${P.atk} 🛡${P.def} 🐴${P.rid} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}</div></div>`;
+      return `<div class="row ${inA ? 'on' : ''}">${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${t(P.n)}</b><small>${t(P.desc)}</small><span class="rst">⚔${P.atk} 🛡${P.def} 🐴${P.rid} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}・🥫${D.salary(P)}/${t('場')}</span></div><div class="rbtn">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}</div></div>`;
     }).join('') + '</div>';
 }
 function buy(type, id) {
@@ -184,7 +184,7 @@ function secret(code) {
   const S = G.S;
   if (code === D.SECRET_CODE) { S.gold += 9999; for (const sp of D.PET_ORDER) if (!S.pets.some(p => p.sp === sp)) G.game.addPet(S, sp); UI.toast(t('🔮 神秘力量：金幣 +9999、每種貓狗都來了！')); }
   else if (code === D.SECRET_LV) { for (let i = 0; i < 10 && S.lv < D.LV_MAX; i++) { S.lv++; S.sp++; } UI.toast(t('🔮 神秘力量：等級提升！')); }
-  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品都送你！')); }
+  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); S.sp += 999; G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品＋技能點 999 都送你！')); }
   else { UI.toast(t('密碼不對')); return; }
   G.game.save(); UI.hud();
 }
@@ -198,7 +198,7 @@ function donate() {
 UI.init = function () {
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-fillcans],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
     if (d.close != null) closeModal();
@@ -208,7 +208,8 @@ UI.init = function () {
     if (d.tab) { const [s, k] = d.tab.split(':'); UI.tab[s] = k; renderSheet(); }
     if (d.buy) { const [ty, id] = d.buy.split(':'); buy(ty, id); }
     if (d.equip) { const [ty, id] = d.equip.split(':'); G.S[ty] = id; G.game.save(); renderSheet(); UI.hud(); if (ty === 'armor' && !K.pack(G.S).length) UI.toast(t('這套盔甲還是空的喔')); }
-    if (d.fight) { const [m, i] = d.fight.split(':'); UI.closeSheet(); G.J.start(m, +i); }
+    if (d.fight) { const [m, i] = d.fight.split(':'); if (G.J.start(m, +i)) UI.closeSheet(); else renderSheet(); }
+    if (d.fillcans != null) { const S = G.S, lack = Math.max(0, K.salary(S) - S.cans), cost = lack * D.CAN_PRICE; if (S.gold < cost) UI.toast(t('金幣不夠')); else { S.gold -= cost; S.cans += lack; UI.toast(t('買了 🥫{n}', { n: lack })); G.game.save(); renderSheet(); UI.hud(); } }
     if (d.name != null) setName();
     if (d.story) story(+d.story);
     if (d.export != null) { $('#saveTxt').value = G.game.exportCode(); $('#saveTxt').select(); UI.toast(t('已匯出，複製起來保存')); }
@@ -231,5 +232,6 @@ UI.init = function () {
   });
   UI.hud();
   if (!G.S.name) askName(); else if (!G.S.story) story(0);
+  if (G.S._refund) { const n = G.S._refund; delete G.S._refund; setTimeout(() => UI.toast(t('技能改版成五大系統，退還了 {n} 點技能點，到 📜 重新點吧！', { n })), 800); }
 };
 })();

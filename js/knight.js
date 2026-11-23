@@ -94,19 +94,23 @@ K.stats = function (S, armorId) {
   const mult = 1 + fb[1];
   const sub = k => pets[k] + slot[k] + syn[k];
   const L = D.LANCES[S.lance], W = D.SWORDS[S.sword], Hh = D.HORSES[S.horse], SH = D.SHIELDS[S.shield] || D.SHIELDS.wood;
-  const ps = G.SK ? G.SK.passive(S) : { jpow: 0, dpow: 0, pierce: 0, dodge: 0, hp: 0, all: 0 }, all = 1 + ps.all / 100;
+  const ps = G.SK.passive(S), all = 1 + ps.all / 100;
   const st = {
-    atk: Math.round(sub('atk') * mult * all), def: Math.round((sub('def') * mult + A.def + SH.def) * all),
-    rid: Math.round(sub('rid') * mult * all), hp: Math.round((10 + Math.round(sub('hp') * mult) * 3 + A.hp + SH.hp) * (1 + ps.hp / 100) * all),
+    atk: Math.round(sub('atk') * mult * all), def: Math.round((sub('def') * mult + A.def + SH.def) * all * (1 + ps.defP / 100)),
+    rid: Math.round(sub('rid') * mult * all * (1 + ps.ridP / 100)), hp: Math.round((10 + Math.round(sub('hp') * mult) * 3 + A.hp + SH.hp) * (1 + ps.hp / 100) * all),
   };
   return Object.assign(st, {
     pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
     lance: L.atk, sword: W.atk, shieldDef: SH.def, blk: SH.blk,
-    joustAtk: Math.round((st.atk + L.atk) * (1 + ps.jpow / 100)), duelAtk: Math.round((st.atk + W.atk) * (1 + ps.dpow / 100)),
-    dodge: Math.min(40, st.rid * 0.25 + ps.dodge), pierce: ps.pierce, crit: D.BASE_CRIT + (Hh ? Hh.steady : 0),
+    joustAtk: Math.round((st.atk + L.atk) * (1 + ps.jpow / 100)), duelAtk: st.atk + W.atk,
+    dodge: Math.min(45, st.rid * 0.25 + ps.dodge), crit: D.BASE_CRIT + (Hh ? Hh.steady : 0) + ps.crit, critDmg: ps.critDmg,
+    thorns: ps.thorns, counter: ps.counter, leech: ps.leech, bleedP: ps.bleedP, bleedDps: ps.bleedDps, dotAmp: ps.dotAmp, regen: ps.regen,
     horse: Hh ? { spd: Hh.spd, steady: Hh.steady } : null,
+    salary: K.salary(S, armorId),
   });
 };
+// 薪水（罐罐）：盔甲裡每隻貓狗每次出場要領的
+K.salary = (S, armorId) => K.pack(S, armorId || S.armor).reduce((a, p) => { const pet = K.pet(S, p.u); return a + (pet ? D.salary(D.PETS[pet.sp]) : 0); }, 0);
 // 戰力（排序／顯示用）
 K.power = st => st.atk * 2 + st.def * 2 + st.rid + Math.round(st.hp / 3);
 
