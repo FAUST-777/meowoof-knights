@@ -122,51 +122,11 @@ function paintedMob(id, frame) {
   const [w, h, raw] = image;
   const c = A.cv(w, h), g = c.getContext('2d');
   const data = Uint8ClampedArray.from(atob(raw), ch => ch.charCodeAt(0));
-  g.putImageData(new ImageData(data, w, h), frame && id === 'skdog' ? 1 : 0, frame ? (id === 'skmage' ? -2 : 1) : 0);
+  g.putImageData(new ImageData(data, w, h), 0, frame ? 1 : 0);
   return (cache[key] = c);
 }
 A.mob = (id, f = 0) => paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
 
-// ── 召喚物 ───────────────────────────────────────────────────────────
-function skel(kind, f, hood) {
-  return mk('sk' + kind + f + (hood ? 'h' : ''), kind === 'dog' ? 24 : 20, 17, g => {
-    const st = f ? 1 : 0, B = '#f1efe6', Dk = '#9e9a8c', L = kind === 'dog' ? 4 : 0;
-    // 尾巴骨
-    for (let i = 0; i < 4; i++) px(g, 1 + i, kind === 'cat' ? 3 + i : 6, 1, 1, B);
-    px(g, 4, 7, 10 + L, 1, B); // 脊椎
-    for (let x = 6; x < 13 + L; x += 2) px(g, x, 8, 1, 3, B); // 肋骨
-    px(g, 5, 11, 9 + L, 1, Dk);
-    px(g, 5 + st, 11, 1, 5, B); px(g, 8 - st, 11, 1, 5, B); px(g, 11 + L + st, 11, 1, 5, B); px(g, 13 + L - st, 11, 1, 5, B);
-    const hx = 13 + L; blob(g, hx + 3, 6, 3, 3, B); px(g, hx + 5, 7, 2, 2, B);
-    if (kind === 'cat') { px(g, hx + 1, 2, 1, 2, B); px(g, hx + 5, 2, 1, 2, B); } else { px(g, hx + 1, 3, 2, 3, Dk); }
-    px(g, hx + 3, 5, 1, 1, '#ff5252'); px(g, hx + 5, 5, 1, 1, '#ff5252'); px(g, hx + 4, 8, 3, 1, '#2b2b33');
-    if (hood) { px(g, hx, 1, 7, 3, '#6a1b9a'); px(g, hx - 1, 3, 2, 4, '#6a1b9a'); blob(g, hx + 7, 11, 2, 2, '#b388ff'); px(g, hx + 7, 10, 1, 1, '#fff'); }
-  }, '#2b2b33');
-}
-const SUM = {
-  bat: f => mk('bat' + f, 18, 11, g => {
-    blob(g, 9, 6, 3, 3, '#4a2c5c'); px(g, 7, 2, 1, 2, '#4a2c5c'); px(g, 11, 2, 1, 2, '#4a2c5c'); px(g, 8, 5, 1, 1, '#ff1744'); px(g, 10, 5, 1, 1, '#ff1744');
-    if (f) { px(g, 1, 2, 5, 3, '#6a3d80'); px(g, 12, 2, 5, 3, '#6a3d80'); } else { px(g, 1, 6, 5, 3, '#6a3d80'); px(g, 12, 6, 5, 3, '#6a3d80'); }
-  }),
-  wolf: f => wolfArt('#9fb3c8', '#ffd54f', f),
-  skcat: f => skel('cat', f),
-  skdog: f => skel('dog', f),
-  skmage: f => skel('cat', f, true),
-  skarmy: f => skel(f > 1 ? 'dog' : 'cat', f % 2),
-  golem: f => mk('golem' + f, 28, 30, g => {
-    const st = f ? 1 : 0, S1 = '#8d8d8d', S2 = '#6b6b6b', S3 = '#b0b0b0';
-    px(g, 7 - st, 22, 5, 8, S2); px(g, 16 + st, 22, 5, 8, S2);          // 腳
-    blob(g, 14, 15, 9, 8, S1); px(g, 8, 12, 12, 3, S3); px(g, 10, 18, 3, 2, S2); px(g, 16, 16, 3, 2, S2);
-    px(g, 1, 11 + st, 6, 11, S2); px(g, 21, 11 - st, 6, 11, S2); px(g, 1, 20 + st, 6, 3, S1); px(g, 21, 20 - st, 6, 3, S1); // 手
-    blob(g, 14, 6, 5, 4, S1); px(g, 11, 5, 2, 2, '#76ff03'); px(g, 16, 5, 2, 2, '#76ff03'); px(g, 12, 8, 5, 1, '#424242');  // 頭
-    px(g, 9, 14, 1, 4, '#76ff03'); px(g, 18, 19, 1, 3, '#76ff03');      // 符文
-  }),
-};
-A.summon = (id, f = 0, v = 0) => {
-  const phase = f % 2;
-  if (id === 'skarmy') return paintedMob(v % 2 ? 'skdog' : 'skcat', phase);
-  return paintedMob(id, phase) || (SUM[id] || SUM.skcat)(phase);
-};
 // 遠程子彈
 A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);
 

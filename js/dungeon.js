@@ -54,8 +54,8 @@ function spawn() {
   const pool = DU.minionPool, top = Math.min(pool.length - 1, Math.floor(f * 0.9)), from = Math.max(0, top - 3), n = DU.minions(f);
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2, mid = pool[from + Math.floor(Math.random() * (top - from + 1))];
-    const m = G.CB.spawnMob(mid, Math.max(1, DU.lv(f) - 3), Math.max(r.x0 + 2, Math.min(r.x1 - 2, Math.cos(a) * 6)), r.z0 + 9 + Math.sin(a) * 4);
-    m.dg = true; m.minion = true; m.minionOf = u; m.aggro = 40; m.home = { x: m.x, z: m.z };
+    const m = G.CB.spawnMob(mid, Math.max(1, DU.lv(f) - 3), Math.max(r.x0 + 2, Math.min(r.x1 - 2, Math.cos(a) * 6)), r.z0 + 9 + Math.sin(a) * 4, false, true);
+    m.dg = true; m.minionOf = u; m.aggro = 40; m.home = { x: m.x, z: m.z };
   }
   G.UI.toast(t('第 {f} 層的守護者「{n}」帶著 {m} 隻手下出現了！', { f, n: t(D.MOBS[id].n), m: n }));
 }

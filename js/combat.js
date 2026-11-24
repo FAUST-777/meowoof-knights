@@ -470,10 +470,10 @@ CB.pickAt = function (x, z) {
 // ── 森林生怪 ─────────────────────────────────────────────────────────
 // 第 26 輪：區域也看 x（沙丘、城市遺跡在村子左右兩邊）
 function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1 && (q.x0 != null ? x >= q.x0 && x < q.x1 : Math.abs(x) <= 44)); }
-function spawnMob(id, lv, x, z, boss) {
+function spawnMob(id, lv, x, z, boss, minion = false) {
   const m = D.MOBS[id], sc = D.mobScale(lv);
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
-    spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => A.mob(id, f), boss,
+    spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => minion ? A.summon(id, f) : A.mob(id, f), boss, minion,
     thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
 }
 function forestTick(dt) {
@@ -490,7 +490,7 @@ function forestTick(dt) {
     const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg) continue;
     u.sumT = (u.sumT ?? 2) - dt; if (u.sumT > 0) continue; u.sumT = 6;
     const n = units.filter(x => x.minionOf === u && x.alive).length;
-    for (let i = 0; i < Math.min(3, 9 - n); i++) { const a = R() * Math.PI * 2, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * 3, u.z + Math.sin(a) * 2.5); mi.minionOf = u; mi.minion = true; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
+    for (let i = 0; i < Math.min(3, 9 - n); i++) { const a = R() * Math.PI * 2, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * 3, u.z + Math.sin(a) * 2.5, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
     if (n < 9) float(u, t('召喚亡者！'), '#80d8ff', true);
   }
   if (zi < 0) return;
@@ -587,7 +587,7 @@ function duelLeave() {
 }
 CB.leaveDuel = duelLeave;
 // 地牢用：生怪、清掉所有怪
-CB.spawnMob = (id, lv, x, z, boss) => spawnMob(id, lv, x, z, boss);
+CB.spawnMob = spawnMob;
 CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
 CB.focus = u => { focus = u; manualT = 0; };
 CB.dropMinions = boss => { for (const u of units.slice()) if (u.minionOf === boss && u.alive) { float(u, '💨', '#e0e0e0'); removeUnit(u); } }; // 第 27 輪：地牢王倒下，小怪逃走
