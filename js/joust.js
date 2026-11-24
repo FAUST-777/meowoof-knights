@@ -24,7 +24,7 @@ J.start = function (mode, idx) {
   root.innerHTML = `<canvas id="jcv" width="${VW}" height="${VH}"></canvas><div id="jtop"></div><div id="jmsg"></div><div id="jui"></div>`;
   cv = root.querySelector('#jcv'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false; ui = root.querySelector('#jui'); msgEl = root.querySelector('#jmsg');
   M = { mode, idx, o, st, look: K.look(S), olook: oppLook(o), t: 0, pt: 0, fx: [], txt: [] };
-  M.phase = 'prep'; M.pass = 0; M.mx = 40; M.ox = VW - 40; prepUI();
+  M.phase = 'prep'; M.pass = 0; M.mx = 40; M.ox = VW - 40; M.cards = G.BC.list().slice(0, 3); prepUI();
   G.UI.hud(); top(); G.game.save();
   if (!J._bound) { J._bound = true; addEventListener('keydown', key); }
   return true;
@@ -35,7 +35,7 @@ function key(e) {
   if (M.mode === 'joust' && M.phase === 'prep' && e.key === 'Enter') { e.preventDefault(); goJoust(); }
 }
 function say(s, dur = 1.4) { msgEl.innerHTML = s ? `<span>${s}</span>` : ''; M.msgT = dur; }
-function end() { root.hidden = true; root.innerHTML = ''; M = null; if (G.CB) G.CB.refresh(); G.UI.hud(); G.game.save(); }
+function end() { G.BC.ctx = []; root.hidden = true; root.innerHTML = ''; M = null; if (G.CB) G.CB.refresh(); G.UI.hud(); G.game.save(); }
 function float(x, y, txt, col, big) { const n = M.txt.filter(o => Math.abs(o.x - x) < 30 && o.t > 0.75).length; M.txt.push({ x: x + (n % 2 ? 14 : 0), y: y - n * 13, txt, col, t: 1.1, big }); }
 function sparks(x, y, col, n = 10) { for (let i = 0; i < n; i++) M.fx.push({ x, y, vx: (R() - 0.5) * 120, vy: -R() * 90, t: 0.7, c: col }); }
 function fighterFromStats(st) {
@@ -63,16 +63,19 @@ function fmtHit(r) { return r.miss ? t('閃避！') : (r.crit ? t('暴擊！') +
 
 // ── 騎馬衝鋒 ─────────────────────────────────────────────────────────
 function prepUI() {
+  G.BC.ctx = M.cards.slice(); M.st = K.stats(G.S);
   const st = M.st, o = M.o;
   const oppB = o.jb.length ? o.jb.map(([k, v]) => `<span class="ob">${t(D.JB[k], { v })}</span>`).join('') : `<span class="dim">${t('沒有')}</span>`;
   const prize = o.legend && !G.S.wins.joust.includes(M.idx) ? `<div class="pinfo">🏆 ${t('第一次打贏的獎品')}：<b>${t(legendItem(o.legend).n)}</b></div>` : '';
   ui.innerHTML = `<div class="prep">
     <div class="ptitle">🐎 ${t('騎馬衝鋒：三回合，比誰剩下的體力比例多')}</div>
     <div class="pinfo">${t('你')}：⚔${st.joustAtk}（${t('含長槍、馬速')}） 🛡${st.def} ❤${st.hp} 💥${pct(st.crit)}%　｜　${t('對手 buff')}：${oppB}</div>${prize}
+    ${G.BC.list().length ? `<div class="pinfo">🃏 ${t('帶 Boss 卡上場（最多 3 張）')}：<span class="jcards">${G.BC.list().map(id => `<button class="chip2 ${M.cards.includes(id) ? 'on' : ''}" data-jcard="${id}">${G.BC.mini(id, 22)} ${G.BC.effText(id, G.S.cards[id].lv)}</button>`).join('')}</span></div>` : ''}
     <div class="pbtn"><button class="btn big gold" data-jgo>🐎 ${t('開始衝鋒！')}</button><button class="btn sm ghost" data-jquit>${t('棄權')}</button></div></div>`;
   ui.onpointerdown = e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault();
     if (b.dataset.jgo != null) goJoust();
+    if (b.dataset.jcard) { const id = b.dataset.jcard, i = M.cards.indexOf(id); if (i >= 0) M.cards.splice(i, 1); else if (M.cards.length < 3) M.cards.push(id); else G.UI.toast(t('最多帶 3 張')); prepUI(); }
     if (b.dataset.jquit != null) finish(false, true);
   };
 }
@@ -80,6 +83,7 @@ const legendItem = ([type, id]) => ({ armor: D.ARMORS, sword: D.SWORDS, shield: 
 J.legendItem = legendItem;
 function buffObj(list) { const b = {}; for (const [k, v] of list) b[k] = (b[k] || 0) + v; return b; }
 function goJoust() {
+  G.BC.ctx = M.cards.slice(); M.st = K.stats(G.S); // Boss 卡：選到的效果加進這場衝鋒
   const st = M.st, o = M.o;
   M.me = Object.assign(fighterFromStats(st), { hp: st.hp, max: st.hp, b: {}, bleed: 0, poison: 0 });
   M.op = Object.assign(fighterFromOpp(o), { hp: o.hp, max: o.hp, b: buffObj(o.jb), bleed: 0, poison: 0 });

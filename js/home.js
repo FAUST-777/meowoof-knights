@@ -37,9 +37,16 @@ function render() {
   const S = G.S, F = S.home;
   const comfort = F.furn.reduce((a, f) => a + (D.FURN[f.t].comfort || 0), 0);
   const rt = HM.rate(S);
-  root.innerHTML = `<div class="hhead"><b>🏡 ${t('{n} 的家', { n: esc(S.name || '???') })}</b><span class="hinfo">💰 ${S.gold}　🐾 ${S.pets.length}　🛋 ${t('舒適度')} ${comfort}　💗 ${t('照顧度')} ${Math.round(HM.care(S) * 100)}%<br><small>💤 ${t('離線收入：每小時 💰{g} 🥫{c}（最多 {h} 小時）', { g: rt.gold, c: rt.cans, h: D.OFFLINE_MAX })}</small></span>
-      <button class="btn sm" data-hzoom="-1" title="${t('縮小')}">🔍−</button><button class="btn sm" data-hzoom="1" title="${t('放大')}">🔍＋</button>
-      <button class="btn sm ${build ? 'gold' : ''}" data-hbuild>${build ? '✔ ' + t('佈置完成') : '🛠 ' + t('佈置')}</button><button class="btn sm" data-hclose>✕</button></div>
+  // 第 26 輪：上面的資訊改成折疊小卡片（手機畫面以家裡為主）
+  const card = (sum, body) => `<details class="hcard"><summary>${sum}</summary><small>${body}</small></details>`;
+  root.innerHTML = `<div class="hhead"><div class="hcards">
+      ${card('🏡 ' + esc(S.name || '???'), t('{n} 的家', { n: esc(S.name || '???') }) + `<br>💰 ${S.gold}　🥫 ${S.cans}`)}
+      ${card('🐾 ' + S.pets.length, t('家裡有 {n} 隻貓狗跑來跑去', { n: S.pets.length }))}
+      ${card('🛋 ' + comfort, t('舒適度') + '：' + t('家具越多越舒適，離線收入越多'))}
+      ${card('💗 ' + Math.round(HM.care(S) * 100) + '%', t('照顧度') + '：' + t('睡窩、飼料碗夠不夠所有貓狗用'))}
+      ${card('💤 💰' + rt.gold + '/h', t('離線收入：每小時 💰{g} 🥫{c}（最多 {h} 小時）', { g: rt.gold, c: rt.cans, h: D.OFFLINE_MAX }))}</div>
+      <span class="hbtns"><button class="btn sm" data-hzoom="-1" title="${t('縮小')}">🔍−</button><button class="btn sm" data-hzoom="1" title="${t('放大')}">🔍＋</button>
+      <button class="btn sm ${build ? 'gold' : ''}" data-hbuild>${build ? '✔ ' + t('佈置完成') : '🛠 ' + t('佈置')}</button><button class="btn sm" data-hclose>✕</button></span></div>
     <div class="hmain"><div class="hroom"><canvas id="hcv" width="${W()}" height="${H()}"></canvas><div class="hmsg" id="hmsg"></div></div>
     ${build ? `<div class="hpanel">${panel()}</div>` : `<div class="hhint dim small">${t('點貓狗可以摸摸牠。按「佈置」可以買家具、移動家具、換地板和牆壁。')}</div>`}</div>`;
   cv = root.querySelector('#hcv'); g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -52,9 +59,10 @@ function panel() {
   const holdBar = hold ? `<div class="hhold">${t('拿著：{n}', { n: t(D.FURN[hold.t].n) })}　<small class="dim">${t('點房間的格子放下')}</small>
       ${hold.isNew ? `<button class="btn sm" data-hcancel>${t('不買了')}</button>` : `<button class="btn sm" data-hsell>💰 ${t('賣掉（+{n}）', { n: Math.floor(D.FURN[hold.t].price * D.FURN_SELL) })}</button><button class="btn sm" data-hcancel>${t('放回原位')}</button>`}</div>` : `<div class="dim small">${t('點家具可以拿起來移動；點下面的家具買一個新的。')}</div>`;
   if (cat === 'deco') {
-    const sw = (k, tbl, cur) => Object.entries(tbl).map(([id, [n, c]]) => `<button class="sw ${cur === id ? 'on' : ''}" data-hdeco="${k}:${id}" title="${t(n)}" style="background:${c}"></button>`).join('');
-    return tabs + `<div class="adrow"><b>${t('地板')}</b>（💰${D.DECO_COST}）<div class="chips">${sw('floor', D.HOME_FLOORS, S.home.floor)}</div></div>
-      <div class="adrow"><b>${t('牆壁')}</b>（💰${D.DECO_COST}）<div class="chips">${sw('wall', D.HOME_WALLS, S.home.wall)}</div></div>`;
+    const bg = (c, pat) => pat === 'stripe' ? `repeating-linear-gradient(90deg,${c} 0 5px,#fff 5px 9px)` : pat === 'panel' ? `linear-gradient(${c} 50%,${A.shade(c, -0.25)} 50%)` : c;
+    const sw = (k, tbl, cur) => Object.entries(tbl).map(([id, [n, c, pat]]) => `<button class="sw ${cur === id ? 'on' : ''} ${pat ? 'tex' : ''}" data-hdeco="${k}:${id}" title="${t(n)}" style="background:${bg(c, pat)}"></button>`).join('');
+    return tabs + `<div class="adrow"><b>${t('地板')}</b>（${t('免費')}）<div class="chips">${sw('floor', D.HOME_FLOORS, S.home.floor)}</div></div>
+      <div class="adrow"><b>${t('牆壁')}</b>（${t('免費')}）<div class="chips">${sw('wall', D.HOME_WALLS, S.home.wall)}</div><small class="dim">${t('最後兩個是有花紋的材質：條紋壁紙、木頭護牆板')}</small></div>`;
   }
   const cards = D.FURN_ORDER.map(id => {
     const F = D.FURN[id], c = A.furn(id), who = F.who === 'cat' ? '🐱' : F.who === 'dog' ? '🐶' : F.who === 'any' ? '🐱🐶' : '';
@@ -80,7 +88,7 @@ function bind() {
     if (d.hbuy) { if (hold && !hold.isNew) cancelHold(); hold = { t: d.hbuy, isNew: true }; render(); }
     if (d.hcancel != null) { cancelHold(); render(); }
     if (d.hsell != null && hold) { const v = Math.floor(D.FURN[hold.t].price * D.FURN_SELL); S.gold += v; G.UI.toast(t('賣掉了 {n}（+💰{v}）', { n: t(D.FURN[hold.t].n), v })); hold = null; G.game.save(); render(); }
-    if (d.hdeco) { const [k, v] = d.hdeco.split(':'); if (S.home[k] === v) return; if (S.gold < D.DECO_COST) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.DECO_COST; S.home[k] = v; G.game.save(); render(); }
+    if (d.hdeco) { const [k, v] = d.hdeco.split(':'); if (S.home[k] === v) return; S.home[k] = v; G.game.save(); render(); } // 第 26 輪：裝潢免費
   };
   // 縮放：按鈕、滑鼠滾輪、雙指捏合
   const room = root.querySelector('.hroom');
@@ -171,9 +179,11 @@ function petTick(q, dt) {
 
 // ── 畫房間 ───────────────────────────────────────────────────────────
 function drawRoom() {
-  const S = G.S, wc = (D.HOME_WALLS[S.home.wall] || D.HOME_WALLS.cream)[1], fc = (D.HOME_FLOORS[S.home.floor] || D.HOME_FLOORS.wood)[1];
+  const S = G.S, WL = D.HOME_WALLS[S.home.wall] || D.HOME_WALLS.cream, wc = WL[1], fc = (D.HOME_FLOORS[S.home.floor] || D.HOME_FLOORS.wood)[1];
   px(g, 0, 0, W(), WALL, wc);
-  for (let x = 0; x < W(); x += 8) px(g, x, 0, 1, WALL - 8, A.shade(wc, -0.05));
+  if (WL[2] === 'stripe') { for (let x = 0; x < W(); x += 8) { px(g, x, 0, 4, WALL - 9, '#fff6f9'); px(g, x + 5, 0, 1, WALL - 9, A.shade(wc, -0.12)); } for (let y = 4; y < WALL - 10; y += 10) for (let x = 2; x < W(); x += 16) px(g, x, y, 1, 1, '#e57ba0'); }
+  else if (WL[2] === 'panel') { const top = Math.floor(WALL * 0.45); for (let x = 0; x < W(); x += 8) px(g, x, 0, 1, top, A.shade(wc, 0.15)); px(g, 0, top, W(), WALL - top - 9, A.shade(wc, -0.22)); px(g, 0, top, W(), 2, A.shade(wc, -0.45)); for (let x = 0; x < W(); x += 12) { px(g, x, top + 2, 1, WALL - top - 11, A.shade(wc, -0.4)); px(g, x + 1, top + 2, 1, WALL - top - 11, A.shade(wc, 0)); } }
+  else for (let x = 0; x < W(); x += 8) px(g, x, 0, 1, WALL - 8, A.shade(wc, -0.05));
   px(g, 0, WALL - 9, W(), 9, A.shade(wc, -0.18)); px(g, 0, WALL - 9, W(), 1, A.shade(wc, 0.3)); px(g, 0, WALL - 2, W(), 2, A.shade(wc, -0.4));
   // 窗戶（外面依時間變色）
   for (const wx of [40, W() - 64]) { px(g, wx - 1, 5, 26, 20, '#6d4c41'); px(g, wx, 6, 24, 18, '#9fdcff'); px(g, wx + 11, 6, 2, 18, '#6d4c41'); px(g, wx, 14, 24, 2, '#6d4c41'); px(g, wx + 2, 8, 4, 2, '#e3f6ff'); }

@@ -28,6 +28,9 @@
 - 特殊貓狗 `D.SPECIAL_PETS`（一小格，`special`＝`D.MECH` 機制，放進穿著的盔甲才有效、重複無效），許願井（`D.PLACES.well`）搜到。
 - 小地圖 `js/minimap.js`（G.MM）：可以傳送回自己的家、浪浪動物之家。
 - 迷霧沼澤：森林再往南（`D.SWAMP_Z`～`D.WORLD_Z`），王列表 `D.FOREST.bosses`。
+- 第 26 輪新地圖：亂葬岡（`D.GRAVE_Z`～`D.WORLD_Z`）、沙丘／城市遺跡（`D.SIDE`，|x| 46～110，只從 z≈0 的小路接過去；區域有 x0/x1）。地圖建在 `js/regions.js`（G.RG，也管王的寶箱、帳篷、地上引導線），美術在 `js/art-world2.js`。野外判斷 `CB.wild()`。
+- Boss 卡 `js/cards.js`（G.BC，`D.CARDS`、`S.cards`；`BC.ctx`＝這場戰鬥選到的卡，`K.stats` 會加進去）＋沙丘神槍手威席；教堂地牢 `js/dungeon.js`（G.DG，`D.DUNGEON`，房間在地圖外 z<-46）。
+- 新手提示：`S.seen`（k 騎士頭像、pack 配置盔甲、arena 比武大會）沒看過會閃；紅點：技能點、新貓狗（`S.petSeen`）、新 Boss 卡（`S.cardNew`）。`nolabel` 的地點不顯示名字。
 - 自己的家：`D.PLACES.house`，`S.house` 買了沒、`S.home`（furn 家具、floor、wall）；家具 `D.FURN`。
 - 罐罐：`S.cans`，用來收養流浪貓狗、到浪浪動物之家認養；10 金幣 = 1 罐（`D.CAN_RATE`）。
 - 存檔 key `meowoof-knights-save-v1`，設定 key `meowoof-knights-settings`。

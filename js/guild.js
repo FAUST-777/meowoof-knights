@@ -91,7 +91,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
   if (k === 'tab') tab = a;
-  if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) Q()[a] = 0; }
+  if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) { Q()[a] = 0; const B = D.BOUNTIES.find(x => x.id === a); if (B && G.RG) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); } } }
   if (k === 'drop') delete Q()[a];
   if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
   if (k === 'look') { m[a] = c; G.CB.syncMate(); }

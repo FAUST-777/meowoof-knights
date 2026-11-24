@@ -2,7 +2,7 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, t = (s, p) => G.t(s, p), MM = G.MM = {};
-const X0 = -42, X1 = 42, Z0 = -48, Z1 = () => D.WORLD_Z + 2;
+const X0 = -D.SIDE.x1 - 2, X1 = D.SIDE.x1 + 2, Z0 = -48, Z1 = () => D.WORLD_Z + 2;
 let root, cv, g, timer = null, k = 2;
 MM.isOpen = () => root && !root.hidden;
 // 可以傳送的地點
@@ -24,6 +24,7 @@ MM.open = function () {
     const b = e.target.closest('[data-mmtp]'); if (!b) return;
     const pl = D.PLACES[b.dataset.mmtp];
     if (G.CB && G.CB.duel()) return;
+    if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
     G.W.teleport(pl.door[0], pl.door[1] + 0.8); MM.close();
     G.UI.toast(t('傳送到「{n}」', { n: b.querySelector('small').textContent }));
   };
@@ -33,11 +34,15 @@ const pos = (x, z) => ({ x: (x - X0) * k, y: (z - Z0) * k });
 function rect(x0, z0, x1, z1, col) { const a = pos(x0, z0), b = pos(x1, z1); g.fillStyle = col; g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); }
 function draw() {
   const F = D.FOREST;
-  rect(X0, Z0, X1, F.z0, '#8fd36a'); rect(X0, F.z0, X1, D.SWAMP_Z, '#2f4d2b'); rect(X0, D.SWAMP_Z, X1, Z1(), '#4a4a2c');
+  const SD = D.SIDE;
+  g.fillStyle = '#1b1a20'; g.fillRect(0, 0, cv.width, cv.height);
+  rect(-42, Z0, 42, F.z0, '#8fd36a'); rect(-42, F.z0, 42, D.SWAMP_Z, '#2f4d2b'); rect(-42, D.SWAMP_Z, 42, D.GRAVE_Z, '#4a4a2c'); rect(-42, D.GRAVE_Z, 42, Z1(), '#3d3741');
+  rect(SD.x0 - 4, SD.z0, SD.x1, SD.z1, '#e6c88c'); rect(-SD.x1, SD.z0, -SD.x0 + 4, SD.z1, '#62666e');
+  rect(40, -SD.gate, SD.x0, SD.gate, '#e9c98f'); rect(-SD.x0, -SD.gate, -40, SD.gate, '#e9c98f');
   // 路
   g.strokeStyle = '#e9c98f'; g.lineWidth = Math.max(2, k * 1.6); g.beginPath();
   const L = (x0, z0, x1, z1) => { const a = pos(x0, z0), b = pos(x1, z1); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); };
-  L(-26, 0, 28, 0); L(0, -16, 0, 16); L(-2, 12, -2, F.z0);
+  L(-50, 1.2, 50, 1.4); L(0, -16, 0, 16); L(-2, 12, -2, F.z0);
   g.stroke(); g.beginPath();
   for (let z = F.z0; z < Z1() - 2; z += 2) { const a = pos(F.pathX(z), z), b = pos(F.pathX(z + 2), z + 2); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
   g.strokeStyle = 'rgba(233,201,143,.55)'; g.stroke();
@@ -45,12 +50,12 @@ function draw() {
   const A_ = D.PLACES.arena, c = pos(A_.x, A_.z); g.fillStyle = '#f2dfae'; g.beginPath(); g.ellipse(c.x, c.y, 15 * k, 11 * k, 0, 0, Math.PI * 2); g.fill();
   // 建築
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(10 + k * 2)}px sans-serif`;
-  const icon = { smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣' };
-  for (const [id, p] of Object.entries(D.PLACES)) { const q = pos(p.x, p.z); g.fillText(icon[id] || '•', q.x, q.y); }
+  const icon = { smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠' };
+  for (const [id, p] of Object.entries(D.PLACES)) { if (!icon[id] && !p.chest) continue; const q = pos(p.x, p.z); g.fillText(p.chest ? '🎁' : icon[id], q.x, q.y); }
   for (const B of F.bosses) { const q = pos(B.x, B.z); g.fillText('👑', q.x, q.y); }
   // 區域名
   g.font = `bold ${Math.round(8 + k * 2)}px sans-serif`; g.fillStyle = 'rgba(255,255,255,.75)';
-  for (const z of F.zones) { const q = pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - 20, q.y); }
+  for (const z of F.zones) { const q = z.x0 != null ? pos((z.x0 + z.x1) / 2, SD.z0 + 6) : pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - (z.x0 != null ? 0 : 20), q.y); }
   // 夥伴、主角
   const mt = G.CB && G.CB.mate(); if (mt && mt.alive) { const q = pos(mt.x, mt.z); g.fillStyle = '#69f0ae'; g.beginPath(); g.arc(q.x, q.y, 3 + k, 0, 7); g.fill(); }
   const p = G.W.pos(), q = pos(p.x, p.z); g.fillStyle = '#ff1744'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 4 + k, 0, 7); g.fill(); g.stroke();

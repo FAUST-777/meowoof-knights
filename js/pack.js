@@ -7,6 +7,7 @@ const SLOT_BG = { o: '#f6ead2', H: '#ffd6e0', A: '#ffd2c2', C: '#d4e6ff', G: '#d
 
 PK.open = function () {
   root = document.getElementById('pack'); root.hidden = false; armorId = G.S.armor; hold = null;
+  (G.S.seen ||= {}).pack = 1; G.S.petSeen = G.S.nid - 1; // 第 26 輪：看過了 → 不再閃、新貓狗紅點消掉
   render();
 };
 PK.close = function () { if (hold) cancelHold(); root.hidden = true; G.game.save(); G.W.refreshPlayer(); G.UI.hud();  if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
@@ -98,7 +99,7 @@ function render() {
 function presets() { const S = G.S; if (!Array.isArray(S.presets)) S.presets = []; while (S.presets.length < D.PRESET_MAX) S.presets.push(null); return S.presets; }
 function presetsHtml() {
   return presets().map((p, i) => p
-    ? `<div class="pslot on"><button class="pload" data-pre="load:${i}"><b>${i + 1}. ${p.name ? p.name.replace(/[<>&"]/g, '') : t('組合 {n}', { n: i + 1 })}</b><small>${t(D.ARMORS[p.armor] ? D.ARMORS[p.armor].n : '?')}・${t('{n} 隻', { n: p.items.length })}</small></button><span><button class="btn sm" data-pre="save:${i}" title="${t('用目前這套覆蓋')}">💾</button><button class="btn sm" data-pre="del:${i}" title="${t('刪除')}">✕</button></span></div>`
+    ? `<div class="pslot on"><button class="pload" data-pre="load:${i}"><b>${i + 1}. ${p.name ? p.name.replace(/[<>&"]/g, '') : t('組合 {n}', { n: i + 1 })}</b><small>${t(D.ARMORS[p.armor] ? D.ARMORS[p.armor].n : '?')}・${t('{n} 隻', { n: p.items.length })}</small></button><span><button class="btn sm" data-pre="eye:${i}" title="${t('看這套加了什麼')}">👁</button><button class="btn sm" data-pre="save:${i}" title="${t('用目前這套覆蓋')}">💾</button><button class="btn sm" data-pre="del:${i}" title="${t('刪除')}">✕</button></span></div>`
     : `<div class="pslot"><button class="pload" data-pre="save:${i}"><b>${i + 1}. ＋ ${t('記住這套')}</b><small class="dim">${t('空的')}</small></button></div>`).join('');
 }
 function presetDo(spec) {
@@ -108,6 +109,13 @@ function presetDo(spec) {
     if (!items.length) { G.UI.toast(t('這套盔甲是空的，先塞幾隻貓狗再記住')); return; }
     if (list[n] && !confirm(t('要用目前這套覆蓋「組合 {n}」嗎？', { n: n + 1 }))) return;
     list[n] = { armor: armorId, items, name: '' }; G.UI.toast(t('記住了！組合 {n}', { n: n + 1 }));
+  }
+  if (k === 'eye') { // 👁：看這組加了什麼（不用套用）
+    const p = list[n]; if (!p || !D.ARMORS[p.armor]) return;
+    const S2 = Object.assign({}, S, { packs: Object.assign({}, S.packs, { [p.armor]: p.items.filter(it => K.pet(S, it.u)).map(it => Object.assign({}, it)) }) });
+    const st = K.stats(S2, p.armor);
+    G.UI.modal(`<h2>👁 ${t('組合 {n}', { n: n + 1 })}：${t(D.ARMORS[p.armor].n)}</h2><div class="pstats">${G.UI.armorAdds(st)}${G.UI.statsDetail(st)}</div><div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
+    return;
   }
   if (k === 'del') { if (!confirm(t('刪除「組合 {n}」？', { n: n + 1 }))) return; list[n] = null; }
   if (k === 'load') {
@@ -131,24 +139,12 @@ function cansHtml() {
 function statsHtml(st) {
   const fb = st.fillName ? `<b class="ok">${t(st.fillName)} +${Math.round(st.fillBonus * 100)}%</b>` : `<span class="dim">${t('塞到 75% 以上有加成')}</span>`;
   const syn = [];
-  if (st.synList.cat) syn.push(`${t(D.SYNERGY.cat.n)} ×${st.synList.cat}（💥+${st.synList.cat * D.SYNERGY.cat.v}%）`);
+  if (st.synList.cat) syn.push(`${t(D.SYNERGY.cat.n)} ×${st.synList.cat}（❤+${Math.round(st.synList.cat * D.SYNERGY.cat.v * st.mult)}）`);
   if (st.synList.dog) syn.push(`${t(D.SYNERGY.dog.n)} ×${st.synList.dog}（🛡+${st.synList.dog * D.SYNERGY.dog.v}）`);
   const M = D.PET_MUL;
   return `<div class="fill"><div class="fbar"><i style="width:${Math.round(st.fill * 100)}%"></i></div><span>${t('塞滿')} ${st.filled}/${st.total}（${Math.round(st.fill * 100)}%）</span> ${fb}</div>
-    <div class="sgrid">
-      <div>⚔ ${t('攻擊')}<b>${st.atk}</b></div><div>🛡 ${t('防禦')}<b>${st.def}</b></div>
-      <div>❤ ${t('體力')}<b>${st.hp}</b></div><div>⚡ ${t('攻速')}<b>+${st.aspd}%</b></div>
-    </div>
-    <div class="sdet">
-      <div>💥 ${t('暴擊率')}<b>${Math.round(st.crit)}%</b></div>
-      <div>🔥 ${t('暴擊傷害')}<b>${Math.round(D.CRIT_MUL * 100 + st.critDmg)}%</b></div>
-      <div>💨 ${t('閃避')}<b>${Math.round(st.dodge * 10) / 10}%</b></div>
-      <div>🔰 ${t('格擋率')}<b>${st.blk}%</b></div>
-      <div>🌵 ${t('反彈')}<b>${st.thorns ? st.thorns + '%' : '—'}</b></div>
-      <div>🩸 ${t('吸血')}<b>${st.leech ? st.leech + '%' : '—'}</b></div>
-      <div>💗 ${t('回血')}<b>${st.regen ? st.regen + '%/s' : '—'}</b></div>
-      <div>🏆 ${t('戰力')}<b>${K.power(st)}</b></div>
-    </div>
+    ${G.UI.armorAdds(st)}
+    ${G.UI.statsDetail(st)}
     <div class="dim small">${t('貓狗能力在盔甲裡：⚔×{a}、🛡×{d}、❤×{h}（再乘上塞滿加成）。武器只是小加成。', { a: M.atk, d: M.def, h: M.hp })}</div>
     <div class="dim small">${t('格子加成')}：⛑${t('頭盔')} ❤+${D.SLOT.H.v}／${t('格')}　⚔${t('手臂')} ⚔+${D.SLOT.A.v}　🛡${t('胸甲')} 🛡+${D.SLOT.C.v}　👢${t('腿甲')} ⚡+${D.SLOT.G.v}%</div>
     ${syn.length ? `<div class="small ok">${syn.join('　')}</div>` : `<div class="dim small">${t('貓貼貓、狗貼狗有額外加成')}</div>`}`;

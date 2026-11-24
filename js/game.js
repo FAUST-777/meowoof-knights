@@ -10,6 +10,7 @@ game.newState = function () {
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
     lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
     house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, mate: null, wellT: 0,
+    seen: {}, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
     pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [],
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
@@ -21,7 +22,11 @@ game.load = function () {
   try { S = JSON.parse(localStorage.getItem(D.SAVE_KEY)); } catch (e) { S = null; }
   if (!S || !S.v) { const n = game.newState(); G.SK.migrate(n); return n; }
   const base = game.newState();
+  // 第 26 輪：舊存檔不要整排紅點、閃爍
+  if (S.seen == null && S.story) S.seen = { k: 1, pack: 1, arena: (S.wins && (S.wins.duel || []).length + (S.wins.joust || []).length) ? 1 : 0 };
+  if (S.petSeen == null) S.petSeen = (S.nid || 1) - 1;
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
+  if (S.pos && (S.pos.z < -46 || !isFinite(S.pos.x))) S.pos = { x: D.PLACES.church.door[0], z: D.PLACES.church.door[1] + 0.8 }; // 在地牢裡關掉遊戲 → 回到教堂
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
   for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.ridToStats(P); D.PETS[id] = P; }
@@ -61,7 +66,7 @@ game.saveSettings = () => { try { localStorage.setItem(D.SET_KEY, JSON.stringify
 game.mood = function () {
   if (G.J && G.J.active()) return G.J.active() === 'joust' ? 'joust' : 'duel';
   if (G.CB && G.CB.duel()) return 'duel';
-  if (G.S && G.S.pos && G.S.pos.z > D.FOREST.z0) return 'duel';
+  if (G.S && G.S.pos && (G.S.pos.z > D.FOREST.z0 || Math.abs(G.S.pos.x) > 44 || G.S.pos.z < -60)) return 'duel';
   return G.S && G.S.pos && G.S.pos.z < -14 ? 'arena' : 'village';
 };
 

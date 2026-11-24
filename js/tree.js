@@ -3,7 +3,7 @@ window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
 let root, tree = 'fur', sel = null, pop = false; // pop：手機版點技能後跳出的半透明說明視窗
-const TYPE = { passive: '被動', aura: '靈氣（放進技能列就開著，自己和隊友都有效）', active: '主動（放進技能列）' };
+const TYPE = { passive: '● 被動（圓形：學了就有效）', aura: '◆ 靈氣（放進技能列就開著，自己和隊友都有效）', active: '■ 主動（方形：放進技能列）' };
 
 TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
 TR.close = function () { pop = false; root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
@@ -64,7 +64,8 @@ function info() {
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>
     <button class="btn gold big" data-learn="${sel}" ${why ? 'disabled' : ''}>${why ? t(why) : t('學習（技能點 -1）')}</button>
-    ${l && SK.slottable(sel) ? (SK.slots(S).includes(sel) ? `<div class="dim small">✔ ${t('在技能列第 {n} 格', { n: SK.slots(S).indexOf(sel) + 1 })}</div>` : `<button class="btn sm" data-tbar="${sel}">＋ ${t('放進技能列')}</button>`) : ''}`;
+    ${l && SK.slottable(sel) ? (SK.slots(S).includes(sel) ? `<div class="tbarin">✔ ${t('在技能列第 {n} 格', { n: SK.slots(S).indexOf(sel) + 1 })} <button class="btn sm" data-tbarout="${sel}">${t('拿下來')}</button></div>`
+      : `<div class="tbarin"><button class="btn gold" data-tbar="${sel}">＋ ${t('加入技能列')}</button>${SK.slots(S).includes(null) ? '' : `<div class="dim small">${t('技能列滿了，點一格換掉：')}</div><div class="tslots">${SK.slots(S).map((id, i) => `<button class="btn sm" data-tslot="${i}">${i + 1} ${D.SKILLS[id].icon}</button>`).join('')}</div>`}</div>`) : ''}`;
 }
 
 TR.bind = function () {
@@ -78,7 +79,9 @@ TR.bind = function () {
     // 第一次點：選起來（手機跳出說明視窗）；再點同一個：加點
     if (d.sk) { if (sel === d.sk && (pop || !mobile()) && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; pop = mobile(); render(); } }
     if (d.learn) learn(d.learn);
-    if (d.tbar) { if (SK.autoSlot(S, d.tbar) < 0) { G.UI.toast(t('技能列 6 格都滿了：點上面的格子換掉一個')); G.UI.slotSel = 0; } G.game.save(); render(); }
+    if (d.tbar) { if (SK.autoSlot(S, d.tbar) < 0) G.UI.toast(t('技能列 6 格都滿了：點一格換掉')); else G.UI.toast(t('「{n}」加入技能列了', { n: t(D.SKILLS[d.tbar].n) })); G.game.save(); render(); }
+    if (d.tslot != null && sel) { SK.setSlot(S, +d.tslot, sel); G.UI.toast(t('「{n}」加入技能列了', { n: t(D.SKILLS[sel].n) })); G.game.save(); render(); }
+    if (d.tbarout) { const i = SK.slots(S).indexOf(d.tbarout); if (i >= 0) SK.clearSlot(S, i); G.game.save(); render(); }
     if (d.ttoggle != null) {
       const r = SK.toggle(S, tree);
       if (r === 'full') G.UI.toast(t('最多只能開啟 {n} 個體系，先關掉一個', { n: D.TREE_ON_MAX }));

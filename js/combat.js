@@ -124,6 +124,8 @@ const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (ha
 const leechOf = u => u.leech + sv(u, 'leechP') + (u.aura.leech || 0);
 function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
+// 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
+CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
 CB.speedMul = () => (1 + ((P && P.aura.dodge) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100); // 靈氣＋馬的走路速度
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
@@ -193,14 +195,21 @@ function die(u, src) {
   u.dying = 0.45;
 }
 function reward(u) {
-  const S = G.S, m = D.MOBS[u.mob], xp = D.mobXp(u.lv, m), gold = D.mobGold(u.lv, m);
+  const S = G.S, m = D.MOBS[u.mob], mm = u.minion ? 0.3 : 1; // 王召喚出來的小怪：獎勵少一點
+  const xp = Math.round(D.mobXp(u.lv, m) * mm * (P.mech && P.mech.xp ? 1.25 : 1)), gold = Math.round(D.mobGold(u.lv, m) * mm * (P.mech && P.mech.gold ? 1.25 : 1));
   S.gold += gold; S.stats.kill++;
   float(u, '💰+' + gold + '  ⭐+' + xp, '#ffe082');
   const up = SK.gainXp(S, xp);
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
-  if (m.boss) { const B = D.FOREST.bosses.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) })); }
+  if (m.boss && !u.dg) {
+    const B = D.FOREST.bosses.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
+    if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
+    if (D.FOREST.chests[u.mob]) { (S.chests ||= {})[u.mob] = 'ready'; if (G.RG) G.RG.syncChests(); G.UI.toast(t('🎁 「{n}」旁邊的寶箱可以打開了！', { n: t(m.n) })); }
+  }
   if (G.GD) G.GD.onKill(u.mob);
-  if (R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m);
+  if (G.RG) G.RG.guideOff();
+  if (u.dg && G.DG) G.DG.onKill(u);
+  if (!u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m);
   hudT = 0;
 }
 // 救出被抓走的貓狗
@@ -216,6 +225,7 @@ function rescue(u, m) {
 }
 function playerDown() {
   if (duel) { P.hp = 0; P.pose = 'down'; duelEnd(false); return; }
+  if (G.DG && G.DG.active()) { for (const u of units.slice()) if (u.owner) removeUnit(u); P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.DG.fail(); return; }
   G.UI.toast(t('你倒下了……貓狗們合力把你拖回家'));
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
@@ -289,7 +299,7 @@ function cast(id, manual, c = P) {
     case 'n_ult': if (summonCount(c, 'golem') >= 1) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon(c, 'golem', 1, v); fxRing(c, '#9e9e9e'); break;
     default: return false;
   } } finally { casting = null; }
-  c.cds[id] = s.cd * (c.mech && c.mech.cdr ? 0.8 : 1); c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
+  c.cds[id] = s.cd * (1 - Math.min(60, (c.base && c.base.cdr) || 0) / 100); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
   float(c, '「' + t(s.n) + '」', '#81d4fa', true);
   if (c.ps.castHeal) heal(c, c.max * c.ps.castHeal / 100, true);
   return true;
@@ -422,7 +432,7 @@ function playerAI(dt) {
   }
   if (tg && canAct && dist(P, tg) <= P.range + 0.3 && P.t <= 0) attack(P, tg);
   castT -= dt;
-  if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || P.z > D.FOREST.z0)) { castT = 0.45; autoCast(); }
+  if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || CB.wild())) { castT = 0.45; autoCast(); }
 }
 CB.wantMove = function (x, z) {
   if (duel || !P || manualT > 0) return null;
@@ -456,28 +466,37 @@ CB.pickAt = function (x, z) {
 };
 
 // ── 森林生怪 ─────────────────────────────────────────────────────────
-function zoneAt(z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1); }
+// 第 26 輪：區域也看 x（沙丘、城市遺跡在村子左右兩邊）
+function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1 && (q.x0 != null ? x >= q.x0 && x < q.x1 : Math.abs(x) <= 44)); }
 function spawnMob(id, lv, x, z, boss) {
   const m = D.MOBS[id], sc = D.mobScale(lv);
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
     spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => A.mob(id, f), boss });
 }
 function forestTick(dt) {
-  const F = D.FOREST, zi = P.z > F.z0 ? zoneAt(P.z) : -1;
-  if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast('🌲 ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
+  const F = D.FOREST, zi = zoneAt(P.x, P.z);
+  if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast((q.icon || '🌲') + ' ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
   for (const u of units.slice()) if (u.kind === 'mob' && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
-    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.aggro = 12; G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.aggro = 12; G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+  }
+  // 巫妖王：打起來之後會一直召喚殭屍和骷髏
+  for (const u of units.slice()) {
+    const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg) continue;
+    u.sumT = (u.sumT ?? 2) - dt; if (u.sumT > 0) continue; u.sumT = 6;
+    const n = units.filter(x => x.minionOf === u && x.alive).length;
+    for (let i = 0; i < Math.min(3, 9 - n); i++) { const a = R() * Math.PI * 2, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * 3, u.z + Math.sin(a) * 2.5); mi.minionOf = u; mi.minion = true; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
+    if (n < 9) float(u, t('召喚亡者！'), '#80d8ff', true);
   }
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
   if (units.filter(u => u.kind === 'mob').length >= F.max) return;
   for (let k = 0; k < 8; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-    const q = F.zones[zoneAt(z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
-    const depth = (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
+    const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
+    const depth = q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
     spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
   }
 }
@@ -564,6 +583,10 @@ function duelLeave() {
   CB.refresh(); G.UI.hud(); G.game.save(); barKey = '';
 }
 CB.leaveDuel = duelLeave;
+// 地牢用：生怪、清掉所有怪
+CB.spawnMob = (id, lv, x, z, boss) => spawnMob(id, lv, x, z, boss);
+CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
+CB.focus = u => { focus = u; manualT = 0; };
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
 CB.tick = function (dt) {
@@ -595,7 +618,7 @@ CB.tick = function (dt) {
     const dps = sv(u, 'bleed') + sv(u, 'poison');
     if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
     let rg = u.regen + (u.aura.regen || 0);
-    if (u === P && !duel) { if (P.z < D.FOREST.z0 - 4) rg += D.TOWN_REGEN; else if (P.hurtT > 3) rg += D.OOC_REGEN + (ps.ooc || 0); }
+    if (u === P && !duel) { if (!CB.wild()) rg += D.TOWN_REGEN; else if (P.hurtT > 3) rg += D.OOC_REGEN + (ps.ooc || 0); }
     if (rg > 0 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * rg / 100 * dt);
     const hot = sv(u, 'hot'); if (hot > 0) heal(u, hot * dt, true);
     if (u.poseT > 0) { u.poseT -= dt; if (u.poseT <= 0) u.pose = ''; }
@@ -680,7 +703,7 @@ function fxRing(u, col) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.P
 
 // 技能列（下方）：森林裡、比武時出現
 function hud(dt) {
-  const S = G.S, inF = P.z > D.FOREST.z0 - 6, vis = !!duel || inF || foes(P).length > 0;
+  const S = G.S, inF = CB.wild(), vis = !!duel || inF || foes(P).length > 0;
   const busy = G.UI.busy() && !duel;
   barEl.hidden = !vis || busy;
   if (barEl.hidden) return;

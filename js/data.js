@@ -65,6 +65,8 @@ D.MECH = {
   share:   '生命共享：你被打時，夥伴幫你分擔 5% 傷害',
   leech:   '吸血 +5%',
   aspd:    '攻擊速度 +25%',
+  gold:    '打怪金幣 +25%',
+  xp:      '打怪經驗 +25%',
 };
 const SPC = (n, kind, mech, fur, dark, style, desc) => ({ n, kind, shape: ['H'], atk: 1, def: 1, hp: 1, price: 400, special: mech, look: { fur, dark, belly: '#ffffff', pat: 'plain', ear: style.ear === 'dog' ? 'point' : style.ear }, style, desc });
 D.SPECIAL_PETS = {
@@ -78,6 +80,9 @@ D.SPECIAL_PETS = {
   sp_taunt: SPC('大嗓門吉娃娃', 'dog', 'taunt', '#f3c69b', '#a1662f', { ear: 'dog', face: 'plain', tail: 'thin', eye: '#3b2a24' }, '一直叫，怪物都氣得只想打你。'),
   sp_share: SPC('守護小白狗', 'dog', 'share', '#fafafa', '#d7ccc8', { ear: 'flop', face: 'plain', tail: 'fluff' }, '會把你的痛分一點給夥伴。'),
   sp_aspd:  SPC('疾風虎斑貓', 'cat', 'aspd', '#bcaaa4', '#5d4037', { ear: 'cat', face: 'tabby', tail: 'cat', ringTail: true, eye: '#69f0ae' }, '爪子快到看不見。'),
+  // 比武大會帳篷裡的一貓一狗（只能從帳篷劇情拿到）
+  sp_clown: Object.assign(SPC('馬戲團小丑貓', 'cat', 'xp', '#fff3e0', '#ff7043', { ear: 'cat', face: 'calico', tail: 'cat', eye: '#42a5f5' }, '戴著小丑帽，什麼都學得特別快。'), { tent: true }),
+  sp_coin:  Object.assign(SPC('叼金幣的柴犬', 'dog', 'gold', '#f0a04b', '#c46a1d', { ear: 'dog', face: 'shiba', tail: 'curl', tip: true, eye: '#ffd54f' }, '嘴裡永遠叼著一枚金幣，打倒的怪物都會多掉錢。'), { tent: true }),
   sp_leech: SPC('吸血鬼黑貓', 'cat', 'leech', '#2b2b34', '#7f0000', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ff1744' }, '有兩顆小尖牙。'),
 };
 Object.assign(D.PETS, D.SPECIAL_PETS); // 特殊貓狗不在 PET_ORDER（不會變成流浪貓狗、也不會被救出）
@@ -95,23 +100,23 @@ D.SLOT = {
 D.ARMORS = {
   scare: { n: '稻草人的舊盔甲', price: 0, def: 1, hp: 4, color: '#a1887f', trim: '#6d4c41',
     grid: ['.HHH.', 'AoCoA', 'AoCoA', '.ooo.', '.G.G.'], desc: '從田裡借來的，有點小。' },
-  iron:  { n: '鐵皮騎士甲', price: 300, def: 3, hp: 8, color: '#b0bec5', trim: '#546e7a',
+  iron:  { n: '鐵皮騎士甲', price: 150, def: 3, hp: 8, color: '#b0bec5', trim: '#546e7a',
     grid: ['..HH..', '.HHHH.', 'AACCAA', 'AoCCoA', '.oooo.', '.oooo.', '.GG.GG', '.G..G.'], desc: '標準的騎士盔甲，空間大很多。' },
-  royal: { n: '王國聖騎士全身甲', price: 900, def: 6, hp: 14, color: '#fff3c4', trim: '#c79a2c',
+  royal: { n: '王國聖騎士全身甲', price: 420, def: 6, hp: 14, color: '#fff3c4', trim: '#c79a2c',
     grid: ['..HHH..', '.HHHHH.', 'AAoCoAA', 'AAoCCAA', 'A.CCC.A', '.ooooo.', '.ooooo.', '.GG.GG.', '.GG.GG.'], desc: '金光閃閃，冠軍穿的那種。' },
   lion:  { n: '傳說・獅心王鎧甲', price: 0, legend: true, def: 14, hp: 40, color: '#ffe08a', trim: '#b8860b',
     grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'AAoCCCoAA', 'A.oCCCo.A', '.ooooooo.', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GGG.GGG.'], desc: '騎馬衝鋒冠軍獎品。裡面可以塞下一整個貓狗社區。' },
-  mk87:  { n: '帝國動力甲Mk-87', price: 4200, def: 16, hp: 48, color: '#7d8b99', trim: '#ff6d00',
+  mk87:  { n: '帝國動力甲Mk-87', price: 2000, def: 16, hp: 48, color: '#7d8b99', trim: '#ff6d00',
     grid: ['...HHHHH...', '..HHHHHHH..', '..HHHHHHH..', 'AAAAoCoAAAA', 'AAAoCCCoAAA', 'AA.oCCCo.AA', 'AA.oCCCo.AA', '...ooooo...', '..ooooooo..', '..ooooooo..', '.GGGG.GGGG.', '.GGGG.GGGG.', '.GGG...GGG.'],
     desc: '帝國工坊最新型的動力裝甲，背後的散熱管會噴出蒸氣。裡面大到可以讓貓狗們開運動會。' },
-  dragon:{ n: '龍鱗巨人鎧甲', price: 1800, def: 9, hp: 20, color: '#7fc8c0', trim: '#2f6f68',
+  dragon:{ n: '龍鱗巨人鎧甲', price: 850, def: 9, hp: 20, color: '#7fc8c0', trim: '#2f6f68',
     grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'A.oCCCo.A', '..ooooo..', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GG...GG.'], desc: '傳說中巨人騎士的龍鱗鎧甲，裡面大到可以開派對。' },
 };
 D.ARMOR_ORDER = ['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].filter(k => D.ARMORS[k]).concat(Object.keys(D.ARMORS).filter(k => !['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].includes(k)));
 // 塞滿的獎勵：塞滿比例 → 全能力加成
 D.FILL_BONUS = [[1, 0.35, '完美塞滿'], [0.9, 0.18, '幾乎塞滿'], [0.75, 0.06, '還有點空隙']];
 // 相鄰加成：貓貼貓、狗貼狗（每一組相鄰）
-D.SYNERGY = { cat: { stat: 'crit', v: 1, n: '喵喵共鳴' }, dog: { stat: 'def', v: 2, n: '汪汪團結' } };
+D.SYNERGY = { cat: { stat: 'hp', v: 15, n: '喵喵共鳴' }, dog: { stat: 'def', v: 2, n: '汪汪團結' } };
 
 // ── 武器 ─────────────────────────────────────────────────────────────
 D.LANCES = {
@@ -198,7 +203,7 @@ D.OOC_REGEN = 4;       // 脫離戰鬥（3 秒沒受傷）每秒回復 % 體力
 D.TOWN_REGEN = 12;     // 在村子裡每秒回復 %
 
 // ── 等級與技能 ───────────────────────────────────────────────────────
-D.LV_MAX = 30;
+D.LV_MAX = 40;
 D.xpNeed = lv => 40 + 30 * (lv - 1);
 D.XP = { win: [30, 45, 65, 90, 120], lose: 8, draw: 15 };
 // 技能樹：row 0~3 需要的等級（每個體系：最上面 3 招、各自往下延伸 3 排、最後 1 招大招，共 10 招）
@@ -328,8 +333,13 @@ D.PLACES = {
   home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
   house: { n: '待售的房子', x: 29, z: -2.5, door: [29, 1.9] },
   guild: { n: '冒險者公會', x: -29, z: -3, npc: [-26.8, 0.9], door: [-26.8, 2.4] },
-  egg:   { n: '光頭小孩 EGG', x: -3.6, z: -14.2, npc: [-3.6, -14.2], door: [-3.6, -12.8], small: true, talk: true, h: 1.15 },
-  well:  { n: '許願井', x: 3.3, z: 3, door: [3.3, 4.6], small: true },
+  egg:   { n: '光頭小孩 EGG', x: -3.6, z: -14.2, npc: [-3.6, -14.2], door: [-3.6, -12.8], small: true, talk: true, h: 1.15, nolabel: true },
+  well:  { n: '許願井', x: 3.3, z: 3, door: [3.3, 4.6], small: true, nolabel: true },
+  // 第 26 輪：沒有名字、要自己點才發現的東西；教堂（地牢）、沙丘的西部小屋
+  tent:  { n: '帳篷', x: 0, z: -40, door: [0, -37.4], small: true, nolabel: true },
+  crate: { n: '小木箱', x: -7.6, z: -2.5, door: [-7.6, -1.1], small: true, nolabel: true },
+  church:{ n: '小教堂', x: -16, z: 12, npc: [-13.4, 15.4], door: [-13.4, 16.8] },
+  cabin: { n: '西部小屋', x: 82, z: -20, npc: [84.4, -16.6], door: [84.4, -15.2], h: 1.8 },
 };
 // ── 自己的家（村子右邊）────────────────────────────────────────────────
 D.HOUSE_PRICE = 2500;
@@ -357,8 +367,8 @@ D.FURN = {
 D.FURN_ORDER = Object.keys(D.FURN);
 D.FURN_SELL = 0.5;      // 賣掉家具退回幾成
 D.HOME_FLOORS = { wood: ['木地板', '#c89a64'], cream: ['奶油磁磚', '#efe0c2'], pink: ['粉紅地毯', '#f3c4d4'], mint: ['薄荷磁磚', '#bfe6d2'], blue: ['天空藍', '#b9d3f0'], walnut: ['胡桃木', '#8a5d3b'], gray: ['水泥灰', '#a9a9b2'] };
-D.HOME_WALLS = { cream: ['奶油', '#f5e6c8'], pink: ['粉紅', '#fadbe4'], mint: ['薄荷', '#d6f2e4'], sky: ['天藍', '#d7e8fa'], lilac: ['淡紫', '#e6dcff'], brick: ['磚紅', '#c8664a'], navy: ['深藍', '#2f3f6e'], green: ['墨綠', '#3f6b52'] };
-D.DECO_COST = 20;
+D.HOME_WALLS = { cream: ['奶油', '#f5e6c8'], pink: ['粉紅', '#fadbe4'], mint: ['薄荷', '#d6f2e4'], sky: ['天藍', '#d7e8fa'], lilac: ['淡紫', '#e6dcff'], brick: ['磚紅', '#c8664a'], navy: ['深藍', '#2f3f6e'], green: ['墨綠', '#3f6b52'], stripe: ['條紋壁紙', '#f3d6e0', 'stripe'], panel: ['木頭護牆板', '#d9b07c', 'panel'] };
+D.DECO_COST = 0;           // 第 26 輪：裝潢免費
 // 離線收入：買了房子，家裡越舒適、貓狗越被照顧好，離線時賺越多（最多算 D.OFFLINE_MAX 小時）
 D.OFFLINE_MAX = 12;
 D.OFFLINE_MIN = 5;          // 離開幾分鐘以上才算
@@ -382,27 +392,55 @@ D.MOBS = {
   frogking:{ n: '沼澤巨蛙王',   hp: 750, atk: 42, def: 24, spd: 3.5, range: 2.4, gap: 1.4, h: 2.4, boss: true, rescue: 1, poison: 0.15 },
   hydra:   { n: '迷霧三頭蛇',   hp: 820, atk: 45, def: 26, spd: 3,   range: 6,   gap: 1.3, h: 2.8, ranged: '#76ff03', boss: true, rescue: 1 },
   witch:   { n: '黑森林魔女',   hp: 700, atk: 40, def: 20, spd: 3,   range: 6,   gap: 1.6, h: 2.4, ranged: '#ce93d8', boss: true, rescue: 1 },
+  // 亂葬岡
+  zombie:  { n: '腐爛殭屍',     hp: 280, atk: 30, def: 14, spd: 2.6, range: 1.4, gap: 1.5, h: 1.6, poison: 0.1 },
+  skeleton:{ n: '骷髏戰士',     hp: 220, atk: 34, def: 18, spd: 4,   range: 1.5, gap: 1.2, h: 1.6, rescue: 0.08 },
+  lich:    { n: '巫妖王',       hp: 1300, atk: 50, def: 30, spd: 2.8, range: 7, gap: 1.5, h: 3, ranged: '#80d8ff', boss: true, rescue: 1, summon: ['zombie', 'skeleton'] },
+  // 沙丘
+  worm:    { n: '沙蟲',         hp: 200, atk: 26, def: 12, spd: 3,   range: 1.6, gap: 1.3, h: 1.4 },
+  antlion: { n: '蟻獅',         hp: 150, atk: 24, def: 16, spd: 4.5, range: 1.4, gap: 1.1, h: 1.0, dodge: 10, rescue: 0.08 },
+  bigworm: { n: '沙漠大沙蟲',   hp: 1100, atk: 44, def: 28, spd: 3.2, range: 2.8, gap: 1.6, h: 3.4, boss: true, rescue: 1, poison: 0.1 },
+  // 城市遺跡（機器系列，很強）
+  drone:   { n: '偵察無人機',   hp: 180, atk: 34, def: 12, spd: 6,   range: 5.5, gap: 1.2, h: 1.0, ranged: '#ff5252', fly: true, dodge: 18 },
+  robot:   { n: '廢墟機器人',   hp: 420, atk: 38, def: 30, spd: 3.2, range: 1.6, gap: 1.4, h: 1.9 },
+  rspider: { n: '機械蜘蛛',     hp: 260, atk: 32, def: 20, spd: 6,   range: 1.4, gap: 0.9, h: 1.0, poison: 0.12, rescue: 0.06 },
+  thor:    { n: '機器雷神機甲', hp: 1800, atk: 62, def: 40, spd: 2.6, range: 8, gap: 1.8, h: 4.2, ranged: '#ffd740', boss: true, rescue: 1 },
+  mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, rescue: 1, poison: 0.15 },
+  cerberus:{ n: '機械地獄三頭犬', hp: 1700, atk: 64, def: 36, spd: 5.5, range: 2.4, gap: 0.9, h: 2.8, boss: true, rescue: 1 },
 };
 D.mobScale = L => ({ hp: 1 + 0.2 * (L - 1) + 0.004 * (L - 1) ** 2, atk: 1 + 0.18 * (L - 1) + 0.005 * (L - 1) ** 2, def: 1 + 0.12 * (L - 1) });
 D.mobXp = (L, m) => Math.round((5 + L * 2.5) * (m.boss ? 12 : m.elite ? 2 : 1));
 D.mobGold = (L, m) => Math.round((4 + L * 2) * (m.boss ? 15 : m.elite ? 2 : 1) * (0.8 + Math.random() * 0.4));
 D.RESCUE = 0.05;          // 一般怪物救出貓狗的機率
 D.SWAMP_Z = 124;          // 森林再往南是沼澤
-D.WORLD_Z = 172;          // 地圖最南邊
+D.GRAVE_Z = 172;          // 沼澤再往南是亂葬岡
+D.WORLD_Z = 226;          // 地圖最南邊
+// 村子左右兩邊的新地圖（從公會左邊／自己的家右邊的小路進去）：|x| 46～110
+D.SIDE = { x0: 46, x1: 110, z0: -42, z1: 38, gate: 2.6 };
 D.FOREST = {
   z0: 34,                 // 從這裡往南是森林
   zones: [
     { n: '森林入口', z0: 34, z1: 62, lv: [1, 6], mobs: ['slime', 'slime', 'shroom', 'goblin'] },
     { n: '幽暗林道', z0: 62, z1: 90, lv: [7, 16], mobs: ['goblin', 'crow', 'wolf', 'ghost', 'shroom'] },
     { n: '黑暗森林深處', z0: 90, z1: 124, lv: [17, 28], mobs: ['wolf', 'ghost', 'treant', 'catcher', 'crow'] },
-    { n: '迷霧沼澤', z0: 124, z1: 172, lv: [26, 32], mobs: ['frog', 'frog', 'croc', 'bog', 'ghost'], swamp: true },
+    { n: '迷霧沼澤', icon: '🌫', z0: 124, z1: 172, lv: [26, 32], mobs: ['frog', 'frog', 'croc', 'bog', 'ghost'], swamp: true },
+    { n: '亂葬岡', icon: '🪦', z0: 172, z1: 226, lv: [34, 40], mobs: ['zombie', 'zombie', 'skeleton', 'skeleton', 'ghost'] },
+    { n: '沙丘', icon: '🏜', x0: 46, x1: 110, z0: -42, z1: 38, lv: [18, 28], mobs: ['worm', 'antlion', 'antlion', 'worm'] },
+    { n: '城市遺跡', icon: '🏙', x0: -110, x1: -46, z0: -42, z1: 38, lv: [40, 48], mobs: ['drone', 'drone', 'robot', 'rspider', 'robot'] },
   ],
   // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
   bosses: [
     { id: 'witch', x: -2, z: 117, lv: 30, respawn: 180 },
     { id: 'frogking', x: -18, z: 150, lv: 32, respawn: 200 },
     { id: 'hydra', x: 14, z: 164, lv: 34, respawn: 240 },
+    { id: 'lich', x: 0, z: 214, lv: 42, respawn: 300 },
+    { id: 'bigworm', x: 92, z: 12, lv: 32, respawn: 240 },
+    { id: 'mspider', x: -72, z: 24, lv: 48, respawn: 300 },
+    { id: 'thor', x: -98, z: -26, lv: 50, respawn: 320 },
+    { id: 'cerberus', x: -100, z: 24, lv: 52, respawn: 320 },
   ],
+  // 第 26 輪：森林三隻王的身邊有寶箱（打倒王之後可以開一次，給很多罐罐）
+  chests: { witch: 40, frogking: 60, hydra: 80 },
   max: 14,                // 同時最多幾隻怪
   every: 1.2,             // 幾秒補一隻
   pathX: z => -2 + Math.sin(z / 9) * 7,   // 森林小路（樹不會長在路上）
@@ -425,7 +463,44 @@ D.BOUNTIES = [
   { id: 'k_witch',   mob: 'witch',   need: 1,  gold: 1500, xp: 600, cans: 15, boss: true },
   { id: 'k_frogking',mob: 'frogking',need: 1,  gold: 2000, xp: 800, cans: 20, boss: true },
   { id: 'k_hydra',   mob: 'hydra',   need: 1,  gold: 2600, xp: 1000, cans: 25, boss: true },
+  { id: 'b_worm',    mob: 'worm',    need: 12, gold: 600,  xp: 260 },
+  { id: 'b_antlion', mob: 'antlion', need: 12, gold: 650,  xp: 280, cans: 5 },
+  { id: 'b_zombie',  mob: 'zombie',  need: 15, gold: 1400, xp: 600 },
+  { id: 'b_skeleton',mob: 'skeleton',need: 15, gold: 1500, xp: 650 },
+  { id: 'b_drone',   mob: 'drone',   need: 12, gold: 2000, xp: 800 },
+  { id: 'b_robot',   mob: 'robot',   need: 10, gold: 2400, xp: 900, cans: 15 },
+  { id: 'k_bigworm', mob: 'bigworm', need: 1,  gold: 2200, xp: 900, cans: 20, boss: true },
+  { id: 'k_lich',    mob: 'lich',    need: 1,  gold: 3500, xp: 1400, cans: 30, boss: true },
+  { id: 'k_thor',    mob: 'thor',    need: 1,  gold: 5000, xp: 2000, cans: 40, boss: true },
 ];
+// ── 第 26 輪：Boss 卡（打倒世界王第一次會掉）：圖鑑＋特效（下地牢每層三選一、騎馬衝鋒直接選三張）──
+// eff：atkP 攻擊%、defP 防禦%、hpP 體力%、crit 暴擊率、critDmg 暴擊傷害、aspd 攻速、leech 吸血、cdr 技能冷卻 -%；v＝1 級數值，每升 1 級 +50%
+D.CARDS = {
+  witch:    { eff: 'cdr',     v: 10, skill: '從遠方丟出紫色魔法彈，打得又痛又準。' },
+  frogking: { eff: 'hpP',     v: 12, skill: '大舌頭一甩就讓你中毒，肚子大到很難打穿。' },
+  hydra:    { eff: 'atkP',    v: 12, skill: '三顆頭輪流吐出綠色毒液，射程很遠。' },
+  lich:     { eff: 'leech',   v: 6,  skill: '不停從地底召喚殭屍和骷髏，冰藍色的魔法會一直追著你。' },
+  bigworm:  { eff: 'defP',    v: 15, skill: '從沙子裡鑽出來大口咬人，皮厚到刀槍不入。' },
+  thor:     { eff: 'critDmg', v: 30, skill: '雙肩的巨砲從很遠的地方轟炸，裝甲超級厚。' },
+  mspider:  { eff: 'crit',    v: 8,  skill: '紅色複眼鎖定目標，八隻腳衝過來咬出電擊毒液。' },
+  cerberus: { eff: 'aspd',    v: 15, skill: '三顆頭輪流狂咬，速度快到看不清楚。' },
+};
+D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%' };
+D.CARD_MAX = 5;
+D.cardVal = (id, lv) => Math.round(D.CARDS[id].v * (1 + 0.5 * ((lv || 1) - 1)));
+D.cardUpCost = lv => 1200 * lv;          // 強化到下一級要的金幣（到沙丘找神槍手威席）
+// ── 第 26 輪：教堂地牢（修女帶你下去）：每層一隻王，越下面越強；打完可以繼續往下或撤退 ──
+D.DUNGEON = {
+  room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）
+  bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lich', 'mspider', 'thor', 'cerberus'],
+  lv: f => 2 + f * 3,
+  hpMul: f => (f <= 6 ? 1.6 : 1.4),
+  gold: f => 80 + 90 * f,
+  cans: f => 2 + 3 * f,
+};
+// 沙丘的神槍手威席：每小時可以要一次罐罐；打倒沙漠大沙蟲之後再找他，可以強化 Boss 卡
+D.WES_CANS = 10;
+D.WES_CD = 3600;
 // 夥伴：也是騎士（人頭、沒有頭盔），等級跟你一樣、能力是你的 70%；技能 6 個體系選 1 個開啟，技能點跟你一樣多
 D.MATE_PRICE = 1500;
 D.MATE_RATIO = 0.7;
@@ -449,6 +524,19 @@ D.EGG_LINES = [
   '輸了也沒關係，連最高大的騎士也會從馬上摔下來。重點是再爬上去。',
   '你的盔甲剛剛……是不是打了一個噴嚏？',
   '等我長大，也要穿一副塞滿貓的盔甲。',
+];
+// 沙丘的神槍手威席（對話）
+D.WES_LINES = [
+  '我叫威席，跟我的老馬在這片沙丘流浪好多年了。',
+  '城裡太吵了，這裡只有風聲和沙蟲打呼的聲音。',
+  '看到遠處那隻大沙蟲了嗎？牠吞了我三頂帽子。',
+  '流浪的人沒什麼錢，不過罐罐倒是撿了不少。拿去吧，給盔甲裡的小傢伙們。',
+  '槍法？我只打罐頭，從來不打貓狗。',
+];
+D.NUN_LINES = [
+  '願光明保佑你和盔甲裡的孩子們。',
+  '教堂底下有一座很深的地牢，越往下，住著越可怕的東西。',
+  '每打倒一層的守護者，教會就會給你一點獎勵。累了就上來休息吧。',
 ];
 D.STRAY_MAX = 3;          // 村子裡同時最多幾隻流浪貓狗
 D.STRAY_EVERY = 45;       // 幾秒冒出一隻

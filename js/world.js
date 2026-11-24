@@ -58,11 +58,18 @@ function house(o) {
   solids.push({ x0: o.x - o.w / 2 - 0.3, x1: o.x + o.w / 2 + 0.3, z0: o.z - o.d / 2 - 0.3, z1: o.z + o.d / 2 + 0.3 });
   return g;
 }
+W.house = o => house(o);
 function box(x, y, z, w, h, d, color, solid) {
   const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color })); m.position.set(x, y + h / 2, z); scene.add(m);
   if (solid) solids.push({ x0: x - w / 2 - 0.2, x1: x + w / 2 + 0.2, z0: z - d / 2 - 0.2, z1: z + d / 2 + 0.2 });
   return m;
 }
+W.box = (...a) => box(...a);
+W.solid = o => solids.push(o);
+W.pickable = (obj, place) => picks.push({ obj, place });
+W.patch = (...a) => patch(...a);
+W.label = (...a) => label(...a);
+W.fenceLine = (...a) => fenceLine(...a);
 function patch(canvas, x, z, w, d, rep, y = 0.01) {
   const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ map: tex(canvas, rep) }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m;
@@ -88,7 +95,7 @@ W.init = function (el) {
   renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1 / W.pix);
   el.appendChild(renderer.domElement); renderer.domElement.style.imageRendering = 'pixelated';
-  scene = new T.Scene(); scene.background = new T.Color(0xbfe6ff); scene.fog = new T.Fog(0xbfe6ff, 45, 85);
+  scene = W.scene = new T.Scene(); scene.background = new T.Color(0xbfe6ff); scene.fog = new T.Fog(0xbfe6ff, 45, 85);
   camera = new T.PerspectiveCamera(38, 1, 0.5, 200);
   W.hemi = new T.HemisphereLight(0xffffff, 0xd8ecb8, 2.4); scene.add(W.hemi);
   const sun = W.sun = new T.DirectionalLight(0xfff2d6, 1.5); sun.position.set(-10, 20, 12); scene.add(sun);
@@ -116,7 +123,8 @@ function build() {
   const P = D.PLACES;
   // 武器盔甲店（石頭＋木頭）
   house({ k: 'smith', x: P.smith.x, z: P.smith.z, w: 7, d: 5, h: 3.4, wall: 'stone', roof: '#5c7cfa', door: 0.5, win: [0.18, 0.82], sign: 'smith', signX: 0.5 });
-  box(P.smith.x + 4.4, 0, P.smith.z + 1.5, 1.1, 0.7, 0.7, 0x546e7a, true); // 鐵砧
+  // 第 26 輪：鐵匠右邊的小木箱（點了會找到特殊貓狗）
+  const crate = spr(A.crate(), 0.95, P.crate.x, P.crate.z); solids.push({ x0: P.crate.x - 0.6, x1: P.crate.x + 0.6, z0: P.crate.z - 0.45, z1: P.crate.z + 0.45 }); picks.push({ obj: crate, place: 'crate' });
   spr(A.hay(), 0.8, P.smith.x - 4.3, P.smith.z + 2.2);
   // 馬廄（木頭）＋圍欄
   house({ k: 'stable', x: P.stable.x, z: P.stable.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#e57373', door: 0.12, win: [0.6], sign: 'stable', signX: 0.62 });
@@ -135,12 +143,13 @@ function build() {
     solids.push({ x0: pl.npc[0] - 0.35, x1: pl.npc[0] + 0.35, z0: pl.npc[1] - 0.3, z1: pl.npc[1] + 0.3 });
   }
   // 廣場水井、告示牌
-  const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 });
+  const wl = spr(A.well(), 2, 3.3, 3); solids.push({ x0: 2.6, x1: 4, z0: 2.6, z1: 3.5 }); picks.push({ obj: wl, place: 'well' });
   spr(A.board(), 1.8, 2.4, -13.6);
   buildArena();
   buildHouse();
   buildGuild();
   buildForest();
+  if (G.RG) G.RG.build();
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -151,12 +160,13 @@ function build() {
     if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
     if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
+    if (Math.hypot(x - D.PLACES.church.x, z - D.PLACES.church.z) < 7.5) continue; // 教堂
     if (z > D.FOREST.z0 - 4) continue;
     spr(A.tree(i % 3), 3.6 + R(i, 3) * 1.4, x, z); n++;
     if (Math.abs(x) < 40 && Math.abs(z) < 40) solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
   }
   for (const [x, z, v] of [[-7, 8], [7, 9], [-6.5, -11], [6, -10], [17, 9], [-17, 6], [-9, 15], [5, 15]].map((p, i) => [...p, i])) spr(A.tree(v), 4, x, z), solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
-  for (let i = 0; i < 70; i++) { const x = (R(i, 5) - 0.5) * 40, z = (R(i, 6) - 0.5) * 40 + 2; if (Math.abs(x) < 2 || Math.abs(z) < 2 || Math.hypot(x, z) < 5) continue; spr(A.flower(i), 0.45, x, z); }
+  for (let i = 0; i < 70; i++) { const x = (R(i, 5) - 0.5) * 40, z = (R(i, 6) - 0.5) * 40 + 2; if (Math.abs(x) < 2 || Math.abs(z) < 2 || Math.hypot(x, z) < 5 || blocked(x, z)) continue; spr(A.flower(i), 0.45, x, z); }
   // 主角
   playerShadow = shadow(0, 6, 0.55);
   player = spr(A.knight(G.K.look(G.S)), 2.6, 0, 6);
@@ -214,7 +224,7 @@ function buildForest() {
 }
 // ── 迷霧沼澤（森林再往南）：泥地、水窪、枯樹、蘆葦，有兩隻王 ──────────
 function buildSwamp() {
-  const F = D.FOREST, z0 = D.SWAMP_Z, z1 = D.WORLD_Z + 4;
+  const F = D.FOREST, z0 = D.SWAMP_Z, z1 = D.GRAVE_Z + 1;
   patch(A.swampGround(), 0, (z0 + z1) / 2, 124, z1 - z0, [42, 18], 0.008);
   const R = (i, k) => A.hash(i, k, 91);
   const pool = new T.MeshLambertMaterial({ color: 0x2f5650, transparent: true, opacity: 0.85 });
@@ -284,7 +294,8 @@ W.refreshPlayer = function () { W._look = null; };
 W.relabel = function () {
   const box = document.getElementById('labels'); box.innerHTML = ''; W.labels = [];
   for (const [k, p] of Object.entries(D.PLACES)) {
-    const el = document.createElement('div'); el.className = 'wlabel'; box.appendChild(el);
+    if (p.nolabel) continue; // 第 26 輪：許願井、EGG、帳篷、小木箱、寶箱不標名字（要自己點才發現）
+    const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
     W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
@@ -292,6 +303,7 @@ W.relabel = function () {
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
   W.labels.push({ el: fl, v: new T.Vector3(-2, 3.6, D.FOREST.z0 - 1) });
+  if (G.RG) G.RG.labels(box, (el, x, y, z) => W.labels.push({ el, v: new T.Vector3(x, y, z) }), walkTo);
 };
 const tmpV = new T.Vector3();
 // 世界座標 → 螢幕座標（戰鬥血條、傷害數字用）
@@ -323,7 +335,10 @@ W.strays = strays;
 
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
-  if (Math.abs(x) > 40 || z > D.WORLD_Z || z < -46) return true;
+  const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
+  if (z < -46) { if (x <= DR.x0 || x >= DR.x1 || z <= DR.z0 || z >= DR.z1) return true; } // 地牢房間（地圖外面）
+  else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > SD.z1 || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去
+  else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
   const b = buckets.get(Math.floor(x / BK) + ',' + Math.floor(z / BK));
   if (b) for (const s of b) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return true;
@@ -343,7 +358,7 @@ function walkTo(x, z, reach) {
   W._side = Math.random() < 0.5 ? 1 : -1; W._stuck = 0; W._flip = false;
 }
 // ── 找路（0.5 格的格子，BFS 八方向，不切角；再用視線檢查把路徑拉直）──
-const GR = 0.5, GX0 = -40, GZ0 = -46, GW = 160, GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
+const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1) * 2 / 0.5), GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
 let grid = null;
 function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + (i + 0.5) * GR, GZ0 + (j + 0.5) * GR) ? 1 : 0; }
 W.rebuildGrid = () => { grid = null; };
@@ -501,7 +516,10 @@ W.tick = function (dt) {
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
   // 黑暗森林：越往南越暗
-  const dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16)) * (p.z > D.SWAMP_Z ? 0.8 : 1);
+  let dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16)) * (p.z > D.GRAVE_Z ? 0.95 : p.z > D.SWAMP_Z ? 0.8 : 1);
+  if (p.z < -60) dk = 0.75;                       // 地牢
+  else if (p.x < -46) dk = 0.3;                   // 城市遺跡：灰濛濛的
+  if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;
   const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.85).toFixed(2);
   scene.fog.near = 45 - dk * 25; scene.fog.far = 85 - dk * 35;
