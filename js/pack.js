@@ -2,6 +2,7 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, K = G.K, A = G.A, t = (s, p) => G.t(s, p), PK = G.PK = {};
+let detOpen = false;
 let root, armorId, cs = 48, hold = null, ghost = null, lastPt = null, down = null, filter = 'all', shape = 'all';
 const SLOT_BG = { o: '#f6ead2', H: '#ffd6e0', A: '#ffd2c2', C: '#d4e6ff', G: '#d6f2cf' };
 
@@ -34,15 +35,20 @@ function trayHtml(S, mobile) {
   const free = S.pets.filter(p => !K.placed(S, armorId, p.u) && !(hold && hold.u === p.u));
   const kindOk = p => filter === 'all' || D.PETS[p.sp].kind === filter, cnt = {};
   for (const p of free.filter(kindOk)) { const k = PK.shapeOf(p.sp); cnt[k] = (cnt[k] || 0) + 1; }
-  const shapes = `<div class="shfilter"><button class="shb ${shape === 'all' ? 'on' : ''}" data-shape="all">${t('全部形狀')}</button>${SHAPES.filter(([k]) => cnt[k]).map(([k, ic, n]) => `<button class="shb ${shape === k ? 'on' : ''}" data-shape="${k}" title="${t(n)}"><i>${ic}</i>${t(n)}<small>${cnt[k]}</small></button>`).join('')}</div>`;
-  return `<div class="ptray-t">${t('還沒塞進去的貓狗')}（${free.length}）
-        <span class="pfilter">${[['all', '全部'], ['cat', '🐱 只看貓'], ['dog', '🐶 只看狗']].map(([k, n]) => `<button class="btn sm ${filter === k ? 'on' : ''}" data-filter="${k}">${t(n)}</button>`).join('')}</span></div>
-      ${shapes}<div class="tray ${mobile ? 'mtray' : ''}" id="tray"></div>`;
+  // 第 27 輪：貓／狗、形狀改成下拉選單，跟標題排在同一行（省空間，拼圖區變大）
+  if (shape !== 'all' && !cnt[shape]) shape = 'all';
+  const sel = (k, opts, v) => `<select class="psel" data-psel="${k}">${opts.map(([o, n]) => `<option value="${o}" ${o === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  const kinds = sel('kind', [['all', t('全部')], ['cat', '🐱 ' + t('只看貓')], ['dog', '🐶 ' + t('只看狗')]], filter);
+  const shapes = sel('shape', [['all', t('全部形狀')], ...SHAPES.filter(([k]) => cnt[k]).map(([k, ic, n]) => [k, `${ic} ${t(n)}（${cnt[k]}）`])], shape);
+  return `<div class="ptray-t"><span>${t('還沒塞進去的貓狗')}（${free.length}）</span><span class="pfilter">${kinds}${shapes}</span></div>
+      <div class="tray ${mobile ? 'mtray' : ''}" id="tray"></div>`;
 }
+// 第 27 輪：擁有的盔甲照強弱排（越強越後面）
+const ownedArmors = () => D.ARMOR_ORDER.filter(id => G.S.armors.includes(id));
 function statLine(o) { return `⚔${o.atk} 🛡${o.def} ❤${o.hp}` + (o.special ? `<em class="mech">✨ ${t(D.MECH[o.special])}</em>` : ''); }
 function render() {
   const S = G.S, g = K.grid(armorId), st = K.stats(S, armorId);
-  const owned = S.armors, mob = innerWidth < 760;
+  const owned = ownedArmors(), mob = innerWidth < 760;
   root.innerHTML = `
   <div class="phead"><b>🧩 ${t('盔甲配置')}</b>
     <div class="asel">${owned.length > 1 ? `<button class="btn sm" data-aprev>◀</button>` : ''}<span class="aname"><b>${t(D.ARMORS[armorId].n)}${armorId === S.armor ? ' ✔' : ''}</b><small>${owned.indexOf(armorId) + 1}/${owned.length}・${g.total}${t('格')}</small></span>${owned.length > 1 ? `<button class="btn sm" data-anext>▶</button>` : ''}</div>
@@ -143,11 +149,13 @@ function statsHtml(st) {
   if (st.synList.dog) syn.push(`${t(D.SYNERGY.dog.n)} ×${st.synList.dog}（🛡+${st.synList.dog * D.SYNERGY.dog.v}）`);
   const M = D.PET_MUL;
   return `<div class="fill"><div class="fbar"><i style="width:${Math.round(st.fill * 100)}%"></i></div><span>${t('塞滿')} ${st.filled}/${st.total}（${Math.round(st.fill * 100)}%）</span> ${fb}</div>
+    <div class="pquick">⚔${st.atk} 🛡${st.def} ❤${st.hp} ⚡+${st.aspd}% 💥${Math.round(st.crit)}%　<span class="dim">${t('戰力')} ${K.power(st)}</span></div>
+    <details class="pdet" ${detOpen ? 'open' : ''}><summary>📊 ${t('詳細能力值・這套盔甲加了什麼')}</summary>
     ${G.UI.armorAdds(st)}
     ${G.UI.statsDetail(st)}
     <div class="dim small">${t('貓狗能力在盔甲裡：⚔×{a}、🛡×{d}、❤×{h}（再乘上塞滿加成）。武器只是小加成。', { a: M.atk, d: M.def, h: M.hp })}</div>
     <div class="dim small">${t('格子加成')}：⛑${t('頭盔')} ❤+${D.SLOT.H.v}／${t('格')}　⚔${t('手臂')} ⚔+${D.SLOT.A.v}　🛡${t('胸甲')} 🛡+${D.SLOT.C.v}　👢${t('腿甲')} ⚡+${D.SLOT.G.v}%</div>
-    ${syn.length ? `<div class="small ok">${syn.join('　')}</div>` : `<div class="dim small">${t('貓貼貓、狗貼狗有額外加成')}</div>`}`;
+    ${syn.length ? `<div class="small ok">${syn.join('　')}</div>` : `<div class="dim small">${t('貓貼貓、狗貼狗有額外加成')}</div>`}</details>`;
 }
 
 // ── 拖曳 ─────────────────────────────────────────────────────────────
@@ -259,13 +267,13 @@ PK.bind = function () {
       if (hold) rotate();
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
-    if (b.dataset.filter) { filter = b.dataset.filter; render(); }
-    if (b.dataset.shape) { shape = b.dataset.shape; render(); }
-    if (b.dataset.aprev != null || b.dataset.anext != null) { if (hold) cancelHold(); const o = G.S.armors, i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; render(); }
+    if (b.dataset.aprev != null || b.dataset.anext != null) { if (hold) cancelHold(); const o = ownedArmors(), i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; render(); }
     if (b.dataset.pre) presetDo(b.dataset.pre);
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }
   });
+  root.addEventListener('change', e => { const s = e.target.closest('[data-psel]'); if (!s) return; if (s.dataset.psel === 'kind') filter = s.value; else shape = s.value; render(); });
+  root.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('pdet')) detOpen = e.target.open; }, true);
   root.addEventListener('contextmenu', e => { if (hold) { e.preventDefault(); rotate(); } });
   root.addEventListener('wheel', e => { if (hold) { e.preventDefault(); rotate(); } }, { passive: false });
   root.addEventListener('pointerdown', e => {
@@ -274,7 +282,8 @@ PK.bind = function () {
     if (hold) { if (e.target.closest('#holdbar')) return; down = { pt, carry: true }; return; }
     const card = e.target.closest('.tcard'), pp = e.target.closest('.ppet');
     const el = card || pp; if (!el) return;
-    e.preventDefault();
+    if (!(card && e.pointerType === 'touch')) e.preventDefault(); // 第 27 輪：手機在清單上可以上下滑
+
     down = { pt, u: +el.dataset.u, started: false };
   });
   addEventListener('pointermove', e => {
@@ -285,6 +294,7 @@ PK.bind = function () {
     // 手指按著才跟著動（手機上沒有滑鼠懸停）；滑鼠則一直跟著
     if (hold && (e.pointerType === 'mouse' || (down && (down.started || down.moved)))) moveGhost(pt);
   });
+  addEventListener('pointercancel', () => { if (PK.isOpen() && down && !down.carry && !down.started) down = null; });
   addEventListener('pointerup', e => {
     if (!PK.isOpen() || !down) return;
     const pt = { x: e.clientX, y: e.clientY }, d = down; down = null;

@@ -67,6 +67,7 @@ function box(x, y, z, w, h, d, color, solid) {
 W.box = (...a) => box(...a);
 W.solid = o => solids.push(o);
 W.pickable = (obj, place) => picks.push({ obj, place });
+W.unpick = obj => { const i = picks.findIndex(p => p.obj === obj); if (i >= 0) picks.splice(i, 1); };
 W.patch = (...a) => patch(...a);
 W.label = (...a) => label(...a);
 W.fenceLine = (...a) => fenceLine(...a);
@@ -337,7 +338,7 @@ W.strays = strays;
 function blocked(x, z) {
   const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
   if (z < -46) { if (x <= DR.x0 || x >= DR.x1 || z <= DR.z0 || z >= DR.z1) return true; } // 地牢房間（地圖外面）
-  else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > SD.z1 || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去
+  else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.VOLC.z1 : SD.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
   else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
   const b = buckets.get(Math.floor(x / BK) + ',' + Math.floor(z / BK));
@@ -519,6 +520,7 @@ W.tick = function (dt) {
   let dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16)) * (p.z > D.GRAVE_Z ? 0.95 : p.z > D.SWAMP_Z ? 0.8 : 1);
   if (p.z < -60) dk = 0.75;                       // 地牢
   else if (p.x < -46) dk = 0.3;                   // 城市遺跡：灰濛濛的
+  else if (p.x > 46 && p.z > D.VOLC.z0) dk = 0.35; // 火山地帶：煙霧瀰漫
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;
   const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.85).toFixed(2);

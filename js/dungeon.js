@@ -50,12 +50,19 @@ function spawn() {
   const u = G.CB.spawnMob(id, DU.lv(f), 0, r.z0 + 7, true);
   u.dg = true; u.max = u.hp = Math.round(u.max * DU.hpMul(f)); u.aggro = 40; u.home = { x: 0, z: r.z0 + 9 };
   run.boss = u; G.CB.focus(u);
-  G.UI.toast(t('第 {f} 層的守護者「{n}」出現了！', { f, n: t(D.MOBS[id].n) }));
+  // 第 27 輪：王身邊有很多小怪（越下面越多、越強）
+  const pool = DU.minionPool, top = Math.min(pool.length - 1, Math.floor(f * 0.9)), from = Math.max(0, top - 3), n = DU.minions(f);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, mid = pool[from + Math.floor(Math.random() * (top - from + 1))];
+    const m = G.CB.spawnMob(mid, Math.max(1, DU.lv(f) - 3), Math.max(r.x0 + 2, Math.min(r.x1 - 2, Math.cos(a) * 6)), r.z0 + 9 + Math.sin(a) * 4);
+    m.dg = true; m.minion = true; m.minionOf = u; m.aggro = 40; m.home = { x: m.x, z: m.z };
+  }
+  G.UI.toast(t('第 {f} 層的守護者「{n}」帶著 {m} 隻手下出現了！', { f, n: t(D.MOBS[id].n), m: n }));
 }
 DG.onKill = function (u) {
   if (!run || u !== run.boss) return;
   const S = G.S, f = run.floor, DU = D.DUNGEON, gold = DU.gold(f), cans = DU.cans(f);
-  S.gold += gold; S.cans += cans; S.dgMax = Math.max(S.dgMax || 0, f); run.boss = null;
+  S.gold += gold; S.cans += cans; S.dgMax = Math.max(S.dgMax || 0, f); run.boss = null; G.CB.dropMinions(u);
   G.game.save(); G.UI.hud();
   G.UI.modal(`<h2>🏆 ${t('第 {n} 層通過！', { n: f })}</h2><p class="big"><b>💰 +${gold}　🥫 +${cans}</b></p>
     <p class="dim small">${t('下一層的守護者：{b}（Lv {l}）', { b: t(D.MOBS[bossOf(f + 1)].n), l: DU.lv(f + 1) })}</p>

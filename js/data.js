@@ -112,7 +112,9 @@ D.ARMORS = {
   dragon:{ n: '龍鱗巨人鎧甲', price: 850, def: 9, hp: 20, color: '#7fc8c0', trim: '#2f6f68',
     grid: ['...HHH...', '..HHHHH..', '.HHHHHHH.', 'AAAoCoAAA', 'AAoCCCoAA', 'A.oCCCo.A', '..ooooo..', '.ooooooo.', '.GGG.GGG.', '.GGG.GGG.', '.GG...GG.'], desc: '傳說中巨人騎士的龍鱗鎧甲，裡面大到可以開派對。' },
 };
-D.ARMOR_ORDER = ['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].filter(k => D.ARMORS[k]).concat(Object.keys(D.ARMORS).filter(k => !['scare', 'iron', 'royal', 'dragon', 'mk87', 'lion'].includes(k)));
+// 第 27 輪：越強（格子越多）的盔甲排越後面
+D.armorCells = id => D.ARMORS[id].grid.join('').replace(/\./g, '').length;
+D.ARMOR_ORDER = Object.keys(D.ARMORS).sort((a, b) => D.armorCells(a) - D.armorCells(b) || (D.ARMORS[a].def - D.ARMORS[b].def));
 // 塞滿的獎勵：塞滿比例 → 全能力加成
 D.FILL_BONUS = [[1, 0.35, '完美塞滿'], [0.9, 0.18, '幾乎塞滿'], [0.75, 0.06, '還有點空隙']];
 // 相鄰加成：貓貼貓、狗貼狗（每一組相鄰）
@@ -124,6 +126,7 @@ D.LANCES = {
   iron:  { n: '鐵頭長槍', price: 150, atk: 4, aspd: 4, color: '#90a4ae', desc: '槍頭包了鐵皮。' },
   knight:{ n: '騎士長槍', price: 450, atk: 8, aspd: 8, color: '#5c6bc0', desc: '掛著藍金旗幟的正式比武用槍。' },
   solar: { n: '黑金太陽矛', price: 950, atk: 12, aspd: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
+  longinus: { n: '傳說・龍基努斯之矛', price: 0, legend: true, from: 'thor', atk: 24, aspd: 22, color: '#c62828', desc: '從機器雷神機甲的核心拔出來的紅色長矛，兩股槍尖像螺旋一樣纏在一起。' },
   // aspd：攻擊速度 +%（平常戰鬥、騎馬衝鋒都有效）；atk 只加騎馬衝鋒
 };
 D.SWORDS = {
@@ -131,6 +134,7 @@ D.SWORDS = {
   iron:  { n: '鐵劍', price: 150, atk: 4, color: '#b0bec5', desc: '村裡鐵匠打的。' },
   steel: { n: '精鋼騎士劍', price: 450, atk: 8, color: '#e3f2fd', desc: '劍身會反光，很帥。' },
   excal: { n: '傳說・石中劍', price: 0, legend: true, atk: 20, color: '#fff59d', desc: '騎馬衝鋒冠軍獎品。拔出來的時候貓狗們都歡呼了。' },
+  chain: { n: '傳說・帝國鏈鋸劍', price: 0, legend: true, from: 'mspider', atk: 32, color: '#ff6d00', desc: '從機械大蜘蛛身上拆下來的鏈鋸劍，一按開關就嗡嗡作響。貓狗們都躲得遠遠的。' },
 };
 // 盾牌：def 防禦、hp 體力、blk 格擋率%（格擋時傷害只剩 30%）
 D.SHIELDS = {
@@ -139,6 +143,7 @@ D.SHIELDS = {
   tower: { n: '紅底尖盾', price: 480, def: 6, hp: 12, blk: 15, color: '#5c6bc0', desc: '紅色盾面上有一道金紋。' },
   royal: { n: '金邊太陽盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
   aegis: { n: '傳說・獅心神盾', price: 0, legend: true, def: 16, hp: 40, blk: 25, color: '#ffd54f', desc: '騎馬衝鋒冠軍獎品。盾面上的獅子會對敵人吼。' },
+  davinci: { n: '傳說・達文西融合獸之盾', price: 0, legend: true, from: 'lich', def: 24, hp: 70, blk: 30, color: '#8d6e63', desc: '巫妖王收藏的怪盾：齒輪、手稿和好幾種野獸的臉拼在一起，據說是天才發明家的作品。' },
 };
 // ── 馬 ──────────────────────────────────────────────────────────────
 // move：走路速度 +%（主角和夥伴都有效；騎馬衝鋒時速度越快傷害越高）
@@ -148,6 +153,8 @@ D.HORSES = {
   white:  { n: '白色戰馬', price: 380, move: 15, color: '#f5f5f5', mane: '#cfd8dc', desc: '受過訓練的戰馬。' },
   black:  { n: '黑色駿馬', price: 700, move: 22, color: '#2b2b33', mane: '#111', desc: '衝很快，但脾氣有點大。' },
   pegasus:{ n: '傳說・天馬', price: 0, legend: true, move: 32, color: '#e8f4ff', mane: '#9ad0ff', desc: '騎馬衝鋒冠軍獎品。跑起來好像在飛。' },
+  zhuahuang:{ n: '傳說・爪黃飛電', price: 0, legend: true, from: 'cerberus', move: 42, color: '#fafafa', mane: '#ffd54f', desc: '全身雪白、四隻蹄子金黃色的千里馬，據說以前是一位大將軍的愛馬。被機械三頭犬看守著。' },
+  sandworm:{ n: '沙蟲', price: 0, legend: true, from: 'paul', move: 8, hp: 50, color: '#c98d5a', mane: '#a86a3e', desc: '沙丘的保羅送的小沙蟲。跑不快，但皮超厚：走路速度 +8%、體力 +50。' },
 };
 
 // ── 比武大會 ─────────────────────────────────────────────────────────
@@ -161,6 +168,10 @@ D.JOUST = [
   { n: '胡蘿蔔男爵', atk: 105, def: 55, hp: 800, spd: 5, skill: 0.45, reward: 220, pet: null, legend: ['shield', 'aegis'], color: '#ff8a3d', jb: [['atk', 20], ['dr', 12]] },
   { n: '三層下巴公爵', atk: 165, def: 90, hp: 1300, spd: 7, skill: 0.6, reward: 360, pet: null, legend: ['sword', 'excal'], color: '#8e44ad', jb: [['atk', 25], ['dr', 15], ['crit', 15], ['poison', 15]] },
   { n: '王國冠軍・獅心艾德溫', atk: 240, def: 135, hp: 2000, spd: 9, skill: 0.75, reward: 600, pet: null, legend: ['armor', 'lion'], color: '#c0392b', jb: [['atk', 30], ['dr', 20], ['mend', 8], ['blind', 15]] },
+  // 第 27 輪：冠軍之後還有 3 位更強的
+  { n: '熔岩伯爵・伊格尼斯', atk: 340, def: 190, hp: 3000, spd: 10, skill: 0.8, reward: 900, pet: null, legend: null, color: '#ff5722', jb: [['atk', 35], ['dr', 22], ['thorns', 20], ['poison', 20]] },
+  { n: '沙暴騎兵團長・哈坎', atk: 460, def: 260, hp: 4200, spd: 11, skill: 0.85, reward: 1300, pet: null, legend: null, color: '#d4a24c', jb: [['atk', 40], ['dr', 25], ['dodge', 15], ['blind', 20]] },
+  { n: '天空騎士王・雷光亞瑟', atk: 620, def: 350, hp: 6000, spd: 12, skill: 0.9, reward: 2000, pet: null, legend: null, color: '#42a5f5', jb: [['atk', 50], ['dr', 30], ['mend', 10], ['thunder', 60]] },
 ];
 // 劍術比武（競技場即時對打）：雙方自動靠近開打；sk＝對手會放的技能（D.ESK）
 D.DUEL = [
@@ -169,6 +180,10 @@ D.DUEL = [
   { n: '雙刀女騎士羅莎', atk: 105, def: 55, hp: 1700, spd: 6, skill: 0.45, reward: 180, pet: 'tabby', color: '#e91e63', sk: ['slash', 'dance'] },
   { n: '黑影騎士', atk: 165, def: 90, hp: 3000, spd: 6, skill: 0.6, reward: 300, pet: 'persian', color: '#37474f', sk: ['slash', 'bash', 'roar', 'venom'] },
   { n: '劍聖・白鬍子老爹', atk: 220, def: 135, hp: 4000, spd: 6.5, skill: 0.75, reward: 500, pet: 'pyr', color: '#eceff1', sk: ['slash', 'bash', 'heal', 'roar', 'flash', 'venom'] },
+  // 第 27 輪：再 3 位更強的
+  { n: '沙漠遊俠・烈日', atk: 320, def: 190, hp: 6500, spd: 6.8, skill: 0.8, reward: 800, pet: null, color: '#ffb300', sk: ['slash', 'dance', 'venom', 'flash', 'heal'] },
+  { n: '機甲騎士 X-01', atk: 440, def: 260, hp: 9500, spd: 7, skill: 0.85, reward: 1200, pet: null, color: '#78909c', sk: ['slash', 'bash', 'roar', 'dance', 'heal', 'flash'] },
+  { n: '永恆的騎士王', atk: 600, def: 350, hp: 14000, spd: 7.2, skill: 0.9, reward: 1800, pet: null, color: '#ffd54f', sk: ['slash', 'bash', 'heal', 'roar', 'dance', 'flash', 'venom'] },
 ];
 // 對手的劍術技能
 D.ESK = {
@@ -205,7 +220,7 @@ D.TOWN_REGEN = 12;     // 在村子裡每秒回復 %
 // ── 等級與技能 ───────────────────────────────────────────────────────
 D.LV_MAX = 40;
 D.xpNeed = lv => 40 + 30 * (lv - 1);
-D.XP = { win: [30, 45, 65, 90, 120], lose: 8, draw: 15 };
+D.XP = { win: [30, 45, 65, 90, 120, 180, 260, 360], lose: 8, draw: 15 };
 // 技能樹：row 0~3 需要的等級（每個體系：最上面 3 招、各自往下延伸 3 排、最後 1 招大招，共 10 招）
 D.ROW_LV = [1, 4, 8, 14];
 D.TREES = [
@@ -340,6 +355,10 @@ D.PLACES = {
   crate: { n: '小木箱', x: -7.6, z: -2.5, door: [-7.6, -1.1], small: true, nolabel: true },
   church:{ n: '小教堂', x: -16, z: 12, npc: [-13.4, 15.4], door: [-13.4, 16.8] },
   cabin: { n: '西部小屋', x: 82, z: -20, npc: [84.4, -16.6], door: [84.4, -15.2], h: 1.8 },
+  // 第 27 輪：保險員梅莉露、米蕾（威席旁邊）；保羅（火山地帶旁邊）
+  meryl: { n: '保險員梅莉露', x: 77.6, z: -15.6, npc: [77.6, -15.6], door: [77.6, -14.2], small: true, talk: true, h: 1.6 },
+  milly: { n: '保險員米蕾', x: 75.4, z: -15.4, npc: [75.4, -15.4], door: [75.4, -14], small: true, talk: true, h: 1.85 },
+  paul:  { n: '沙漠少年保羅', x: 70, z: 33, npc: [70, 33], door: [70, 34.4], small: true, talk: true, h: 1.65 },
 };
 // ── 自己的家（村子右邊）────────────────────────────────────────────────
 D.HOUSE_PRICE = 2500;
@@ -407,6 +426,13 @@ D.MOBS = {
   thor:    { n: '機器雷神機甲', hp: 1800, atk: 62, def: 40, spd: 2.6, range: 8, gap: 1.8, h: 4.2, ranged: '#ffd740', boss: true, rescue: 1 },
   mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, rescue: 1, poison: 0.15 },
   cerberus:{ n: '機械地獄三頭犬', hp: 1700, atk: 64, def: 36, spd: 5.5, range: 2.4, gap: 0.9, h: 2.8, boss: true, rescue: 1 },
+  // 第 27 輪：火山地帶（沙丘南邊）；thorns＝反彈受到的傷害 %、reflectAll＝連遠程和技能都反彈
+  magma:   { n: '熔岩史萊姆',   hp: 260, atk: 32, def: 18, spd: 3,   range: 1.4, gap: 1.4, h: 1.0, thorns: 10 },
+  imp:     { n: '火焰小惡魔',   hp: 190, atk: 36, def: 12, spd: 5.5, range: 5,   gap: 1.3, h: 1.2, ranged: '#ff9100', fly: true, dodge: 15 },
+  salamander:{ n: '火蜥蜴',     hp: 320, atk: 34, def: 22, spd: 4.5, range: 1.5, gap: 1.1, h: 1.0, poison: 0.12, rescue: 0.08 },
+  lavacrab:{ n: '熔岩巨蟹',     hp: 1400, atk: 52, def: 40, spd: 3.2, range: 2.6, gap: 1.4, h: 2.6, boss: true, rescue: 1, thorns: 15 },
+  firespider:{ n: '火焰蜘蛛女王', hp: 1300, atk: 56, def: 30, spd: 4.8, range: 6, gap: 1.1, h: 2.4, ranged: '#ff6d00', boss: true, rescue: 1, poison: 0.18 },
+  tortoise:{ n: '火山巨龜',     hp: 2400, atk: 50, def: 90, spd: 1.8, range: 2.8, gap: 1.8, h: 3.4, boss: true, rescue: 1, thorns: 35, reflectAll: true },
 };
 D.mobScale = L => ({ hp: 1 + 0.2 * (L - 1) + 0.004 * (L - 1) ** 2, atk: 1 + 0.18 * (L - 1) + 0.005 * (L - 1) ** 2, def: 1 + 0.12 * (L - 1) });
 D.mobXp = (L, m) => Math.round((5 + L * 2.5) * (m.boss ? 12 : m.elite ? 2 : 1));
@@ -417,6 +443,8 @@ D.GRAVE_Z = 172;          // 沼澤再往南是亂葬岡
 D.WORLD_Z = 226;          // 地圖最南邊
 // 村子左右兩邊的新地圖（從公會左邊／自己的家右邊的小路進去）：|x| 46～110
 D.SIDE = { x0: 46, x1: 110, z0: -42, z1: 38, gate: 2.6 };
+// 第 27 輪：沙丘南邊的火山地帶（從沙丘往下走，中間有一個山口）
+D.VOLC = { x0: 46, x1: 110, z0: 38, z1: 112, pass: [64, 76] };
 D.FOREST = {
   z0: 34,                 // 從這裡往南是森林
   zones: [
@@ -427,6 +455,7 @@ D.FOREST = {
     { n: '亂葬岡', icon: '🪦', z0: 172, z1: 226, lv: [34, 40], mobs: ['zombie', 'zombie', 'skeleton', 'skeleton', 'ghost'] },
     { n: '沙丘', icon: '🏜', x0: 46, x1: 110, z0: -42, z1: 38, lv: [18, 28], mobs: ['worm', 'antlion', 'antlion', 'worm'] },
     { n: '城市遺跡', icon: '🏙', x0: -110, x1: -46, z0: -42, z1: 38, lv: [40, 48], mobs: ['drone', 'drone', 'robot', 'rspider', 'robot'] },
+    { n: '火山地帶', icon: '🌋', x0: 46, x1: 110, z0: 38, z1: 112, lv: [32, 40], mobs: ['magma', 'magma', 'imp', 'salamander', 'imp'], depthZ: true },
   ],
   // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
   bosses: [
@@ -438,9 +467,10 @@ D.FOREST = {
     { id: 'mspider', x: -72, z: 24, lv: 48, respawn: 300 },
     { id: 'thor', x: -98, z: -26, lv: 50, respawn: 320 },
     { id: 'cerberus', x: -100, z: 24, lv: 52, respawn: 320 },
+    { id: 'lavacrab', x: 60, z: 84, lv: 36, respawn: 260 },
+    { id: 'firespider', x: 100, z: 72, lv: 38, respawn: 260 },
+    { id: 'tortoise', x: 84, z: 100, lv: 42, respawn: 300 },
   ],
-  // 第 26 輪：森林三隻王的身邊有寶箱（打倒王之後可以開一次，給很多罐罐）
-  chests: { witch: 40, frogking: 60, hydra: 80 },
   max: 14,                // 同時最多幾隻怪
   every: 1.2,             // 幾秒補一隻
   pathX: z => -2 + Math.sin(z / 9) * 7,   // 森林小路（樹不會長在路上）
@@ -472,6 +502,9 @@ D.BOUNTIES = [
   { id: 'k_bigworm', mob: 'bigworm', need: 1,  gold: 2200, xp: 900, cans: 20, boss: true },
   { id: 'k_lich',    mob: 'lich',    need: 1,  gold: 3500, xp: 1400, cans: 30, boss: true },
   { id: 'k_thor',    mob: 'thor',    need: 1,  gold: 5000, xp: 2000, cans: 40, boss: true },
+  { id: 'b_magma',   mob: 'magma',   need: 12, gold: 1300, xp: 520 },
+  { id: 'b_imp',     mob: 'imp',     need: 12, gold: 1400, xp: 560, cans: 8 },
+  { id: 'k_tortoise',mob: 'tortoise',need: 1,  gold: 3800, xp: 1500, cans: 30, boss: true },
 ];
 // ── 第 26 輪：Boss 卡（打倒世界王第一次會掉）：圖鑑＋特效（下地牢每層三選一、騎馬衝鋒直接選三張）──
 // eff：atkP 攻擊%、defP 防禦%、hpP 體力%、crit 暴擊率、critDmg 暴擊傷害、aspd 攻速、leech 吸血、cdr 技能冷卻 -%；v＝1 級數值，每升 1 級 +50%
@@ -484,19 +517,29 @@ D.CARDS = {
   thor:     { eff: 'critDmg', v: 30, skill: '雙肩的巨砲從很遠的地方轟炸，裝甲超級厚。' },
   mspider:  { eff: 'crit',    v: 8,  skill: '紅色複眼鎖定目標，八隻腳衝過來咬出電擊毒液。' },
   cerberus: { eff: 'aspd',    v: 15, skill: '三顆頭輪流狂咬，速度快到看不清楚。' },
+  lavacrab: { eff: 'hpP',     v: 15, skill: '兩隻熔岩大鉗子夾起來超痛，碰到牠的殼還會被燙傷（反彈傷害）。' },
+  firespider:{ eff: 'critDmg', v: 25, skill: '從遠方噴出火焰蛛絲，被打中會一直燒（中毒）。' },
+  tortoise: { eff: 'defP',    v: 20, skill: '背著一整座小火山，防禦高到不可思議，而且所有傷害都會反彈一部分回去。' },
 };
 D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%' };
 D.CARD_MAX = 5;
 D.cardVal = (id, lv) => Math.round(D.CARDS[id].v * (1 + 0.5 * ((lv || 1) - 1)));
 D.cardUpCost = lv => 1200 * lv;          // 強化到下一級要的金幣（到沙丘找神槍手威席）
 // ── 第 26 輪：教堂地牢（修女帶你下去）：每層一隻王，越下面越強；打完可以繼續往下或撤退 ──
+// 第 27 輪：世界上的王死掉會噴出寶箱（走過去打開）：罐罐＋金幣，跟王的等級有關
+D.bossChest = lv => ({ cans: Math.round(20 + lv * 1.5), gold: Math.round(150 + lv * 25) });
+D.CHEST_LIFE = 180;       // 噴出來的寶箱幾秒後消失
+// 第 27 輪：大世界的王第一次打倒會掉傳說裝備 [種類, id]
+D.GEAR_DROPS = { thor: ['lance', 'longinus'], mspider: ['sword', 'chain'], cerberus: ['horse', 'zhuahuang'], lich: ['shield', 'davinci'] };
 D.DUNGEON = {
   room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）
-  bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lich', 'mspider', 'thor', 'cerberus'],
+  bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lavacrab', 'firespider', 'lich', 'tortoise', 'mspider', 'thor', 'cerberus'],
   lv: f => 2 + f * 3,
   hpMul: f => (f <= 6 ? 1.6 : 1.4),
   gold: f => 80 + 90 * f,
   cans: f => 2 + 3 * f,
+  minions: f => Math.min(10, 3 + Math.floor(f / 2)),   // 第 27 輪：每層王身邊有很多小怪
+  minionPool: ['slime', 'goblin', 'wolf', 'ghost', 'skeleton', 'zombie', 'antlion', 'magma', 'imp', 'robot', 'drone', 'rspider'],
 };
 // 沙丘的神槍手威席：每小時可以要一次罐罐；打倒沙漠大沙蟲之後再找他，可以強化 Boss 卡
 D.WES_CANS = 10;
@@ -532,6 +575,30 @@ D.WES_LINES = [
   '看到遠處那隻大沙蟲了嗎？牠吞了我三頂帽子。',
   '流浪的人沒什麼錢，不過罐罐倒是撿了不少。拿去吧，給盔甲裡的小傢伙們。',
   '槍法？我只打罐頭，從來不打貓狗。',
+];
+// 第 27 輪：威席旁邊的兩位保險員（向《槍神 Trigun》致敬，台詞是自己寫的）
+D.MERYL_LINES = [
+  '我是伯納德利保險公司的梅莉露。我們負責調查「人型颱風」造成的損失……你有看到一個穿紅大衣的人嗎？',
+  '威席先生每次經過，城市就會少一棟樓。我的報告書已經寫到第三本了。',
+  '你的盔甲……剛剛是不是動了一下？不不不，我不負責理賠貓狗造成的損失。',
+  '保險員的守則：冷靜、記錄、然後在對方把房子打爛之前躲好。',
+  '我身上帶了很多把小手槍。這是為了……呃，填寫報告的時候比較有安全感。',
+];
+D.MILLY_LINES = [
+  '我是米蕾！學姊說我要負責扛大傢伙，所以我扛了這把超大的釘槍！',
+  '學姊學姊，我們今天晚餐可以吃布丁嗎？大大的那種！',
+  '威席先生其實是好人喔！他只是……很容易被捲進麻煩裡。',
+  '這片沙漠好熱喔～你的盔甲裡面的小貓咪有喝水嗎？',
+  '我的家人有好多好多個兄弟姊妹，所以我最會照顧小動物了！',
+];
+// 第 27 輪：火山旁邊的保羅（穿著蒸餾服的沙漠少年，向《沙丘》致敬，台詞是自己寫的）
+D.PAUL_LINES = [
+  '在這片沙漠裡，水比金子還珍貴。我身上這套蒸餾服，連一滴汗都不會浪費。',
+  '恐懼會一點一點吃掉你的勇氣。面對它、讓它過去，最後留下來的只有你自己。',
+  '走路的時候不要有節奏。沙蟲聽得到。',
+  '香料……不對，這裡只有罐罐。不過盔甲裡的貓狗好像覺得罐罐比香料還珍貴。',
+  '我夢到過你。夢裡有一副會喵喵叫的盔甲，在火山前面跟一隻巨龜打架。',
+  '沙漠會考驗每一個人。能活下來的，才有資格騎上沙蟲。',
 ];
 D.NUN_LINES = [
   '願光明保佑你和盔甲裡的孩子們。',

@@ -148,7 +148,7 @@ function hit(a, d, mul = 1, opt = {}) {
   const lc = leechOf(a); if (lc > 0 && a.alive) heal(a, done * lc / 100, true);
   if (a.owner && a.owner.ps && a.owner.ps.summonLeech && a.owner.alive) heal(a.owner, done * a.owner.ps.summonLeech / 100, true);
   // 反彈（只反彈近戰）
-  if (opt.melee && a.alive && d.alive !== undefined) {
+  if ((opt.melee || d.reflectAll) && a.alive && d.alive !== undefined && !opt.dot) { // 第 27 輪：火山巨龜連遠程、技能都反彈
     const th = thornsOf(d);
     if (th > 0) {
       const v = Math.max(1, Math.round(done * th / 100));
@@ -204,7 +204,9 @@ function reward(u) {
   if (m.boss && !u.dg) {
     const B = D.FOREST.bosses.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
-    if (D.FOREST.chests[u.mob]) { (S.chests ||= {})[u.mob] = 'ready'; if (G.RG) G.RG.syncChests(); G.UI.toast(t('🎁 「{n}」旁邊的寶箱可以打開了！', { n: t(m.n) })); }
+    if (G.RG) G.RG.spawnChest(u.mob, u.lv, u.x, u.z);                     // 第 27 輪：王死掉噴出寶箱
+    const gd = D.GEAR_DROPS[u.mob];                                         // 第 27 輪：第一次打倒會掉傳說裝備
+    if (gd) { const own = S[gd[0] + 's']; if (!own.includes(gd[1])) { own.push(gd[1]); if (gd[0] === 'horse') G.W.syncStable(); const it = G.J.legendItem(gd); float(u, '🏆 ' + t(it.n), '#ffd54f', true); G.UI.toast('🏆 ' + t('獲得傳說裝備：{n}！', { n: t(it.n) }) + '　' + t('到騎士 → 裝備換上')); G.game.save(); } }
   }
   if (G.GD) G.GD.onKill(u.mob);
   if (G.RG) G.RG.guideOff();
@@ -471,7 +473,8 @@ function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.
 function spawnMob(id, lv, x, z, boss) {
   const m = D.MOBS[id], sc = D.mobScale(lv);
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
-    spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => A.mob(id, f), boss });
+    spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => A.mob(id, f), boss,
+    thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
 }
 function forestTick(dt) {
   const F = D.FOREST, zi = zoneAt(P.x, P.z);
@@ -496,7 +499,7 @@ function forestTick(dt) {
   for (let k = 0; k < 8; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
     const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
-    const depth = q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
+    const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
     spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
   }
 }
@@ -587,6 +590,7 @@ CB.leaveDuel = duelLeave;
 CB.spawnMob = (id, lv, x, z, boss) => spawnMob(id, lv, x, z, boss);
 CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
 CB.focus = u => { focus = u; manualT = 0; };
+CB.dropMinions = boss => { for (const u of units.slice()) if (u.minionOf === boss && u.alive) { float(u, '💨', '#e0e0e0'); removeUnit(u); } }; // 第 27 輪：地牢王倒下，小怪逃走
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
 CB.tick = function (dt) {

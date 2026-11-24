@@ -3,18 +3,13 @@ window.G = window.G || {};
 (function () {
 const D = G.D, A = G.A, T = window.THREE, RG = G.RG = {};
 let W, guideDots = [], guideT = 0, guideKey = '', torchT = 0, torchF = 0;
-const torches = [], chestSpr = {};
+const torches = [], drops = [], embers = [];
+let dropN = 0, emberT = 0;
 const R = (i, k, s) => A.hash(i, k, s);
 
 RG.build = function () {
   W = G.W;
-  // 王的寶箱也是「地點」（沒有名字，走過去會出現按鈕）
-  for (const [id] of Object.entries(D.FOREST.chests)) {
-    const B = D.FOREST.bosses.find(b => b.id === id); if (!B) continue;
-    const x = B.x + 3.6, z = B.z - 3.2;
-    D.PLACES['chest_' + id] = { n: '寶箱', x, z, door: [x, z + 1.5], small: true, nolabel: true, chest: id };
-  }
-  edges(); dunes(); city(); graveyard(); church(); dungeonRoom(); chests(); tent();
+  edges(); dunes(); volcano(); city(); graveyard(); church(); dungeonRoom(); tent();
 };
 
 // 村子／森林兩側：樹牆，只留小路接到新地圖
@@ -41,7 +36,8 @@ function dunes() {
   const horse = W.spr(A.horse('pony', 0), 1.7, P.x + 5.2, P.z + 1.5); W.solid({ x0: P.x + 4.3, x1: P.x + 6.1, z0: P.z + 1, z1: P.z + 2 }); // 威席的老馬
   horse.userData.k = 'wesHorse';
   W.fenceLine(P.x + 3.6, P.z + 3.2, P.x + 7, P.z + 3.2);
-  const busy = (x, z) => Math.abs(z - 1.4) < 4 || Math.hypot(x - P.x, z - P.z) < 9 || Math.hypot(x - wb.x, z - wb.z) < 10 || x < S.x0 + 2;
+  const PL = D.PLACES.paul, VP = D.VOLC.pass;
+  const busy = (x, z) => Math.abs(z - 1.4) < 4 || Math.hypot(x - P.x, z - P.z) < 11 || Math.hypot(x - wb.x, z - wb.z) < 10 || x < S.x0 + 2 || Math.hypot(x - PL.x, z - PL.z) < 5 || (x > VP[0] - 2 && x < VP[1] + 2 && z > 26);
   for (let i = 0, n = 0; i < 600 && n < 70; i++) {
     const x = S.x0 + R(i, 1, 21) * (S.x1 - S.x0 - 2), z = S.z0 + 2 + R(i, 2, 21) * (S.z1 - S.z0 - 4);
     if (busy(x, z)) continue; n++;
@@ -50,6 +46,51 @@ function dunes() {
     else W.spr(A.dune(i % 2), 1.4 + R(i, 5, 21), x, z);
   }
   const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0xc9a463 })); clr.rotation.x = -Math.PI / 2; clr.position.set(wb.x, 0.016, wb.z); W.scene.add(clr);
+}
+// ── 第 27 輪：火山地帶（沙丘南邊）────────────────────────────────────
+function volcano() {
+  const V = D.VOLC, cx = (V.x0 + V.x1) / 2, cz = (V.z0 + V.z1) / 2;
+  W.patch(A.lavaGround(), cx - 2, cz + 1, V.x1 - V.x0 + 8, V.z1 - V.z0 + 2, [22, 26], 0.0095);
+  // 沙丘和火山中間的岩石山脊，只留一個山口
+  for (let x = V.x0 - 2; x < V.x1 + 2; x += 2.2) {
+    if (x > V.pass[0] && x < V.pass[1]) continue;
+    const z = V.z0 + (R(Math.round(x), 3, 71) - 0.5) * 1.6;
+    W.spr(A.lavaRock(Math.round(x) % 3), 2.4 + R(Math.round(x), 4, 71) * 1.2, x, z);
+    W.solid({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.9, z1: z + 0.9 });
+  }
+  W.patch(A.ash(), (V.pass[0] + V.pass[1]) / 2, V.z0 + 1, V.pass[1] - V.pass[0], 6, [4, 2], 0.013);
+  // 大火山（遠遠的就看得到）
+  W.spr(A.volcanoBig(), 15, 99, V.z0 + 9); W.solid({ x0: 90, x1: 108, z0: V.z0 + 4, z1: V.z0 + 11 }); // 東北角（放在南邊會擋住鏡頭）
+  const bosses = D.FOREST.bosses.filter(b => b.x > V.x0 && b.z > V.z0);
+  const busy = (x, z, r) => Math.abs(x - (V.pass[0] + V.pass[1]) / 2) < 7 && z < V.z0 + 8 || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || z < V.z0 + 14 && x > 86 || x < V.x0 + 2;
+  // 岩漿池（踩不進去）
+  for (let i = 0, n = 0; i < 300 && n < 9; i++) {
+    const x = V.x0 + 6 + R(i, 1, 72) * (V.x1 - V.x0 - 12), z = V.z0 + 8 + R(i, 2, 72) * (V.z1 - V.z0 - 18), r = 1.6 + R(i, 3, 72) * 1.8;
+    if (busy(x, z, r)) continue; n++;
+    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0xff6d00 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
+    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.55, 14), new T.MeshBasicMaterial({ color: 0xffd54f })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x + 0.3, 0.025, z); W.scene.add(m2);
+    W.solid({ circle: true, x, z, rx: r * 1.3 + 0.3, rz: r + 0.3 });
+    embers.push({ x, z, r });
+  }
+  for (let i = 0, n = 0; i < 500 && n < 55; i++) {
+    const x = V.x0 + 2 + R(i, 1, 73) * (V.x1 - V.x0 - 3), z = V.z0 + 3 + R(i, 2, 73) * (V.z1 - V.z0 - 6);
+    if (busy(x, z, 0) || W.blocked(x, z)) continue; n++;
+    if (i % 3 === 0) { W.spr(A.lavaRock(i % 3), 1.2 + R(i, 3, 73) * 1.2, x, z); W.solid({ x0: x - 0.7, x1: x + 0.7, z0: z - 0.45, z1: z + 0.45 }); }
+    else if (i % 3 === 1) { W.spr(A.deadTree(i % 2), 3.2, x, z); W.solid({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.3, z1: z + 0.3 }); }
+    else W.spr(A.vent(), 1.1, x, z);
+  }
+  for (const b of bosses) { const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0x3a2622 })); clr.rotation.x = -Math.PI / 2; clr.position.set(b.x, 0.016, b.z); W.scene.add(clr); }
+  // 火星（從岩漿池飄起來）
+  for (let i = 0; i < 26; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({ color: 0xffab40, transparent: true, depthWrite: false })); m.visible = false; W.scene.add(m); embers.push({ m, t: 0 }); }
+}
+function emberTick(dt, p) {
+  if (!(p.x > 40 && p.z > D.VOLC.z0 - 10)) return;
+  const pools = embers.filter(e => !e.m), sp = embers.filter(e => e.m);
+  for (const e of sp) {
+    e.t -= dt;
+    if (e.t <= 0) { const q = pools[Math.floor(Math.random() * pools.length)]; if (!q) continue; e.t = 1.5 + Math.random() * 1.5; e.life = e.t; e.x = q.x + (Math.random() - 0.5) * q.r * 2; e.z = q.z + (Math.random() - 0.5) * q.r; e.m.visible = true; }
+    const k = 1 - e.t / e.life; e.m.position.set(e.x + Math.sin(k * 6 + e.z) * 0.3, 0.2 + k * 3, e.z); e.m.material.opacity = 1 - k; e.m.lookAt(W.camera.position);
+  }
 }
 // ── 城市遺跡 ─────────────────────────────────────────────────────────
 function city() {
@@ -118,16 +159,32 @@ function dungeonRoom() {
   for (let z = Rm.z0 + 4; z < Rm.z1; z += 6) for (const x of [Rm.x0 + 0.8, Rm.x1 - 0.8]) torches.push(W.spr(A.torch(0), 1.3, x, z, 1));
   for (let i = 0; i < 18; i++) W.spr(A.tomb(2 + i * 3), 0.6, Rm.x0 + 1.5 + R(i, 1, 66) * (w - 3), Rm.z0 + 2 + R(i, 2, 66) * (d - 4));
 }
-// ── 王的寶箱 ─────────────────────────────────────────────────────────
-function chests() {
-  for (const [k, p] of Object.entries(D.PLACES)) {
-    if (!p.chest) continue;
-    const s = W.spr(A.chest(false), 1, p.x, p.z); chestSpr[p.chest] = s; W.pickable(s, k);
-    W.solid({ x0: p.x - 0.55, x1: p.x + 0.55, z0: p.z - 0.4, z1: p.z + 0.4 });
+// ── 第 27 輪：王死掉噴出寶箱（飛出來落地彈一下；走過去打開；一段時間沒開就消失）──
+RG.spawnChest = function (boss, lv, x, z) {
+  const k = 'drop_' + (++dropN), a = Math.random() * Math.PI * 2;
+  let tx = x + Math.cos(a) * 2.6, tz = z + Math.sin(a) * 2 + 1.2;
+  for (let i = 0; i < 8 && W.blocked(tx, tz); i++) { tx = x + (Math.random() - 0.5) * 5; tz = z + 1 + Math.random() * 3; }
+  const s = W.spr(A.chest(false), 1, x, z);
+  D.PLACES[k] = { n: '寶箱', x: tx, z: tz, door: [tx, tz + 1.3], small: true, nolabel: true, chest: boss, lv };
+  W.pickable(s, k);
+  drops.push({ k, s, x0: x, z0: z, x: tx, z: tz, t: 0, life: D.CHEST_LIFE });
+  G.UI.toast('🎁 ' + G.t('「{n}」噴出了一個寶箱！', { n: G.t(D.MOBS[boss].n) }));
+};
+RG.openChest = function (k) {
+  const d = drops.find(o => o.k === k); if (!d || d.open) return null;
+  d.open = true; d.life = Math.min(d.life, 4); W.setSpr(d.s, A.chest(true));
+  return D.PLACES[k];
+};
+function dropTick(dt) {
+  for (const d of drops.slice()) {
+    d.t += dt; d.life -= dt;
+    const k = Math.min(1, d.t / 0.7), hop = d.t < 0.7 ? Math.sin(k * Math.PI) * 3 : d.t < 0.95 ? Math.sin((d.t - 0.7) / 0.25 * Math.PI) * 0.4 : 0;
+    d.s.position.set(d.x0 + (d.x - d.x0) * k, hop, d.z0 + (d.z - d.z0) * k);
+    if (d.life < 5 && !d.open) d.s.visible = Math.floor(d.life * 4) % 2 === 0;
+    if (d.life <= 0) { W.unspr(d.s); W.unpick(d.s); delete D.PLACES[d.k]; drops.splice(drops.indexOf(d), 1); }
   }
-  RG.syncChests();
 }
-RG.syncChests = function () { const st = G.S.chests || {}; for (const [id, s] of Object.entries(chestSpr)) W.setSpr(s, A.chest(st[id] === 'open')); };
+RG.clearDrops = () => { for (const d of drops) d.life = Math.min(d.life, 0); };
 // 比武大會最上面的帳篷：看不見的點擊範圍
 function tent() {
   const P = D.PLACES.tent, m = new T.Mesh(new T.BoxGeometry(3.4, 3.2, 3.4), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
@@ -135,7 +192,8 @@ function tent() {
 }
 // 入口的名字（點了會走過去）
 RG.labels = function (box, push, walkTo) {
-  for (const [txt, x, z, wx, wz] of [['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['🪦 ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
+  const VP = D.VOLC.pass, vx = (VP[0] + VP[1]) / 2;
+  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['🪦 ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
     const el = document.createElement('div'); el.className = 'wlabel dark'; el.textContent = txt; box.appendChild(el);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(wx, wz, 0.6); });
     push(el, x, 3.4, z);
@@ -149,7 +207,8 @@ RG.guideFor = function (mob) {
   if (B) tg = { x: B.x, z: B.z - 6 };
   else {
     const q = F.zones.find(z => z.mobs.includes(mob)); if (!q) return;
-    if (q.x0 != null) tg = q.x0 > 0 ? { x: 50, z: 1.4 } : { x: -50, z: 1.2 };
+    if (q.depthZ) tg = { x: (D.VOLC.pass[0] + D.VOLC.pass[1]) / 2, z: q.z0 + 3 };
+    else if (q.x0 != null) tg = q.x0 > 0 ? { x: 50, z: 1.4 } : { x: -50, z: 1.2 };
     else tg = { x: F.pathX(q.z0 + 2), z: q.z0 + 2 };
   }
   G.S.guide = tg; guideKey = ''; guideT = 0;
@@ -180,6 +239,6 @@ function guideTick(dt, p) {
 
 RG.tick = function (dt, p) {
   torchT -= dt; if (torchT <= 0 && p.z < -60) { torchT = 0.18; torchF = 1 - torchF; for (const s of torches) W.setSpr(s, A.torch(torchF)); }
-  guideTick(dt, p);
+  guideTick(dt, p); dropTick(dt); emberTick(dt, p);
 };
 })();
