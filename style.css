@@ -163,12 +163,12 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ttab { font: inherit; font-weight: 900; color: #c8b48a; background: #3a2b20; border: 2px solid #6b5a45; border-radius: 6px; padding: 6px 12px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
 .ttab.on { color: #ffd36b; border-color: #ffd36b; background: #4a3626; }
 .tcanvas { position: relative; }
-.tcanvas svg { position: absolute; inset: 0; }
+.tcanvas > svg { position: absolute; inset: 0; pointer-events: none; }
 .tcanvas line { stroke: #6b5a45; stroke-width: 3; } .tcanvas line.on { stroke: #ffd36b; }
 .trow { position: absolute; left: 4px; font-size: 12px; color: #c8b48a; font-weight: 900; } .trow.lock { color: #6b5a45; }
 .tnode { position: absolute; background: #1a120d; border: 3px solid #6b5a45; border-radius: 8px; cursor: pointer; padding: 0; box-shadow: inset 0 0 12px #000; }
-.tnode .ti { font-size: 28px; filter: grayscale(.9) brightness(.6); }
-.tnode.has .ti, .tnode.can .ti { filter: none; }
+.tnode .ti { display: grid; place-items: center; font-size: 26px; color: #e9d4ae; }
+.tnode.has .ti, .tnode.can .ti { color: #fff2cf; }
 .tnode.has { border-color: #ffd36b; }
 .tnode.can { border-color: #7dffb0; animation: tglow 1.4s ease-in-out infinite; }
 .tnode.lock { opacity: .55; }
@@ -592,6 +592,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ex-card dd { margin: 0; font-weight: 700; }
 .ex-card dd.gain { color: #176b42; }
 .ex-card dd.loss { color: #aa3131; }
-.ski { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.13em; }
+.ski { display: inline-block; position: static; width: 1.1em; height: 1.1em; flex: none; vertical-align: -.13em; color: inherit; }
+.skb .ski { color: #fff2cf; }
+.skb .ski, .tnode .ski { display: block; margin: auto; }
 .mmbox { box-shadow: 0 0 0 2px #b98f55, 0 12px 34px #100d19b0; }
 .mmwrap canvas { background: #232432; }

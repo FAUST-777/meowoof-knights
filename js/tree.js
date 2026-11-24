@@ -57,7 +57,7 @@ function render() {
 function info() {
   if (!sel) return '';
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
-  const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${D.SKILLS[r].icon} ${t(D.SKILLS[r].n)}</span>`).join('、');
+  const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${G.skillIcon(D.SKILLS[r])} ${t(D.SKILLS[r].n)}</span>`).join('、');
   return `<div class="tname">${G.skillIcon(s)} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
     <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${s.cd}s` : ''}</div>
     ${l ? `<div class="tcur"><small>${t('目前')}</small>${SK.desc(sel, l)}</div>` : ''}

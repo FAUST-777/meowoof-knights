@@ -282,7 +282,7 @@ UI.statsDetail = function (st) {
   const S = G.S, SK = G.SK, gap = D.ATK_GAP / Math.max(0.3, 1 + st.aspd / 100);
   const row = (ic, n, v) => `<div>${ic} ${t(n)}<b>${v}</b></div>`;
   const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - st.cdr / 100))}s</b></span>`; });
-  const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${D.SKILLS[id].icon} ${t(D.SKILLS[id].n)}</span>`);
+  const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
   const mechs = Object.keys(st.mech).filter(k => D.MECH[k]).map(k => `<span class="cdchip mech">✨ ${t(D.MECH[k])}</span>`);
   const extra = Object.entries(PSN).filter(([k]) => st.ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(st.ps[k]) })}</span>`);
   return `<div class="sdet sd3">

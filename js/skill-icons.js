@@ -11,5 +11,5 @@ const glyphs = {
   aura: 'M9 2l2 4 5 3-5 2-2 5-2-5-5-2 5-3z',
   passive: 'M9 3l6 6-6 6-6-6zm0 4v4',
 };
-G.skillIcon = s => `<svg class="ski" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[s.type] || glyphs[s.ai] || glyphs.atk}"/></svg>`;
+G.skillIcon = s => `<svg class="ski" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[s.type] || glyphs[s.ai] || glyphs.atk}"/></svg>`;
 })();
