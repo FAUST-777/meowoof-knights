@@ -1,15 +1,86 @@
-// Shared monochrome glyphs keep small combat and skill-tree buttons legible.
+// Original engraved emblems, one per skill-tree position.
 (function () {
-const glyphs = {
-  atk: 'M3 13l8-8 3 3-8 8H3zm6-6 3 3m1-7 4-1-1 4',
-  aoe: 'M9 2v4m0 6v4M2 9h4m6 0h4M4 4l2 2m6 6 2 2M14 4l-2 2m-6 6-2 2',
-  buff: 'M5 13l4-4 4 4M5 8l4-4 4 4',
-  heal: 'M9 4v10M4 9h10',
-  shield: 'M9 2l6 3v4c0 3-3 5-6 7-3-2-6-4-6-7V5z',
-  summon: 'M3 4h12v11H3zM6 9h6m-3-3v6',
-  boom: 'M2 10l4-2V4l4 2 4-2v4l3 3-5 1-3 4-2-4z',
-  aura: 'M9 2l2 4 5 3-5 2-2 5-2-5-5-2 5-3z',
-  passive: 'M9 3l6 6-6 6-6-6zm0 4v4',
+const emblems = {
+  fur: [
+    'M3 8l4-5 3 2 3-2 4 5-2 3-1-2v7H6V9l-1 2zM7 7l3 2 3-2',
+    'M3 15l3-9 3 5 1-8 3 8 3-5 1 9zM7 14h6',
+    'M5 12C0 8 8 3 13 3c7 1 3 8-2 10l-2 2-2-2zm3-1 1 2m4-7 1 1',
+    'M10 2l2 5 5-1-2 4 3 4h-5l-3 4-2-4H3l2-4-2-4 5 1zM8 9l4 3',
+    'M4 9V4l5 3h3l4-3v5l2 3-4 4H6l-4-4zm2 2 2 1m4 0 2-1M8 14h4',
+    'M10 17C2 13 3 7 7 7l3 2 3-2c4 0 5 6-3 10zM9 10h2m-1-1v4',
+    'M2 16l5-8 2 3 4-8 5 13zM11 7l2 2 2-2',
+    'M10 2l5 3 2 7-7 6-7-6 2-7zM7 6l6 6M6 10l4 4',
+    'M3 14l3-8 4 3 4-3 3 8-3 3H6zM10 11v3M7 12h1m4 0h1',
+    'M3 17V7h3V4h3v3h2V4h3v3h3v10zm5 0v-5h4v5M5 10h2m6 0h2',
+  ],
+  aura: [
+    'M4 12l3-3 2 2 4-7 3 1-2 8-4 3H5zM8 13l2-1',
+    'M10 3l6 3v5c0 3-3 5-6 7-3-2-6-4-6-7V6zm-2 7 2 2 3-4',
+    'M6 16V9l3-6 1 5 1-5 3 6v7zM8 10l2 2 2-2',
+    'M10 2c0 5 7 5 7 10a7 7 0 0 1-14 0c0-3 2-4 3-6l1 4zM8 15c0-2 2-4 2-4l2 4',
+    'M5 17L15 3M7 14l-1-5 5 1m0-2 4 1 1-4M8 13l4 2 2-3',
+    'M3 8h10c4 0 4-5 0-5l-2 2M2 11h14M4 14h7c4 0 4 4 0 4l-2-2',
+    'M10 3a7 7 0 1 0 7 7M10 6a4 4 0 1 0 4 4m-4 0 7-7m-4 0h4v4',
+    'M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM4 3l2 2m8 10 2 2',
+    'M10 17C3 13 2 7 6 6l4 2 4-2c4 1 3 7-4 11zM5 11h3l2-2 2 4 1-2h2',
+    'M3 7l4 3 3-6 3 6 4-3-2 9H5zm3 6h8',
+  ],
+  wolf: [
+    'M2 10q8-10 16 0-8 10-16 0zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+    'M3 4v12h14M5 6l4 4 3-1 4 5m-4 0h4v-4',
+    'M5 4h10l3 4v7l-3 2H5l-3-2V8zm2 5h.1m6 0h.1m-3 4h.1',
+    'M3 16h14M5 13l4-4 3 1 4-6m-4 0h4v4',
+    'M6 14l3-7 6-4 2 2-4 6-7 3zm0 0-3 3m7-6 1 1',
+    'M4 4h12v12H4zM7 8h6m-6 4h3m3 0h1',
+    'M9 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm4 9a3 3 0 1 0 3 3M6 7l2-2',
+    'M10 3v14M5 17h10M3 7h14M5 7l-2 5h4zm10 0-2 5h4z',
+    'M6 4h8l3 3v6l-3 3H6l-3-3V7zM6 10h8',
+    'M10 3l2 4 5 1-4 3 1 6-4-3-4 3 1-6-4-3 5-1zM10 7v6',
+  ],
+  sun: [
+    'M10 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-4v2m0 12v2M2 10h2m12 0h2M4 4l2 2m8 8 2 2M4 16l2-2m8-8 2-2',
+    'M10 16C2 12 3 6 7 6l3 3 3-3c4 0 5 6-3 10zM8 11l2 2 2-2',
+    'M3 15l4-7 3 2 3-2 4 7M5 7l5-4 5 4M7 15h6',
+    'M5 16q-3-3 0-6t0-6m5 12q-3-3 0-6t0-6m5 12q-3-3 0-6t0-6',
+    'M14 3a7 7 0 1 0 3 12c-6 1-9-7-3-12zM4 5h2m9 3h3',
+    'M3 10l3-2 3 4 3-4 5 2M6 15l4 2 4-2M6 5h1m6 0h1',
+    'M10 17V9c0-4 5-6 7-6v4c-1 4-4 5-7 5M10 13c-6 0-7-4-7-7 5 0 7 2 7 7z',
+    'M3 5h14v10H3zM6 5v10m4-10v10m4-10v10M3 10h14',
+    'M10 17v-6M6 8V4l4 3 4-3v4q0 4-4 4T6 8zM10 15l-4-2m4 2 4-2',
+    'M2 13h16M4 16h12M6 13a4 4 0 1 1 8 0M10 3v3M3 7l2 2m12-2-2 2',
+  ],
+  vamp: [
+    'M4 5l5 2 1 3 1-3 5-2-2 10-3-4h-2l-3 4zM4 5h12',
+    'M10 3c2 4 5 7 5 10a5 5 0 0 1-10 0c0-3 3-6 5-10zm-2 10 1 2',
+    'M2 5l6 3 2-3 2 3 6-3-2 8-3-1-3 4-3-4-3 1zM8 10h.1m4 0h.1',
+    'M4 12l2-6 4 3 4-3 2 6-3 4H7zM7 11h.1m6 0h.1M8 14h4',
+    'M5 4h10l-1 6-4 2-4-2zm5 8v4m-4 1h8M6 7h8',
+    'M3 12l3-8 4 3 4-3 3 8-7 5zm4-1 1-1m4 0 1 1M8 14h4',
+    'M3 10l4-2 1-5 3 4 5-1-2 5 3 3-5 1-3 3-2-4-4-1zM8 11h4',
+    'M3 7h9l3-2 2 2-3 2H6M2 12h12l3 2-2 2H7',
+    'M13 3a7 7 0 1 0 4 12c-5 1-9-6-4-12zM14 7h3m-1.5-1.5v3',
+    'M3 5l4 3 3-4 3 4 4-3-2 12-5-3-5 3zm4 5 3 2 3-2',
+  ],
+  necro: [
+    'M4 9V4l4 3h4l4-3v5l1 4-4 2v2H7v-2l-4-2zm3 2h1m4 0h1m-4 3h2',
+    'M5 5l2 1 7 7 1-1 2 2-3 3-2-2 1-1-7-7-1 1-2-2 2-3z',
+    'M4 10l6-7 6 7-3 6H7zm6-3 2 4-2 3-2-3zM3 15l2-2m10 0 2 2',
+    'M4 5l3-2h6l3 2v7l-3 2v3H7v-3l-3-2zm3 3h1m4 0h1m-5 6h4',
+    'M3 16l2-5 4 1 1-8 2 6 4-2-2 5 3 3-5 1-3-2zM4 5l2 2m9-4-1 2',
+    'M3 10c3-5 11-5 14 0-3 5-11 5-14 0zM10 6v8M5 4l2 2m6 8 2 2',
+    'M5 17V7l5-4 5 4v10zm3-8h4m-2-2v5',
+    'M3 15l3-3 3 2 3-5 5 1m-5-1 1-4 4 5-3 4',
+    'M10 3l4 6c3 5-1 8-4 8s-7-3-4-8zM8 14l2 1 2-1',
+    'M6 3h8l2 4-1 4-3 1v4l-2 1-2-1v-4l-3-1-1-4zm1 5h2m2 0h2M3 15l3-2m8 0 3 2',
+  ],
 };
-G.skillIcon = s => `<svg class="ski" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[s.type] || glyphs[s.ai] || glyphs.atk}"/></svg>`;
+const colors = { fur: '#b8d7ff', aura: '#f3b2dc', wolf: '#e3d18b', sun: '#ffca80', vamp: '#ff9a9e', necro: '#d5b6ff' };
+G.skillIcon = s => {
+  const index = s.row === 3 ? 9 : s.row * 3 + s.col;
+  const path = emblems[s.tree]?.[index] || emblems.fur[0];
+  return `<svg class="ski" viewBox="0 0 24 24" aria-hidden="true" style="--sigil:${colors[s.tree] || colors.fur}">
+    <path d="${path}" transform="translate(2 2)" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="ski-frame" d="M2 7V3h5m10 0h5v4m0 10v4h-5M7 21H2v-4" fill="none" stroke="currentColor" stroke-width=".8"/>
+  </svg>`;
+};
 })();

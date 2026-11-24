@@ -65,7 +65,7 @@ function info() {
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>
     <button class="btn gold big" data-learn="${sel}" ${why ? 'disabled' : ''}>${why ? t(why) : t('學習（技能點 -1）')}</button>
     ${l && SK.slottable(sel) ? (SK.slots(S).includes(sel) ? `<div class="tbarin">✔ ${t('在技能列第 {n} 格', { n: SK.slots(S).indexOf(sel) + 1 })} <button class="btn sm" data-tbarout="${sel}">${t('拿下來')}</button></div>`
-      : `<div class="tbarin"><button class="btn gold" data-tbar="${sel}">＋ ${t('加入技能列')}</button>${SK.slots(S).includes(null) ? '' : `<div class="dim small">${t('技能列滿了，點一格換掉：')}</div><div class="tslots">${SK.slots(S).map((id, i) => `<button class="btn sm" data-tslot="${i}">${i + 1} ${D.SKILLS[id].icon}</button>`).join('')}</div>`}</div>`) : ''}`;
+      : `<div class="tbarin"><button class="btn gold" data-tbar="${sel}">＋ ${t('加入技能列')}</button>${SK.slots(S).includes(null) ? '' : `<div class="dim small">${t('技能列滿了，點一格換掉：')}</div><div class="tslots">${SK.slots(S).map((id, i) => `<button class="btn sm" data-tslot="${i}">${i + 1} ${G.skillIcon(D.SKILLS[id])}</button>`).join('')}</div>`}</div>`) : ''}`;
 }
 
 TR.bind = function () {

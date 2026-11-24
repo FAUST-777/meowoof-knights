@@ -15,7 +15,7 @@ DG.menu = function () {
   const floors = Array.from({ length: max }, (_, i) => i + 1).map(f => `<button class="chip2 ${f === sel ? 'on' : ''}" data-dg="sel:${f}">${f}</button>`).join('');
   G.UI.modal(`<div class="story talk">${nunPic()}<p><b>⛪ ${t('修女')}</b><br>「${line}」</p></div>
     <p>${t('最深到過第 {n} 層。要從第幾層開始？', { n: S.dgMax || 0 })}</p><div class="chips dgfloors">${floors}</div>
-    <p class="small">${t('第 {f} 層的守護者：{b}（Lv {l}）', { f: sel, b: t(D.MOBS[b].n), l: DU.lv(sel) })}<br>${t('過關獎勵')}：💰${DU.gold(sel)} 🥫${DU.cans(sel)}</p>
+    <p class="small">${t('第 {f} 層的守護者：{b}（Lv {l}）', { f: sel, b: t(D.MOBS[b].n), l: DU.lv(sel) })}<br>${t('過關獎勵')}：💰${DU.gold(sel)} ⭐${DU.xp(sel)} 🥫${DU.cans(sel)}</p>
     <p class="dim small">${G.BC.list().length ? t('每一層開打前可以從 Boss 卡三選一，效果一直到離開地牢（用完為止）。') : t('打倒世界上的王拿到 Boss 卡，下地牢時每一層可以選一張加 buff。')}</p>
     <div class="mbtns"><button class="btn" data-close>${t('先不要')}</button><button class="btn gold big" data-dg="go">🕯 ${t('下去第 {n} 層', { n: sel })}</button></div>`);
 };
@@ -61,10 +61,16 @@ function spawn() {
 }
 DG.onKill = function (u) {
   if (!run || u !== run.boss) return;
-  const S = G.S, f = run.floor, DU = D.DUNGEON, gold = DU.gold(f), cans = DU.cans(f);
+  const S = G.S, f = run.floor, DU = D.DUNGEON, gold = DU.gold(f), xp = DU.xp(f), cans = DU.cans(f);
   S.gold += gold; S.cans += cans; S.dgMax = Math.max(S.dgMax || 0, f); run.boss = null; G.CB.dropMinions(u);
+  const levels = G.SK.gainXp(S, xp);
+  if (levels) {
+    G.CB.refresh();
+    const player = G.CB.player(); player.hp = player.max;
+    G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: levels * D.SP_PER_LV }));
+  }
   G.game.save(); G.UI.hud();
-  G.UI.modal(`<h2>🏆 ${t('第 {n} 層通過！', { n: f })}</h2><p class="big"><b>💰 +${gold}　🥫 +${cans}</b></p>
+  G.UI.modal(`<h2>🏆 ${t('第 {n} 層通過！', { n: f })}</h2><p class="big"><b>💰 +${gold}　⭐ +${xp}　🥫 +${cans}</b></p>
     <p class="dim small">${t('下一層的守護者：{b}（Lv {l}）', { b: t(D.MOBS[bossOf(f + 1)].n), l: DU.lv(f + 1) })}</p>
     <div class="mbtns"><button class="btn" data-dg="out">🏃 ${t('撤退回教堂')}</button><button class="btn gold big" data-dg="next">⬇ ${t('繼續往下（第 {n} 層）', { n: f + 1 })}</button></div>`, true);
 };

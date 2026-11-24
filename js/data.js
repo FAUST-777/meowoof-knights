@@ -537,7 +537,8 @@ D.DUNGEON = {
   bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lavacrab', 'firespider', 'lich', 'tortoise', 'mspider', 'thor', 'cerberus'],
   lv: f => 2 + f * 3,
   hpMul: f => (f <= 6 ? 1.6 : 1.4),
-  gold: f => 80 + 90 * f,
+  gold: f => 160 + 180 * f,
+  xp: f => 60 + 90 * f,
   cans: f => 2 + 3 * f,
   minions: f => Math.min(10, 3 + Math.floor(f / 2)),   // 第 27 輪：每層王身邊有很多小怪
   minionPool: ['slime', 'goblin', 'wolf', 'ghost', 'skeleton', 'zombie', 'antlion', 'magma', 'imp', 'robot', 'drone', 'rspider'],
