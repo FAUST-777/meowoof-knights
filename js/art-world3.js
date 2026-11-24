@@ -153,22 +153,10 @@ A.horse = function (hid, frame = 0) {
   return oldHorse(hid, frame);
 };
 
-// ── 傳說裝備：龍基努斯之矛（紅色、兩股螺旋槍尖）、達文西融合獸之盾 ─────────
-const oldGear = A.mountGear;
-A.mountGear = function (group, id) {
-  if (group === 'lance' && id === 'longinus') return mk('glong', 86, 9, g => {
+// ── 傳說裝備：龍基努斯之矛 ───────────────────────────────────
+A.registerGearArt('lance', { longinus: () => mk('glong', 86, 9, g => {
     px(g, 0, 3, 62, 3, '#8e1b1b'); px(g, 0, 3, 62, 1, '#d84343'); for (let x = 6; x < 60; x += 8) px(g, x, 3, 2, 3, '#5c0f0f');
     for (let x = 60; x < 86; x++) { const a = Math.sin((x - 60) / 3) * 2.2; px(g, x, Math.round(4 + a), 1, 1, '#e53935'); px(g, x, Math.round(4 - a), 1, 1, '#b71c1c'); }
     px(g, 82, 2, 4, 1, '#ff8a80'); px(g, 82, 6, 4, 1, '#ff8a80');
-  }, '#2a0606');
-  if (group === 'shield' && id === 'davinci') return mk('gdavinci', 26, 30, g => {
-    blob(g, 13, 14, 12, 14, '#8d6e63'); blob(g, 13, 14, 10, 12, '#d7c4a3');
-    for (let a = 0; a < 16; a++) px(g, 13 + Math.round(Math.cos(a / 16 * 6.28) * 9), 14 + Math.round(Math.sin(a / 16 * 6.28) * 9), 1, 1, '#6d4c41'); // 維特魯威圓
-    line(g, 4, 5, 22, 23, 1, '#a1887f'); line(g, 22, 5, 4, 23, 1, '#a1887f');
-    blob(g, 13, 14, 4, 4, '#c79a2c'); for (let a = 0; a < 8; a++) px(g, 13 + Math.round(Math.cos(a / 8 * 6.28) * 5), 14 + Math.round(Math.sin(a / 8 * 6.28) * 5), 1, 1, '#c79a2c'); // 齒輪
-    px(g, 11, 13, 1, 1, '#ff1744'); px(g, 15, 13, 1, 1, '#ff1744'); px(g, 11, 16, 5, 1, '#3e2723'); px(g, 9, 10, 2, 2, '#6d4c41'); px(g, 16, 10, 2, 2, '#6d4c41'); // 野獸的臉
-    px(g, 5, 22, 4, 1, '#6d4c41'); px(g, 17, 6, 4, 1, '#6d4c41'); px(g, 4, 9, 3, 1, '#6d4c41');
-  }, '#2e1e14');
-  return oldGear(group, id);
-};
+}, '#2a0606') });
 })();

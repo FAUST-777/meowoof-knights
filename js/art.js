@@ -560,8 +560,10 @@ function davinciShield() {
   px(g,11,18,2,2,'#27414c'); px(g,18,18,2,2,'#27414c'); px(g,14,22,3,2,'#553721');
   return (cache.davinciShield = c);
 }
+const gearArt = { shield: { davinci: davinciShield } };
+A.registerGearArt = (group, drawings) => Object.assign(gearArt[group] ||= {}, drawings);
 A.mountGear = function (group, id) {
-  if (group === 'shield' && id === 'davinci') return davinciShield();
+  if (gearArt[group]?.[id]) return gearArt[group][id]();
   return mountPixels(group, Math.max(0, mountIds[group].indexOf(mountAlias[id] || id)));
 };
 
