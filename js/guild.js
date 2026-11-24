@@ -58,11 +58,11 @@ function mateHtml() {
   const sw = (k, list) => list.map(c => `<button class="sw ${m[k] === c ? 'on' : ''}" data-gd="look:${k}:${c}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('');
   const trees = D.TREES.map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
   const mbar = GD.mateBar();
-  const slots = Array.from({ length: D.MATE_ACT }, (_, i) => { const id = mbar[i], s = id && D.SKILLS[id]; return `<div class="bslot ${s ? 't-' + s.tree : 'empty'}" style="cursor:default"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>` : '<span class="plus">＋</span>'}</div>`; }).join('');
+  const slots = Array.from({ length: D.MATE_ACT }, (_, i) => { const id = mbar[i], s = id && D.SKILLS[id]; return `<div class="bslot ${s ? 't-' + s.tree : 'empty'}" style="cursor:default"><small>${i + 1}</small>${s ? `<span>${G.skillIcon(s)}</span><b>${t(s.n)}</b>` : '<span class="plus">＋</span>'}</div>`; }).join('');
   const skills = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === m.tree).sort((a, b) => D.SKILLS[a].row - D.SKILLS[b].row || D.SKILLS[a].col - D.SKILLS[b].col).map(id => {
     const s = D.SKILLS[id], l = SK.lv(M, id), M2 = Object.assign({}, M, { sp: avail }), why = SK.why(M2, id);
     const eq = s.type === 'active' && l ? (mbar.includes(id) ? `<button class="btn sm gold" data-gd="unequip:${id}">✔ ${t('使用中')}</button>` : `<button class="btn sm" data-gd="equip:${id}" ${mbar.length >= D.MATE_ACT ? 'disabled' : ''}>${t('裝上')}</button>`) : '';
-    return `<div class="mskill ${l ? 'has' : ''}"><span class="emo">${s.icon}</span><div class="rmain"><b>${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></b><small>${SK.desc(id, Math.max(1, l))}</small>${why && !l ? `<small class="bad">${t(why)}</small>` : ''}</div>
+    return `<div class="mskill ${l ? 'has' : ''}"><span class="emo">${G.skillIcon(s)}</span><div class="rmain"><b>${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></b><small>${SK.desc(id, Math.max(1, l))}</small>${why && !l ? `<small class="bad">${t(why)}</small>` : ''}</div>
       ${eq}<button class="btn sm ${why ? '' : 'gold'}" data-gd="learn:${id}" ${why ? 'disabled' : ''}>＋</button></div>`;
   }).join('');
   return `<div class="mate">

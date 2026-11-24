@@ -41,10 +41,22 @@ function draw() {
   rect(-42, Z0, 42, F.z0, '#8fd36a'); rect(-42, F.z0, 42, D.SWAMP_Z, '#2f4d2b'); rect(-42, D.SWAMP_Z, 42, D.GRAVE_Z, '#4a4a2c'); rect(-42, D.GRAVE_Z, 42, Z1(), '#3d3741');
   rect(SD.x0 - 4, SD.z0, SD.x1, SD.z1, '#e6c88c'); rect(D.VOLC.x0 - 4, D.VOLC.z0, D.VOLC.x1, D.VOLC.z1, '#5a3a30'); rect(D.VOLC.pass[0], D.VOLC.z0 - 1, D.VOLC.pass[1], D.VOLC.z0 + 1, '#e6c88c'); rect(-SD.x1, SD.z0, -SD.x0 + 4, SD.z1, '#62666e');
   rect(40, -SD.gate, SD.x0, SD.gate, '#e9c98f'); rect(-SD.x0, -SD.gate, -40, SD.gate, '#e9c98f');
+  // Fixed terrain detail and fine grid keep the markers readable as the player moves.
+  g.strokeStyle = 'rgba(244,222,177,.12)'; g.lineWidth = 1;
+  g.beginPath();
+  for (let x = -100; x <= 100; x += 10) { const p = pos(x, Z0); g.moveTo(p.x, 0); g.lineTo(p.x, cv.height); }
+  for (let z = Z0 + 8; z < Z1(); z += 10) { const p = pos(X0, z); g.moveTo(0, p.y); g.lineTo(cv.width, p.y); }
+  g.stroke();
+  for (let i = 0; i < 530; i++) {
+    const x = X0 + (X1 - X0) * G.A.hash(i, 21), z = Z0 + (Z1() - Z0) * G.A.hash(i, 46);
+    const p = pos(x, z);
+    g.fillStyle = G.A.hash(i, 87) > .5 ? '#fff3cb26' : '#1d252734';
+    g.fillRect(Math.floor(p.x), Math.floor(p.y), Math.max(1, Math.round(k)), 1);
+  }
   // 路
   g.strokeStyle = '#e9c98f'; g.lineWidth = Math.max(2, k * 1.6); g.beginPath();
   const L = (x0, z0, x1, z1) => { const a = pos(x0, z0), b = pos(x1, z1); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); };
-  L(-50, 1.2, 50, 1.4); L(0, -16, 0, 16); L(-2, 12, -2, F.z0);
+  L(-50, 1.2, 50, 1.4); L(0, -16, 0, 16); L(-2, 12, -2, F.z0); L(-2, 16, 7, 16);
   g.stroke(); g.beginPath();
   for (let z = F.z0; z < Z1() - 2; z += 2) { const a = pos(F.pathX(z), z), b = pos(F.pathX(z + 2), z + 2); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
   g.strokeStyle = 'rgba(233,201,143,.55)'; g.stroke();
@@ -52,12 +64,14 @@ function draw() {
   const A_ = D.PLACES.arena, c = pos(A_.x, A_.z); g.fillStyle = '#f2dfae'; g.beginPath(); g.ellipse(c.x, c.y, 15 * k, 11 * k, 0, 0, Math.PI * 2); g.fill();
   // 建築
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(10 + k * 2)}px sans-serif`;
-  const icon = { smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠', paul: '🏜' };
+  const icon = { exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠', paul: '🏜' };
   for (const [id, p] of Object.entries(D.PLACES)) { if (!icon[id] && !p.chest) continue; const q = pos(p.x, p.z); g.fillText(p.chest ? '🎁' : icon[id], q.x, q.y); }
-  for (const B of F.bosses) { const q = pos(B.x, B.z); g.fillText('👑', q.x, q.y); }
+  for (const B of F.bosses) { const q = pos(B.x, B.z); g.fillStyle = '#32222c'; g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#e9ba62'; g.lineWidth = 1; g.stroke(); g.fillText('👑', q.x, q.y); }
   // 區域名
   g.font = `bold ${Math.round(8 + k * 2)}px sans-serif`; g.fillStyle = 'rgba(255,255,255,.75)';
   for (const z of F.zones) { const q = z.depthZ ? pos((z.x0 + z.x1) / 2, z.z0 + 10) : z.x0 != null ? pos((z.x0 + z.x1) / 2, SD.z0 + 6) : pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - (z.x0 != null ? 0 : 20), q.y); }
+  g.textAlign = 'left'; g.fillStyle = '#ffedc5'; g.font = 'bold 11px serif'; g.fillText('↑ N', 8, 12); g.lineWidth = 2; g.strokeStyle = '#c49858'; g.strokeRect(1, 1, cv.width - 2, cv.height - 2);
   // 夥伴、主角
   const mt = G.CB && G.CB.mate(); if (mt && mt.alive) { const q = pos(mt.x, mt.z); g.fillStyle = '#69f0ae'; g.beginPath(); g.arc(q.x, q.y, 3 + k, 0, 7); g.fill(); }
   const p = G.W.pos(), q = pos(p.x, p.z); g.fillStyle = '#ff1744'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 4 + k, 0, 7); g.fill(); g.stroke();

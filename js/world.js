@@ -135,6 +135,14 @@ function build() {
   W.stableHorses = [];
   // 貓狗小屋
   house({ k: 'home', x: P.home.x, z: P.home.z, w: 5, d: 4, h: 2.8, wall: 'timber', roof: '#ff8fab', door: 0.5, win: [0.18, 0.82], sign: 'home', signX: 0.5 });
+  const E = P.exchange;
+  patch(A.dirt(), 3, 16, 10, 2, [4, 1], 0.013);
+  house({ k: 'exchange', x: E.x, z: E.z, w: 6, d: 4.4, h: 2.8, wall: 'stone', roof: '#315469', door: .5, win: [.18, .82] });
+  const dish = new T.Mesh(new T.SphereGeometry(1.36, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new T.MeshLambertMaterial({ color: 0xb5d8df, side: T.DoubleSide }));
+  dish.rotation.x = 2.2; dish.rotation.z = -.32; dish.position.set(E.x, 5.1, E.z); scene.add(dish);
+  box(E.x, 4.6, E.z, .25, 1.3, .25, '#456477');
+  box(E.x, 5.5, E.z + .52, .14, .75, .14, '#dcad51');
   // 門口的 NPC（點 NPC 也能進商店）
   W.npcs = [];
   for (const [k, pl] of Object.entries(P)) {
@@ -158,6 +166,7 @@ function build() {
     const inVillage = Math.abs(x) < 22 && z > -42 && z < 20;
     if (inVillage && !(Math.abs(x) > 18)) continue;
     if (Math.hypot(x, z + 27) < 17) continue;
+    if (Math.hypot(x - P.exchange.x, z - P.exchange.z) < 5) continue;
     if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
     if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路

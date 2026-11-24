@@ -1266,3 +1266,24 @@ G.I18N.en = {
   "香料……不對，這裡只有罐罐。不過盔甲裡的貓狗好像覺得罐罐比香料還珍貴。": "The spice... no, there's only canned food here. Then again, the cats and dogs in your armor seem to think cans are worth more than spice.",
   "點 🏡／🏠／🤠 可以直接傳送過去。": "Tap 🏡 / 🏠 / 🤠 to teleport there.",
 };
+
+Object.assign(G.I18N["en"], {
+  "納斯達克交易所": "NASDAQ Exchange",
+  "可用金幣": "Available Gold",
+  "持有股數": "Shares Held",
+  "平均買入價": "Average Buy Price",
+  "持倉買入總額": "Open Position Cost",
+  "目前市值": "Current Market Value",
+  "未實現損益": "Unrealized P/L",
+  "已實現損益": "Realized P/L",
+  "累計買入金額": "Lifetime Buy Total",
+  "買入 {n} 股": "Buy {n} Shares",
+  "賣出 {n} 股": "Sell {n} Shares",
+  "荒闆財團": "Boss Barren Holdings",
+  "吸貓嚕狗集團": "PetPet Group",
+  "天空洞開採實業": "SkyRift Mining Co.",
+  "兩隻雨傘生醫科技": "TwinBrella BioTech",
+  "TSMC台雞店餐飲集團": "TSMC Taiwan Chicken Foods",
+  "馬爾地夫環保集團": "Maldives Eco Group",
+  "2B9S生化重工": "2B9S Bio-Heavy Industries"
+});

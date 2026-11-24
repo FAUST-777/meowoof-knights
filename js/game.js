@@ -9,7 +9,7 @@ game.newState = function () {
     armor: 'scare', armors: ['scare'], lance: 'wood', lances: ['wood'], sword: 'wood', swords: ['wood'],
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
     lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
-    house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, mate: null, wellT: 0,
+    house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, exchange: {}, mate: null, wellT: 0,
     seen: {}, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
     pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [],
   };
@@ -137,6 +137,7 @@ function loop(t) {
   if (G.J && G.J.active()) { G.J.tick(dt); return; }
   if (G.HM && G.HM.isOpen()) { G.HM.tick(dt); return; }
   if (G.CB) G.CB.tick(dt);
+  G.EX.tick();
   G.W.tick(dt);
   game.strayTick(dt);
   G.UI.tick(dt);

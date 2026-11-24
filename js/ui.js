@@ -39,7 +39,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -79,9 +79,9 @@ UI.openSheet = function (k) { UI.sheet = k; $('#sheet').hidden = false; renderSh
 UI.closeSheet = function () { UI.sheet = null; $('#sheet').hidden = true; UI.hud(); G.game.save(); };
 function renderSheet() {
   const k = UI.sheet; if (!k) return;
-  const title = { cards: '🃏 ' + t('Boss 卡'), guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
+  const title = { exchange: '📡 ' + t('納斯達克交易所'), cards: '🃏 ' + t('Boss 卡'), guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
   $('#sheetTitle').textContent = title;
-  $('#sheetBody').innerHTML = { cards: () => G.BC.html(), guild: () => G.GD.html(), smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
+  $('#sheetBody').innerHTML = { exchange: () => G.EX.html(), cards: () => G.BC.html(), guild: () => G.GD.html(), smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
   if (k === 'guild') G.GD.afterRender();
   if (k === 'shelter') { const n = $('#adName'); if (n) n.oninput = e => { UI.ad.name = e.target.value; }; }
   if (k === 'knight') for (const el of document.querySelectorAll('[data-dollpick]')) el.oninput = e => setDoll(e.target.dataset.dollpick, e.target.value);
@@ -281,7 +281,7 @@ const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 
 UI.statsDetail = function (st) {
   const S = G.S, SK = G.SK, gap = D.ATK_GAP / Math.max(0.3, 1 + st.aspd / 100);
   const row = (ic, n, v) => `<div>${ic} ${t(n)}<b>${v}</b></div>`;
-  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${s.icon} ${t(s.n)} <b>${r1(s.cd * (1 - st.cdr / 100))}s</b></span>`; });
+  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - st.cdr / 100))}s</b></span>`; });
   const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${D.SKILLS[id].icon} ${t(D.SKILLS[id].n)}</span>`);
   const mechs = Object.keys(st.mech).filter(k => D.MECH[k]).map(k => `<span class="cdchip mech">✨ ${t(D.MECH[k])}</span>`);
   const extra = Object.entries(PSN).filter(([k]) => st.ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(st.ps[k]) })}</span>`);
@@ -335,7 +335,7 @@ UI.barHtml = function () {
   const cell = (id, i) => {
     const s = id && D.SKILLS[id], off = id && !live.includes(id);
     const tag = s && s.type === 'aura' ? `<em class="on">🌸 ${t('開著')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
-    return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${s.icon}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
+    return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${G.skillIcon(s)}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
   };
   const selBar = sel != null && slots[sel] ? `<div class="chips"><button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button><button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div>` : '';
   return `<div class="bslots">${slots.map(cell).join('')}</div>${selBar}

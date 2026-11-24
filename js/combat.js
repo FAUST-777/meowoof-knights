@@ -718,8 +718,8 @@ function hud(dt) {
     const btns = slots.map((id, i) => {
       if (!id || !live.includes(id)) return '';
       const s = D.SKILLS[id];
-      if (s.type === 'aura') return `<button class="skb aura t-${s.tree} ${on.includes(id) ? 'on' : 'off'}" data-aura="${id}"><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em>${on.includes(id) ? '' : '—'}</em></button>`;
-      return `<button class="skb t-${s.tree}" data-cast="${id}"><i></i><span>${s.icon}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`;
+      if (s.type === 'aura') return `<button class="skb aura t-${s.tree} ${on.includes(id) ? 'on' : 'off'}" data-aura="${id}"><span>${G.skillIcon(s)}</span><b>${t(s.n)}</b><small>${i + 1}</small><em>${on.includes(id) ? '' : '—'}</em></button>`;
+      return `<button class="skb t-${s.tree}" data-cast="${id}"><i></i><span>${G.skillIcon(s)}</span><b>${t(s.n)}</b><small>${i + 1}</small><em></em></button>`;
     }).join('');
     const au = '';
     // 上面一排：6 個技能＋右邊自動開關；最下面：HP

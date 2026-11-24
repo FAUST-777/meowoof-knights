@@ -312,8 +312,8 @@ D.SUMMONS = {
   bat:    { n: '蝙蝠', hp: 0.15, def: 0.3, range: 1.3, spd: 8, h: 0.9, fly: true, gap: 0.8 },
   wolf:   { n: '狼', hp: 0.45, def: 0.6, range: 1.5, spd: 7.5, h: 1.1, gap: 1 },
   skcat:  { n: '骷髏貓', hp: 0.3, def: 0.5, range: 1.4, spd: 6.5, h: 0.95, gap: 1 },
-  skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.15, gap: 1.2 },
-  skmage: { n: '骷髏法師貓', hp: 0.22, def: 0.3, range: 6, spd: 6, h: 1.05, gap: 1.6, ranged: '#b388ff' },
+  skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.42, gap: 1.2 },
+  skmage: { n: '骷髏法師貓', hp: 0.22, def: 0.3, range: 6, spd: 6, fly: true, h: 1.36, gap: 1.6, ranged: '#b388ff' },
   skarmy: { n: '亡者大軍', hp: 0.3, def: 0.6, range: 1.4, spd: 7, h: 1, gap: 1 },
   golem:  { n: '石魔人', hp: 1.6, def: 2.2, range: 1.7, spd: 5.5, h: 2, gap: 1.4, taunt: 7, charge: 8 },
 };
@@ -345,6 +345,7 @@ D.PLACES = {
   smith: { n: '武器盔甲店', x: -12, z: -4, npc: [-12, -0.1], door: [-12, 1.4] },
   stable:{ n: '馬廄', x: 13, z: -4, npc: [9.3, -0.1], door: [9.3, 1.3] },
   arena: { n: '比武大會場地', x: 0, z: -27, npc: [2, -14.4], door: [0.6, -13.2] },
+  exchange: { n: '納斯達克交易所', x: 7, z: 12, door: [7, 15.5] },
   home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
   house: { n: '待售的房子', x: 29, z: -2.5, door: [29, 1.9] },
   guild: { n: '冒險者公會', x: -29, z: -3, npc: [-26.8, 0.9], door: [-26.8, 2.4] },
@@ -702,3 +703,49 @@ D.HATS = {
   lich:  { n: '巫妖皇冠', price: 450 },
 };
 })();
+
+// 星際快遞交易所的上市公司及初始股價。
+G.D.EXCHANGE_STOCKS = [
+  {
+    "id": "boss",
+    "name": "荒闆財團",
+    "color": "#ffd23f",
+    "initial": 180
+  },
+  {
+    "id": "cat",
+    "name": "吸貓嚕狗集團",
+    "color": "#ff6ec7",
+    "initial": 64
+  },
+  {
+    "id": "rift",
+    "name": "天空洞開採實業",
+    "color": "#4dd2ff",
+    "initial": 92
+  },
+  {
+    "id": "bio",
+    "name": "兩隻雨傘生醫科技",
+    "color": "#ff4d4d",
+    "initial": 120
+  },
+  {
+    "id": "tsmc",
+    "name": "TSMC台雞店餐飲集團",
+    "color": "#8dff4f",
+    "initial": 150
+  },
+  {
+    "id": "eco",
+    "name": "馬爾地夫環保集團",
+    "color": "#2fffd0",
+    "initial": 48
+  },
+  {
+    "id": "heavy",
+    "name": "2B9S生化重工",
+    "color": "#b57bff",
+    "initial": 110
+  }
+];

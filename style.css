@@ -580,3 +580,18 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   .mtrayw .ptray-t { flex-wrap: nowrap; } .mtrayw .ptray-t > span:first-child { white-space: nowrap; font-size: 12px; }
   .psel { font-size: 12px; padding: 2px 4px; max-width: 32vw; }
 }
+
+/* 納斯達克交易所 */
+.ex-wallet { color: #243d43; padding: .7rem; background: #dcebe5; border-radius: 8px; }
+.ex-list { display: grid; gap: .6rem; }
+.ex-card { border: 1px solid #9aaca4; border-radius: 9px; padding: .7rem; background: #f7fbf5; }
+.ex-card h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem; color: #233a3c; }
+.ex-card h3 b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ex-card dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: .5rem; margin: 0 0 .8rem; }
+.ex-card dt { font-size: .75rem; color: #41595b; }
+.ex-card dd { margin: 0; font-weight: 700; }
+.ex-card dd.gain { color: #176b42; }
+.ex-card dd.loss { color: #aa3131; }
+.ski { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.13em; }
+.mmbox { box-shadow: 0 0 0 2px #b98f55, 0 12px 34px #100d19b0; }
+.mmwrap canvas { background: #232432; }

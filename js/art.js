@@ -542,7 +542,26 @@ function mountPixels(group, index) {
   return (cache[key] = c);
 }
 const mountAlias = { aegis: 'royal' }; // 傳說裝備沿用最接近的圖
+function davinciShield() {
+  if (cache.davinciShield) return cache.davinciShield;
+  const c = A.cv(31, 43), g = c.getContext('2d');
+  const plate = (coords, col) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(...coords[0]);
+    coords.slice(1).forEach(p => g.lineTo(...p)); g.closePath(); g.fill();
+  };
+  plate([[1,5],[8,4],[15,1],[22,4],[30,5],[28,22],[24,31],[15,42],[6,32],[2,22]], '#201823');
+  plate([[3,7],[9,6],[15,3],[22,6],[28,7],[26,22],[22,30],[15,39],[8,30],[4,21]], '#9e612f');
+  plate([[4,8],[15,4],[27,8],[24,23],[21,29],[15,37],[9,28],[6,21]], '#efbd68');
+  plate([[6,10],[15,7],[25,10],[23,21],[20,28],[15,34],[10,27],[8,21]], '#183d4e');
+  plate([[15,7],[25,10],[23,21],[20,28],[15,34]], '#254f58');
+  plate([[8,13],[13,16],[15,13],[18,16],[23,13],[21,22],[17,25],[15,29],[13,25],[9,22]], '#d99651');
+  plate([[9,15],[15,18],[22,15],[20,20],[17,21],[15,26],[13,21],[10,20]], '#f2ce86');
+  for (const [x,y] of [[5,9],[24,9],[7,22],[23,22],[15,33]]) px(g,x,y,2,2,'#fff0b4');
+  px(g,11,18,2,2,'#27414c'); px(g,18,18,2,2,'#27414c'); px(g,14,22,3,2,'#553721');
+  return (cache.davinciShield = c);
+}
 A.mountGear = function (group, id) {
+  if (group === 'shield' && id === 'davinci') return davinciShield();
   return mountPixels(group, Math.max(0, mountIds[group].indexOf(mountAlias[id] || id)));
 };
 

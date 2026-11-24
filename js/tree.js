@@ -25,7 +25,7 @@ function render() {
     const s = D.SKILLS[id], l = SK.lv(S, id), p = pos(id), why = SK.why(S, id), can = !why;
     const locked = !l && (S.lv < SK.reqLv(id) || (s.req || []).some(r => !SK.lv(S, r)));
     return `<button class="tnode ${l ? 'has' : ''} ${locked ? 'lock' : ''} ${can ? 'can' : ''} ${sel === id ? 'sel' : ''} t-${s.type}" data-sk="${id}" style="left:${p.x - NS / 2}px;top:${p.y - NS / 2}px;width:${NS}px;height:${NS}px">
-      <span class="ti">${s.icon}</span><b class="tl">${l}</b>${can ? '<i class="tplus">+</i>' : ''}</button>`;
+      <span class="ti">${G.skillIcon(s)}</span><b class="tl">${l}</b>${can ? '<i class="tplus">+</i>' : ''}</button>`;
   }).join('');
   const rows = D.ROW_LV.map((lv, r) => `<div class="trow ${S.lv >= lv ? '' : 'lock'}" style="top:${OY + r * RH + NS / 2 - 10}px">Lv ${lv}</div>`).join('');
   root.innerHTML = `
@@ -58,7 +58,7 @@ function info() {
   if (!sel) return '';
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
   const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${D.SKILLS[r].icon} ${t(D.SKILLS[r].n)}</span>`).join('、');
-  return `<div class="tname">${s.icon} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
+  return `<div class="tname">${G.skillIcon(s)} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
     <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${s.cd}s` : ''}</div>
     ${l ? `<div class="tcur"><small>${t('目前')}</small>${SK.desc(sel, l)}</div>` : ''}
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}

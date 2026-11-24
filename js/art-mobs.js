@@ -114,7 +114,18 @@ function wolfArt(col, eye, f) {
     px(g, 20, 5, 1, 1, eye); px(g, 21, 9, 3, 1, '#fff');
   });
 }
-A.mob = (id, f = 0) => (MOB[id] || MOB.slime)(f % 2);
+function paintedMob(id, frame) {
+  const image = G.BOSS_PIXELS[id];
+  if (!image) return null;
+  const key = 'painted/' + id + '/' + frame;
+  if (cache[key]) return cache[key];
+  const [w, h, raw] = image;
+  const c = A.cv(w, h), g = c.getContext('2d');
+  const data = Uint8ClampedArray.from(atob(raw), ch => ch.charCodeAt(0));
+  g.putImageData(new ImageData(data, w, h), frame && id === 'skdog' ? 1 : 0, frame ? (id === 'skmage' ? -2 : 1) : 0);
+  return (cache[key] = c);
+}
+A.mob = (id, f = 0) => paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
 
 // ── 召喚物 ───────────────────────────────────────────────────────────
 function skel(kind, f, hood) {
@@ -151,7 +162,11 @@ const SUM = {
     px(g, 9, 14, 1, 4, '#76ff03'); px(g, 18, 19, 1, 3, '#76ff03');      // 符文
   }),
 };
-A.summon = (id, f = 0, v = 0) => (id === 'skarmy' ? SUM.skarmy(f % 2 + (v % 2) * 2) : (SUM[id] || SUM.skcat)(f % 2));
+A.summon = (id, f = 0, v = 0) => {
+  const phase = f % 2;
+  if (id === 'skarmy') return paintedMob(v % 2 ? 'skdog' : 'skcat', phase);
+  return paintedMob(id, phase) || (SUM[id] || SUM.skcat)(phase);
+};
 // 遠程子彈
 A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);
 
