@@ -125,6 +125,8 @@ function paintedMob(id, frame) {
   g.putImageData(new ImageData(data, w, h), 0, frame ? 1 : 0);
   return (cache[key] = c);
 }
+// Regional art adds fallback drawings. Approved boss sprites always take priority.
+A.registerMobArt = drawings => Object.assign(MOB, drawings);
 A.mob = (id, f = 0) => paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
 
 // 遠程子彈

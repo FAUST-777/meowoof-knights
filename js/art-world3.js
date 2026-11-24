@@ -71,8 +71,7 @@ const MOB = {
     if (f) { blob(g, 24, 0, 2, 1, '#9e9e9e'); } else { blob(g, 28, 1, 2, 1, '#bdbdbd'); }
   }, '#140c08'),
 };
-const oldMob = A.mob;
-A.mob = (id, f = 0) => (MOB[id] ? MOB[id](f % 2) : oldMob(id, f));
+A.registerMobArt(MOB);
 
 // ── 地面、道具 ───────────────────────────────────────────────────────
 const ground = (key, base, dots, extra) => mk(key, 32, 32, g => {

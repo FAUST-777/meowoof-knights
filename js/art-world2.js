@@ -115,8 +115,7 @@ const MOB = {
     }
   }, '#151c20'),
 };
-const oldMob = A.mob;
-A.mob = (id, f = 0) => (MOB[id] ? MOB[id](f % 2) : oldMob(id, f));
+A.registerMobArt(MOB);
 
 // ── 地面貼圖 ─────────────────────────────────────────────────────────
 const ground = (key, base, dots, extra) => mk(key, 32, 32, g => {
