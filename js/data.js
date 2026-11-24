@@ -222,7 +222,7 @@ D.LV_MAX = 40;
 D.xpNeed = lv => 40 + 30 * (lv - 1);
 D.XP = { win: [30, 45, 65, 90, 120, 180, 260, 360], lose: 8, draw: 15 };
 // 技能樹：row 0~3 需要的等級（每個體系：最上面 3 招、各自往下延伸 3 排、最後 1 招大招，共 10 招）
-D.ROW_LV = [1, 4, 8, 14];
+D.ROW_LV = [1, 3, 5, 7];             // 第 37 輪：降低等級需求
 D.TREES = [
   { id: 'fur', n: '毛皮堡壘', icon: '🛡', desc: '防禦、反彈、血量、生存：怎麼打都打不死' },
   { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：放進技能列就會開著（放幾個都有效），自己和身邊的隊友一起變強' },
@@ -446,6 +446,9 @@ D.WORLD_Z = 226;          // 地圖最南邊
 D.SIDE = { x0: 46, x1: 110, z0: -42, z1: 38, gate: 2.6 };
 // 第 27 輪：沙丘南邊的火山地帶（從沙丘往下走，中間有一個山口）
 D.VOLC = { x0: 46, x1: 110, z0: 38, z1: 112, pass: [64, 76] };
+// 第 37 輪：火山再往南是冰雪遺跡（山口 pass）；城市遺跡往南是陸生珊瑚礁
+D.ICE = { x0: 46, x1: 110, z0: 112, z1: 170, pass: [56, 68] };
+D.REEF = { x0: -110, x1: -46, z0: 38, z1: 112, pass: [-60, -50] };
 D.FOREST = {
   z0: 34,                 // 從這裡往南是森林
   zones: [
@@ -456,7 +459,10 @@ D.FOREST = {
     { n: '亂葬岡', icon: '🪦', z0: 172, z1: 226, lv: [34, 40], mobs: ['zombie', 'zombie', 'skeleton', 'skeleton', 'ghost'] },
     { n: '沙丘', icon: '🏜', x0: 46, x1: 110, z0: -42, z1: 38, lv: [18, 28], mobs: ['worm', 'antlion', 'antlion', 'worm'] },
     { n: '城市遺跡', icon: '🏙', x0: -110, x1: -46, z0: -42, z1: 38, lv: [40, 48], mobs: ['drone', 'drone', 'robot', 'rspider', 'robot'] },
-    { n: '火山地帶', icon: '🌋', x0: 46, x1: 110, z0: 38, z1: 112, lv: [32, 40], mobs: ['magma', 'magma', 'imp', 'salamander', 'imp'], depthZ: true },
+    { n: '火山地帶', icon: '🌋', x0: 46, x1: 110, z0: 38, z1: 112, lv: [32, 40], mobs: ['magma', 'magma', 'imp', 'salamander', 'imp'], depthZ: true, gate: [70, 41] },
+    // 第 37 輪：火山南邊的冰雪遺跡、城市遺跡南邊的陸生珊瑚礁
+    { n: '冰雪遺跡', icon: '❄️', x0: 46, x1: 110, z0: 112, z1: 170, lv: [42, 50], mobs: ['yukionna', 'pjelly', 'iceturtle', 'puffer', 'puffer'], depthZ: true, gate: [62, 115] },
+    { n: '陸生珊瑚礁', icon: '🪸', x0: -110, x1: -46, z0: 38, z1: 112, lv: [44, 52], mobs: ['octo', 'octo', 'ammo', 'urchin', 'crabby'], depthZ: true, gate: [-55, 41] },
   ],
   // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
   bosses: [
@@ -471,6 +477,12 @@ D.FOREST = {
     { id: 'lavacrab', x: 60, z: 84, lv: 36, respawn: 260 },
     { id: 'firespider', x: 100, z: 72, lv: 38, respawn: 260 },
     { id: 'tortoise', x: 84, z: 100, lv: 42, respawn: 300 },
+    { id: 'amm', x: 96, z: 128, lv: 46, respawn: 300 },
+    { id: 'isopod', x: 58, z: 150, lv: 48, respawn: 300 },
+    { id: 'dknight', x: 86, z: 160, lv: 50, respawn: 340 },
+    { id: 'nautilus', x: -64, z: 74, lv: 48, respawn: 300 },
+    { id: 'rjelly', x: -100, z: 60, lv: 50, respawn: 320 },
+    { id: 'angler', x: -86, z: 100, lv: 52, respawn: 340 },
   ],
   max: 14,                // 同時最多幾隻怪
   every: 1.2,             // 幾秒補一隻
@@ -534,21 +546,23 @@ D.CHEST_LIFE = 180;       // 噴出來的寶箱幾秒後消失
 D.GEAR_DROPS = { thor: ['lance', 'longinus'], mspider: ['sword', 'chain'], cerberus: ['horse', 'zhuahuang'], lich: ['shield', 'davinci'] };
 D.DUNGEON = {
   room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）
-  bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lavacrab', 'firespider', 'lich', 'tortoise', 'mspider', 'thor', 'cerberus'],
+  bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lavacrab', 'firespider', 'lich', 'tortoise', 'mspider', 'thor', 'cerberus', 'amm', 'nautilus', 'isopod', 'rjelly', 'dknight', 'angler'],
   lv: f => 2 + f * 3,
-  hpMul: f => (f <= 6 ? 1.6 : 1.4),
-  gold: f => 160 + 180 * f,
-  xp: f => 60 + 90 * f,
-  cans: f => 2 + 3 * f,
+  hpMul: f => (f <= 6 ? 1.6 : 1.4) * 1.5,      // 第 37 輪：地牢王再強 1.5 倍（攻擊也 ×1.5，見 dungeon.js）
+  atkMul: 1.5,
+  gold: f => Math.round((160 + 180 * f) * 1.5), // 第 37 輪：獎勵 +50%
+  xp: f => Math.round((60 + 90 * f) * 1.5),
+  cans: f => Math.round((2 + 3 * f) * 1.5),
   minions: f => Math.min(10, 3 + Math.floor(f / 2)),   // 第 27 輪：每層王身邊有很多小怪
-  minionPool: ['slime', 'goblin', 'wolf', 'ghost', 'skeleton', 'zombie', 'antlion', 'magma', 'imp', 'robot', 'drone', 'rspider'],
+  minionPool: ['slime', 'goblin', 'wolf', 'ghost', 'skeleton', 'zombie', 'antlion', 'magma', 'imp', 'robot', 'drone', 'rspider', 'puffer', 'octo', 'yukionna'],
 };
 // 沙丘的神槍手威席：每小時可以要一次罐罐；打倒沙漠大沙蟲之後再找他，可以強化 Boss 卡
 D.WES_CANS = 10;
 D.WES_CD = 3600;
-// 夥伴：也是騎士（人頭、沒有頭盔），等級跟你一樣、能力是你的 70%；技能 6 個體系選 1 個開啟，技能點跟你一樣多
+// 夥伴：也是騎士（人頭、沒有頭盔），等級跟你一樣、能力是你的 70%（第 37 輪：攻擊 60%、防禦 100%、體力 200%）；技能 6 個體系選 1 個開啟，技能點跟你一樣多
 D.MATE_PRICE = 1500;
-D.MATE_RATIO = 0.7;
+D.MATE_RATIO = 0.7;         // 其他能力（攻速）
+D.MATE_MUL = { atk: 0.6, def: 1, hp: 2 };   // 第 37 輪：攻擊 60%、防禦 100%、體力 200%
 D.MATE_ACT = 3;            // 夥伴最多放幾個主動技能（自選）
 D.MATE_RANGE = 9;          // 只會在主角這個範圍內移動
 D.MATE_REVIVE = 15;        // 倒下幾秒後回來
@@ -703,6 +717,120 @@ D.HATS = {
   bull:  { n: '巨大血牛角', price: 380 },
   lich:  { n: '巫妖皇冠', price: 450 },
 };
+
+// ══ 第 37 輪 ════════════════════════════════════════════════════════
+// 新怪物：冰雪遺跡（火山南邊）、陸生珊瑚礁（城市遺跡南邊）
+//   chill＝命中讓對方緩速（比例）、blindHit＝命中讓對方致盲%、sumN/sumMax/sumCd＝一次召喚幾隻、最多幾隻、幾秒一次
+Object.assign(D.MOBS, {
+  yukionna: { n: '雪女',             hp: 230, atk: 38, def: 16, spd: 4,   range: 5.5, gap: 1.4, h: 1.7, ranged: '#b3e5fc', chill: 0.25, dodge: 12 },
+  pjelly:   { n: '飄毒水母',         hp: 200, atk: 34, def: 10, spd: 3.5, range: 1.5, gap: 1.2, h: 1.3, fly: true, poison: 0.15 },
+  iceturtle:{ n: '冰烏龜',           hp: 520, atk: 32, def: 40, spd: 2,   range: 1.5, gap: 1.6, h: 1.1, thorns: 8, chill: 0.2 },
+  puffer:   { n: '愛穿羽絨外套的變種人', hp: 380, atk: 42, def: 22, spd: 4.5, range: 1.5, gap: 1.1, h: 1.8, rescue: 0.08 },
+  amm:      { n: '冰原大菊石',       hp: 2200, atk: 58, def: 50, spd: 2.4, range: 6, gap: 1.5, h: 3.2, ranged: '#80deea', boss: true, rescue: 1, chill: 0.3 },
+  isopod:   { n: '寒帶大王具足蟲',   hp: 2600, atk: 62, def: 60, spd: 3.6, range: 2.6, gap: 1.2, h: 2.6, boss: true, rescue: 1, thorns: 12 },
+  dknight:  { n: '死亡騎士',         hp: 2400, atk: 70, def: 45, spd: 3.8, range: 2.6, gap: 1.1, h: 3.6, boss: true, rescue: 1, summon: ['skeleton'], sumN: 12, sumMax: 12, sumCd: 15 },
+  octo:     { n: '章魚怪',           hp: 300, atk: 40, def: 16, spd: 4,   range: 1.6, gap: 1.2, h: 1.3, blindHit: 25 },
+  ammo:     { n: '菊石怪',           hp: 420, atk: 36, def: 34, spd: 2.6, range: 1.5, gap: 1.5, h: 1.1 },
+  urchin:   { n: '刺刺海膽',         hp: 260, atk: 34, def: 26, spd: 2.2, range: 1.4, gap: 1.4, h: 0.9, thorns: 15, poison: 0.1 },
+  crabby:   { n: '寄居蟹',           hp: 340, atk: 38, def: 30, spd: 3.5, range: 1.5, gap: 1.2, h: 1.1, rescue: 0.08 },
+  nautilus: { n: '巨大鸚鵡螺',       hp: 2600, atk: 60, def: 55, spd: 2.6, range: 6.5, gap: 1.4, h: 3, ranged: '#4dd0e1', boss: true, rescue: 1 },
+  rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, rescue: 1, poison: 0.2 },
+  angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
+});
+D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
+Object.assign(D.CARDS, {
+  amm:      { eff: 'cdr',     v: 12, skill: '從殼裡噴出冰霜彈，被打中的人會變慢。' },
+  isopod:   { eff: 'defP',    v: 22, skill: '一身超硬的甲殼，碰到牠的刺還會被反彈傷害。' },
+  dknight:  { eff: 'leech',   v: 8,  skill: '舉起黑劍一喊，一次召喚 12 隻骷髏兵。' },
+  nautilus: { eff: 'critDmg', v: 30, skill: '在殼裡轉圈，從遠方噴出水砲。' },
+  rjelly:   { eff: 'aspd',    v: 18, skill: '飄在空中，七彩的觸手一碰就中毒。' },
+  angler:   { eff: 'atkP',    v: 15, skill: '頭上的燈籠一閃就讓你看不清楚，接著一口咬下來。' },
+});
+D.BOUNTIES.push(
+  { id: 'b_yuki',    mob: 'yukionna', need: 12, gold: 2600, xp: 950 },
+  { id: 'b_puffer',  mob: 'puffer',   need: 12, gold: 2800, xp: 1000, cans: 12 },
+  { id: 'k_dknight', mob: 'dknight',  need: 1,  gold: 6000, xp: 2400, cans: 45, boss: true },
+  { id: 'b_octo',    mob: 'octo',     need: 12, gold: 3000, xp: 1050 },
+  { id: 'b_crabby',  mob: 'crabby',   need: 10, gold: 3200, xp: 1100, cans: 15 },
+  { id: 'k_angler',  mob: 'angler',   need: 1,  gold: 7000, xp: 2800, cans: 50, boss: true },
+);
+
+// 新的 NPC
+Object.assign(D.PLACES, {
+  huang:  { n: '皮衣老黃', x: -55, z: -8, npc: [-55, -8], door: [-55, -6.6], small: true, talk: true, h: 1.75, icon: '🧥' },
+  felyne: { n: '艾路貓', x: 61, z: 47, npc: [61, 47], door: [61, 48.4], small: true, talk: true, h: 1.05, icon: '🐱' },
+  hunter: { n: '獵人', x: 58.6, z: 46.6, npc: [58.6, 46.6], door: [58.6, 48], small: true, talk: true, h: 1.8, icon: '🗡' },
+  viola:  { n: '星際快遞船長 薇歐拉', x: -60, z: 49, npc: [-60, 49], door: [-60, 50.4], small: true, talk: true, h: 1.7, icon: '🚀' },
+  vgirl:  { n: 'V', x: -57.4, z: 49.4, npc: [-57.4, 49.4], door: [-57.4, 50.8], small: true, talk: true, h: 1.7, icon: '💾' },
+});
+D.VIOLA_SHIP = { x: -70, z: 46, h: 5.2 };   // 薇歐拉身後的飛船（星際貨運最強配件組合的圖）
+// 皮衣老黃的神秘商店（城市遺跡）
+D.HUANG = {
+  sp: 1000,                                  // 技能點：每點 1000 金幣
+  hp: { max: 10, v: 10, cost: l => 1500 * (l + 1) },     // 夥伴體力 +10%／級
+  rv: { max: 12, v: 1, cost: l => 1200 * (l + 1) },      // 夥伴倒下回來的時間 -1 秒／級（最多 -12 秒）
+};
+D.HUANG_ASK = '年輕人，要不要來一張最新的 GPU 顯示卡？算力超強，買越多、省越多！';
+D.HUANG_LINES = [
+  '你看我這件皮衣，帥吧？我每天都穿同一件。',
+  '買越多、省越多。這是宇宙的真理。',
+  '罐罐才是新的黃金。你很有眼光。',
+  '以後所有的盔甲都會加速運算……開玩笑的，貓狗就夠了。',
+  '這些廢墟以前都是機房。現在只剩下機器人在發呆。',
+];
+// 艾路貓與獵人（台詞跟《死前去一趟馬爾地夫》一樣）；聊完送一隻有特殊能力的貓
+D.FELYNE_TALK = [
+  ['獵人', '你也是從「古代世界」漂過來的嗎？'],
+  ['艾路貓', '喵！古代世界的人類每天都要去一個叫「上班」的地方，好辛苦的喵。'],
+  ['獵人', '早上擠捷運、晚上加班。一個月領的薪水，只夠付房租。'],
+  ['艾路貓', '房子貴到要不吃不喝四十年才買得起一間喵！我們一晚就能蓋好一間茅草屋喵。'],
+  ['獵人', '好不容易買了車，結果停車位比房子還難找。'],
+  ['艾路貓', '而且每天都在塞車喵！一條路塞成停車場，喇叭聲比海怪吼還大聲。'],
+  ['獵人', '現在想想……海平面上升之後，至少不用通勤了。'],
+  ['艾路貓', '在這裡曬太陽、釣魚、摸摸狗，才是真正的人生喵～'],
+];
+// 星際快遞船長薇歐拉＋V（陸生珊瑚礁）；聊完送罐罐、開傳送點
+D.VIOLA_TALK = [
+  ['薇歐拉', '嘿！你也是來看珊瑚的嗎？小心點，這裡的珊瑚會咬人。'],
+  ['V', '她說的是真的。剛剛有一隻章魚想偷我們的燃料管。'],
+  ['薇歐拉', '我是星際快遞的船長薇歐拉。後面那艘是我的船，每一個零件都是我親手換上去的頂配。'],
+  ['V', '引擎的線路是我重拉的。不用謝。'],
+  ['薇歐拉', '我們接了一張單：把一箱罐罐送到「穿著盔甲的貓狗騎士」手上。我本來以為是惡作劇。'],
+  ['V', '結果真的有。……你的盔甲剛剛在呼嚕叫。'],
+  ['薇歐拉', '貨送到了，簽收吧！以後想來這片珊瑚礁，打開地圖找我，我開船載你。'],
+];
+D.VIOLA_CANS = 60;
+D.VIOLA_LINES = ['這片珊瑚礁以前是海底。海水退了，珊瑚卻學會了走路。', '我們家的船上也有貓，牠負責坐在雷達上面。', '海盜？黑洞？那些都還好。最可怕的是客戶說「貨到付款」。', '想去哪裡，打開地圖點 🚀 就好。'];
+D.V_LINES = ['在不夜城，你要嘛成為傳奇，要嘛成為一具沒人記得名字的屍體。我選第一個。', '腦袋裡那傢伙又在唱歌了。……不，你聽不到。算你走運。', '月亮上看地球，跟不夜城的霓虹燈一樣——很美，但都是假的。'];
+
+// ── 新的技能體系：精神疾病（極端反轉）、飛彈快遞（垂直升空往下追蹤的飛彈，掛負面狀態）──
+D.TREES.push(
+  { id: 'mad', n: '精神疾病', icon: '🌀', desc: '極端反轉：召喚物被獻祭成自己的力量、輔助靈氣變成傷害光環、治療變成傷害、瀕死時傷害變成回血' },
+  { id: 'msl', n: '飛彈快遞', icon: '🚀', desc: '垂直升空再往下追蹤的飛彈：掛中毒、流血、致盲、緩速、破防、虛弱；你和夥伴打有負面狀態的敵人更痛' },
+);
+// ai：msl＝7 公尺內有敵人就放
+Object.assign(D.SKILLS, {
+  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: l => 6 + 2 * l, desc: '被動（反轉）：召喚出來的東西會立刻被獻祭、不會出現；每獻祭 1 隻，攻擊和防禦 +{v}%（最多 10 隻，倒下就歸零）' },
+  m_flip:  { tree: 'mad', row: 0, col: 1, n: '光環反轉', type: 'passive', ps: 'auraFlip', v: l => 50 + 10 * l, desc: '被動（反轉）：你的輔助靈氣變成 {v}% 強度的詛咒光環：加攻變降攻、加防變破防、加攻速變緩速、回血變扣血…；就算沒有靈氣，身邊的敵人每秒也會受到攻擊力 {v}%÷4 的傷害' },
+  m_mania: { tree: 'mad', row: 0, col: 2, n: '躁鬱循環', type: 'active', ai: 'buff', cd: 16, v: l => 25 + 5 * l, d: () => 6, desc: '主動：先 {d} 秒躁期（攻擊、攻速 +{v}%），接著 {d} 秒鬱期（攻擊 -20%，但受到傷害 -{v}%）（冷卻 {cd} 秒）' },
+  m_pain:  { tree: 'mad', row: 1, col: 0, n: '受虐狂', type: 'passive', ps: 'pain', req: ['m_sac'], v: l => 2 + l, desc: '被動（反轉）：每被打一下，攻擊 +{v}%，持續 4 秒（最多疊 10 層）' },
+  m_heal:  { tree: 'mad', row: 1, col: 1, n: '治療反轉', type: 'passive', ps: 'healFlip', req: ['m_flip'], v: l => 40 + 10 * l, desc: '被動（反轉）：你回復的體力，有 {v}% 同時變成傷害打在身邊的敵人身上' },
+  m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'active', ai: 'buff', cd: 18, req: ['m_mania'], v: l => 40 + 8 * l, d: () => 6, desc: '主動（反轉）：{d} 秒內防禦變成 0，但防禦的 {v}% 加到攻擊上（冷卻 {cd} 秒）' },
+  m_para:  { tree: 'mad', row: 2, col: 0, n: '被害妄想', type: 'passive', ps: 'paranoia', req: ['m_pain'], v: l => 6 + 2 * l, desc: '被動：身邊 6 公尺內的敵人都被你盯上，受到的傷害 +{v}%' },
+  m_rev:   { tree: 'mad', row: 2, col: 1, n: '生死顛倒', type: 'passive', ps: 'lifeFlip', req: ['m_heal'], v: l => r1(2 + 0.3 * l), desc: '被動（反轉）：體力掉到 30% 以下時，接下來 {v} 秒受到的傷害全部變成回血（每 60 秒一次）' },
+  m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'active', ai: 'aoe', cd: 10, req: ['m_swap'], v: l => 110 + 15 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害，隨機掛上虛弱／破防／致盲／緩速；自己也扣 5% 體力（冷卻 {cd} 秒）' },
+  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神崩潰', type: 'active', ai: 'buff', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: l => 30 + 6 * l, d: () => 8, desc: '大招：{d} 秒內攻擊 +{v}%，身上的負面狀態全部反轉成回血；每秒對身邊的敵人造成 {v}% 傷害並隨機掛負面狀態（冷卻 {cd} 秒）' },
+  k_auto:  { tree: 'msl', row: 0, col: 0, n: '自動飛彈艙', type: 'passive', ps: 'autoMsl', v: l => 30 + 7 * l, desc: '被動：每 3 秒自動發射飛彈，打附近隨機一個敵人，造成攻擊力 {v}% 的傷害' },
+  k_tox:   { tree: 'msl', row: 0, col: 1, n: '毒氣飛彈', type: 'active', ai: 'msl', cd: 8, v: l => 70 + 10 * l, d: l => 2 + Math.floor(l / 4), desc: '主動：發射 {d} 枚毒氣飛彈打不同的敵人，每枚 {v}% 傷害並讓牠中毒（冷卻 {cd} 秒）' },
+  k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
+  k_weak:  { tree: 'msl', row: 1, col: 0, n: '弱點分析', type: 'passive', ps: 'debuffAmp', req: ['k_auto'], v: l => 4 + 2 * l, desc: '被動：你、夥伴和召喚物打身上有負面狀態的敵人，傷害 +{v}%' },
+  k_clus:  { tree: 'msl', row: 1, col: 1, n: '集束飛彈', type: 'active', ai: 'msl', cd: 10, req: ['k_tox'], v: l => 55 + 8 * l, d: l => 4 + Math.floor(l / 3), desc: '主動：發射 {d} 枚小飛彈平均打附近的敵人，每枚 {v}% 傷害並造成流血（冷卻 {cd} 秒）' },
+  k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸波及旁邊的敵人（冷卻 {cd} 秒）' },
+  k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', req: ['k_weak'], v: l => 8 + 2 * l, desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下的毒傷，並傳染給旁邊的敵人' },
+  k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態' },
+  k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', req: ['k_ap'], v: l => 5 + 2 * l, desc: '被動：被飛彈打中的敵人 5 秒內受到的傷害 +{v}%' },
+  k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 32, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
+});
 })();
 
 // 星際快遞交易所的上市公司及初始股價。

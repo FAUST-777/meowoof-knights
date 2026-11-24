@@ -606,3 +606,18 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .skb .ski, .tnode .ski { display: block; margin: auto; }
 .mmbox { box-shadow: 0 0 0 2px #b98f55, 0 12px 34px #100d19b0; }
 .mmwrap canvas { background: #232432; }
+
+/* 第 37 輪：新體系顏色、手機版技能樹分頁（一排橫向滑動，不佔高度）、皮衣老黃的商店 */
+.skb.t-mad, .bslot.t-mad { border-color: #ff80ab; } .skb.t-msl, .bslot.t-msl { border-color: #4dd0e1; }
+.ttabs { max-width: 560px; }
+@media (max-width: 760px) {
+  .ttabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; width: min(94vw, 380px); max-width: none; gap: 4px; padding-bottom: 3px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); padding-left: 10px; padding-right: 10px; }
+  .ttabs::-webkit-scrollbar { display: none; }
+  .ttab { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 3px; padding: 4px 8px; min-width: 0; scroll-snap-align: center; }
+  .ttab span { font-size: 12px; white-space: nowrap; } .ttab small { font-size: 10px; white-space: nowrap; }
+  .ttabs-wrap { position: relative; }
+}
+.hshop { display: flex; flex-direction: column; gap: 6px; }
+.hrow { display: flex; align-items: center; gap: 8px; background: #fff7e0; border: 2px solid #e0c9a6; border-radius: 10px; padding: 6px 8px; }
+.hrow .emo { font-size: 22px; } .hrow .rmain { flex: 1; display: flex; flex-direction: column; } .hrow small { color: #8a6a3a; }

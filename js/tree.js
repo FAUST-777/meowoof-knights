@@ -52,8 +52,10 @@ function render() {
       <div class="tspent">${t('這棵樹已投入 {n} 點', { n: spent })}</div>
     </div>
     <div class="tinfo ${pop ? 'pop' : ''}">${pop ? '<button class="btn sm tpclose" data-tpclose>✕</button>' : ''}${info()}${pop ? `<div class="dim small">${t('再點一次技能（或按上面的學習）就是加點')}</div>` : ''}</div>
-  </div>`;
+  </div>`;  centerTab();
 }
+// 第 37 輪：手機版分頁是一排橫向滑動的，切換後把選到的那個捲到中間
+function centerTab() { const r = root && root.querySelector('.ttabs'), on = r && r.querySelector('.ttab.on'); if (r && on && r.scrollWidth > r.clientWidth) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2 - r.offsetLeft; }
 function info() {
   if (!sel) return '';
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);

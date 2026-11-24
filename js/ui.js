@@ -39,7 +39,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -68,6 +68,7 @@ UI.enter = function (k) {
   if (k === 'cabin') { G.BC.wes(); return; }
   if (D.PLACES[k] && D.PLACES[k].chest) { chestOpen(k); return; }
   if (NPC_TALK[k]) { npcTalk(k); return; }
+  if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、艾路貓與獵人、薇歐拉與 V
   if (k === 'arena' && !(G.S.seen ||= {}).arena) { G.S.seen.arena = 1; G.W.relabel(); }
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);

@@ -39,7 +39,8 @@ SK.learn = function (S, id) { if (SK.why(S, id)) return false; S.skills[id] = SK
 SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a + b, 0); S.skills = {}; S.sp += n; };
 // 被動總和
 SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', 'thornStun', 'leech', 'regen', 'rageAtk', 'lowDr', 'nine', 'risk',
-  'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP'];
+  'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP',
+  'sacrifice', 'auraFlip', 'pain', 'healFlip', 'paranoia', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark']; // 第 37 輪
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
   for (const [id, s] of Object.entries(D.SKILLS)) {

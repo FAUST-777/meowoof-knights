@@ -11,7 +11,7 @@ const R = Math.random, T = window.THREE;
 const units = [], projs = [];
 let P = null, uid = 0, mode = 'world', duel = null, ps = {}, st0 = null;
 const bossT = {};
-let casting = null, mate = null;
+let casting = null, mate = null, curses = [];
 let fxEl, barEl, topEl, spawnT = 1, zone = -1, manualT = 0, focus = null, auraT = 0, holyT = 0, castT = 0, hudT = 0, barKey = '';
 const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 
@@ -19,7 +19,10 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'weak', 'mark', 'vuln']);   // 負面狀態
+const hasBad = u => u.st.some(b => BAD.has(b.k));
 function addSt(u, k, v, dur) {
+  if (BAD.has(k) && u.team === 0 && has(u, 'madness')) { heal(u, u.max * 0.02, true); return; } // 第 37 輪：精神崩潰：負面狀態反轉成回血
   if (k === 'poison') { const ps_ = u.st.filter(b => b.k === 'poison'); if (ps_.length >= D.POISON_MAX) u.st.splice(u.st.indexOf(ps_[0]), 1); u.st.push({ k, v, t: dur }); return; }
   const old = u.st.find(b => b.k === k);
   if (old) { old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else u.st.push({ k, v, t: dur });
@@ -61,7 +64,8 @@ CB.mateState = () => { const m = G.S.mate || {}; return { lv: G.S.lv, skills: m.
 function mateStats() {
   if (!mate || !st0) return;
   const M = CB.mateState(), mps = SK.passive(M), r = D.MATE_RATIO, mul = k => 1 + (mps[k] || 0) / 100, ratio = mate.max ? mate.hp / mate.max : 1;
-  const base = { atk: st0.atk * r * mul('atkP'), def: st0.def * r * mul('defP'), hp: Math.round(st0.hp * r * mul('hpP')) };
+  const MM = D.MATE_MUL, hu = (G.S.huang && G.S.huang.hp) || 0; // 第 37 輪：攻擊 60%、防禦 100%、體力 200%（皮衣老黃可以再加體力）
+  const base = { atk: st0.atk * MM.atk * mul('atkP'), def: st0.def * MM.def * mul('defP'), hp: Math.round(st0.hp * MM.hp * mul('hpP') * (1 + hu * D.HUANG.hp.v / 100)) };
   Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: D.BASE_CRIT + mps.crit, critDmg: mps.critDmg, dodge: D.BASE_DODGE + mps.dodge, aspd: st0.aspd * r + mps.aspdP,
     thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5, spd: 6.2 * (1 + (st0.move || 0) / 100), lvOf: id => SK.eff(M, id) }); // 夥伴也吃馬的走路速度
   if (mate.alive) mate.hp = Math.max(1, Math.round(mate.max * ratio));
@@ -78,6 +82,7 @@ CB.syncMate = function () {
   mate.knightArt = art; mateStats(); mate.hp = mate.max;
 };
 CB.mate = () => mate;
+CB.mateRevive = () => Math.max(3, D.MATE_REVIVE - ((G.S.huang && G.S.huang.rv) || 0) * D.HUANG.rv.v); // 第 37 輪：皮衣老黃可以縮短
 CB.init = function () {
   fxEl = document.getElementById('cbfx'); barEl = document.getElementById('cbbar'); topEl = document.getElementById('cbtop');
   P = mkUnit({ team: 0, kind: 'player', h: 2.6, spd: 6 });
@@ -107,10 +112,15 @@ function atkOf(u) {
   if (u.ps && u.ps.rageAtk && u.hp < u.max * 0.5) m *= 1 + u.ps.rageAtk / 100;
   if (u.ps && u.cstack) m *= 1 + u.cstack * u.ps.critStack / 100;
   if (u.owner) m *= (1 + sv(u.owner, 'sumAtk') / 100) * (golemOf(u.owner) ? 1.05 : 1); // 石魔人在場：召喚物傷害 +5%
-  return u.atk * m * (1 - Math.min(0.8, sv(u, 'weak')));
+  if (u.ps && u.ps.sacrifice) m *= 1 + sacN(u) * u.ps.sacrifice / 100;      // 第 37 輪：召喚獻祭
+  if (crashOn(u)) m *= 0.8;                                                  // 躁鬱循環：鬱期
+  const sw = sv(u, 'swap');                                                  // 人格分裂：防禦加到攻擊上
+  return (u.atk + (sw ? u.def * sw / 100 : 0)) * m * (1 - Math.min(0.8, sv(u, 'weak')));
 }
 const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem' && x.alive);
-const defOf = u => u.def * (1 + (u.aura.defP || 0) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100)) * (u.owner && golemOf(u.owner) ? 1.05 : 1);
+const sacN = u => Math.min(10, Object.values(u.sac || {}).reduce((a, b) => a + b, 0));
+const crashOn = u => u.st.some(b => b.k === 'crash' && b.t <= b.d0);
+const defOf = u => has(u, 'swap') ? 0 : u.def * (1 + (u.aura.defP || 0) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100)) * (u.owner && golemOf(u.owner) ? 1.05 : 1) * (u.ps && u.ps.sacrifice ? 1 + sacN(u) * u.ps.sacrifice / 100 : 1);
 const critOf = u => u.crit + sv(u, 'critP') + (u.aura.crit || 0);
 const critDmgOf = u => u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3;
 function aspdOf(u) {
@@ -122,7 +132,7 @@ const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 const dodgeOf = u => Math.min(60, u.dodge + sv(u, 'dodgeP') + (u.aura.dodge || 0));
 const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1);
 const leechOf = u => u.leech + sv(u, 'leechP') + (u.aura.leech || 0);
-function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; return Math.min(80, d); }
+function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; for (const b of u.st) if (b.k === 'crash' && b.t <= b.d0) d += b.v; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
 CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
@@ -133,6 +143,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (!d || !d.alive) return null;
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
   if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
+  if (a.team === 0 && hasBad(d)) { const amp = teamPs(a, 'debuffAmp'); if (amp) mul *= 1 + amp / 100; } // 第 37 輪：弱點分析
   let dmg = atkOf(a) * mul * (0.9 + R() * 0.2) * 100 / (100 + defOf(d));
   const crit = !opt.noCrit && (opt.crit || has(a, 'allcrit') || R() * 100 < critOf(a));
   if (crit) dmg *= (D.CRIT_MUL + critDmgOf(a) / 100) * (opt.critMul || 1);
@@ -145,6 +156,7 @@ function hit(a, d, mul = 1, opt = {}) {
     if (crit && a.ps.critStack) { a.cstack = Math.min(5, (a.cstack || 0) + 1); a.cstackT = 3; }
     if (crit && a.ps.critLeech) heal(a, done * a.ps.critLeech / 100, true);
   }
+  if (a.team === 0 && d.alive && has(d, 'poison')) { const ch = teamPs(a, 'toxBurst'); if (ch && R() * 100 < ch) toxBurst(a, d); } // 第 37 輪：毒爆連鎖
   const lc = leechOf(a); if (lc > 0 && a.alive) heal(a, done * lc / 100, true);
   if (a.owner && a.owner.ps && a.owner.ps.summonLeech && a.owner.alive) heal(a.owner, done * a.owner.ps.summonLeech / 100, true);
   // 反彈（只反彈近戰）
@@ -158,8 +170,19 @@ function hit(a, d, mul = 1, opt = {}) {
   }
   return { dmg: done, crit };
 }
+// 第 37 輪：主角／夥伴的被動，誰的高用誰的（召喚物看主人）
+function teamPs(a, k) { const o = a.owner || a; return Math.max((o.ps && o.ps[k]) || 0, (P && P.ps && P.ps[k]) || 0); }
+function toxBurst(a, d) {
+  const ps_ = d.st.filter(b => b.k === 'poison'); let v = 0; for (const b of ps_) v += b.v * b.t;
+  d.st = d.st.filter(b => b.k !== 'poison'); float(d, t('毒爆！'), '#76ff03', true);
+  const n = foes(a).filter(e => e !== d && dist(e, d) < 3.5).slice(0, 2);
+  for (const e of n) for (const b of ps_) addSt(e, 'poison', b.v, Math.max(2, b.t));
+  if (v >= 1) damage(d, Math.round(v), a);
+}
 function damage(u, dmg, src, info = {}) {
   if (!u.alive) return 0;
+  if (dmg > 0 && has(u, 'undying')) { heal(u, dmg, true); float(u, '+' + Math.round(dmg), '#69f0ae'); return 0; } // 生死顛倒：傷害變回血
+  if (u.ps && u.ps.pain && dmg > 0 && src && src.team !== u.team) { const pn = u.st.filter(b => b.pain); if (pn.length >= 10) u.st.splice(u.st.indexOf(pn[0]), 1); u.st.push({ k: 'atkP', v: u.ps.pain, t: 4, pain: 1 }); } // 受虐狂
   if (u === P && src && src.team === 1) P.lastHitBy = src; // 夥伴：主角被誰打就去打誰
   // 特殊貓狗：生命共享（夥伴幫你分擔 5%）
   if (u === P && P.mech && P.mech.share && mate && mate.alive && dmg > 1) { const s5 = dmg * 0.05; dmg -= s5; mate.hp = Math.max(1, mate.hp - s5); }
@@ -170,6 +193,7 @@ function damage(u, dmg, src, info = {}) {
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
   if (u.ps && u.hp > 0) {
+    if (u.ps.lifeFlip && u.hp < u.max * 0.3 && !(u.flipT > 0)) { u.flipT = 60; addSt(u, 'undying', 1, u.ps.lifeFlip); float(u, t('生死顛倒！'), '#b388ff', true); }
     if (u.ps.stopLoss && u.hp < u.max * 0.3 && !(u.stopT > 0)) { u.stopT = 40; giveShield(u, u.max * u.ps.stopLoss / 100, 8); float(u, t('停損！'), '#80deea', true); }
   }
   if (u.hp <= 0) {
@@ -183,13 +207,19 @@ function heal(u, v, quiet) {
   if (u.ps) v *= 1 + (u.ps.healP || 0) / 100;
   const before = u.hp; u.hp = Math.min(u.max, u.hp + v);
   const got = u.hp - before; if (!quiet && got >= 1) float(u, '+' + Math.round(got), '#69f0ae');
+  if (u.ps && u.ps.healFlip && got >= 1 && !healFlipping) { // 第 37 輪：治療反轉
+    const es = foes(u).filter(e => dist(u, e) < 5).slice(0, 3); healFlipping = true;
+    for (const e of es) damage(e, Math.max(1, Math.round(got * u.ps.healFlip / 100 / es.length)), u, { small: got < 20 });
+    healFlipping = false;
+  }
 }
+let healFlipping = false;
 function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u.shieldT = dur; }
 
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
-  if (u.kind === 'mate') { u.reviveT = D.MATE_REVIVE; u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: D.MATE_REVIVE })); return; }
+  if (u.kind === 'mate') { u.reviveT = CB.mateRevive(); u.hp = 0; u.sac = null; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
   if (u.kind === 'mob') reward(u);
   u.dying = 0.45;
@@ -227,8 +257,8 @@ function rescue(u, m) {
 }
 function playerDown() {
   if (duel) { P.hp = 0; P.pose = 'down'; duelEnd(false); return; }
-  if (G.DG && G.DG.active()) { for (const u of units.slice()) if (u.owner) removeUnit(u); P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.DG.fail(); return; }
-  G.UI.toast(t('你倒下了……貓狗們合力把你拖回家'));
+  if (G.DG && G.DG.active()) { for (const u of units.slice()) if (u.owner) removeUnit(u); P.sac = null; P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.DG.fail(); return; }
+  G.UI.toast(t('你倒下了……貓狗們合力把你拖回家')); P.sac = null;
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
@@ -239,17 +269,73 @@ function playerDown() {
 
 // ── 召喚 ─────────────────────────────────────────────────────────────
 // 存活的召喚物依施法者和種類計數，數量上限由各自的技能決定。
-function summonCount(c, type) { return units.filter(u => u.owner === c && (!type || u.type === type) && u.alive).length; }
+function summonCount(c, type) { return units.filter(u => u.owner === c && (!type || u.type === type) && u.alive).length + ((c.ps && c.ps.sacrifice && c.sac && (type ? c.sac[type] : sacN(c))) || 0); }
 function summon(c, type, n, pct) {
   const Sm = D.SUMMONS[type], sp = 1 + (c.ps.summonP || 0) / 100, b = c.base;
+  if (c.ps.sacrifice && n > 0) { // 第 37 輪：召喚獻祭：召喚物不出現，變成自己的攻擊和防禦
+    c.sac = c.sac || {}; c.sac[type] = (c.sac[type] || 0) + n; fxRing(c, '#b388ff');
+    float(c, t('獻祭！') + ' ×' + sacN(c), '#b388ff', true); return;
+  }
   for (let i = 0; i < n; i++) {
-    const a = R() * Math.PI * 2, x = c.x + Math.cos(a) * 1.4, z = c.z + Math.sin(a) * 1.4;
+    const a = R() * Math.PI * 2, rr = 2 + R() * 1.2, x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr * 0.8; // 第 37 輪：散開一點
     const v = uid;
     mkUnit({ team: 0, kind: 'summon', type, owner: c, x, z, atk: b.atk * pct / 100 * sp, def: b.def * Sm.def, max: Math.round(b.hp * Sm.hp * sp), hp: Math.round(b.hp * Sm.hp * sp),
       range: Sm.range, spd: Sm.spd, gap: Sm.gap, ranged: Sm.ranged, fly: Sm.fly, h: Sm.h, crit: D.BASE_CRIT, art: f => A.summon(type, f, v) });
   }
 }
 function summonMax(c, id) { const l = c.lvOf(id); return l ? sv2(id, l) + (/^n_/.test(id) ? c.ps.summonMax || 0 : 0) : 0; }
+
+// ── 第 37 輪：飛彈（跟星際貨運一樣：先垂直升空，再往下俯衝追蹤目標）──────────
+const missiles = [], puffs = [];
+const MIS_TRAIL = { s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
+function missile(c, tg, kind, delay, onHit) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
+const BADS = ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak'];
+const BAD_N = { poison: '中毒', bleed: '流血', blind: '致盲', slow: '緩速', brk: '破防', weak: '虛弱' };
+function applyBad(c, x, k, dur) {
+  const a = atkOf(c);
+  if (k === 'poison') addSt(x, 'poison', a * 0.1, dur); else if (k === 'bleed') addSt(x, 'bleed', a * 0.1, dur);
+  else if (k === 'blind') addSt(x, 'blind', 25, dur); else if (k === 'slow') addSt(x, 'slow', 0.3, dur);
+  else if (k === 'brk') addSt(x, 'brk', 30, dur); else if (k === 'weak') addSt(x, 'weak', 0.2, dur);
+}
+function randBad(c, x, dur) { const k = BADS[Math.floor(R() * BADS.length)]; applyBad(c, x, k, dur); if (x.alive) float(x, t(BAD_N[k]), '#ce93d8'); }
+function misAt(m, q) {
+  const L = m.L, A_ = m.A, b = m.b || m.A;
+  if (q < 0.3) { const u = q / 0.3, e = 1 - (1 - u) * (1 - u); return [L[0] + (A_[0] - L[0]) * e, L[1] + (A_[1] - L[1]) * e, L[2] + (A_[2] - L[2]) * e]; }
+  const v = (q - 0.3) / 0.7, e = v * v * 0.6 + v * 0.4; return [A_[0] + (b[0] - A_[0]) * e, A_[1] + (b[1] - A_[1]) * e, A_[2] + (b[2] - A_[2]) * e];
+}
+function fxSpr(c, h, pos, life) { const s = G.W.spr(c, h, pos[0], pos[2], pos[1]); s.center.set(0.5, 0.5); s.material.transparent = true; s.material.alphaTest = 0; s.material.depthWrite = false; puffs.push({ s, t: life, life }); }
+function missileTick(dt) {
+  for (const m of missiles.slice()) {
+    if (m.delay > 0) { m.delay -= dt; continue; }
+    if (!m.s) {
+      m.L = [m.c.x, 1.6, m.c.z]; m.A = [m.c.x + (R() - 0.5) * 1.6, 6 + R() * 1.8, m.c.z - 0.3 + (R() - 0.5)];
+      m.s = G.W.spr(A.missile(m.kind), m.kind === 's_fat' ? 0.55 : 0.4, m.L[0], m.L[2], m.L[1]); m.s.center.set(0.5, 0.5);
+    }
+    m.t += dt; const p = Math.min(1, m.t / m.dur);
+    if (!m.tg.alive) { const n = nearestFoe(m.c, 5, m.tg); if (n) m.tg = n; }
+    if (m.tg.alive || !m.b) m.b = [m.tg.x, (m.tg.h || 1) * 0.45, m.tg.z];
+    const pos = misAt(m, p); m.s.position.set(pos[0], pos[1], pos[2]);
+    const sc = G.W.toScreen(pos[0], pos[1], pos[2]);
+    if (m.last) { const dx = sc.x - m.last.x, dy = sc.y - m.last.y; if (dx * dx + dy * dy > 0.3) m.s.material.rotation = Math.atan2(-dy, dx); }
+    else m.s.material.rotation = Math.PI / 2;
+    m.last = sc;
+    m.pt = (m.pt || 0) - dt; if (m.pt <= 0) { m.pt = 0.035; if (puffs.length < 160) fxSpr(A.puff(MIS_TRAIL[m.kind] || '#fff'), 0.2, pos, 0.4); }
+    if (p >= 1) {
+      G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1);
+      for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
+      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; try { m.onHit(m.tg); } finally { casting = null; } const mk = teamPs(m.c, 'mslMark'); if (mk && m.tg.alive) addSt(m.tg, 'mark', mk, 5); }
+    }
+  }
+  for (const q of puffs.slice()) { q.t -= dt; q.s.material.opacity = Math.max(0, q.t / q.life) * 0.85; q.s.position.y += dt * 0.4; if (q.t <= 0) { G.W.unspr(q.s); puffs.splice(puffs.indexOf(q), 1); } }
+}
+// 自動飛彈艙（主角、夥伴）
+function autoMslTick(u, dt) {
+  if (!u || !u.alive || !u.ps || !u.ps.autoMsl || (duel && duel.phase !== 'fight')) return;
+  u.mslT = (u.mslT ?? 1) - dt; if (u.mslT > 0) return;
+  const es = foes(u).filter(e => dist(u, e) < 9); if (!es.length) { u.mslT = 0.5; return; }
+  u.mslT = 3; const n = 1 + (u.ps.salvo || 0), pct = u.ps.autoMsl / 100;
+  for (let i = 0; i < n; i++) missile(u, es[Math.floor(R() * es.length)], 'auto', i * 0.12, x => { hit(u, x, pct); if (u.ps.salvo) randBad(u, x, 4); });
+}
 
 // ── 技能 ─────────────────────────────────────────────────────────────
 function cast(id, manual, c = P) {
@@ -263,6 +349,7 @@ function cast(id, manual, c = P) {
   const no = msg => { if (manual) G.UI.toast(msg); return false; };
   if (s.ai === 'atk' && !tg) return no(t('附近沒有敵人'));
   if (s.ai === 'aoe' && !around(4.5).length) return no(t('附近沒有敵人'));
+  if (s.ai === 'msl' && !around(id === 'k_ult' ? 10 : 7).length) return no(t('附近沒有敵人'));
   casting = c;
   try { switch (id) {
     case 'f_puff': addSt(c, 'dr', v, d); break;
@@ -299,6 +386,20 @@ function cast(id, manual, c = P) {
       fxRing(sk, '#ff7043'); removeUnit(sk); break;
     }
     case 'n_ult': if (summonCount(c, 'golem') >= 1) return no(t('{n} 數量已經滿了', { n: t(s.n) })); summon(c, 'golem', 1, v); fxRing(c, '#9e9e9e'); break;
+    // 第 37 輪：精神疾病
+    case 'm_mania': addSt(c, 'atkP', v, d); addSt(c, 'aspdP', v, d); c.st = c.st.filter(b => b.k !== 'crash'); c.st.push({ k: 'crash', v, t: d * 2, d0: d }); float(c, t('躁期！'), '#ff80ab', true); break;
+    case 'm_swap': addSt(c, 'swap', v, d); fxRing(c, '#7c4dff'); break;
+    case 'm_rage': for (const e of around(5)) { hit(c, e, v / 100); randBad(c, e, 4); } c.hp = Math.max(1, c.hp - c.max * 0.05); fxRing(c, '#d500f9'); break;
+    case 'm_ult': {
+      addSt(c, 'atkP', v, d); let n = 0; c.st = c.st.filter(b => { if (BAD.has(b.k)) { n++; return false; } return true; });
+      if (n) heal(c, c.max * 0.05 * n); addSt(c, 'madness', v, d); fxRing(c, '#aa00ff'); break;
+    }
+    // 第 37 輪：飛彈快遞
+    case 'k_tox': { const es = foes(c).filter(e => dist(c, e) < 7).sort(() => R() - 0.5).slice(0, d); es.forEach((e, i) => missile(c, e, 's_bio', i * 0.08, x => { hit(c, x, v / 100); addSt(x, 'poison', atkOf(c) * 0.12, 6); })); break; }
+    case 'k_flash': for (const [i, e] of foes(c).filter(e => dist(c, e) < 7).entries()) missile(c, e, 's_tri', i * 0.05, x => { addSt(x, 'blind', v, d); addSt(x, 'slow', v / 100, d); float(x, t('致盲！'), '#fff59d'); }); break;
+    case 'k_clus': { const es = foes(c).filter(e => dist(c, e) < 8); for (let i = 0; i < d; i++) missile(c, es[i % es.length], 's_swarm', i * 0.06, x => { hit(c, x, v / 100); addSt(x, 'bleed', atkOf(c) * 0.1, 4); }); break; }
+    case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', 40, d); addSt(x, 'weak', 0.2, d); for (const e of foes(c)) if (e !== x && dist(e, x) < 2.5) hit(c, e, v / 300, { small: true }); fxRing(x, '#ff6d00'); }); break; }
+    case 'k_ult': { const es = foes(c).filter(e => dist(c, e) < 10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }); fxRing(c, '#ff9100'); break; }
     default: return false;
   } } finally { casting = null; }
   c.cds[id] = s.cd * (1 - Math.min(60, (c.base && c.base.cdr) || 0) / 100); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
@@ -316,6 +417,7 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
     switch (s.ai) {
       case 'atk': ok = near(6.5); break;
       case 'aoe': ok = near(4); break;
+      case 'msl': ok = near(id === 'k_ult' ? 9 : 6.5); break;
       case 'buff': ok = near(7); break;
       case 'heal': ok = c.hp < c.max * 0.65; break;
       case 'shield': ok = c.hp < c.max * 0.85 && near(7) && c.shield <= 0; break;
@@ -347,7 +449,14 @@ function attack(u, tg) {
   face(u, tg); u.pose = 'attack'; u.poseT = 0.22; u.t = interval(u);
   if (u.ranged || (u.range > 2.5)) { shoot(u, tg, u.ranged || '#ffffff'); return; }
   const r = hit(u, tg, 1, { melee: true });
-  if (r && !r.miss && u.poison) addSt(tg, 'poison', atkOf(u) * u.poison, 6);
+  if (r && !r.miss) mobFx(u, tg);
+}
+// 怪物命中的附加效果：中毒、緩速（第 37 輪）、致盲（第 37 輪）
+function mobFx(u, tg) {
+  if (!tg.alive) return;
+  if (u.poison) addSt(tg, 'poison', atkOf(u) * u.poison, 6);
+  if (u.chill) addSt(tg, 'slow', u.chill, 3);
+  if (u.blindHit) addSt(tg, 'blind', u.blindHit, 3);
 }
 function shoot(u, tg, col) {
   const s = G.W.spr(A.orb(col), 0.45, u.x, u.z, 1.1);
@@ -385,13 +494,13 @@ function unitAI(u, dt) {
     tg = nearestFoe(u, 8, P);
     if (!tg || dist(P, tg) > 10) {
       // 跟在主角身邊（排成一圈）
-      const i = u.id % 8, a = i / 8 * Math.PI * 2, fx = P.x + Math.cos(a) * 1.8, fz = P.z + Math.sin(a) * 1.4;
+      const i = u.id % 12, a = i / 12 * Math.PI * 2 + (i % 2) * 0.26, rr = 2.3 + (i % 3) * 0.75, fx = P.x + Math.cos(a) * rr, fz = P.z + Math.sin(a) * rr * 0.75; // 第 37 輪：散開一點
       if (dist(u, P) > 12 && !duel) { u.x = fx; u.z = fz; }
       u.moving = stepTo(u, fx, fz, dt, 0.4); return;
     }
   } else return;
-  const d = dist(u, tg);
-  if (d > u.range) { u.moving = stepTo(u, tg.x, tg.z, dt, u.range * 0.85); }
+  const d = dist(u, tg), rr = u.range + (tg.rad || 0);
+  if (d > rr) { u.moving = stepTo(u, tg.x, tg.z, dt, rr * 0.85); }
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
 }
 // 夥伴：主角打誰就跟著打、主角被誰打就去打誰、怪物接近也會主動打；只在主角附近 D.MATE_RANGE 內移動
@@ -407,7 +516,7 @@ function mateAI(u, dt) {
   const dP = dist(u, P);
   if (dP > 30 && !duel) { u.x = P.x - 1.2; u.z = P.z + 0.6; }
   if (!tg || dP > R_) { u.moving = dP > 2.4 ? stepTo(u, P.x - 1.2 * (P.face || 1), P.z + 0.6, dt, 0.4) : false; if (!tg) return; }
-  if (tg && dist(u, tg) > u.range) u.moving = stepTo(u, tg.x, tg.z, dt, u.range * 0.85);
+  if (tg && dist(u, tg) > u.range + (tg.rad || 0)) u.moving = stepTo(u, tg.x, tg.z, dt, (u.range + (tg.rad || 0)) * 0.85);
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
   u.castT = (u.castT || 0) - dt;
   if (u.castT <= 0) { u.castT = 0.6; autoCast(u, G.GD.mateBar()); } // 夥伴：只放自選的 3 個主動技能
@@ -429,17 +538,17 @@ function playerAI(dt) {
   const canAct = duel ? duel.phase === 'fight' : (manualT <= 0 && !G.W.walking());
   if (duel && duel.phase === 'fight' && tg) {
     const d = dist(P, tg);
-    P.moving = d > P.range ? stepTo(P, tg.x, tg.z, dt, P.range * 0.85) : false;
+    P.moving = d > P.range + (tg.rad || 0) ? stepTo(P, tg.x, tg.z, dt, (P.range + (tg.rad || 0)) * 0.85) : false;
     G.W.teleport(P.x, P.z);
   }
-  if (tg && canAct && dist(P, tg) <= P.range + 0.3 && P.t <= 0) attack(P, tg);
+  if (tg && canAct && dist(P, tg) <= P.range + 0.3 + (tg.rad || 0) && P.t <= 0) attack(P, tg);
   castT -= dt;
   if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || CB.wild())) { castT = 0.45; autoCast(); }
 }
 CB.wantMove = function (x, z) {
   if (duel || !P || manualT > 0) return null;
   const tg = P.tg; if (!tg || !tg.alive) return null;
-  if (Math.hypot(tg.x - x, tg.z - z) <= P.range) return null;
+  if (Math.hypot(tg.x - x, tg.z - z) <= P.range + (tg.rad || 0)) return null;
   return { x: tg.x, z: tg.z };
 };
 CB.manual = () => { manualT = 0.3; focus = null; };
@@ -471,9 +580,10 @@ CB.pickAt = function (x, z) {
 // 第 26 輪：區域也看 x（沙丘、城市遺跡在村子左右兩邊）
 function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1 && (q.x0 != null ? x >= q.x0 && x < q.x1 : Math.abs(x) <= 44)); }
 function spawnMob(id, lv, x, z, boss, minion = false) {
-  const m = D.MOBS[id], sc = D.mobScale(lv);
+  const m = D.MOBS[id], sc = D.mobScale(lv), big = m.boss ? D.BOSS_SCALE : 1; // 第 37 輪：王的體型 ×2
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
-    spd: m.spd, range: m.range, gap: m.gap, ranged: m.ranged, poison: m.poison, dodge: m.dodge || 0, fly: m.fly, h: m.h, aggro: boss ? 12 : 8, crit: 5, art: f => minion ? A.summon(id, f) : A.mob(id, f), boss, minion,
+    spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.boss ? 0.9 : 0,
+    aggro: boss ? 12 : 8, crit: 5, art: f => minion ? A.summon(id, f) : A.mob(id, f), boss, minion,
     thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
 }
 function forestTick(dt) {
@@ -488,10 +598,11 @@ function forestTick(dt) {
   // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {
     const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg) continue;
-    u.sumT = (u.sumT ?? 2) - dt; if (u.sumT > 0) continue; u.sumT = 6;
+    const mm = D.MOBS[u.mob], per = mm.sumN || 3, cap = mm.sumMax || 9; // 第 37 輪：死亡騎士一次叫 12 隻骷髏兵
+    u.sumT = (u.sumT ?? 2) - dt; if (u.sumT > 0) continue; u.sumT = mm.sumCd || 6;
     const n = units.filter(x => x.minionOf === u && x.alive).length;
-    for (let i = 0; i < Math.min(3, 9 - n); i++) { const a = R() * Math.PI * 2, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * 3, u.z + Math.sin(a) * 2.5, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
-    if (n < 9) float(u, t('召喚亡者！'), '#80d8ff', true);
+    for (let i = 0; i < Math.min(per, cap - n); i++) { const a = per > 6 ? i / per * Math.PI * 2 : R() * Math.PI * 2, rr = per > 6 ? 4.5 : 3, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * rr, u.z + Math.sin(a) * rr * 0.8, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
+    if (n < cap) float(u, per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
   }
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
@@ -601,13 +712,34 @@ CB.tick = function (dt) {
   if (auraT <= 0) {
     auraT = 0.25;
     const on = SK.activeAuras(G.S), mul = 1 + (ps.auraP || 0) / 100, ag = {};
-    for (const id of on) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(lvOf(id)) * mul; }
-    if (mate && mate.alive) { const M = mate.M, mm = 1 + (mate.ps.auraP || 0) / 100; for (const id of SK.auras(M)) { const s = D.SKILLS[id]; ag[s.au] = (ag[s.au] || 0) + s.v(SK.eff(M, id)) * mm; } }
+    curses = [];
+    // 第 37 輪：光環反轉＝輔助靈氣變成詛咒光環
+    const addAu = (o, s, v) => { if (o.ps && o.ps.auraFlip && s.au !== 'holy') curses.push([o, s.au, v * o.ps.auraFlip / 100]); else ag[s.au] = (ag[s.au] || 0) + v; };
+    for (const id of on) { const s = D.SKILLS[id]; addAu(P, s, s.v(lvOf(id)) * mul); }
+    if (mate && mate.alive) { const M = mate.M, mm = 1 + (mate.ps.auraP || 0) / 100; for (const id of SK.auras(M)) { const s = D.SKILLS[id]; addAu(mate, s, s.v(SK.eff(M, id)) * mm); } }
     for (const u of units) u.aura = u.team === 0 && (u === P || dist(u, P) < 9) ? ag : {};
+    for (const [o, k, v] of curses) { if (!o.alive) continue; for (const e of foes(o)) if (dist(o, e) < 6) {
+      if (k === 'atkP') addSt(e, 'weak', Math.min(0.6, v / 100), 0.6); else if (k === 'defP') addSt(e, 'brk', Math.min(70, v), 0.6);
+      else if (k === 'aspdP') addSt(e, 'slow', Math.min(0.6, v / 100), 0.6); else if (k === 'dodge') addSt(e, 'blind', Math.min(60, v * 2), 0.6);
+      else if (k === 'crit') addSt(e, 'mark', v * 2, 0.6);
+    } }
+    for (const o of [P, mate]) if (o && o.alive && o.ps && o.ps.paranoia) for (const e of foes(o)) if (dist(o, e) < 6) addSt(e, 'mark', o.ps.paranoia, 0.6); // 被害妄想
   }
   // 聖火靈氣
   holyT -= dt;
-  if (holyT <= 0) { holyT = 1; if (P.aura.holy) for (const e of foes(P)) if (dist(P, e) < 4) hit(P, e, P.aura.holy / 100, { sure: true, noCrit: true, small: true }); }
+  if (holyT <= 0) {
+    holyT = 1; if (P.aura.holy) for (const e of foes(P)) if (dist(P, e) < 4) hit(P, e, P.aura.holy / 100, { sure: true, noCrit: true, small: true });
+    // 第 37 輪：詛咒光環的傷害、精神崩潰
+    for (const o of [P, mate]) {
+      if (!o || !o.alive) continue;
+      if (o.ps && o.ps.auraFlip) for (const e of foes(o)) if (dist(o, e) < 5) hit(o, e, o.ps.auraFlip / 400, { sure: true, noCrit: true, small: true });
+      const md = sv(o, 'madness'); if (md) for (const e of foes(o)) if (dist(o, e) < 5) { hit(o, e, md / 100, { sure: true, small: true }); randBad(o, e, 3); }
+    }
+    for (const [o, k, v] of curses) { if (!o.alive) continue; for (const e of foes(o)) if (dist(o, e) < 6) {
+      if (k === 'regen') hit(o, e, v * 0.15, { sure: true, noCrit: true, small: true }); else if (k === 'thorns') addSt(e, 'bleed', atkOf(o) * v / 300, 1.2);
+      else if (k === 'leech') { const r = hit(o, e, v * 0.08, { sure: true, noCrit: true, small: true }); if (r && r.dmg) heal(o, r.dmg, true); }
+    } }
+  }
   // 各單位：狀態、回血、冷卻
   for (const u of units.slice()) {
     if (!u.alive) {
@@ -628,7 +760,7 @@ CB.tick = function (dt) {
     if (u.poseT > 0) { u.poseT -= dt; if (u.poseT <= 0) u.pose = ''; }
     if (u.flashT > 0) { u.flashT -= dt; if (u.flashT <= 0 && u.s) u.s.material.color.setRGB(1, 1, 1); }
   }
-  for (const u of [P, mate]) { if (!u) continue; if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.stopT > 0) u.stopT -= dt; }
+  for (const u of [P, mate]) { if (!u) continue; if (u.flipT > 0) u.flipT -= dt; autoMslTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.stopT > 0) u.stopT -= dt; }
   if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
   if (P.mech && P.mech.regen && P.alive) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP
   // AI
@@ -637,17 +769,18 @@ CB.tick = function (dt) {
     for (const u of units.slice()) if (u !== P && u.alive) (u === mate ? mateAI : unitAI)(u, dt);
   } else { const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; } }
   if (duel) duelTick(dt); else forestTick(dt);
+  missileTick(dt);
   // 子彈
   for (const b of projs.slice()) {
     b.t += dt; const k = Math.min(1, b.t / b.dur);
     if (b.tg.alive) { b.tx = b.tg.x; b.tz = b.tg.z; }
     b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, 1.1, b.z + ((b.tz ?? b.z) - b.z) * k);
-    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.tg.alive && b.u.alive !== false) hit(b.u, b.tg, 1, {}); }
+    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); } }
   }
   // 互相推開，不要疊在一起
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
     const a = units[i], b = units[j]; if (!a.alive || !b.alive || a.fly || b.fly) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = 0.7;
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = (a.owner && b.owner ? 1 : 0.7) + (a.rad || 0) + (b.rad || 0); // 第 37 輪：召喚物散開一點、王比較大
     if (d > 0.01 && d < m) { const k = (m - d) / d * 0.25; if (a !== P) { a.x -= dx * k; a.z -= dz * k; } if (b !== P) { b.x += dx * k; b.z += dz * k; } }
   }
   draw(dt);

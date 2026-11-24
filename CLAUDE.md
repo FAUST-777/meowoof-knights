@@ -31,6 +31,7 @@
 - 迷霧沼澤：森林再往南（`D.SWAMP_Z`～`D.WORLD_Z`），王列表 `D.FOREST.bosses`。
 - 第 26 輪新地圖：亂葬岡（`D.GRAVE_Z`～`D.WORLD_Z`）、沙丘／城市遺跡（`D.SIDE`，|x| 46～110，只從 z≈0 的小路接過去；區域有 x0/x1）。地圖建在 `js/regions.js`（G.RG，也管王的寶箱、帳篷、地上引導線），美術在 `js/art-world2.js`。野外判斷 `CB.wild()`。
 - 第 27 輪：火山地帶 `D.VOLC`（沙丘南邊，山口 `pass`）建在 regions.js `volcano()`，美術 `js/art-world3.js`（火山怪、梅莉露／米蕾／保羅、沙蟲坐騎、傳說裝備圖）。世界王倒下噴寶箱（`RG.spawnChest`，動態 `D.PLACES['drop_N']`）；第一次打倒掉傳說裝備 `D.GEAR_DROPS`（裝備的 `from`＝誰掉的）。盔甲順序 `D.ARMOR_ORDER` 照格子數排。
+- 第 37 輪：冰雪遺跡 `D.ICE`（火山南邊）、陸生珊瑚礁 `D.REEF`（城市遺跡南邊）建在 regions.js `ice()`／`reef()`，美術 `js/art-world4.js`、薇歐拉的飛船圖 `js/ship-pixels.js`；新 NPC 互動（皮衣老黃商店 `S.huang`、艾路貓與獵人、薇歐拉＋V）在 `js/frontier.js`（G.FR）。王的體型 `D.BOSS_SCALE`；夥伴數值 `D.MATE_MUL`；飛彈動畫在 combat.js `missile()`（照星際貨運的升空→俯衝軌跡）。
 - Boss 卡 `js/cards.js`（G.BC，`D.CARDS`、`S.cards`；`BC.ctx`＝這場戰鬥選到的卡，`K.stats` 會加進去）＋沙丘神槍手威席；教堂地牢 `js/dungeon.js`（G.DG，`D.DUNGEON`，房間在地圖外 z<-46）。
 - 新手提示：`S.seen`（k 騎士頭像、pack 配置盔甲、arena 比武大會）沒看過會閃；紅點：技能點、新貓狗（`S.petSeen`）、新 Boss 卡（`S.cardNew`）。`nolabel` 的地點不顯示名字。
 - 自己的家：`D.PLACES.house`，`S.house` 買了沒、`S.home`（furn 家具、floor、wall）；家具 `D.FURN`。

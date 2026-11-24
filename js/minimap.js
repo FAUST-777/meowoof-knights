@@ -10,6 +10,8 @@ const TP = () => [
   ...(G.S.house ? [{ k: 'house', icon: '🏡', n: t('{n} 的家', { n: G.S.name || '???' }) }] : []),
   { k: 'home', icon: '🏠', n: t('浪浪動物之家') },
   ...(G.S.wesUp ? [{ k: 'cabin', icon: '🤠', n: t('神槍手威席') }] : []),   // 第 27 輪：開啟 Boss 卡強化之後可以直接飛過去
+  ...(G.S.huang && G.S.huang.open ? [{ k: 'huang', icon: '🧥', n: t('皮衣老黃') }] : []),   // 第 37 輪：神秘商店
+  ...(G.S.violaTp ? [{ k: 'viola', icon: '🚀', n: t('薇歐拉') }] : []),                    // 第 37 輪：星際快遞
 ];
 MM.open = function () {
   root = document.getElementById('minimap'); root.hidden = false;
@@ -17,7 +19,7 @@ MM.open = function () {
   k = Math.max(1.2, Math.min(3.2, Math.min((innerHeight - 150) / H, (innerWidth - 40) / W)));
   root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${t('地圖')}</b><button class="btn sm" data-mmclose>✕</button></div>
     <div class="mmwrap"><canvas id="mmcv" width="${Math.round(W * k)}" height="${Math.round(H * k)}"></canvas>${TP().map(p => { const pl = D.PLACES[p.k], q = pos(pl.x, pl.z); return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`; }).join('')}</div>
-    <p class="dim small">${G.S.wesUp ? t('點 🏡／🏠／🤠 可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p></div>`;
+    <p class="dim small">${TP().length > 2 ? t('點地圖上的圖示可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p></div>`;
   cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
   draw(); clearInterval(timer); timer = setInterval(() => { if (MM.isOpen()) draw(); else clearInterval(timer); }, 300);
   root.onclick = e => {
@@ -39,7 +41,9 @@ function draw() {
   const SD = D.SIDE;
   g.fillStyle = '#1b1a20'; g.fillRect(0, 0, cv.width, cv.height);
   rect(-42, Z0, 42, F.z0, '#8fd36a'); rect(-42, F.z0, 42, D.SWAMP_Z, '#2f4d2b'); rect(-42, D.SWAMP_Z, 42, D.GRAVE_Z, '#4a4a2c'); rect(-42, D.GRAVE_Z, 42, Z1(), '#3d3741');
-  rect(SD.x0 - 4, SD.z0, SD.x1, SD.z1, '#e6c88c'); rect(D.VOLC.x0 - 4, D.VOLC.z0, D.VOLC.x1, D.VOLC.z1, '#5a3a30'); rect(D.VOLC.pass[0], D.VOLC.z0 - 1, D.VOLC.pass[1], D.VOLC.z0 + 1, '#e6c88c'); rect(-SD.x1, SD.z0, -SD.x0 + 4, SD.z1, '#62666e');
+  rect(SD.x0 - 4, SD.z0, SD.x1, SD.z1, '#e6c88c'); rect(D.VOLC.x0 - 4, D.VOLC.z0, D.VOLC.x1, D.VOLC.z1, '#5a3a30'); rect(D.VOLC.pass[0], D.VOLC.z0 - 1, D.VOLC.pass[1], D.VOLC.z0 + 1, '#e6c88c');
+  rect(D.ICE.x0 - 4, D.ICE.z0, D.ICE.x1, D.ICE.z1, '#dcebf3'); rect(D.ICE.pass[0], D.ICE.z0 - 1, D.ICE.pass[1], D.ICE.z0 + 1, '#5a3a30');
+  rect(D.REEF.x0, D.REEF.z0, D.REEF.x1 + 4, D.REEF.z1, '#e7b9a8'); rect(D.REEF.pass[0], D.REEF.z0 - 1, D.REEF.pass[1], D.REEF.z0 + 1, '#62666e'); rect(-SD.x1, SD.z0, -SD.x0 + 4, SD.z1, '#62666e');
   rect(40, -SD.gate, SD.x0, SD.gate, '#e9c98f'); rect(-SD.x0, -SD.gate, -40, SD.gate, '#e9c98f');
   // Fixed terrain detail and fine grid keep the markers readable as the player moves.
   g.strokeStyle = 'rgba(244,222,177,.12)'; g.lineWidth = 1;
@@ -64,7 +68,7 @@ function draw() {
   const A_ = D.PLACES.arena, c = pos(A_.x, A_.z); g.fillStyle = '#f2dfae'; g.beginPath(); g.ellipse(c.x, c.y, 15 * k, 11 * k, 0, 0, Math.PI * 2); g.fill();
   // 建築
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(10 + k * 2)}px sans-serif`;
-  const icon = { exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠', paul: '🏜' };
+  const icon = { exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠', paul: '🏜', huang: '🧥', felyne: '🐱', viola: '🚀' };
   for (const [id, p] of Object.entries(D.PLACES)) { if (!icon[id] && !p.chest) continue; const q = pos(p.x, p.z); g.fillText(p.chest ? '🎁' : icon[id], q.x, q.y); }
   for (const B of F.bosses) { const q = pos(B.x, B.z); g.fillStyle = '#32222c'; g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#e9ba62'; g.lineWidth = 1; g.stroke(); g.fillText('👑', q.x, q.y); }

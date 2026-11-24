@@ -28,7 +28,7 @@ const artScripts = /^(js\/)(data|art|boss-pixels|art-mobs|art-world\d+)\.js$/;
 for (const file of scripts.filter(f => artScripts.test(f))) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
-const ids = new Set([...G.D.DUNGEON.bosses, ...G.D.FOREST.bosses.map(b => b.id)]);
+const ids = new Set([...G.D.DUNGEON.bosses, ...G.D.FOREST.bosses.map(b => b.id)].filter(id => G.BOSS_PIXELS[id])); // 第 37 輪：新王先用程式畫的圖（還沒有核准的 ImageGen 貼圖）
 for (const id of ids) {
   const [width, height, raw] = G.BOSS_PIXELS[id];
   for (const frame of [0, 1]) {

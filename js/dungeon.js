@@ -48,7 +48,7 @@ function floor() {
 function spawn() {
   const f = run.floor, id = bossOf(f), DU = D.DUNGEON, r = Rm();
   const u = G.CB.spawnMob(id, DU.lv(f), 0, r.z0 + 7, true);
-  u.dg = true; u.max = u.hp = Math.round(u.max * DU.hpMul(f)); u.aggro = 40; u.home = { x: 0, z: r.z0 + 9 };
+  u.dg = true; u.max = u.hp = Math.round(u.max * DU.hpMul(f)); u.atk *= DU.atkMul || 1; u.aggro = 40; u.home = { x: 0, z: r.z0 + 9 }; // 第 37 輪：再強 1.5 倍
   run.boss = u; G.CB.focus(u);
   // 第 27 輪：王身邊有很多小怪（越下面越多、越強）
   const pool = DU.minionPool, top = Math.min(pool.length - 1, Math.floor(f * 0.9)), from = Math.max(0, top - 3), n = DU.minions(f);

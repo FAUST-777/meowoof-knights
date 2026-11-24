@@ -3,13 +3,13 @@ window.G = window.G || {};
 (function () {
 const D = G.D, A = G.A, T = window.THREE, RG = G.RG = {};
 let W, guideDots = [], guideT = 0, guideKey = '', torchT = 0, torchF = 0;
-const torches = [], drops = [], embers = [];
-let dropN = 0, emberT = 0;
+const torches = [], drops = [], embers = [], flakes = [];
+let dropN = 0, emberT = 0, flakesOn = false;
 const R = (i, k, s) => A.hash(i, k, s);
 
 RG.build = function () {
   W = G.W;
-  edges(); dunes(); volcano(); city(); graveyard(); church(); dungeonRoom(); tent();
+  edges(); dunes(); volcano(); ice(); city(); reef(); graveyard(); church(); dungeonRoom(); tent();
 };
 
 // 村子／森林兩側：樹牆，只留小路接到新地圖
@@ -61,8 +61,10 @@ function volcano() {
   W.patch(A.ash(), (V.pass[0] + V.pass[1]) / 2, V.z0 + 1, V.pass[1] - V.pass[0], 6, [4, 2], 0.013);
   // 大火山（遠遠的就看得到）
   W.spr(A.volcanoBig(), 15, 99, V.z0 + 9); W.solid({ x0: 90, x1: 108, z0: V.z0 + 4, z1: V.z0 + 11 }); // 東北角（放在南邊會擋住鏡頭）
-  const bosses = D.FOREST.bosses.filter(b => b.x > V.x0 && b.z > V.z0);
-  const busy = (x, z, r) => Math.abs(x - (V.pass[0] + V.pass[1]) / 2) < 7 && z < V.z0 + 8 || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || z < V.z0 + 14 && x > 86 || x < V.x0 + 2;
+  const bosses = D.FOREST.bosses.filter(b => b.x > V.x0 && b.z > V.z0 && b.z < V.z1);
+  const FE = D.PLACES.felyne, IP = D.ICE.pass;
+  const busy = (x, z, r) => Math.abs(x - (V.pass[0] + V.pass[1]) / 2) < 7 && z < V.z0 + 8 || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || z < V.z0 + 14 && x > 86 || x < V.x0 + 2
+    || Math.hypot(x - FE.x + 1, z - FE.z) < 5 + r || (x > IP[0] - 3 && x < IP[1] + 3 && z > V.z1 - 9);
   // 岩漿池（踩不進去）
   for (let i = 0, n = 0; i < 300 && n < 9; i++) {
     const x = V.x0 + 6 + R(i, 1, 72) * (V.x1 - V.x0 - 12), z = V.z0 + 8 + R(i, 2, 72) * (V.z1 - V.z0 - 18), r = 1.6 + R(i, 3, 72) * 1.8;
@@ -84,13 +86,95 @@ function volcano() {
   for (let i = 0; i < 26; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({ color: 0xffab40, transparent: true, depthWrite: false })); m.visible = false; W.scene.add(m); embers.push({ m, t: 0 }); }
 }
 function emberTick(dt, p) {
-  if (!(p.x > 40 && p.z > D.VOLC.z0 - 10)) return;
+  if (!(p.x > 40 && p.z > D.VOLC.z0 - 10 && p.z < D.VOLC.z1 + 10)) return;
   const pools = embers.filter(e => !e.m), sp = embers.filter(e => e.m);
   for (const e of sp) {
     e.t -= dt;
     if (e.t <= 0) { const q = pools[Math.floor(Math.random() * pools.length)]; if (!q) continue; e.t = 1.5 + Math.random() * 1.5; e.life = e.t; e.x = q.x + (Math.random() - 0.5) * q.r * 2; e.z = q.z + (Math.random() - 0.5) * q.r; e.m.visible = true; }
     const k = 1 - e.t / e.life; e.m.position.set(e.x + Math.sin(k * 6 + e.z) * 0.3, 0.2 + k * 3, e.z); e.m.material.opacity = 1 - k; e.m.lookAt(W.camera.position);
   }
+}
+// ── 第 37 輪：冰雪遺跡（火山南邊：冰山雪地＋高科技遺跡）─────────────────────
+function ridge(Z, x0, x1, pass, art, seed) { // 兩個地圖中間的山脊，只留一個山口
+  for (let x = x0 - 2; x < x1 + 2; x += 2.2) {
+    if (x > pass[0] && x < pass[1]) continue;
+    const z = Z + (R(Math.round(x), 3, seed) - 0.5) * 1.6;
+    W.spr(art(Math.round(Math.abs(x)) % 3), 2.4 + R(Math.round(x), 4, seed) * 1.2, x, z);
+    W.solid({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.9, z1: z + 0.9 });
+  }
+}
+function ice() {
+  const I = D.ICE, cx = (I.x0 + I.x1) / 2, cz = (I.z0 + I.z1) / 2;
+  W.patch(A.snowGround(), cx - 2, cz + 1, I.x1 - I.x0 + 8, I.z1 - I.z0 + 2, [22, 20], 0.0097);
+  ridge(I.z0, I.x0, I.x1, I.pass, v => A.iceRock(v), 81);
+  W.patch(A.snowGround(), (I.pass[0] + I.pass[1]) / 2, I.z0 - 3, I.pass[1] - I.pass[0], 6, [4, 2], 0.0135);
+  const bosses = D.FOREST.bosses.filter(b => b.x > I.x0 && b.z > I.z0);
+  const busy = (x, z, r) => (x > I.pass[0] - 4 && x < I.pass[1] + 4 && z < I.z0 + 8) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x < I.x0 + 2;
+  // 結冰的湖（滑滑的、可以走）
+  for (let i = 0, n = 0; i < 200 && n < 6; i++) {
+    const x = I.x0 + 8 + R(i, 1, 82) * (I.x1 - I.x0 - 16), z = I.z0 + 10 + R(i, 2, 82) * (I.z1 - I.z0 - 16), r = 3 + R(i, 3, 82) * 3;
+    if (busy(x, z, r)) continue; n++;
+    const m = new T.Mesh(new T.CircleGeometry(r, 22), new T.MeshBasicMaterial({ color: 0xa9d6ee })); m.rotation.x = -Math.PI / 2; m.scale.set(1.35, 1, 1); m.position.set(x, 0.012 + n * 0.0004, z); W.scene.add(m);
+    for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.PlaneGeometry(r * 0.9, 0.08), new T.MeshBasicMaterial({ color: 0xe8f6ff })); c.rotation.x = -Math.PI / 2; c.rotation.z = 0.5 + k * 0.9; c.position.set(x + (k - 1) * r * 0.35, 0.02 + n * 0.0004, z + (k - 1) * 0.3); W.scene.add(c); }
+  }
+  for (let i = 0, n = 0; i < 600 && n < 70; i++) {
+    const x = I.x0 + 2 + R(i, 1, 83) * (I.x1 - I.x0 - 3), z = I.z0 + 3 + R(i, 2, 83) * (I.z1 - I.z0 - 5);
+    if (busy(x, z, 0) || W.blocked(x, z)) continue; n++;
+    const k = i % 4;
+    if (k === 0) { W.spr(A.snowPine(i % 2), 3.6 + R(i, 3, 83), x, z); W.solid({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 }); }
+    else if (k === 1) { W.spr(A.iceCrystal(i), 1.6 + R(i, 4, 83) * 1.4, x, z); W.solid({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.35, z1: z + 0.35 }); }
+    else if (k === 2) { W.spr(A.techPillar(i), 2.4 + R(i, 5, 83) * 1.6, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.4, z1: z + 0.4 }); }
+    else { W.spr(A.iceRock(i % 3), 1 + R(i, 6, 83) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
+  }
+  // 倒下的高科技遺跡（大塊金屬）
+  for (let i = 0; i < 5; i++) {
+    const x = I.x0 + 10 + R(i, 7, 84) * (I.x1 - I.x0 - 20), z = I.z0 + 12 + R(i, 8, 84) * (I.z1 - I.z0 - 20);
+    if (busy(x, z, 3) || W.blocked(x, z)) continue;
+    const w = 3 + R(i, 9, 84) * 3, h = 1.2 + R(i, 10, 84) * 1.6; W.box(x, 0, z, w, h, 1.6, 0x5b6774); W.box(x - w / 4, h, z, 0.8, 0.25, 1.62, 0x00e5ff);
+    W.solid({ x0: x - w / 2 - 0.2, x1: x + w / 2 + 0.2, z0: z - 1, z1: z + 1 });
+  }
+  // 飄雪
+  for (let i = 0; i < 40; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.14, 0.14), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); m.visible = false; W.scene.add(m); flakes.push({ m, t: 0 }); }
+}
+function flakeTick(dt, p) {
+  if (!(p.x > 40 && p.z > D.ICE.z0 - 6)) { if (flakesOn) { flakesOn = false; for (const f of flakes) { f.m.visible = false; f.t = 0; } } return; }
+  flakesOn = true;
+  for (const f of flakes) {
+    f.t -= dt;
+    if (f.t <= 0) { f.life = f.t = 2.5 + Math.random() * 2; f.x = p.x + (Math.random() - 0.5) * 30; f.z = p.z + (Math.random() - 0.6) * 22; f.m.visible = true; }
+    const k = 1 - f.t / f.life; f.m.position.set(f.x + Math.sin(k * 5 + f.z) * 0.6, 7 - k * 7, f.z); f.m.material.opacity = Math.min(1, f.t); f.m.lookAt(W.camera.position);
+  }
+}
+// ── 第 37 輪：陸生珊瑚礁（城市遺跡南邊）＋星際快遞的薇歐拉和她的飛船 ──────
+function reef() {
+  const Rf = D.REEF, cx = (Rf.x0 + Rf.x1) / 2, cz = (Rf.z0 + Rf.z1) / 2;
+  W.patch(A.reefGround(), cx + 2, cz + 1, Rf.x1 - Rf.x0 + 8, Rf.z1 - Rf.z0 + 2, [22, 26], 0.0096);
+  ridge(Rf.z0, Rf.x0, Rf.x1, Rf.pass, v => A.coral(v * 2 + 1), 91);
+  W.patch(A.reefGround(), (Rf.pass[0] + Rf.pass[1]) / 2, Rf.z0 - 2, Rf.pass[1] - Rf.pass[0], 5, [4, 2], 0.0135);
+  // 薇歐拉的飛船（星際貨運最強配件組合）
+  const SH = D.VIOLA_SHIP, sh = W.spr(A.violaShip(), SH.h, SH.x, SH.z, 0.4); sh.userData.k = 'violaShip';
+  W.solid({ x0: SH.x - 6.2, x1: SH.x + 6.2, z0: SH.z - 1.2, z1: SH.z + 0.8 });
+  const sw = new T.Mesh(new T.CircleGeometry(5, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })); sw.rotation.x = -Math.PI / 2; sw.scale.set(1.5, 0.5, 1); sw.position.set(SH.x, 0.03, SH.z); W.scene.add(sw);
+  const VI = D.PLACES.viola;
+  const bosses = D.FOREST.bosses.filter(b => b.x < -Rf.x0 && b.z > Rf.z0);
+  const busy = (x, z, r) => (x > Rf.pass[0] - 4 && x < Rf.pass[1] + 4 && z < Rf.z0 + 7) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x > -Rf.x0 - 2 || Math.hypot(x - VI.x, z - VI.z) < 5 + r || (Math.abs(x - SH.x) < 9 && Math.abs(z - SH.z) < 4 + r);
+  // 退潮留下的水窪
+  for (let i = 0, n = 0; i < 200 && n < 7; i++) {
+    const x = Rf.x1 - 6 - R(i, 1, 92) * (Rf.x1 - Rf.x0 - 12), z = Rf.z0 + 8 + R(i, 2, 92) * (Rf.z1 - Rf.z0 - 16), r = 1.4 + R(i, 3, 92) * 1.6;
+    if (busy(x, z, r)) continue; n++;
+    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0x4fc3f7 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
+    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.5, 14), new T.MeshBasicMaterial({ color: 0xb3e5fc })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x - 0.3, 0.025, z - 0.2); W.scene.add(m2);
+    W.solid({ circle: true, x, z, rx: r * 1.3 + 0.2, rz: r + 0.2 });
+  }
+  for (let i = 0, n = 0; i < 600 && n < 80; i++) {
+    const x = Rf.x1 - 2 - R(i, 1, 93) * (Rf.x1 - Rf.x0 - 3), z = Rf.z0 + 3 + R(i, 2, 93) * (Rf.z1 - Rf.z0 - 5);
+    if (busy(x, z, 0) || W.blocked(x, z)) continue; n++;
+    const k = i % 4;
+    if (k === 0 || k === 1) { W.spr(A.coral(i), 1.4 + R(i, 3, 93) * 1.6, x, z); W.solid({ x0: x - 0.55, x1: x + 0.55, z0: z - 0.35, z1: z + 0.35 }); }
+    else if (k === 2) W.spr(A.kelp(i % 3), 2.2 + R(i, 4, 93), x, z);
+    else W.spr(A.shell(), 0.45, x, z);
+  }
+  for (const b of bosses) { const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0xd9b6a0 })); clr.rotation.x = -Math.PI / 2; clr.position.set(b.x, 0.016, b.z); W.scene.add(clr); }
 }
 // ── 城市遺跡 ─────────────────────────────────────────────────────────
 function city() {
@@ -104,8 +188,9 @@ function city() {
     if (r) W.solid({ x0: x - r, x1: x + r, z0: z - 1.2, z1: z + 0.6 });
     if (k === 'torii') for (const s of [-1, 1]) W.solid({ x0: x + s * 2.5 - 0.35, x1: x + s * 2.5 + 0.35, z0: z - 0.3, z1: z + 0.3 });
   }
-  const bosses = D.FOREST.bosses.filter(b => b.x < -S.x0);
-  const busy = (x, z, r) => Math.abs(z - 1.2) < 3.5 + r || x > -S.x0 - 3 - r || LM.some(([, lx, lz]) => Math.hypot(x - lx, z - lz) < 9 + r) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r);
+  const bosses = D.FOREST.bosses.filter(b => b.x < -S.x0 && b.z < S.z1);
+  const HU = D.PLACES.huang;
+  const busy = (x, z, r) => Math.abs(z - 1.2) < 3.5 + r || x > -S.x0 - 3 - r || Math.hypot(x - HU.x, z - HU.z) < 4 + r || (x > D.REEF.pass[0] - 3 - r && x < D.REEF.pass[1] + 3 + r && z > S.z1 - 8 - r) || LM.some(([, lx, lz]) => Math.hypot(x - lx, z - lz) < 9 + r) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r);
   // 廢墟大樓
   for (let i = 0, n = 0; i < 300 && n < 16; i++) {
     const w = 4 + Math.floor(R(i, 1, 33) * 5), d = 3 + Math.floor(R(i, 2, 33) * 4), h = 3 + Math.floor(R(i, 3, 33) * 7);
@@ -193,7 +278,8 @@ function tent() {
 // 入口的名字（點了會走過去）
 RG.labels = function (box, push, walkTo) {
   const VP = D.VOLC.pass, vx = (VP[0] + VP[1]) / 2;
-  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['🪦 ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
+  const ix = (D.ICE.pass[0] + D.ICE.pass[1]) / 2, rx = (D.REEF.pass[0] + D.REEF.pass[1]) / 2;
+  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['❄️ ' + G.t('冰雪遺跡'), ix, D.ICE.z0 + 1, ix, D.ICE.z0 + 3], ['🪸 ' + G.t('陸生珊瑚礁'), rx, D.REEF.z0 + 1, rx, D.REEF.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['🪦 ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
     const el = document.createElement('div'); el.className = 'wlabel dark'; el.textContent = txt; box.appendChild(el);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(wx, wz, 0.6); });
     push(el, x, 3.4, z);
@@ -207,7 +293,7 @@ RG.guideFor = function (mob) {
   if (B) tg = { x: B.x, z: B.z - 6 };
   else {
     const q = F.zones.find(z => z.mobs.includes(mob)); if (!q) return;
-    if (q.depthZ) tg = { x: (D.VOLC.pass[0] + D.VOLC.pass[1]) / 2, z: q.z0 + 3 };
+    if (q.gate) tg = { x: q.gate[0], z: q.gate[1] };
     else if (q.x0 != null) tg = q.x0 > 0 ? { x: 50, z: 1.4 } : { x: -50, z: 1.2 };
     else tg = { x: F.pathX(q.z0 + 2), z: q.z0 + 2 };
   }
@@ -239,6 +325,6 @@ function guideTick(dt, p) {
 
 RG.tick = function (dt, p) {
   torchT -= dt; if (torchT <= 0 && p.z < -60) { torchT = 0.18; torchF = 1 - torchF; for (const s of torches) W.setSpr(s, A.torch(torchF)); }
-  guideTick(dt, p); dropTick(dt); emberTick(dt, p);
+  guideTick(dt, p); dropTick(dt); emberTick(dt, p); flakeTick(dt, p);
 };
 })();

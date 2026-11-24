@@ -50,7 +50,7 @@ function mateHtml() {
   const S = G.S, m = mateM();
   if (!m.hired) {
     const prev = A.mate(Object.assign({}, D.MATE_DEFAULT), 0, 'idle');
-    return `<div class="matehire">${img(prev, 120)}<div><p>${t('雇用一位夥伴騎士和你一起冒險：等級跟你一樣，能力是你的 70%。可以改外觀、選 1 個技能體系加點。')}</p>
+    return `<div class="matehire">${img(prev, 120)}<div><p>${t('雇用一位夥伴騎士和你一起冒險：等級跟你一樣，攻擊是你的 60%、防禦 100%、體力 200%。可以改外觀、選 1 個技能體系加點。')}</p>
       <p class="dim small">${t('戰鬥時：你打誰牠就跟著打；你被誰打牠就去打誰；怪物靠近也會主動出手。只會在你身邊活動。')}</p>
       <button class="btn gold big" data-gd="hire" ${S.gold < D.MATE_PRICE ? 'disabled' : ''}>🤝 ${t('雇用夥伴')} 💰${D.MATE_PRICE}</button></div></div>`;
   }
