@@ -180,9 +180,26 @@ A.horse = function (hid, frame = 0) {
 };
 
 // ── 傳說裝備：龍基努斯之矛 ───────────────────────────────────
-A.registerGearArt('lance', { longinus: () => mk('glong', 86, 9, g => {
-    px(g, 0, 3, 62, 3, '#8e1b1b'); px(g, 0, 3, 62, 1, '#d84343'); for (let x = 6; x < 60; x += 8) px(g, x, 3, 2, 3, '#5c0f0f');
-    for (let x = 60; x < 86; x++) { const a = Math.sin((x - 60) / 3) * 2.2; px(g, x, Math.round(4 + a), 1, 1, '#e53935'); px(g, x, Math.round(4 - a), 1, 1, '#b71c1c'); }
-    px(g, 82, 2, 4, 1, '#ff8a80'); px(g, 82, 6, 4, 1, '#ff8a80');
-}, '#2a0606') });
+A.registerGearArt('lance', { longinus: () => mk('longinus-red-helix', 94, 19, g => {
+  const ink = '#291525', burgundy = '#651d35', red = '#b72e47', bright = '#ed5960';
+  const bronze = '#a56943', gold = '#edbc76', tip = '#ffe7b7';
+  px(g, 1, 7, 6, 5, ink); px(g, 3, 8, 4, 3, bronze); px(g, 3, 8, 2, 1, gold);
+  px(g, 6, 8, 53, 3, burgundy); px(g, 7, 8, 51, 1, bright);
+  for (const x of [8, 19, 51, 55]) { px(g, x, 7, 2, 5, bronze); px(g, x, 7, 2, 1, gold); }
+  for (let x = 10; x < 20; x += 2) px(g, x, 9, 1, 2, ink);
+  px(g, 57, 6, 6, 7, bronze); px(g, 57, 8, 5, 3, gold); px(g, 59, 7, 2, 5, red);
+  const strand = [[61,9],[65,6],[69,4],[73,4],[78,7],[82,10],[86,11],[89,10],[92,9]];
+  for (let i = 1; i < strand.length; i++) {
+    const [x0,y0] = strand[i-1], [x1,y1] = strand[i];
+    line(g, x0, 18-y0, x1, 18-y1, i < 8 ? 3 : 1, burgundy);
+    line(g, x0, 18-y0, x1, 18-y1, 1, red);
+  }
+  for (let i = 1; i < strand.length; i++) {
+    const [x0,y0] = strand[i-1], [x1,y1] = strand[i];
+    line(g, x0, y0, x1, y1, i < 8 ? 3 : 1, red);
+    line(g, x0, y0, x1, y1, 1, bright);
+  }
+  for (const [x,y] of [[66,6],[69,4],[72,4],[78,7],[85,11],[89,10],[91,9]]) px(g, x, y, 2, 1, tip);
+  px(g, 73, 12, 3, 1, bright); px(g, 75, 11, 2, 1, gold);
+}, '#2a101e') });
 })();

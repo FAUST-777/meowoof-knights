@@ -42,7 +42,7 @@ BC.cardHtml = function (id, opt = {}) {
 };
 BC.html = function () {
   const S = G.S; S.cardNew = 0; G.UI.hud();
-  return `<p class="dim small">${t('打倒世界上的王會掉 Boss 卡。下地牢時每一層可以三選一、騎馬衝鋒前可以直接選三張，選到的卡片特效在那場戰鬥都有效。')}</p>
+  return `<p class="dim small">${t('打倒世界上的王會掉 Boss 卡。從第 {floor} 層或更深處進入地牢時，開場最多可選 {max} 張，後續每層三選一，效果整趟累積。騎馬衝鋒前可選三張。', { floor: D.DUNGEON.openingCardFloor, max: D.DUNGEON.openingCardLimit })}</p>
     <p class="dim small">🤠 ${S.wesUp ? t('沙丘的神槍手威席可以幫你強化 Boss 卡。') : t('聽說沙丘有一位神槍手，懂得強化 Boss 卡的方法……')}</p>
     <div class="bcards">${Object.keys(D.CARDS).map(id => BC.cardHtml(id)).join('')}</div>`;
 };

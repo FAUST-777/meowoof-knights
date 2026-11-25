@@ -65,14 +65,15 @@ function removeUnit(u) {
 // 主角：數值從盔甲＋技能算
 CB.refresh = function () {
   if (!P) return;
-  const S = G.S, st = K.stats(S), ratio = P.max ? P.hp / P.max : 1;
+  const S = G.S, st = K.stats(S), previousMax = P.max, ratio = previousMax ? P.hp / previousMax : 1;
   st0 = st; ps = st.ps;
   P.ps = ps; P.base = st; P.mech = st.mech; P.lvOf = lvOf;
   P.spd = 6 * (1 + (st.move || 0) / 100);
   Object.assign(P, { max: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, aspd: st.aspd, thorns: st.thorns, leech: st.leech, regen: st.regen, blk: st.blk, hpPs: ps.hpP });
   madStats(P, SK.bar(S));
   if (ps.sacrifice) for (const u of units.slice()) if (u.owner === P) removeUnit(u); // 召喚獻祭：召喚物不會出現
-  P.hp = Math.max(1, Math.min(P.max, Math.round(P.max * ratio)));
+  // 介面刷新也會重算數值，保留逐幀回血累積的小數。
+  P.hp = Math.max(1, Math.min(P.max, P.max === previousMax ? P.hp : Math.round(P.max * ratio)));
   mateStats();
 };
 // ── 夥伴騎士：等級跟你一樣、能力是你的 70%；技能只開 1 個體系，技能點跟你一樣多 ──

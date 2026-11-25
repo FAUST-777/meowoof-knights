@@ -535,13 +535,18 @@ D.CARDS = {
   thor:     { eff: 'critDmg', v: 30, skill: '雙肩的巨砲從很遠的地方轟炸，裝甲超級厚。' },
   mspider:  { eff: 'crit',    v: 8,  skill: '紅色複眼鎖定目標，八隻腳衝過來咬出電擊毒液。' },
   cerberus: { eff: 'aspd',    v: 15, skill: '三顆頭輪流狂咬，速度快到看不清楚。' },
-  lavacrab: { eff: 'hpP',     v: 15, skill: '兩隻熔岩大鉗子夾起來超痛，碰到牠的殼還會被燙傷（反彈傷害）。' },
+  lavacrab: { eff: 'blk',     v: 19, step: 2, skill: '兩隻熔岩大鉗子夾起來超痛，碰到牠的殼還會被燙傷（反彈傷害）。' },
   firespider:{ eff: 'critDmg', v: 25, skill: '從遠方噴出火焰蛛絲，被打中會一直燒（中毒）。' },
-  tortoise: { eff: 'defP',    v: 20, skill: '背著一整座小火山，防禦高到不可思議，而且所有傷害都會反彈一部分回去。' },
+  tortoise: { eff: 'thorns',  v: 25, step: 3, skill: '背著一整座小火山，防禦高到不可思議，而且所有傷害都會反彈一部分回去。' },
 };
-D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%' };
+D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%', thorns: '反彈傷害 +{v}%', blk: '格擋率 +{v}%', dodge: '閃避 +{v}%', regen: '每秒回復 {v}% 最大體力' };
 D.CARD_MAX = 5;
-D.cardVal = (id, lv) => Math.round(D.CARDS[id].v * (1 + 0.5 * ((lv || 1) - 1)));
+D.cardVal = (id, lv) => {
+  const card = D.CARDS[id];
+  const upgrades = Math.max(0, Math.min(D.CARD_MAX, lv || 1) - 1);
+  return card.step == null ? Math.round(card.v * (1 + 0.5 * upgrades))
+    : Math.round((card.v + card.step * upgrades) * 10) / 10;
+};
 D.cardUpCost = lv => 1200 * lv;          // 強化到下一級要的金幣（到沙丘找神槍手威席）
 // ── 第 26 輪：教堂地牢（修女帶你下去）：每層一隻王，越下面越強；打完可以繼續往下或撤退 ──
 // 第 27 輪：世界上的王死掉會噴出寶箱（走過去打開）：罐罐＋金幣，跟王的等級有關
@@ -550,6 +555,7 @@ D.CHEST_LIFE = 180;       // 噴出來的寶箱幾秒後消失
 // 第 27 輪：大世界的王第一次打倒會掉傳說裝備 [種類, id]
 D.GEAR_DROPS = { thor: ['lance', 'longinus'], mspider: ['sword', 'chain'], cerberus: ['horse', 'zhuahuang'], lich: ['shield', 'davinci'] };
 D.DUNGEON = {
+  openingCardFloor: 20, openingCardLimit: 7,
   room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）
   bosses: ['treant', 'catcher', 'witch', 'croc', 'frogking', 'bigworm', 'hydra', 'lavacrab', 'firespider', 'lich', 'tortoise', 'mspider', 'thor', 'cerberus', 'amm', 'nautilus', 'isopod', 'rjelly', 'dknight', 'angler'],
   lv: f => 2 + f * 3,
@@ -745,8 +751,8 @@ Object.assign(D.MOBS, {
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
 Object.assign(D.CARDS, {
   amm:      { eff: 'cdr',     v: 12, skill: '從殼裡噴出冰霜彈，被打中的人會變慢。' },
-  isopod:   { eff: 'defP',    v: 22, skill: '一身超硬的甲殼，碰到牠的刺還會被反彈傷害。' },
-  dknight:  { eff: 'leech',   v: 8,  skill: '舉起黑劍一喊，一次召喚 12 隻骷髏兵。' },
+  isopod:   { eff: 'dodge',   v: 12, step: 2, skill: '一身超硬的甲殼，碰到牠的刺還會被反彈傷害。' },
+  dknight:  { eff: 'regen',   v: 1.4, step: 0.4,  skill: '舉起黑劍一喊，一次召喚 12 隻骷髏兵。' },
   nautilus: { eff: 'critDmg', v: 30, skill: '在殼裡轉圈，從遠方噴出水砲。' },
   rjelly:   { eff: 'aspd',    v: 18, skill: '飄在空中，七彩的觸手一碰就中毒。' },
   angler:   { eff: 'atkP',    v: 15, skill: '頭上的燈籠一閃就讓你看不清楚，接著一口咬下來。' },

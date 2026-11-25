@@ -1487,3 +1487,15 @@ Object.assign(G.I18N.en, {
   "🔒 鎖住了，不能刪除": "🔒 Locked: it can't be deleted",
   "🔓 解鎖了": "🔓 Unlocked"
 });
+
+Object.assign(G.I18N["en"], {
+  "從第 {floor} 層或更深處開始時，開場最多可選 {max} 張 Boss 卡。之後每層可從剩下的卡三選一，效果持續到離開地牢。": "Start on floor {floor} or deeper to choose up to {max} Boss Cards before the first fight. On later floors, pick one of up to three remaining cards. Effects last until you leave.",
+  "第 {n} 層：開場 Boss 卡": "Floor {n}: Starting Boss Cards",
+  "從持有的 Boss 卡中選最多 {max} 張，效果持續到離開地牢。": "Choose up to {max} Boss Cards you own. Their effects last until you leave the dungeon.",
+  "已選 {n}／{max} 張": "{n} of {max} selected",
+  "確認選卡並開打": "Confirm cards and fight",
+  "打倒世界上的王會掉 Boss 卡。從第 {floor} 層或更深處進入地牢時，開場最多可選 {max} 張，後續每層三選一，效果整趟累積。騎馬衝鋒前可選三張。": "World bosses drop Boss Cards. When starting on floor {floor} or deeper, choose up to {max} cards. On later floors, pick one of up to three remaining cards. Effects stack for the run. You can choose three cards before a joust.",
+  "反彈傷害 +{v}%": "Damage reflected +{v}%",
+  "格擋率 +{v}%": "Block chance +{v}%",
+  "每秒回復 {v}% 最大體力": "Restore {v}% of max HP per second"
+});

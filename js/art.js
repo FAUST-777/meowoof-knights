@@ -701,7 +701,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
     g.save();
     g.translate(x, y);
     if (!opt.charge || opt.broken) g.rotate(opt.broken ? .16 : -.22);
-    const height = 7;
+    const height = lanceId === 'longinus' ? 10 : 7;
     const shaftColor = (D.LANCES[lanceId] || D.LANCES.wood).color;
     px(g, 4, 0, width - 6, 1, sh(shaftColor, -.35));
     g.drawImage(lance, 0, 0, sourceWidth, lance.height, 0, -(height >> 1), width, height);
