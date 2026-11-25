@@ -265,7 +265,7 @@ function aspdOf(u) {
 }
 const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 const dodgeOf = u => Math.min(60, (u.dodge + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u));
-const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
+const thornsOf = u => has(u, 'noThorn') ? 0 : (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
 const leechOf = u => (u.ps && u.ps.bloodCurse ? 0 : u.leech + dynLeech(u) + nsv(u, 'leech'));
 const noLeech = u => !!(u && u.ps && u.ps.bloodCurse);
 const cdOf = (c, s) => s.cd * (1 - Math.min(70, (c.cdr || 0) + bc(c) + sv(c, 'cdrSt') + sv(c, 'cdrVamp') + (c.ps && c.ps.lifeFlip ? (c.aura.regen || 0) * c.ps.lifeFlip / 100 : 0) + Math.max(0, sqPs('cdrP') - ((c.ps && c.ps.cdrP) || 0)) + sqV('al_ult', 'kv')) / 100) * (s.sum || s.ai === 'summonAll' ? 1 - teamPs(c, 'away') / 100 : 1);
@@ -283,6 +283,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
   if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
   if (mate && a === mate && pp('mateDmg')) mul *= 1 + pp('mateDmg') / 100; // 第 48 輪：責任制加班
+  if (casting === a && a.cstack && a.ps && a.ps.bubbleSk) mul *= 1 + a.cstack * a.ps.bubbleSk / 100; // 第 57 輪：泡沫行情：每層技能傷害
   if (casting === a && a === P && st0 && st0.cards && st0.cards.skillDmg) mul *= 1 + st0.cards.skillDmg / 100; // 第 55 輪：死亡騎士 Boss 卡：技能傷害
   if (has(a, 'fmul')) mul *= sv(a, 'fmul'); // 第 48 輪：爽摸貓狗：總傷害倍率
   if (casting === a && (a === P || a === mate)) { const sd = sqPs('skillDmg'); if (sd) mul *= 1 + sd / 100; } // 第 40 輪：國家鍊金師證照
@@ -724,7 +725,7 @@ function cast(id, manual, c = P) {
       summon(c, type, 1, v); break;
     }
     case 'n_bone': giveShield(c, c.max * v / 100, 10); break;
-    case 'n_curse': for (const e of around(6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'mark', v / 2, d); } fxRing(c, '#7e57c2'); break;
+    case 'n_curse': for (const e of around(6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'mark', v / 2, d); addSt(e, 'nocrit', 1, d); addSt(e, 'noThorn', 1, d); } fxRing(c, '#7e57c2'); break; // 第 57 輪：不能反彈、不會暴擊
     case 'n_boom': {
       const sk = units.find(u => u.owner === c && u.alive && /^sk/.test(u.type));
       if (!sk) return no(t('沒有骷髏可以引爆'));
@@ -746,7 +747,7 @@ function cast(id, manual, c = P) {
     }
     case 'p_quilt': { const team = units.filter(u => u.alive && u.team === 0 && (u.owner || u === mate) && u !== c);
       if (!team.length) return no(t('沒有召喚物或夥伴'));
-      for (const u of team) { addShield(u, c.max * v / 100, 8); float(u, '🛏', '#b3e5fc'); } break; }
+      for (const u of team) { addShield(u, c.max * v / 100, 8); if (u.owner) addSt(u, 'critDmgP', s.jv(l), 8); float(u, '🛏', '#b3e5fc'); } break; } // 第 57 輪：召喚物暴擊傷害
     case 'p_pet': { const team = units.filter(u => u.alive && u.team === 0 && (u.owner || u === mate) && u !== c);
       if (!team.length) return no(t('沒有召喚物或夥伴'));
       for (const u of team) { addSt(u, 'aspdP', 277, d); addSt(u, 'spdP', 77, d); addSt(u, 'defP', 35, d); addSt(u, 'critP', 50, d); addSt(u, 'critDmgP', 177, d); addSt(u, 'fmul', v, d); } fxRing(c, '#ffab91'); break; } // 第 48 輪：強化

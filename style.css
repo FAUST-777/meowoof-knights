@@ -668,3 +668,6 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   .pbatch.float + .list { padding-bottom: 70px; }
 }
 [data-pdel] small { font-size: 10px; margin-left: 2px; }
+/* 第 57 輪：夥伴的費洛蒙靈氣說明、生效中標籤 */
+.auranote { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #fde7f3; border: 2px solid #f3b2dc; color: #8e3b6b; font-size: 13px; font-weight: 700; }
+.tag.aon { background: #c8f7d4; color: #1b5e20; border-color: #66bb6a; white-space: nowrap; }

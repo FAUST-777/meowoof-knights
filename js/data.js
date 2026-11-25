@@ -264,13 +264,13 @@ D.SKILLS = {
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
   a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
   // 3. 華爾街之狼
-  w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', ps2: 'hpP', v: () => 50, v2: () => -10, desc: '被動：暴擊率 +{v}%，最大體力 {v2}%' }, // 第 51 輪
+  w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', ps2: 'hpP', v: lp(15, 50, 0), v2: () => -10, desc: '被動：暴擊率 +{v}%，最大體力 {v2}%' }, // 第 51 輪；第 57 輪：暴擊率照等級 15～50%
   w_short:  { tree: 'wolf', row: 0, col: 1, n: '放空', icon: '📉', type: 'active', ai: 'atk', cd: 10, v: l => 15 + 3 * l, d: () => 6, desc: '主動：標記目標，{d} 秒內牠受到的傷害 +{v}%（冷卻 {cd} 秒）' },
   w_allin:  { tree: 'wolf', row: 0, col: 2, n: '梭哈', icon: '🎰', type: 'active', ai: 'atk', cd: 9, v: l => 200 + 30 * l, desc: '主動：50% 機率造成 {v}% 而且必定暴擊的傷害；失敗會賠掉 8% 體力（冷卻 {cd} 秒）' },
-  w_lever:  { tree: 'wolf', row: 1, col: 0, n: '高槓桿', icon: '📈', type: 'passive', ps: 'critDmg', ps2: 'risk', req: ['w_insider'], v: l => 12 * l, v2: () => 5, desc: '被動：暴擊傷害 +{v}%，但受到傷害 +5%' },
+  w_lever:  { tree: 'wolf', row: 1, col: 0, n: '高槓桿', icon: '📈', type: 'passive', ps: 'critDmg', ps2: 'risk', req: ['w_insider'], v: lp(20, 200, 0), v2: () => 5, desc: '被動：暴擊傷害 +{v}%，但受到傷害 +5%' },
   w_pump:   { tree: 'wolf', row: 1, col: 1, n: '拉抬股價', icon: '🚀', type: 'active', ai: 'buff', cd: 15, req: ['w_short'], v: l => 10 + 3 * l, d: () => 6, desc: '主動：{d} 秒內暴擊率 +{v}%、攻速 +{v}%（冷卻 {cd} 秒）' },
   w_margin: { tree: 'wolf', row: 1, col: 2, n: '融資追繳', icon: '💸', type: 'active', ai: 'atk', cd: 6, req: ['w_allin'], v: l => 150 + 20 * l, desc: '主動：花掉 10% 體力，造成 {v}% 傷害，暴擊的話再 ×1.5（冷卻 {cd} 秒）' },
-  w_bubble: { tree: 'wolf', row: 2, col: 0, n: '泡沫行情', icon: '💭', type: 'passive', ps: 'critStack', req: ['w_lever'], v: l => 2 + l, desc: '被動：每次暴擊攻擊 +{v}%（最多疊 5 層，3 秒沒暴擊就歸零）' },
+  w_bubble: { tree: 'wolf', row: 2, col: 0, n: '泡沫行情', icon: '💭', type: 'passive', ps: 'critStack', ps2: 'bubbleSk', req: ['w_lever'], v: l => 2 + l, v2: lp(3, 8, 0), desc: '被動：每次暴擊攻擊 +{v}%、技能傷害 +{v2}%（最多疊 5 層，3 秒沒暴擊就歸零）' }, // 第 57 輪：加技能傷害
   w_hedge:  { tree: 'wolf', row: 2, col: 1, n: '對沖基金', icon: '⚖', type: 'passive', ps: 'hedge', ps2: 'critDmg', req: ['w_pump'], v: () => 2, v2: lp(50, 100, 0), desc: '被動：每次攻擊沒暴擊，暴擊率就額外 +{v}%（一直累積，暴擊之後才歸零）；暴擊傷害 +{v2}%' }, // 第 51 輪：對沖改名改效果
   w_stop:   { tree: 'wolf', row: 2, col: 2, n: '停損', icon: '🛑', type: 'passive', ps: 'stopLoss', req: ['w_margin'], v: l => 15 + 4 * l, desc: '被動：體力低於 30% 時得到 {v}% 最大體力的護盾（每 40 秒一次）' },
   w_ult:    { tree: 'wolf', row: 3, col: 1, n: '黑色星期五', icon: '🖤', type: 'active', ai: 'buff', cd: 35, req: ['w_bubble', 'w_hedge', 'w_stop'], v: l => 50 + 10 * l, d: () => 6, desc: '大招：{d} 秒內每一擊都暴擊、暴擊傷害 +{v}%，但受到傷害 +30%（冷卻 {cd} 秒）' },
@@ -302,7 +302,7 @@ D.SKILLS = {
   n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: l => 20 + 3 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，永久跟著你）' },
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '💀', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
-  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{v}%÷2，持續 {d} 秒（冷卻 {cd} 秒）' },
+  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, jv: l => (15 + 3 * l) / 2, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{j}%，而且不能反彈傷害、不會暴擊，持續 {d} 秒（冷卻 {cd} 秒）' }, // 第 57 輪：直接寫算好的數字；加不能反彈、不能暴擊
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', ps2: 'armyAspd', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), v2: lp(20, 30, 0), desc: '被動：每種骷髏的數量上限 +{v}；全體（主角、夥伴、召喚物）攻速 +{v2}%' }, // 第 47 輪：加全體攻速
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '不要睡起來嗨', icon: '🧪', type: 'passive', ps: 'summonLeech', ps2: 'noSleep', req: ['n_curse'], v: () => 3, v2: lp(1, 2, 1), jv: lp(1, 4, 1), kv: lp(1, 3, 1), mv: lp(1, 4, 1), desc: '被動：照你場上召喚物的種類數（1～10 種）給你和你的召喚物加成，每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物造成傷害的 {v}% 回到你身上' }, // 第 51 輪：生命虹吸改名改效果
@@ -849,7 +849,7 @@ Object.assign(D.SKILLS, {
   k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', ps2: 'toxMul', ps3: 'toxR', req: ['k_weak'], v: l => 8 + 2 * l, v2: lp(1.2, 3, 1), v3: lp(4, 9, 1), jv: lp(2, 20, 0), desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下毒傷的 {v2} 倍，並把毒傳染給 {v3} 公尺內最多 {j} 隻敵人' }, // 第 54 輪：範圍 4～9 公尺；第 56 輪：毒傷 ×1.2～3、傳染 2～20 隻
   k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', ps2: 'salvoR', ps3: 'salvoCrit', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), v2: lp(1.5, 5, 1), v3: lp(10, 37, 0), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態；自動飛彈爆炸半徑 {v2} 公尺、暴擊率 +{v3}%' }, // 第 51 輪
   k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', ps2: 'mslMarkCrit', ps3: 'mslMarkT', req: ['k_ap'], v: lp(5, 15, 0), v2: lp(7, 22, 0), v3: lp(5, 15, 0), desc: '被動：被飛彈打中的敵人 {v3} 秒內受到的傷害 +{v}%、被暴擊的機率 +{v2}%、受到的暴擊傷害 +{v2}%；可以疊 3 層（每次被飛彈打中加 1 層、重新計時）' }, // 第 54 輪：可疊 3 層；第 56 輪：加暴擊傷害（跟被暴擊機率一樣 7～22%）
-  k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 25, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
+  k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 17, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
 });
 
 // ── 第 38 輪：3D 列印體系（印出無人機、詭雷蜘蛛、救護無人機；幫召喚物和夥伴加血、上護盾）──
@@ -861,7 +861,7 @@ Object.assign(D.SKILLS, {
   p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: l => 30 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%' },
   p_patch:  { tree: 'print', row: 1, col: 0, n: '軟體更新', type: 'passive', ps: 'swHp', ps2: 'swRegen', req: ['p_crazy'], v: lp(10, 50, 0), v2: lp(1, 5, 0), jv: lp(1, 5, 0), desc: '被動：召喚物和夥伴體力 +{v}%，每秒回復 {j} 點體力' },
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
-  p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒（冷卻 {cd} 秒）' },
+  p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), jv: lp(1, 10, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒；8 秒內召喚物暴擊傷害 +{j}%（冷卻 {cd} 秒）' }, // 第 57 輪
   p_fw:     { tree: 'print', row: 2, col: 0, n: '防火牆協議', type: 'passive', ps: 'firewall', req: ['p_patch'], v: lp(5, 15, 0), desc: '被動：有召喚物在場時，你受到的傷害 -{v}%，扣掉的傷害平均分給全部召喚物' },
   p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 20, req: ['p_medic'], v: lp(1.2, 2.7, 1), d: lp(3, 7, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +277%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）' }, // 第 48 輪：強化
   p_away:   { tree: 'print', row: 2, col: 2, n: '我不在家', type: 'passive', ps: 'away', req: ['p_quilt'], v: lp(10, 50, 0), desc: '被動：只要有召喚物在場，怪物會先打召喚物；所有召喚技能冷卻 -{v}%' },
