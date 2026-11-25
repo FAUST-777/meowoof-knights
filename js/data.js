@@ -253,25 +253,25 @@ D.SKILLS = {
   f_nine:   { tree: 'fur', row: 2, col: 2, n: '九命怪貓', icon: '🐈', type: 'passive', ps: 'nine', req: ['f_lick'], v: l => 20 + 5 * l, desc: '被動：受到致命傷害時不會倒下，並回復 {v}% 體力，之後無敵 3 秒（每 90 秒一次）' }, // 第 45 輪：加無敵
   f_ult:    { tree: 'fur', row: 3, col: 1, n: '毛球要塞', icon: '🏰', type: 'active', ai: 'aoe', cd: 30, req: ['f_wall', 'f_mirror', 'f_nine'], v: l => 30 + 5 * l, d: () => 8, desc: '大招：{d} 秒內受到傷害 -{v}%、反彈傷害 ×3，並嘲諷附近所有敵人（冷卻 {cd} 秒）' },
   // 2. 費洛蒙靈氣
-  a_might:  { tree: 'aura', row: 0, col: 0, n: '力量費洛蒙', icon: '💪', type: 'aura', au: 'atkP', v: l => 8 + 4 * l, desc: '靈氣：自己和隊友攻擊 +{v}%' },
+  a_might:  { tree: 'aura', row: 0, col: 0, n: '力量費洛蒙', icon: '💪', type: 'aura', au: 'might', v: () => 1, desc: '靈氣：自己攻擊 +60%；夥伴攻擊 +5%；召喚物攻擊 +8%' }, // 第 51 輪：照對象分開算
   a_def:    { tree: 'aura', row: 0, col: 1, n: '安心費洛蒙', icon: '🛡', type: 'aura', au: 'defP', v: l => 10 + 5 * l, desc: '靈氣：自己和隊友防禦 +{v}%' },
-  a_pray:   { tree: 'aura', row: 0, col: 2, n: '祈禱費洛蒙', icon: '🙏', type: 'aura', au: 'regen', v: l => r1(0.4 + 0.15 * l), desc: '靈氣：自己和隊友每秒回復 {v}% 體力' },
+  a_pray:   { tree: 'aura', row: 0, col: 2, n: '祈禱費洛蒙', icon: '🙏', type: 'aura', au: 'regen', v: () => 8, desc: '靈氣：自己和隊友每秒回復 {v}% 體力' },
   a_fury:   { tree: 'aura', row: 1, col: 0, n: '狂熱費洛蒙', icon: '🔥', type: 'aura', au: 'aspdP', req: ['a_might'], v: l => 8 + 3 * l, desc: '靈氣：自己和隊友攻速 +{v}%' },
   a_thorn:  { tree: 'aura', row: 1, col: 1, n: '荊棘費洛蒙', icon: '🌵', type: 'aura', au: 'thorns', req: ['a_def'], v: l => 15 + 8 * l, desc: '靈氣：自己和隊友反彈 {v}% 受到的傷害' },
-  a_wind:   { tree: 'aura', row: 1, col: 2, n: '清風費洛蒙', icon: '🍃', type: 'aura', au: 'dodge', req: ['a_pray'], v: l => r1(4 + 1.5 * l), desc: '靈氣：自己和隊友閃避 +{v}%、移動速度 +{v}%' },
-  a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'crit', req: ['a_fury'], v: l => 3 + l, desc: '靈氣：自己和隊友暴擊率 +{v}%、暴擊傷害 +{v}×3%' },
+  a_wind:   { tree: 'aura', row: 1, col: 2, n: '清風費洛蒙', icon: '🍃', type: 'aura', au: 'dodge', req: ['a_pray'], v: lp(6, 22, 0), jv: lp(10, 50, 0), desc: '靈氣：自己和隊友閃避 +{v}%、移動速度 +{j}%' }, // 第 51 輪：移速最多 +50%、閃避最多 +22%
+  a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'conc', req: ['a_fury'], v: () => 1, desc: '靈氣：自己暴擊率 +17%、暴擊傷害 +50%；夥伴暴擊率 +2%；召喚物暴擊率 +5%' }, // 第 51 輪：照對象分開算
   a_holy:   { tree: 'aura', row: 2, col: 1, n: '聖火費洛蒙', icon: '✨', type: 'aura', au: 'holy', req: ['a_thorn'], v: l => 15 + 6 * l, desc: '靈氣：每秒對身邊的敵人造成攻擊力 {v}% 的傷害' },
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
   a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
   // 3. 華爾街之狼
-  w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', v: l => 2 * l, desc: '被動：暴擊率 +{v}%' },
+  w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', ps2: 'hpP', v: () => 50, v2: () => -10, desc: '被動：暴擊率 +{v}%，最大體力 {v2}%' }, // 第 51 輪
   w_short:  { tree: 'wolf', row: 0, col: 1, n: '放空', icon: '📉', type: 'active', ai: 'atk', cd: 10, v: l => 15 + 3 * l, d: () => 6, desc: '主動：標記目標，{d} 秒內牠受到的傷害 +{v}%（冷卻 {cd} 秒）' },
   w_allin:  { tree: 'wolf', row: 0, col: 2, n: '梭哈', icon: '🎰', type: 'active', ai: 'atk', cd: 9, v: l => 200 + 30 * l, desc: '主動：50% 機率造成 {v}% 而且必定暴擊的傷害；失敗會賠掉 8% 體力（冷卻 {cd} 秒）' },
   w_lever:  { tree: 'wolf', row: 1, col: 0, n: '高槓桿', icon: '📈', type: 'passive', ps: 'critDmg', ps2: 'risk', req: ['w_insider'], v: l => 12 * l, v2: () => 5, desc: '被動：暴擊傷害 +{v}%，但受到傷害 +5%' },
   w_pump:   { tree: 'wolf', row: 1, col: 1, n: '拉抬股價', icon: '🚀', type: 'active', ai: 'buff', cd: 15, req: ['w_short'], v: l => 10 + 3 * l, d: () => 6, desc: '主動：{d} 秒內暴擊率 +{v}%、攻速 +{v}%（冷卻 {cd} 秒）' },
-  w_margin: { tree: 'wolf', row: 1, col: 2, n: '融資追繳', icon: '💸', type: 'active', ai: 'atk', cd: 12, req: ['w_allin'], v: l => 150 + 20 * l, desc: '主動：花掉 10% 體力，造成 {v}% 傷害，暴擊的話再 ×1.5（冷卻 {cd} 秒）' },
+  w_margin: { tree: 'wolf', row: 1, col: 2, n: '融資追繳', icon: '💸', type: 'active', ai: 'atk', cd: 6, req: ['w_allin'], v: l => 150 + 20 * l, desc: '主動：花掉 10% 體力，造成 {v}% 傷害，暴擊的話再 ×1.5（冷卻 {cd} 秒）' },
   w_bubble: { tree: 'wolf', row: 2, col: 0, n: '泡沫行情', icon: '💭', type: 'passive', ps: 'critStack', req: ['w_lever'], v: l => 2 + l, desc: '被動：每次暴擊攻擊 +{v}%（最多疊 5 層，3 秒沒暴擊就歸零）' },
-  w_hedge:  { tree: 'wolf', row: 2, col: 1, n: '對沖', icon: '⚖', type: 'passive', ps: 'critLeech', req: ['w_pump'], v: l => 3 + 1.5 * l, desc: '被動：暴擊時回復造成傷害的 {v}%' },
+  w_hedge:  { tree: 'wolf', row: 2, col: 1, n: '對沖基金', icon: '⚖', type: 'passive', ps: 'hedge', ps2: 'critDmg', req: ['w_pump'], v: () => 2, v2: lp(50, 100, 0), desc: '被動：每次攻擊沒暴擊，暴擊率就額外 +{v}%（一直累積，暴擊之後才歸零）；暴擊傷害 +{v2}%' }, // 第 51 輪：對沖改名改效果
   w_stop:   { tree: 'wolf', row: 2, col: 2, n: '停損', icon: '🛑', type: 'passive', ps: 'stopLoss', req: ['w_margin'], v: l => 15 + 4 * l, desc: '被動：體力低於 30% 時得到 {v}% 最大體力的護盾（每 40 秒一次）' },
   w_ult:    { tree: 'wolf', row: 3, col: 1, n: '黑色星期五', icon: '🖤', type: 'active', ai: 'buff', cd: 35, req: ['w_bubble', 'w_hedge', 'w_stop'], v: l => 50 + 10 * l, d: () => 6, desc: '大招：{d} 秒內每一擊都暴擊、暴擊傷害 +{v}%，但受到傷害 +30%（冷卻 {cd} 秒）' },
   // 4. 躺著曬太陽
@@ -287,15 +287,15 @@ D.SKILLS = {
   s_ult:    { tree: 'sun', row: 3, col: 1, n: '正午的太陽', icon: '🌅', type: 'active', ai: 'buff', cd: 40, req: ['s_photo', 's_quilt', 's_spring'], v: l => 20 + 5 * l, d: () => 8, desc: '大招：{d} 秒內每秒回復 5% 體力、自己和隊友攻擊 +{v}%、身邊的敵人被曬到眼花（落空 +40%）（冷卻 {cd} 秒）' },
   // 5. 吸血鬼之牙
   v_fang:   { tree: 'vamp', row: 0, col: 0, n: '尖牙', icon: '🦷', type: 'passive', ps: 'leech', v: l => 2 + l, desc: '被動：吸血 {v}%（造成傷害的 {v}% 回到自己身上）' },
-  v_bite:   { tree: 'vamp', row: 0, col: 1, n: '吸血咬', icon: '🩸', type: 'active', ai: 'atk', cd: 8, v: l => 140 + 15 * l, desc: '主動：造成 {v}% 傷害，回復傷害的 50%（冷卻 {cd} 秒）' },
+  v_bite:   { tree: 'vamp', row: 0, col: 1, n: '吸血咬', icon: '🩸', type: 'active', ai: 'atk', cd: 8, v: l => 140 + 15 * l, jv: lp(2, 4, 1), kv: lp(1, 10, 0), desc: '主動：造成 {v}% 傷害，回復傷害的 50%；暴擊的話傷害再 ×{j}，並回復 {k}% 體力（冷卻 {cd} 秒）' }, // 第 51 輪
   v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 2 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%；蝙蝠從遠處攻擊，5% 機率讓敵人致盲' },
   v_bear:   { tree: 'vamp', row: 1, col: 0, n: '召喚嗜血熊', icon: '🐻', type: 'active', ai: 'summon', sum: 'bear', cd: 20, req: ['v_fang'], v: l => 40 + 5 * l, d: () => 1, jv: lp(5, 100, 0), desc: '主動：召喚一隻紅眼大黑熊（永久，1 隻，攻擊力是你的 {v}%）：普攻吸血 {j}%，吸到的血平均分給熊、你、夥伴和全部召喚物；每 10 秒放「血荊棘」：全體 5 秒內反彈 30% 受到的傷害（近戰、遠程都反彈）、攻速 +20%' },
   v_price:  { tree: 'vamp', row: 1, col: 1, n: '血之代價', icon: '🍷', type: 'active', ai: 'buff', cd: 14, req: ['v_bite'], v: l => 20 + 5 * l, d: () => 6, desc: '主動：花掉 10% 體力，{d} 秒內攻擊 +{v}%、吸血 +10%（冷卻 {cd} 秒）' },
   v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 8, req: ['v_bat'], v: l => 35 + 4 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%' },
   v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_bear'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
-  v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', cd: 12, req: ['v_price'], v: l => 80 + 12 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害並讓牠們流血（冷卻 {cd} 秒）' },
+  v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', cd: 12, req: ['v_price'], v: l => 80 + 12 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害並讓牠們流血；吸血系召喚物（蝙蝠、狼、嗜血熊）體力全滿，接下來 3 下攻擊必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
   v_night:  { tree: 'vamp', row: 2, col: 2, n: '夜之眷屬', icon: '🌙', type: 'passive', ps: 'summonP', ps2: 'summonLeech', req: ['v_wolf'], v: l => 10 + 3 * l, v2: () => 10, desc: '被動：召喚物攻擊和體力 +{v}%，牠們造成傷害的 10% 回到你身上' },
-  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿、再多 3 隻（永久）（冷卻 {cd} 秒）' },
+  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿、再多 3 隻（永久）；持續時間內全體技能冷卻 -15%，而且不管誰放的，主角必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
   // 6. 死靈術式
   n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 3, v: l => 18 + 3 * l, d: l => 1 + Math.floor(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，會一直跟著你直到被打倒）' },
   n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒' },
@@ -305,7 +305,7 @@ D.SKILLS = {
   n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{v}%÷2，持續 {d} 秒（冷卻 {cd} 秒）' },
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', ps2: 'armyAspd', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), v2: lp(20, 30, 0), desc: '被動：每種骷髏的數量上限 +{v}；全體（主角、夥伴、召喚物）攻速 +{v2}%' }, // 第 47 輪：加全體攻速
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
-  n_drain:  { tree: 'necro', row: 2, col: 2, n: '生命虹吸', icon: '🧪', type: 'passive', ps: 'summonLeech', req: ['n_curse'], v: l => 4 + 2 * l, desc: '被動：召喚物造成傷害的 {v}% 回到你身上' },
+  n_drain:  { tree: 'necro', row: 2, col: 2, n: '不要睡起來嗨', icon: '🧪', type: 'passive', ps: 'summonLeech', ps2: 'noSleep', req: ['n_curse'], v: () => 3, v2: lp(1, 2, 1), jv: lp(1, 4, 1), kv: lp(1, 3, 1), mv: lp(1, 4, 1), desc: '被動：照你場上召喚物的種類數（1～10 種）給你和你的召喚物加成，每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物造成傷害的 {v}% 回到你身上' }, // 第 51 輪：生命虹吸改名改效果
   n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，夥伴和所有召喚物攻擊 +10%、防禦 +15%、攻速 +10%' }, // 第 47 輪
 };
 D.SKILL_MAX = 10;
@@ -840,9 +840,9 @@ Object.assign(D.SKILLS, {
   k_clus:  { tree: 'msl', row: 1, col: 1, n: '集束飛彈', type: 'active', ai: 'msl', cd: 10, req: ['k_tox'], v: l => 55 + 8 * l, d: l => 4 + Math.floor(l / 3), desc: '主動：發射 {d} 枚小飛彈平均打附近的敵人，每枚 {v}% 傷害並造成流血（冷卻 {cd} 秒）' },
   k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）' },
   k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', req: ['k_weak'], v: l => 8 + 2 * l, desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下的毒傷，並傳染給旁邊的敵人' },
-  k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態' },
+  k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', ps2: 'salvoR', ps3: 'salvoCrit', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), v2: lp(1.5, 5, 1), v3: lp(10, 37, 0), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態；自動飛彈爆炸半徑 {v2} 公尺、暴擊率 +{v3}%' }, // 第 51 輪
   k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', req: ['k_ap'], v: l => 5 + 2 * l, desc: '被動：被飛彈打中的敵人 5 秒內受到的傷害 +{v}%' },
-  k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 32, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
+  k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 25, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
 });
 
 // ── 第 38 輪：3D 列印體系（印出無人機、詭雷蜘蛛、救護無人機；幫召喚物和夥伴加血、上護盾）──
@@ -876,7 +876,7 @@ Object.assign(D.SKILLS, {
   al_human: { tree: 'alch', row: 1, col: 0, n: '人體煉成', type: 'active', ai: 'far', cd: 24, req: ['al_step'], v: () => 222, d: () => 10, // 第 47 輪：300～1000% → 222%
     desc: '主動：從遠處複製一個敵人（王也可以，但是體型變小）：複製體幫你打架，各項數值是你的 20%，自帶嘲諷，{d} 秒後死亡；死掉時大爆炸，對周圍敵人造成你攻擊力 {v}% 的傷害（無視防禦）（冷卻 {cd} 秒）' },
   al_land:  { tree: 'alch', row: 1, col: 1, n: '國土煉成陣', type: 'active', ai: 'far', cd: 16, req: ['al_sword'], v: lp(10, 20, 0), d: lp(6, 12, 0), jv: lp(10, 50, 0), kv: lp(5, 15, 0), desc: '主動：往遠處丟出魔法陣，持續 {d} 秒：踩到的敵人中毒、流血、緩速、致盲、易傷；站在上面的敵人防禦 -{v}%、閃避 -{j}%、攻擊 -{k}%；我方（主角、夥伴、召喚物）站在上面每秒回復 1% 體力、格擋 +15%、技能冷卻 -10%（冷卻 {cd} 秒）' }, // 第 47 輪：拿掉失去 5% 最大體力，改成我方加成
-  al_btc:   { tree: 'alch', row: 1, col: 2, n: '比特幣煉成陣', type: 'active', ai: 'far', cd: 30, req: ['al_tea'], v: lp(77, 7, 0), d: lp(10, 20, 0), jv: lp(55, 77, 0), kv: lp(66, 85, 0), desc: '主動：花掉 💰{v}，往遠處丟出超大魔法陣，持續 {d} 秒：上面的敵人攻擊不會暴擊、被打必定暴擊、受到的暴擊傷害 +{j}%、移動速度 -{k}%（冷卻 {cd} 秒）' },
+  al_btc:   { tree: 'alch', row: 1, col: 2, n: '比特幣煉成陣', type: 'active', ai: 'far', cd: 30, req: ['al_tea'], v: lp(77, 7, 0), d: lp(10, 20, 0), jv: lp(55, 77, 0), kv: lp(66, 85, 0), desc: '主動：花掉 💰{v}，往遠處丟出超大魔法陣，持續 {d} 秒：上面的敵人攻擊不會暴擊、受到的暴擊傷害 +{j}%、移動速度 -{k}%、技能冷卻時間 ×2（冷卻 {cd} 秒）' }, // 第 51 輪：拿掉必定被暴擊，改成敵人技能冷卻 ×2
   al_fire:  { tree: 'alch', row: 2, col: 0, n: '烏龍茶燃燒瓶', type: 'active', ai: 'far', cd: 8, req: ['al_human'], v: lp(40, 120, 0), d: lp(3, 6, 0), jv: () => 1.2, kv: lp(10, 30, 0), desc: '主動：往敵人丟燃燒瓶，在地上燒出一圈火 {d} 秒，每秒造成攻擊力 {v}% 的傷害；燃燒區也算魔法陣（吃得到證照、狗與小女孩）；敵人同時踩在其他魔法陣上，每秒傷害 ×{j}；火裡的敵人防禦 -{k}%（冷卻 {cd} 秒）' },
   al_cert:  { tree: 'alch', row: 2, col: 1, n: '國家鍊金師證照', type: 'passive', ps: 'circleR', ps2: 'skillDmg', ps3: 'cdrP', req: ['al_land'], v: lp(20, 50, 0), v2: lp(15, 30, 0), v3: lp(5, 15, 0), jv: lp(15, 30, 0), kv: lp(5, 15, 0), desc: '被動：所有魔法陣範圍 +{v}%；你和夥伴的技能傷害 +{j}%、技能冷卻 -{k}%' },
   al_girl:  { tree: 'alch', row: 2, col: 2, n: '狗與小女孩', type: 'passive', ps: 'girlRegen', ps2: 'girlFire', ps3: 'girlBlk', req: ['al_btc'], v: lp(1, 7, 0), v2: lp(10, 22, 0), v3: lp(20, 30, 0), jv: lp(10, 22, 0), kv: lp(20, 30, 0), desc: '被動：全體踩在任何魔法陣上，每秒回復 {v}% 體力；踩在燃燒範圍裡傷害 +{j}%；全體格擋 +{k}%（就算本來不會格擋也可以）' },
@@ -886,7 +886,7 @@ Object.assign(D.SKILLS, {
 D.TREES.push({ id: 'mate', n: '重點栽培', icon: '🎖', desc: '把資源全部砸在夥伴身上：嘲諷、共享裝備、復活更快、加 buff、上護盾，還能讓夥伴隨機放別的體系的大招' });
 Object.assign(D.SKILLS, {
   mt_car:   { tree: 'mate', row: 0, col: 0, n: '競選廣播車', type: 'passive', ps: 'campaign', ps2: 'campaignDodge', v: lp(20, 40, 0), v2: lp(5, 15, 0), desc: '被動：夥伴永久群體嘲諷，怪物優先打夥伴；夥伴防禦 +{v}%、閃避 +{v2}%' },
-  mt_gear:  { tree: 'mate', row: 0, col: 1, n: '共享裝備', type: 'passive', ps: 'mateShare', v: lp(100, 168, 0), desc: '被動：夥伴的全部能力值改用你的 {v}% 計算（原本比較高的項目維持原本的）' },
+  mt_gear:  { tree: 'mate', row: 0, col: 1, n: '共享裝備', type: 'passive', ps: 'mateDefP', ps2: 'mateDodge', ps3: 'mateBlk', v: lp(10, 33, 0), v2: lp(10, 22, 0), v3: lp(20, 45, 0), desc: '被動：夥伴防禦 +{v}%、閃避 +{v2}%、格擋 +{v3}%' }, // 第 51 輪
   mt_ad:    { tree: 'mate', row: 0, col: 2, n: '看廣告復活', type: 'passive', ps: 'mateRev', v: lp(2, 12, 0), desc: '被動：夥伴倒下後復活的時間 -{v} 秒' },
   mt_bonus: { tree: 'mate', row: 1, col: 0, n: '發年終獎金', type: 'active', ai: 'mate', cd: 20, req: ['mt_car'], d: lp(6, 10, 0), v: lp(50, 100, 0), jv: lp(20, 50, 0), kv: lp(50, 70, 0), desc: '主動：{d} 秒內夥伴攻速 +{v}%、暴擊率 +{j}%、防禦 +{k}%（冷卻 {cd} 秒）' },
   mt_lotto: { tree: 'mate', row: 1, col: 1, n: '隨機抽獎', type: 'active', ai: 'mate', cd: 30, req: ['mt_gear'], v: l => l, desc: '主動：夥伴直接放一招隨機體系的主動大招，大招等級 = {v}（冷卻 {cd} 秒）' },

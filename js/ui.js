@@ -306,7 +306,7 @@ const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 
   critLeech: '暴擊時回復傷害的 {v}%', stopLoss: '停損護盾 {v}% 最大體力', healP: '受到的治療 +{v}%', summonP: '召喚物攻擊和體力 +{v}%', ooc: '脫離戰鬥每秒多回復 {v}%', castHeal: '放技能回復 {v}% 體力',
   frenzy: '每少 10% 體力攻速 +{v}%', summonLeech: '召喚物傷害的 {v}% 回到你身上', summonMax: '骷髏數量上限 +{v}', auraP: '靈氣效果 +{v}%', thornStun: '反彈時 {v}% 機率暈眩',
   rSword: '普攻變成遠程飛劍（{v}% 傷害）', circleR: '魔法陣範圍 +{v}%', skillDmg: '技能傷害 +{v}%', cdrP: '技能冷卻 -{v}%', girlRegen: '踩在魔法陣上每秒回復 {v}% 體力', girlFire: '踩在燃燒範圍裡傷害 +{v}%', girlBlk: '全體格擋 +{v}%', truth: '夥伴體力 +{v}%',
-  campaign: '怪物優先打夥伴，夥伴防禦 +{v}%', campaignDodge: '夥伴閃避 +{v}%', mateShare: '夥伴能力改用你的 {v}%', mateRev: '夥伴復活時間 -{v} 秒', blame: '受到的傷害 {v}% 由夥伴分攤', mateHp: '夥伴體力 +{v}%', otBoom: '夥伴倒下時爆炸 {v}%', mateDmg: '夥伴傷害 +{v}%' }; // 第 48 輪
+  campaign: '怪物優先打夥伴，夥伴防禦 +{v}%', campaignDodge: '夥伴閃避 +{v}%', mateDefP: '夥伴防禦 +{v}%', mateDodge: '夥伴閃避 +{v}%', mateBlk: '夥伴格擋 +{v}%', noSleep: '每種召喚物吸血 +{v}%', salvoR: '自動飛彈爆炸半徑 {v} 公尺', salvoCrit: '自動飛彈暴擊率 +{v}%', hedge: '沒暴擊就累積暴擊率 +{v}%', mateRev: '夥伴復活時間 -{v} 秒', blame: '受到的傷害 {v}% 由夥伴分攤', mateHp: '夥伴體力 +{v}%', otBoom: '夥伴倒下時爆炸 {v}%', mateDmg: '夥伴傷害 +{v}%' }; // 第 48 輪
 // 第 47 輪：F＝CB.final(u)（戰鬥裡的最終數值）；有給就顯示最終值，括號是盔甲＋被動的基礎值
 const finalGrid = (F, st) => {
   const f = F.f, b = F.base, row = (ic, n, v, bv) => `<div>${ic} ${t(n)}<b>${v}${bv != null && String(bv) !== String(v) ? ` <small class="sdb">(${bv})</small>` : ''}</b></div>`;
@@ -320,7 +320,7 @@ const finalGrid = (F, st) => {
     ${f.regenHp ? row('🖨', '每秒回復', '+' + f.regenHp) : ''}${f.move != null && f.dr ? row('🛡', '受到傷害減免', pc(f.dr)) : ''}
     ${st ? row('🐎', '衝鋒攻擊', st.joustAtk) + row('🐾', '盔甲裡', t('{n} 隻', { n: st.count })) + row('🏆', '戰力', K.power(st)) : ''}</div>
     <p class="dim small">${t('顯示的是戰鬥中的最終數值（已算進靈氣、被動、夥伴、石魔人等加成），括號裡是盔甲＋自己被動的基礎值。')}${F.tmp || F.bad ? ' ' + t('目前身上有 {a} 個增益、{b} 個負面狀態，也算進去了。', { a: F.tmp, b: F.bad }) : ''}</p>
-    ${F.team.length ? `<div class="sdx"><b>🌐 ${t('團隊／靈氣加成')}</b>${F.team.map(([ic, s_, v]) => `<span class="cdchip">${ic} ${t(s_, { v })}</span>`).join('')}</div>` : ''}`;
+    ${F.team.length ? `<div class="sdx"><b>🌐 ${t('團隊／靈氣加成')}</b>${F.team.map(([ic, s_, v, n]) => `<span class="cdchip">${ic} ${t(s_, { v, n })}</span>`).join('')}</div>` : ''}`;
 };
 const psChips = ps => Object.entries(PSN).filter(([k]) => ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(ps[k]), n: ps.lowThr || 40 })}</span>`);
 UI.statsDetail = function (st, F) {
