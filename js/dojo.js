@@ -12,7 +12,43 @@ const bossOf = f => D.DUNGEON.bosses[(f - 1) % D.DUNGEON.bosses.length];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 DJ.active = () => on;
 DJ.paused = () => on && pause;
-DJ.onDmg = function (v) { if (on && run && !pause) total += v; };
+// 第 50 輪：傷害分布（誰 × 哪一招）：key → { who, tag, sum, max, n }
+let br = {};
+const whoOf = src => { const m = G.CB.mate(); if (!src) return 'other'; if (src === G.CB.player()) return 'me'; if (m && src === m) return 'mate'; if (src.type === 'clone') return 'clone'; if (src.owner) return 'sum:' + src.type + (m && src.owner === m ? ':m' : ''); return 'other'; };
+DJ.onDmg = function (v, src, tag, dot) {
+  if (!on || !run || pause || !(v > 0)) return;
+  total += v;
+  const w = whoOf(src), k = w + '|' + (tag || ''), r = br[k] || (br[k] = { who: w, tag: tag || null, sum: 0, max: 0, n: 0 });
+  r.sum += v; if (!dot) { r.max = Math.max(r.max, v); r.n++; }
+};
+const SUM_SK_N = { golem: '衝鋒！', skdog: '狗狗爆衝！', pdrone: '巡弋飛彈！', bear: '血荊棘！' };
+function whoName(w) {
+  const m = G.CB.mate();
+  if (w === 'me') return '🛡 ' + esc(G.S.name || t('主角'));
+  if (w === 'mate') return '🤝 ' + esc((m && m.name) || t('夥伴'));
+  if (w === 'clone') return '⚗ ' + t('人體煉成');
+  if (w.startsWith('sum:')) { const [, ty, mm] = w.split(':'), S_ = D.SUMMONS[ty]; return '🐾 ' + (S_ ? t(S_.n) : ty) + (mm ? `<small class="dim">（${t('夥伴')}）</small>` : ''); }
+  return t('其他');
+}
+function tagName(tag) {
+  if (!tag) return t('普攻');
+  if (tag === 'thorn') return '🌵 ' + t('反彈');
+  if (tag === 'dot:poison') return '🟢 ' + t('中毒');
+  if (tag === 'dot:bleed') return '🩸 ' + t('流血');
+  if (tag.startsWith('sum:')) { const ty = tag.slice(4); return SUM_SK_N[ty] ? t(SUM_SK_N[ty]).replace(/[！!]$/, '') : ty; }
+  const s_ = D.SKILLS[tag]; if (!s_) return tag;
+  return t(s_.n) + (s_.row === 3 ? `<small class="dim">（${t('大招')}）</small>` : '');
+}
+function distHtml() {
+  const rows = Object.values(br).sort((a, b) => b.sum - a.sum), sum = rows.reduce((a, r) => a + r.sum, 0) || 1;
+  const body = rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${whoName(r.who)}</td><td>${tagName(r.tag)}</td><td>${r.max ? fmt(r.max) : '—'}</td><td>${fmt(r.sum)}</td><td><div class="djpct"><i style="width:${(r.sum / sum * 100).toFixed(1)}%"></i><span>${(r.sum / sum * 100).toFixed(1)}%</span></div></td></tr>`).join('')
+    : `<tr><td colspan="6" class="dim">${t('還沒有傷害紀錄，按「開始」打木頭人吧')}</td></tr>`;
+  return `<h2>📊 ${t('傷害分布')}</h2>
+    <p class="dim small">⚔ DPS ${fmt(time > 0.5 ? total / time : 0)}　💥 ${t('總傷害')} ${fmt(total)}　⏱ ${time.toFixed(1)}s</p>
+    <div class="djtabw"><table class="djtab"><thead><tr><th>${t('排行')}</th><th>${t('角色')}</th><th>${t('傷害方式')}</th><th>${t('最高單下')}</th><th>${t('總傷害')}</th><th>${t('佔比')}</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="dim small">${t('中毒、流血是持續傷害，沒有單下傷害。')}</p>
+    <div class="mbtns"><button class="btn" data-dj="dist">🔄 ${t('重新整理')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>`;
+}
 
 // 門口
 DJ.menu = function () {
@@ -37,7 +73,8 @@ function spawn() {
   G.CB.clearMobs();
   const r = Rm(), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2 - 2, DU = D.DUNGEON;
   dummy = floor > 0 ? G.CB.spawnDummy(bossOf(floor), DU.lv(floor), DU.hpMul(floor), cx, cz) : G.CB.spawnDummy('slime', 1, 1, cx, cz);
-  total = 0; time = 0;
+  G.CB.peace(dummy, true); // 第 50 輪：還沒按開始，誰都不打
+  total = 0; time = 0; br = {};
 }
 DJ.leave = function () {
   if (!on) return;
@@ -50,16 +87,17 @@ DJ.leave = function () {
 };
 function start() {
   if (!dummy || !dummy.alive) spawn();
-  total = 0; time = 0; run = true; pause = false;
+  total = 0; time = 0; br = {}; run = true; pause = false;
   G.CB.resetTeam(); cfg = snap(); // 第 49 輪：每次開始都從乾淨狀態算
+  G.CB.peace(dummy, false); // 第 50 輪：開打
   dummy.st = []; dummy.hp = dummy.max;
   if (autoWas == null) { autoWas = !!G.S.autoCast; G.S.autoCast = true; } // 訓練時自動放技能（離開時恢復原本的設定）
   G.CB.focus(dummy); show();
 }
-function stop() { run = false; G.CB.focus(null); show(); }
+function stop() { run = false; G.CB.peace(dummy, true); G.CB.focus(null); show(); } // 第 50 輪：按停止全體停手
 
 // 第 49 輪：技能配置改了（暫停時改、或沒暫停直接開技能樹改）→ 清掉原本觸發的 buff、召喚物，DPS 重新計算
-function cfgCheck() { if (!on || snap() === cfg) return; G.CB.resetTeam(); cfg = snap(); total = 0; time = 0; G.UI.toast(t('技能配置改了：buff、召喚物清掉，DPS 重新計算')); show(); }
+function cfgCheck() { if (!on || snap() === cfg) return; G.CB.resetTeam(); cfg = snap(); total = 0; time = 0; br = {}; G.UI.toast(t('技能配置改了：buff、召喚物清掉，DPS 重新計算')); show(); }
 // 每一幀（game.js 呼叫）：回傳 true＝暫停中（戰鬥不要動）
 DJ.frame = function (dt) {
   if (!on) return false;
@@ -93,6 +131,7 @@ function show() {
       <select data-djfloor ${run ? 'disabled' : ''}>${opts}</select>
       ${run ? `<button class="btn sm" data-dj="stop">⏹ ${t('停止')}</button>` : `<button class="btn sm gold" data-dj="start">▶ ${t('開始')}</button>`}
       <button class="btn sm" data-dj="set">⚙ ${t('設定')}</button><button class="btn sm" data-dj="out">🏃 ${t('離開')}</button></div>
+    <div class="djrow"><button class="btn sm" data-dj="reset">🧹 ${t('清空傷害重算')}</button><button class="btn sm" data-dj="dist">📊 ${t('查看傷害分布')}</button></div>
     <div class="djstat" data-djstat></div>
     ${dm ? `<div class="djdm dim small">🎯 ❤${fmt(dm.max)} 🛡${Math.round(dm.def)} 💨${Math.round(dm.dodge)}%${dm.thorns ? ` 🌵${dm.thorns}%` : ''}</div>` : ''}`;
   stats();
@@ -112,6 +151,8 @@ function act(k) {
   if (a === 'enter') DJ.enter();
   if (a === 'start') start();
   if (a === 'stop') stop();
+  if (a === 'reset') { total = 0; time = 0; br = {}; stats(); G.UI.toast(t('傷害紀錄清空了，重新計算')); } // 第 50 輪
+  if (a === 'dist') G.UI.modal(distHtml()); // 第 50 輪
   if (a === 'out') DJ.leave();
   if (a === 'set') { DJ.tab = 'me'; settings(); }
   if (a === 'tab') { DJ.tab = v; settings(); }

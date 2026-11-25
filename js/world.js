@@ -205,7 +205,12 @@ function buildHouse() {
   fenceLine(P.x - 4.5, P.z + 4.5, P.x - 1.6, P.z + 4.5); fenceLine(P.x + 1.6, P.z + 4.5, P.x + 4.5, P.z + 4.5);
   W.syncHouse();
 }
-W.syncHouse = function () { if (W.saleSign) W.saleSign.visible = !G.S.house; };
+W.syncHouse = function () {
+  if (W.saleSign) W.saleSign.visible = !G.S.house;
+  // 第 50 輪：買了房子之後，門口有一隻貓、一隻狗
+  if (!W.housePets) { const d = D.PLACES.house.door; W.housePets = [['kitten', d[0] - 1.5, d[1] - 0.6], ['shiba', d[0] + 1.5, d[1] - 0.5]].map(([sp, x, z]) => { const s = spr(A.stray(sp, 0), 0.8, x, z); s.userData.sp = sp; return s; }); }
+  for (const s of W.housePets) s.visible = !!G.S.house;
+};
 // ── 黑暗森林（村子南邊，無縫接上；樹很密，中間有一條彎彎的小路）──────
 function buildForest() {
   const F = D.FOREST, z0 = F.z0;
@@ -451,7 +456,7 @@ W.marker = function (x, z) {
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
   // NPC 呼吸動畫
-  W.npcT = (W.npcT || 0) + dt; if (W.npcs && W.npcT > 0.7) { W.npcT = 0; W.npcF = 1 - (W.npcF || 0); for (const n of W.npcs) setSpr(n, A.npc(n.userData.k, W.npcF)); }
+  W.npcT = (W.npcT || 0) + dt; if (W.npcs && W.npcT > 0.7) { W.npcT = 0; W.npcF = 1 - (W.npcF || 0); for (const n of W.npcs) setSpr(n, A.npc(n.userData.k, W.npcF)); for (const s of W.housePets || []) setSpr(s, A.stray(s.userData.sp, W.npcF)); }
   const p = player.userData.pos;
   let mx = 0, mz = 0;
   const ctrl = G.CB && G.CB.ctrl();

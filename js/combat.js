@@ -21,6 +21,7 @@ const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v;
 const has = (u, k) => u.st.some(b => b.k === k);
 const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'weak', 'mark', 'vuln']);   // 負面狀態
 const hasBad = u => u.st.some(b => BAD.has(b.k));
+let dmgTag = null; // 第 50 輪：現在這下傷害是哪一招（訓練場的傷害分布用；null＝普攻）
 let actor = null; // 第 38 輪：現在是誰在掛負面狀態（不講武德用）
 function addSt(u, k, v, dur, by) {
   if (BAD.has(k)) {
@@ -29,11 +30,11 @@ function addSt(u, k, v, dur, by) {
     const a = by || actor, o = a && a.team === 0 ? (a.owner || a) : null;
     if (u.team === 1 && o && o.ps && o.ps.wude && k !== 'mark' && k !== 'vuln') { wude(o, k, v, dur); return; } // 第 38 輪：不講武德
   }
-  if (k === 'poison') { const ps_ = u.st.filter(b => b.k === 'poison'); if (ps_.length >= D.POISON_MAX) u.st.splice(u.st.indexOf(ps_[0]), 1); u.st.push({ k, v, t: dur }); return; }
+  if (k === 'poison') { const ps_ = u.st.filter(b => b.k === 'poison'); if (ps_.length >= D.POISON_MAX) u.st.splice(u.st.indexOf(ps_[0]), 1); u.st.push({ k, v, t: dur, by: by || actor, tag: dmgTag }); return; }
   const old = u.st.find(b => b.k === k);
-  if (old) { old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else u.st.push({ k, v, t: dur });
+  if (old) { if (v >= old.v) { old.by = by || actor; old.tag = dmgTag; } old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else u.st.push({ k, v, t: dur, by: by || actor, tag: dmgTag });
 }
-const foes = u => units.filter(o => o.alive && o.team !== u.team);
+const foes = u => units.filter(o => o.alive && o.team !== u.team && !o.peace); // 第 50 輪：peace＝訓練場還沒開始的木頭人，誰都不打
 const allies = u => units.filter(o => o.alive && o.team === u.team);
 function nearestFoe(u, r, from) { from = from || u; let best = null, bd = r; for (const o of foes(u)) { const d = dist(from, o); if (d < bd) { bd = d; best = o; } } return best; }
 const lvOf = id => SK.eff(G.S, id);
@@ -247,7 +248,7 @@ CB.speedMul = () => (1 + ((P && P.aura.dodge) || 0) / 100) * (1 + ((st0 && st0.m
 // ── 傷害 ─────────────────────────────────────────────────────────────
 let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
 function hit(a, d, mul = 1, opt = {}) {
-  if (!d || !d.alive) return null;
+  if (!d || !d.alive || d.peace) return null;
   if (splashK !== 1) { mul *= splashK; opt = Object.assign({}, opt, { small: true }); }
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
   if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
@@ -291,10 +292,10 @@ function toxBurst(a, d) {
   d.st = d.st.filter(b => b.k !== 'poison'); float(d, t('毒爆！'), '#76ff03', true);
   const n = foes(a).filter(e => e !== d && dist(e, d) < 3.5).slice(0, 2);
   for (const e of n) for (const b of ps_) addSt(e, 'poison', b.v, Math.max(2, b.t), a);
-  if (v >= 1) damage(d, Math.round(v), a);
+  if (v >= 1) { const tg0 = dmgTag; dmgTag = 'k_chain'; try { damage(d, Math.round(v), a); } finally { dmgTag = tg0; } }
 }
 function damage(u, dmg, src, info = {}) {
-  if (!u.alive) return 0;
+  if (!u.alive || u.peace) return 0;
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && mate && mate.alive && pp('blame')) { const cut = dmg * pp('blame') / 100; dmg -= cut; damage(mate, cut, src, { small: true, share: true }); } // 第 48 輪：推託甩鍋
   if (u.kind === 'summon' && src && src.team !== u.team && src.alive) { u.revenge = src; u.revT = 6; } // 第 38 輪：召喚物被打（就算是遠程）會跑過去反擊
@@ -315,7 +316,7 @@ function damage(u, dmg, src, info = {}) {
   if (u === P && P.mech && P.mech.share && mate && mate.alive && dmg > 1) { const s5 = dmg * 0.05; dmg -= s5; mate.hp = Math.max(1, mate.hp - s5); }
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
-  if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
+  if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
   if (dmg > 0 && u.pose !== 'attack' && u.pose !== 'cast') { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
@@ -358,8 +359,8 @@ function die(u, src) {
 }
 // 第 48 輪：責任制加班：夥伴倒下時大爆炸（必定暴擊、無視防禦）
 function otBoom(u) {
-  const v = pp('otBoom') / 100; actor = u;
-  try { for (const e of foes(u)) if (dist(u, e) < D.OT_R + (e.rad || 0)) hit(u, e, v, { crit: true, pierce: true, sure: true }); } finally { actor = null; }
+  const v = pp('otBoom') / 100; actor = u; dmgTag = 'mt_ot';
+  try { for (const e of foes(u)) if (dist(u, e) < D.OT_R + (e.rad || 0)) hit(u, e, v, { crit: true, pierce: true, sure: true }); } finally { actor = null; dmgTag = null; }
   for (let i = 0; i < 10; i++) fxSpr(A.puff(i % 2 ? '#ff6d00' : '#ffd54f'), 0.9, [u.x + (R() - 0.5) * 4, 0.6 + R(), u.z + (R() - 0.5) * 3], 0.6);
   float(u, t('加班爆炸！'), '#ff6d00', true);
 }
@@ -442,7 +443,7 @@ function refreshSummons() { for (const u of units) if (u.kind === 'summon' && u.
 const missiles = [], puffs = [];
 const MIS_TRAIL = { s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
 // 第 47 輪：sp＝爆炸半徑（飛彈快遞的飛彈都有小範圍；旁邊的敵人吃 D.MSL_SPLASH.k 的傷害＋同樣的效果）
-function missile(c, tg, kind, delay, onHit, sp) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, sp: sp || 0, t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
+function missile(c, tg, kind, delay, onHit, sp) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, sp: sp || 0, tag: dmgTag || (kind === 'auto' ? 'k_auto' : null), t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
 const BADS = ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak'];
 const BAD_N = { poison: '中毒', bleed: '流血', blind: '致盲', slow: '緩速', brk: '破防', weak: '虛弱' };
 function applyBad(c, x, k, dur) {
@@ -478,12 +479,13 @@ function missileTick(dt) {
       G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1);
       for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
       const near = m.sp ? foes(m.c).filter(e => e !== m.tg && Math.hypot(e.x - m.b[0], e.z - m.b[2]) < m.sp + (e.rad || 0)) : [];
-      const mk = teamPs(m.c, 'mslMark');
+      const mk = teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag;
       if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk && m.tg.alive) addSt(m.tg, 'mark', mk, 5); }
       if (near.length) { // 第 47 輪：範圍爆炸
         casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = D.MSL_SPLASH.k;
         try { for (const e of near) if (e.alive) { m.onHit(e); if (mk && e.alive) addSt(e, 'mark', mk, 5); } } finally { casting = null; actor = null; splashK = 1; }
       }
+      dmgTag = tagM;
     }
   }
   for (const q of puffs.slice()) { q.t -= dt; q.s.material.opacity = Math.max(0, q.t / q.life) * 0.85; q.s.position.y += dt * 0.4; if (q.t <= 0) { G.W.unspr(q.s); puffs.splice(puffs.indexOf(q), 1); } }
@@ -501,8 +503,9 @@ function sacMslTick(u, dt) {
   if (!u || !u.alive || !u.sacMsl || (duel && duel.phase !== 'fight')) return;
   u.smT = (u.smT ?? 1.5) - dt; if (u.smT > 0) return;
   const es = foes(u).filter(e => dist(u, e) < 8); if (!es.length) { u.smT = 0.5; return; }
-  u.smT = 3;
+  u.smT = 3; dmgTag = 'm_sac';
   es.slice(0, 3).forEach((e, i) => missile(u, e, 's_swarm', i * 0.1, x => { hit(u, x, u.sacMsl / 100); addSt(x, 'vuln', 15, 2, u); }));
+  dmgTag = null;
 }
 
 // ── 第 40 輪：召喚物的技能 ─────────────────────────────────────────────
@@ -522,13 +525,13 @@ function sumSkill(u, dt) {
   u.skT = (u.skT ?? 2) - dt; if (u.skT > 0) return false;
   const ct = nearestFoe(u, k.shot ? 10 : 9, u); if (!ct || dist(P, ct) > 13) { u.skT = 0.4; return false; }
   u.skT = k.cd() * (1 - sqV('al_ult', 'kv') / 100); float(u, t(k.n), k.col, true);
-  actor = u;
+  actor = u; dmgTag = 'sum:' + u.type;
   try {
     if (k.start) k.start(u);
-    if (k.dash) { u.dash = { tg: ct, t: 1.2, hit: x => { actor = u; try { k.dash(u, x); } finally { actor = null; } } }; return true; }
+    if (k.dash) { u.dash = { tg: ct, t: 1.2, hit: x => { actor = u; dmgTag = 'sum:' + u.type; try { k.dash(u, x); } finally { actor = null; dmgTag = null; } } }; return true; }
     if (k.shot) { face(u, ct); k.shot(u, ct); u.pose = 'attack'; u.poseT = 0.3; }
     if (k.buff) k.buff(u);
-  } finally { actor = null; }
+  } finally { actor = null; dmgTag = null; }
   return false;
 }
 
@@ -547,8 +550,8 @@ function cloneBoom(u) {
   const o = u.owner || P, r = 6;
   for (let i = 0; i < 10; i++) fxSpr(A.puff(i % 3 ? '#ff7043' : '#fff59d'), 0.9, [u.x + (R() - 0.5) * 4, 0.4 + R() * 1.5, u.z + (R() - 0.5) * 3], 0.5);
   fxRing(u, '#ff3d00'); float(u, t('大爆炸！'), '#ff6e40', true);
-  casting = o; actor = o;
-  try { for (const e of units.slice()) if (e.alive && e.team === 1 && dist(u, e) < r + (e.rad || 0)) hit(o, e, u.boom || 3, { sure: true, pierce: true }); } finally { casting = null; actor = null; }
+  casting = o; actor = o; dmgTag = 'al_human';
+  try { for (const e of units.slice()) if (e.alive && e.team === 1 && dist(u, e) < r + (e.rad || 0)) hit(o, e, u.boom || 3, { sure: true, pierce: true }); } finally { casting = null; actor = null; dmgTag = null; }
 }
 // 遙控煉金劍：普攻丟出現在裝備的劍；打中就分裂射向旁邊沒被打過的敵人（同一串最多 30 把）
 const blades = [];
@@ -576,13 +579,13 @@ function bladeTick(dt) {
 const lobs = [];
 function lob(c, tg, art, onLand) {
   const s = G.W.spr(art, 0.5, c.x, c.z, 1.2); s.center.set(0.5, 0.5);
-  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, t: 0, dur: 0.35 + Math.min(0.4, dist(c, tg) / 30), onLand });
+  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, t: 0, dur: 0.35 + Math.min(0.4, dist(c, tg) / 30), onLand, tag: dmgTag });
 }
 function lobTick(dt) {
   for (const o of lobs.slice()) {
     o.t += dt; const k = Math.min(1, o.t / o.dur);
     o.s.position.set(o.x0 + (o.x1 - o.x0) * k, 1.2 + Math.sin(k * Math.PI) * 2.6 - k * 1, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
-    if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); o.onLand(); }
+    if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); const tg0 = dmgTag; dmgTag = o.tag; try { o.onLand(); } finally { dmgTag = tg0; } }
   }
 }
 // 地上的魔法陣／火燒區：land 國土煉成陣、btc 比特幣煉成陣、fire 烏龍茶燃燒瓶
@@ -592,7 +595,7 @@ function addZone(kind, x, z, owner, dur, fx) {
   const r = D.CIRCLE_R[kind] * (1 + sqPs('circleR') / 100); // 國家鍊金師證照：魔法陣範圍變大（燃燒區也算魔法陣）
   const mesh = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: G.W.tex(A.circle(kind)), transparent: true, depthWrite: false, opacity: 0.85 }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0.05 + zones.length * 0.004, z); G.W.scene.add(mesh);
-  zones.push({ kind, x, z, r, t: dur, life: dur, owner, fx, mesh, seen: new Map(), age: 0, burn: 0 });
+  zones.push({ kind, x, z, r, t: dur, life: dur, owner, fx, mesh, seen: new Map(), age: 0, burn: 0, tag: dmgTag });
 }
 function dropZone(zn) { G.W.scene.remove(zn.mesh); zn.mesh.geometry.dispose(); zn.mesh.material.dispose(); zones.splice(zones.indexOf(zn), 1); }
 CB.clearZones = () => { for (const zn of zones.slice()) dropZone(zn); };
@@ -619,7 +622,7 @@ function zoneTick(dt) {
       continue;
     }
     for (const zn of cz) {
-      const o = zn.owner, F = zn.fx; actor = o;
+      const o = zn.owner, F = zn.fx; actor = o; dmgTag = zn.tag;
       try {
         if (zn.kind === 'land') {
           const nx = zn.seen.get(u.id);
@@ -627,14 +630,14 @@ function zoneTick(dt) {
           if (nx === undefined || zn.age >= nx) { zn.seen.set(u.id, zn.age + 2); const a = atkOf(o); addSt(u, 'poison', a * 0.1, 3); addSt(u, 'bleed', a * 0.1, 3); addSt(u, 'slow', 0.3, 3); addSt(u, 'blind', 25, 3); addSt(u, 'vuln', 15, 3); }
           addSt(u, 'brk', F.def, 0.6); addSt(u, 'weak', F.weak / 100, 0.6); addSt(u, 'dodgeP', -F.dodge, 0.6);
         } else { addSt(u, 'nocrit', 1, 0.6); addSt(u, 'critMe', F.critDmg, 0.6); addSt(u, 'mslow', F.slow, 0.6); }
-      } finally { actor = null; }
+      } finally { actor = null; dmgTag = null; }
     }
     for (const zn of fz) {
-      const o = zn.owner, F = zn.fx; actor = o;
+      const o = zn.owner, F = zn.fx; actor = o; dmgTag = zn.tag;
       try {
         addSt(u, 'brk', F.def, 0.6);
         if (zn.now) { casting = o; hit(o, u, F.dps * (cz.length ? F.mul : 1), { sure: true, dot: true }); }
-      } finally { casting = null; actor = null; }
+      } finally { casting = null; actor = null; dmgTag = null; }
     }
   }
 }
@@ -654,7 +657,7 @@ function cast(id, manual, c = P) {
   if (c.ps.sacrifice && (s.sum || s.ai === 'summonAll')) return no(t('召喚物已經被獻祭了（召喚獻祭）'));
   if (s.ai === 'aoe' && !around(4.5).length) return no(t('附近沒有敵人'));
   if (s.ai === 'msl' && !around(id === 'k_ult' ? 10 : 7).length) return no(t('附近沒有敵人'));
-  casting = c; actor = c;
+  casting = c; actor = c; const tag0 = dmgTag; dmgTag = id;
   try { switch (id) {
     case 'f_puff': addSt(c, 'dr', v, d); break;
     case 'f_taunt': for (const e of around(6)) addSt(e, 'taunt', 1, 4); addSt(c, 'thornsP', v, d); break;
@@ -738,7 +741,7 @@ function cast(id, manual, c = P) {
     case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', 40, d); addSt(x, 'weak', 0.2, d); if (splashK === 1) fxRing(x, '#ff6d00'); }, D.MSL_SPLASH.ap); break; } // 第 47 輪：爆炸範圍變大（旁邊的敵人也吃破防、虛弱）
     case 'k_ult': { const es = foes(c).filter(e => dist(c, e) < 10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }, D.MSL_SPLASH.r); fxRing(c, '#ff9100'); break; }
     default: return false;
-  } } finally { casting = null; actor = null; }
+  } } finally { casting = null; actor = null; dmgTag = tag0; }
   c.cds[id] = cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
   float(c, '「' + t(s.n) + '」', '#81d4fa', true);
   if (c.ps.castHeal) heal(c, c.max * c.ps.castHeal / 100, true);
@@ -912,7 +915,7 @@ function playerAI(dt) {
   P.t -= dt;
   if (P.stun > 0) { P.stun -= dt; return; }
   const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; }
-  if (focus && (!focus.alive || dist(P, focus) > 16)) focus = null;
+  if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16)) focus = null;
   const tg = (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : 8);
   P.tg = tg;
   const canAct = duel ? duel.phase === 'fight' : (manualT <= 0 && !G.W.walking());
@@ -940,7 +943,7 @@ CB.pose = function () {
 };
 // 點怪物
 CB.pick = function (ray) {
-  const list = units.filter(u => u.team === 1 && u.alive && u.s);
+  const list = units.filter(u => u.team === 1 && u.alive && u.s && !u.peace);
   const h = ray.intersectObjects(list.map(u => u.s), false)[0];
   if (h) { focus = h.object.userData.unit; manualT = 0; G.W.stop(); return true; }
   // 點在怪物附近（螢幕距離）也算
@@ -952,7 +955,7 @@ CB.pick = function (ray) {
 };
 CB.pickAt = function (x, z) {
   let best = null, bd = matchMedia('(pointer: coarse)').matches ? 3 : 1.8; // 手機手指比較粗：範圍大一點
-  for (const u of units) if (u.team === 1 && u.alive) { const d = Math.hypot(u.x - x, u.z - z); if (d < bd) { bd = d; best = u; } }
+  for (const u of units) if (u.team === 1 && u.alive && !u.peace) { const d = Math.hypot(u.x - x, u.z - z); if (d < bd) { bd = d; best = u; } }
   if (!best) return false; focus = best; manualT = 0; G.W.stop(); return true;
 };
 
@@ -1092,6 +1095,15 @@ CB.spawnDummy = function (mobId, lv, hpMul, x, z) {
 CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
 CB.focus = u => { focus = u; manualT = 0; };
 CB.getFocus = () => focus;
+// 第 50 輪：木頭人休戰（訓練場按開始前、按停止後）：大家放下目標、不能點、身上的毒和流血清掉
+CB.peace = function (u, on) {
+  if (!u) return; u.peace = !!on;
+  if (!on) return;
+  u.st = []; if (focus === u) focus = null;
+  for (const x of units) { if (x.tg === u) x.tg = null; if (x.revenge === u) x.revenge = null; if (x.lastHitBy === u) x.lastHitBy = null; if (x.dash && x.dash.tg === u) x.dash = null; }
+  for (const arr of [missiles, projs, blades, lobs]) { for (const o of arr) if (o.s) G.W.unspr(o.s); arr.length = 0; }
+  CB.clearZones();
+};
 // 第 49 輪：回到乾淨狀態（武道訓練場進場、開始、改技能配置時用）：
 //   主角＋夥伴的增益／負面狀態、護盾、冷卻、各種內部計時全部清掉；召喚物、複製體收掉；地上的魔法陣、飛行中的飛彈／飛劍／子彈／燃燒瓶清掉
 CB.resetTeam = function () {
@@ -1164,7 +1176,8 @@ CB.tick = function (dt) {
     if (u.st.length) u.st = u.st.filter(b => b.t > 0);
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     const dps = sv(u, 'bleed') + sv(u, 'poison');
-    if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
+    if (dps > 0 && u.dummy) { if (G.DJ) for (const b of u.st) if (b.k === 'poison' || b.k === 'bleed') G.DJ.onDmg(b.v * dt, b.by, b.tag || 'dot:' + b.k, true); } // 第 50 輪：木頭人的毒、流血也算進 DPS（不會扣血）
+    else if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
     let rg = u.noRegen ? 0 : u.regen + (u.aura.regen || 0); // 第 38 輪：生死顛倒：每秒回血失效（村子裡照樣會回）
     if (u === P && !duel) { if (!CB.wild()) rg += D.TOWN_REGEN; else if (P.hurtT > 3 && !u.noRegen) rg += D.OOC_REGEN + (ps.ooc || 0); }
     if (rg > 0 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * rg / 100 * dt);

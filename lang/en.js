@@ -1642,5 +1642,19 @@ Object.assign(G.I18N["en"], {
   "開始": "Start",
   "隨機抽獎": "Lucky Draw",
   "離開": "Leave",
-  "技能配置改了：buff、召喚物清掉，DPS 重新計算": "Skill setup changed: buffs and summons cleared, DPS restarted"
+  "技能配置改了：buff、召喚物清掉，DPS 重新計算": "Skill setup changed: buffs and summons cleared, DPS restarted",
+  "中毒、流血是持續傷害，沒有單下傷害。": "Poison and bleed are damage over time, so they have no single-hit value.",
+  "佔比": "Share",
+  "傷害分布": "Damage breakdown",
+  "傷害方式": "Source",
+  "傷害紀錄清空了，重新計算": "Damage log cleared, counting again",
+  "大招": "Ultimate",
+  "排行": "Rank",
+  "普攻": "Basic attack",
+  "最高單下": "Max hit",
+  "查看傷害分布": "Damage breakdown",
+  "清空傷害重算": "Reset damage",
+  "角色": "Who",
+  "還沒有傷害紀錄，按「開始」打木頭人吧": "No damage yet. Press Start to hit the dummy",
+  "重新整理": "Refresh"
 });
