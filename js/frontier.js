@@ -1,14 +1,21 @@
 // 第 37 輪：新地圖的 NPC（G.FR）
-//   皮衣老黃（城市遺跡）：問你要不要 GPU → 你只要罐罐 → 開神秘商店（技能點、夥伴體力、夥伴回來的時間），之後可以傳送過來
+//   皮衣老黃（城市遺跡右上角）：問你要不要 GPU → 你只要罐罐 → 開神秘商店（技能點、夥伴體力最多 +200%），之後可以傳送過來
 //   艾路貓與獵人（火山地帶）：台詞跟《死前去一趟馬爾地夫》一樣，聊完送一隻有特殊能力的貓
-//   薇歐拉＋V（陸生珊瑚礁）：聊完送罐罐、開傳送點
+//   星際快遞船長（第 38 輪改名，原本叫薇歐拉）＋V（陸生珊瑚礁）：聊完送罐罐、開傳送點
 window.G = window.G || {};
 (function () {
 const D = G.D, A = G.A, t = (s, p) => G.t(s, p), FR = G.FR = {};
 const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const done = () => { G.game.save(); G.UI.hud(); };
-const hu = () => (G.S.huang ||= { open: 0, sp: 0, hp: 0, rv: 0 });
+const hu = () => {
+  const H = (G.S.huang ||= { open: 0, sp: 0, hp: 0 });
+  if (H.rv) { // 第 38 輪拿掉「夥伴回來的時間」：照原價退錢
+    let back = 0; for (let l = 0; l < H.rv; l++) back += D.HUANG.rvOld(l);
+    G.S.gold += back; H.rv = 0; G.UI.toast(t('皮衣老黃：「回來時間」這項商品下架了，退你 💰{n}', { n: back }));
+  }
+  return H;
+};
 
 FR.enter = function (k) {
   if (k === 'huang') { huang(); return true; }
@@ -29,14 +36,13 @@ function huang(ans) {
   shop(ans === 'cans' ? t('……罐罐？哈哈哈！你是第一個不要 GPU 的人。好，我喜歡你。我的秘密商店開給你，以後打開地圖點 🧥 就能直接傳送過來。') : t(D.HUANG_LINES[Math.floor(Math.random() * D.HUANG_LINES.length)]));
 }
 function shop(line) {
-  const S = G.S, H = hu(), HP = D.HUANG.hp, RV = D.HUANG.rv;
+  const S = G.S, H = hu(), HP = D.HUANG.hp;
   const row = (icon, name, now, cost, key, max) => `<div class="hrow"><span class="emo">${icon}</span><div class="rmain"><b>${name}</b><small>${now}</small></div>
     ${max ? `<button class="btn sm" disabled>${t('已經滿級')}</button>` : `<button class="btn sm gold" data-fr="buy:${key}" ${S.gold < cost ? 'disabled' : ''}>💰${cost}</button>`}</div>`;
   G.UI.modal(`<div class="story talk">${img(A.npc('huang', 0), 60)}<p><b>🧥 ${t('皮衣老黃的神秘商店')}</b><br>「${line}」</p></div>
     <div class="hshop">
       ${row('📜', t('額外技能點 +1'), t('已經買了 {n} 點', { n: H.sp }), D.HUANG.sp, 'sp', false)}
       ${row('❤', t('夥伴體力 +{v}%', { v: HP.v }), t('目前 +{n}%（Lv {l}/{m}）', { n: H.hp * HP.v, l: H.hp, m: HP.max }), HP.cost(H.hp), 'hp', H.hp >= HP.max)}
-      ${row('⏳', t('夥伴倒下後回來的時間 -{v} 秒', { v: RV.v }), t('目前 {s} 秒（Lv {l}/{m}）', { s: G.CB.mateRevive(), l: H.rv, m: RV.max }), RV.cost(H.rv), 'rv', H.rv >= RV.max)}
     </div>
     <p class="dim small">💰 ${S.gold}</p>
     <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button></div>`);
@@ -51,7 +57,7 @@ function buy(k) {
 // ── 對話（兩個人輪流講；講完送東西）────────────────────────────────────
 const TALK = {
   felyne: { L: () => D.FELYNE_TALK, who: { '艾路貓': 'felyne', '獵人': 'hunter' }, icon: { '艾路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
-  viola: { L: () => D.VIOLA_TALK, who: { '薇歐拉': 'viola', 'V': 'vgirl' }, icon: { '薇歐拉': '🚀', 'V': '💾' }, flag: 'violaTp', end: '簽收！' },
+  viola: { L: () => D.VIOLA_TALK, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: 'violaTp', end: '簽收！' },
 };
 function talk(k, i, force) {
   const T_ = TALK[k], S = G.S, L = T_.L();
@@ -75,7 +81,7 @@ function finish(k) {
   if (k === 'viola') {
     if (S.violaTp) { G.UI.closeModal(); return; }
     S.violaTp = 1; S.cans += D.VIOLA_CANS; done();
-    G.UI.modal(`<h2>📦 ${t('星際快遞送達！')}</h2><div class="story talk">${img(A.npc('viola', 0), 60)}${img(A.npc('vgirl', 0), 60)}<p><b>🥫 +${D.VIOLA_CANS}</b><br>🚀 ${t('開啟傳送點：以後打開地圖點 🚀 就能直接飛到薇歐拉這裡。')}</p></div>
+    G.UI.modal(`<h2>📦 ${t('星際快遞送達！')}</h2><div class="story talk">${img(A.npc('viola', 0), 60)}${img(A.npc('vgirl', 0), 60)}<p><b>🥫 +${D.VIOLA_CANS}</b><br>🚀 ${t('開啟傳送點：以後打開地圖點 🚀 就能直接飛到星際快遞船長這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
   }
 }
@@ -88,7 +94,7 @@ function again(k) {
     return;
   }
   const v = Math.random() < 0.5, L = v ? D.V_LINES : D.VIOLA_LINES;
-  G.UI.modal(`<div class="story talk">${img(A.npc(v ? 'vgirl' : 'viola', 0), 60)}<p><b>${v ? '💾 V' : '🚀 ' + t('薇歐拉')}</b><br>「${t(L[Math.floor(Math.random() * L.length)])}」</p></div>
+  G.UI.modal(`<div class="story talk">${img(A.npc(v ? 'vgirl' : 'viola', 0), 60)}<p><b>${v ? '💾 V' : '🚀 ' + t('星際快遞船長')}</b><br>「${t(L[Math.floor(Math.random() * L.length)])}」</p></div>
     <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-fr="next:viola:0">${t('從頭聽一次')}</button></div>`);
 }
 document.addEventListener('click', e => {

@@ -608,8 +608,9 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .mmwrap canvas { background: #232432; }
 
 /* 第 37 輪：新體系顏色、手機版技能樹分頁（一排橫向滑動，不佔高度）、皮衣老黃的商店 */
-.skb.t-mad, .bslot.t-mad { border-color: #ff80ab; } .skb.t-msl, .bslot.t-msl { border-color: #4dd0e1; }
-.ttabs { max-width: 560px; }
+.skb.t-mad, .bslot.t-mad { border-color: #ff80ab; } .skb.t-msl, .bslot.t-msl { border-color: #4dd0e1; } .skb.t-print, .bslot.t-print { border-color: #ffa726; }
+.ttabs { max-width: 600px; gap: 4px; }
+@media (min-width: 761px) { .ttab { padding: 3px 6px; min-width: 56px; } .ttab span { font-size: 12px; } } /* 第 38 輪：9 個體系，英文也排兩排 */
 @media (max-width: 760px) {
   .ttabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; width: min(94vw, 380px); max-width: none; gap: 4px; padding-bottom: 3px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); padding-left: 10px; padding-right: 10px; }

@@ -238,6 +238,8 @@ D.TREES_DEFAULT = ['fur', 'wolf', 'sun'];
 // ai：自動施放的時機 atk 有目標就放、aoe 身邊有敵人、buff 附近有敵人、heal 體力低、shield 體力有點低、summon 數量沒滿、boom 有骷髏可以炸
 // v(lv)＝數值、d(lv)＝持續秒數／數量；desc 裡的 {v}{d}{cd} 會被換成數值
 const r1 = x => Math.round(x * 10) / 10;
+// 第 38 輪：用戶給最高數值（10 級），低等級照比例：lp(1 級, 10 級, 小數位)
+const lp = (a, b, k = 1) => l => { const v = a + (b - a) * (Math.max(1, l) - 1) / 9, m = 10 ** k; return Math.round(v * m) / m; };
 D.SKILLS = {
   // 1. 毛皮堡壘
   f_hide:   { tree: 'fur', row: 0, col: 0, n: '厚毛皮', icon: '🧥', type: 'passive', ps: 'defP', v: l => 6 * l, desc: '被動：防禦 +{v}%' },
@@ -276,7 +278,7 @@ D.SKILLS = {
   s_bask:   { tree: 'sun', row: 0, col: 0, n: '日光浴', icon: '🌞', type: 'passive', ps: 'regen', v: l => r1(0.3 + 0.1 * l), desc: '被動：每秒回復 {v}% 體力' },
   s_belly:  { tree: 'sun', row: 0, col: 1, n: '翻肚撒嬌', icon: '🥰', type: 'active', ai: 'heal', cd: 18, v: l => 10 + 3 * l, desc: '主動：自己和身邊的隊友回復 {v}% 體力（冷卻 {cd} 秒）' },
   s_stretch:{ tree: 'sun', row: 0, col: 2, n: '伸懶腰', icon: '🙆', type: 'active', ai: 'buff', cd: 16, v: l => 10 + 3 * l, d: () => 8, desc: '主動：{d} 秒內攻擊 +{v}%、攻速 +{v}%÷2（冷卻 {cd} 秒）' },
-  s_warm:   { tree: 'sun', row: 1, col: 0, n: '暖呼呼', icon: '♨', type: 'passive', ps: 'healP', req: ['s_bask'], v: l => 8 + 4 * l, desc: '被動：受到的治療 +{v}%' },
+  s_warm:   { tree: 'sun', row: 1, col: 0, n: '暖呼呼', icon: '♨', type: 'passive', ps: 'healP', req: ['s_bask'], v: l => 8 + 4 * l, desc: '被動：自己、召喚物和夥伴受到的治療 +{v}%，而且治療量的 5% 另外變成護盾' },
   s_nap:    { tree: 'sun', row: 1, col: 1, n: '午睡', icon: '😴', type: 'active', ai: 'heal', cd: 20, req: ['s_belly'], v: l => 20 + 4 * l, d: () => 4, desc: '主動：{d} 秒內回復 {v}% 體力，而且受到傷害 -30%（冷卻 {cd} 秒）' },
   s_purr:   { tree: 'sun', row: 1, col: 2, n: '呼嚕共振', icon: '😽', type: 'passive', ps: 'summonP', req: ['s_stretch'], v: l => 6 + 3 * l, desc: '被動：召喚的隊友攻擊和體力 +{v}%' },
   s_photo:  { tree: 'sun', row: 2, col: 0, n: '光合作用', icon: '🌱', type: 'passive', ps: 'ooc', req: ['s_warm'], v: l => r1(2 + 0.5 * l), desc: '被動：3 秒沒受傷就每秒多回復 {v}% 體力' },
@@ -315,6 +317,9 @@ D.SUMMONS = {
   skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.42, gap: 1.2 },
   skmage: { n: '骷髏法師貓', hp: 0.22, def: 0.3, range: 6, spd: 6, fly: true, h: 1.36, gap: 1.6, ranged: '#b388ff' },
   skarmy: { n: '亡者大軍', hp: 0.3, def: 0.6, range: 1.4, spd: 7, h: 1, gap: 1 },
+  pdrone: { n: '列印無人機', hp: 0.2, def: 0.4, range: 6, spd: 7.5, fly: true, h: 1, gap: 1.3, ranged: '#40c4ff' },
+  pspider:{ n: '詭雷蜘蛛', hp: 0.25, def: 0.6, range: 6.5, spd: 6.5, h: 0.8, gap: 1.8, msl: true },
+  medic:  { n: '救護無人機', hp: 0.2, def: 0.4, range: 0, spd: 7.5, fly: true, h: 1, gap: 99, healer: true },
   golem:  { n: '石魔人', hp: 1.6, def: 2.2, range: 1.7, spd: 5.5, h: 2, gap: 1.4, taunt: 7, charge: 8 },
 };
 D.JOUST_PASSES = 3;
@@ -757,18 +762,18 @@ D.BOUNTIES.push(
 
 // 新的 NPC
 Object.assign(D.PLACES, {
-  huang:  { n: '皮衣老黃', x: -55, z: -8, npc: [-55, -8], door: [-55, -6.6], small: true, talk: true, h: 1.75, icon: '🧥' },
+  huang:  { n: '皮衣老黃', x: -50, z: -38, npc: [-50, -38], door: [-50, -36.6], small: true, talk: true, h: 1.75, icon: '🧥' },
   felyne: { n: '艾路貓', x: 61, z: 47, npc: [61, 47], door: [61, 48.4], small: true, talk: true, h: 1.05, icon: '🐱' },
   hunter: { n: '獵人', x: 58.6, z: 46.6, npc: [58.6, 46.6], door: [58.6, 48], small: true, talk: true, h: 1.8, icon: '🗡' },
-  viola:  { n: '星際快遞船長 薇歐拉', x: -60, z: 49, npc: [-60, 49], door: [-60, 50.4], small: true, talk: true, h: 1.7, icon: '🚀' },
+  viola:  { n: '星際快遞船長', x: -60, z: 49, npc: [-60, 49], door: [-60, 50.4], small: true, talk: true, h: 1.7, icon: '🚀' },
   vgirl:  { n: 'V', x: -57.4, z: 49.4, npc: [-57.4, 49.4], door: [-57.4, 50.8], small: true, talk: true, h: 1.7, icon: '💾' },
 });
 D.VIOLA_SHIP = { x: -70, z: 46, h: 5.2 };   // 薇歐拉身後的飛船（星際貨運最強配件組合的圖）
 // 皮衣老黃的神秘商店（城市遺跡）
 D.HUANG = {
   sp: 1000,                                  // 技能點：每點 1000 金幣
-  hp: { max: 10, v: 10, cost: l => 1500 * (l + 1) },     // 夥伴體力 +10%／級
-  rv: { max: 12, v: 1, cost: l => 1200 * (l + 1) },      // 夥伴倒下回來的時間 -1 秒／級（最多 -12 秒）
+  hp: { max: 20, v: 10, cost: l => 1500 * (l + 1) },     // 夥伴體力 +10%／級（第 38 輪：最多 +200%）
+  rvOld: l => 1200 * (l + 1),                            // 第 38 輪拿掉「夥伴回來的時間」：舊存檔照價格退錢
 };
 D.HUANG_ASK = '年輕人，要不要來一張最新的 GPU 顯示卡？算力超強，買越多、省越多！';
 D.HUANG_LINES = [
@@ -789,37 +794,37 @@ D.FELYNE_TALK = [
   ['獵人', '現在想想……海平面上升之後，至少不用通勤了。'],
   ['艾路貓', '在這裡曬太陽、釣魚、摸摸狗，才是真正的人生喵～'],
 ];
-// 星際快遞船長薇歐拉＋V（陸生珊瑚礁）；聊完送罐罐、開傳送點
+// 星際快遞船長（第 38 輪改名，原本叫薇歐拉）＋V（陸生珊瑚礁）；聊完送罐罐、開傳送點
 D.VIOLA_TALK = [
-  ['薇歐拉', '嘿！你也是來看珊瑚的嗎？小心點，這裡的珊瑚會咬人。'],
+  ['星際快遞船長', '嘿！你也是來看珊瑚的嗎？小心點，這裡的珊瑚會咬人。'],
   ['V', '她說的是真的。剛剛有一隻章魚想偷我們的燃料管。'],
-  ['薇歐拉', '我是星際快遞的船長薇歐拉。後面那艘是我的船，每一個零件都是我親手換上去的頂配。'],
+  ['星際快遞船長', '我是星際快遞的船長。後面那艘是我的船，每一個零件都是我親手換上去的頂配。'],
   ['V', '引擎的線路是我重拉的。不用謝。'],
-  ['薇歐拉', '我們接了一張單：把一箱罐罐送到「穿著盔甲的貓狗騎士」手上。我本來以為是惡作劇。'],
+  ['星際快遞船長', '我們接了一張單：把一箱罐罐送到「穿著盔甲的貓狗騎士」手上。我本來以為是惡作劇。'],
   ['V', '結果真的有。……你的盔甲剛剛在呼嚕叫。'],
-  ['薇歐拉', '貨送到了，簽收吧！以後想來這片珊瑚礁，打開地圖找我，我開船載你。'],
+  ['星際快遞船長', '貨送到了，簽收吧！以後想來這片珊瑚礁，打開地圖找我，我開船載你。'],
 ];
 D.VIOLA_CANS = 60;
 D.VIOLA_LINES = ['這片珊瑚礁以前是海底。海水退了，珊瑚卻學會了走路。', '我們家的船上也有貓，牠負責坐在雷達上面。', '海盜？黑洞？那些都還好。最可怕的是客戶說「貨到付款」。', '想去哪裡，打開地圖點 🚀 就好。'];
 D.V_LINES = ['在不夜城，你要嘛成為傳奇，要嘛成為一具沒人記得名字的屍體。我選第一個。', '腦袋裡那傢伙又在唱歌了。……不，你聽不到。算你走運。', '月亮上看地球，跟不夜城的霓虹燈一樣——很美，但都是假的。'];
 
-// ── 新的技能體系：精神疾病（極端反轉）、飛彈快遞（垂直升空往下追蹤的飛彈，掛負面狀態）──
+// ── 新的技能體系：精神異常（第 38 輪改名）（極端反轉）、飛彈快遞（垂直升空往下追蹤的飛彈，掛負面狀態）──
 D.TREES.push(
-  { id: 'mad', n: '精神疾病', icon: '🌀', desc: '極端反轉：召喚物被獻祭成自己的力量、輔助靈氣變成傷害光環、治療變成傷害、瀕死時傷害變成回血' },
+  { id: 'mad', n: '精神異常', icon: '🌀', desc: '極端反轉：召喚物被獻祭成自己的力量、輔助靈氣變成詛咒光環、負面狀態變成增益、吸血和回血變成別的能力' },
   { id: 'msl', n: '飛彈快遞', icon: '🚀', desc: '垂直升空再往下追蹤的飛彈：掛中毒、流血、致盲、緩速、破防、虛弱；你和夥伴打有負面狀態的敵人更痛' },
 );
 // ai：msl＝7 公尺內有敵人就放
 Object.assign(D.SKILLS, {
-  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: l => 6 + 2 * l, desc: '被動（反轉）：召喚出來的東西會立刻被獻祭、不會出現；每獻祭 1 隻，攻擊和防禦 +{v}%（最多 10 隻，倒下就歸零）' },
+  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: lp(33, 100, 0), desc: '被動（反轉）：技能列上有召喚技能就自動獻祭（不用施放，召喚物不會出現，同一種不疊加），照種類得到能力（效果 {v}%，下面是 100% 的數值）：骷髏狗 防禦、體力 +30%；骷髏貓 攻擊 +30%、暴擊率 +15%；骷髏法師貓 暴擊傷害 +60%、技能冷卻 -15%；石魔人 格擋 +15%、被掛負面狀態的機率減半；蝙蝠 攻速 +30%；狼 閃避 +15%；列印無人機 技能冷卻 -15%、體力 +20%；詭雷蜘蛛 每 3 秒自動對周圍的敵人發射飛彈（掛易傷 2 秒）；救護無人機 每秒回復 2% 體力' },
   m_flip:  { tree: 'mad', row: 0, col: 1, n: '光環反轉', type: 'passive', ps: 'auraFlip', v: l => 50 + 10 * l, desc: '被動（反轉）：你的輔助靈氣變成 {v}% 強度的詛咒光環：加攻變降攻、加防變破防、加攻速變緩速、回血變扣血…；就算沒有靈氣，身邊的敵人每秒也會受到攻擊力 {v}%÷4 的傷害' },
-  m_mania: { tree: 'mad', row: 0, col: 2, n: '躁鬱循環', type: 'active', ai: 'buff', cd: 16, v: l => 25 + 5 * l, d: () => 6, desc: '主動：先 {d} 秒躁期（攻擊、攻速 +{v}%），接著 {d} 秒鬱期（攻擊 -20%，但受到傷害 -{v}%）（冷卻 {cd} 秒）' },
+  m_mania: { tree: 'mad', row: 0, col: 2, n: '不講武德', type: 'passive', ps: 'wude', v: lp(40, 100, 0), desc: '被動（反轉）：你的技能本來要掛給敵人的負面狀態，全部改成加在自己身上（效果 {v}%，持續時間一樣）：中毒、流血 → 治療自己；致盲 → 暴擊傷害 +；破防 → 防禦 +；緩速 → 攻速 +；虛弱 → 攻擊 +' },
   m_pain:  { tree: 'mad', row: 1, col: 0, n: '受虐狂', type: 'passive', ps: 'pain', req: ['m_sac'], v: l => 2 + l, desc: '被動（反轉）：每被打一下，攻擊 +{v}%，持續 4 秒（最多疊 10 層）' },
-  m_heal:  { tree: 'mad', row: 1, col: 1, n: '治療反轉', type: 'passive', ps: 'healFlip', req: ['m_flip'], v: l => 40 + 10 * l, desc: '被動（反轉）：你回復的體力，有 {v}% 同時變成傷害打在身邊的敵人身上' },
-  m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'active', ai: 'buff', cd: 18, req: ['m_mania'], v: l => 40 + 8 * l, d: () => 6, desc: '主動（反轉）：{d} 秒內防禦變成 0，但防禦的 {v}% 加到攻擊上（冷卻 {cd} 秒）' },
-  m_para:  { tree: 'mad', row: 2, col: 0, n: '被害妄想', type: 'passive', ps: 'paranoia', req: ['m_pain'], v: l => 6 + 2 * l, desc: '被動：身邊 6 公尺內的敵人都被你盯上，受到的傷害 +{v}%' },
-  m_rev:   { tree: 'mad', row: 2, col: 1, n: '生死顛倒', type: 'passive', ps: 'lifeFlip', req: ['m_heal'], v: l => r1(2 + 0.3 * l), desc: '被動（反轉）：體力掉到 30% 以下時，接下來 {v} 秒受到的傷害全部變成回血（每 60 秒一次）' },
-  m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'active', ai: 'aoe', cd: 10, req: ['m_swap'], v: l => 110 + 15 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害，隨機掛上虛弱／破防／致盲／緩速；自己也扣 5% 體力（冷卻 {cd} 秒）' },
-  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神崩潰', type: 'active', ai: 'buff', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: l => 30 + 6 * l, d: () => 8, desc: '大招：{d} 秒內攻擊 +{v}%，身上的負面狀態全部反轉成回血；每秒對身邊的敵人造成 {v}% 傷害並隨機掛負面狀態（冷卻 {cd} 秒）' },
+  m_heal:  { tree: 'mad', row: 1, col: 1, n: '有毒治療', type: 'passive', ps: 'toxHeal', ps2: 'toxHealT', req: ['m_flip'], v: lp(45, 90, 0), v2: lp(1, 9, 0), jv: lp(1, 9, 0), desc: '被動（反轉）：你受到的治療 -{v}%，扣掉的部分變成傷害打在身邊的敵人身上，並讓牠們中毒 {j} 秒' },
+  m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'passive', ps: 'split', req: ['m_mania'], v: lp(55, 99, 0), desc: '被動（反轉）：防禦 -{v}%，扣掉的防禦值全部加到攻擊上；格擋率減半，少掉的那一半變成暴擊率' },
+  m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', req: ['m_pain'], v: lp(40, 100, 0), desc: '被動（反轉）：所有吸血都不再回血（包括召喚物和寵物吸給你的），原本能吸幾 % 的血，×{v}% 之後平均分成三份：攻速 +、技能冷卻 -、暴擊率 +' },
+  m_rev:   { tree: 'mad', row: 2, col: 1, n: '生死顛倒', type: 'passive', ps: 'lifeFlip', req: ['m_heal'], v: lp(40, 100, 0), desc: '被動（反轉）：每秒回血全部失效，回血的 % 數 ×{v}% 變成技能冷卻 -%；體力 +% 的被動也失效，% 數的三分之一 ×{v}% 變成暴擊傷害；暴擊率 -50%，扣掉的暴擊率 ×2 ×{v}% 變成暴擊傷害' },
+  m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'passive', ps: 'berserk', req: ['m_swap'], v: lp(10, 100, 0), desc: '被動（反轉）：技能要花掉的體力改成給自己護盾，而且護盾 +{v}%；技能讓自己受到的傷害增加時（高槓桿、黑色星期五…），被打到就得到「增加的 %」× 最大體力的護盾（也 +{v}%，每 8 秒一次）' },
+  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(138, 300, 0), d: lp(12, 30, 0), jv: lp(9, 27, 0), desc: '大招：從遠處對目標造成 {v}% 傷害（無視防禦），讓牠「沉默」{d} 秒不能放技能；{j} 秒內夥伴除了體力以外的能力全部 ×2（冷卻 {cd} 秒）' },
   k_auto:  { tree: 'msl', row: 0, col: 0, n: '自動飛彈艙', type: 'passive', ps: 'autoMsl', v: l => 30 + 7 * l, desc: '被動：每 3 秒自動發射飛彈，打附近隨機一個敵人，造成攻擊力 {v}% 的傷害' },
   k_tox:   { tree: 'msl', row: 0, col: 1, n: '毒氣飛彈', type: 'active', ai: 'msl', cd: 8, v: l => 70 + 10 * l, d: l => 2 + Math.floor(l / 4), desc: '主動：發射 {d} 枚毒氣飛彈打不同的敵人，每枚 {v}% 傷害並讓牠中毒（冷卻 {cd} 秒）' },
   k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
@@ -831,6 +836,30 @@ Object.assign(D.SKILLS, {
   k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', req: ['k_ap'], v: l => 5 + 2 * l, desc: '被動：被飛彈打中的敵人 5 秒內受到的傷害 +{v}%' },
   k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 32, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
 });
+
+// ── 第 38 輪：3D 列印體系（印出無人機、詭雷蜘蛛、救護無人機；幫召喚物和夥伴加血、上護盾）──
+D.TREES.push({ id: 'print', n: '3D列印', icon: '🖨', desc: '印出無人機、詭雷蜘蛛、救護無人機；一次召喚全部學過的召喚物；幫召喚物和夥伴加體力、上護盾、分擔傷害' });
+// ai：summonAll 還有召喚物沒補滿就放、teamShield 有召喚物或夥伴而且附近有敵人、pets 有召喚物或夥伴而且附近有敵人
+Object.assign(D.SKILLS, {
+  p_crazy:  { tree: 'print', row: 0, col: 0, n: '瘋狂列印', type: 'active', ai: 'summonAll', cd: 20, v: lp(50, 90, 0), desc: '主動：開啟的體系裡學過的召喚物全部一次印出來、各自補到上限（技能不用放進技能列，包含 3D 列印的召喚物），能力是原本的 {v}%（冷卻 {cd} 秒）' },
+  p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: l => 25 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%' },
+  p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: l => 30 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%' },
+  p_patch:  { tree: 'print', row: 1, col: 0, n: '軟體更新', type: 'passive', ps: 'swHp', ps2: 'swRegen', req: ['p_crazy'], v: lp(10, 50, 0), v2: lp(1, 5, 0), jv: lp(1, 5, 0), desc: '被動：召喚物和夥伴體力 +{v}%，每秒回復 {j} 點體力' },
+  p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
+  p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒（冷卻 {cd} 秒）' },
+  p_fw:     { tree: 'print', row: 2, col: 0, n: '防火牆協議', type: 'passive', ps: 'firewall', req: ['p_patch'], v: lp(5, 15, 0), desc: '被動：有召喚物在場時，你受到的傷害 -{v}%，扣掉的傷害平均分給全部召喚物' },
+  p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 20, req: ['p_medic'], v: lp(33, 77, 0), d: () => 6, jv: lp(22, 33, 0), kv: lp(10, 25, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度、攻速 +{v}%，防禦 +{j}%，暴擊率 +{k}%（冷卻 {cd} 秒）' },
+  p_away:   { tree: 'print', row: 2, col: 2, n: '我不在家', type: 'passive', ps: 'away', req: ['p_quilt'], v: lp(10, 50, 0), desc: '被動：只要有召喚物在場，怪物會先打召喚物；所有召喚技能冷卻 -{v}%' },
+  p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%，而且不會被掛上負面狀態' },
+});
+// 召喚技能 → 召喚物種類（召喚獻祭、瘋狂列印用）
+D.SUMMON_SKILL = { v_bat: 'bat', v_wolf: 'wolf', n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage', n_ult: 'golem', p_drone: 'pdrone', p_spider: 'pspider', p_medic: 'medic' };
+// 召喚獻祭：每種召喚物變成什麼能力（100% 的數值；blk 格擋、half 負面狀態機率減半、sacMsl 每 3 秒自動飛彈的傷害%、regen 每秒回復%）
+D.SAC = { skdog: { defP: 30, hpP: 30 }, skcat: { atkP: 30, crit: 15 }, skmage: { critDmg: 60, cdr: 15 }, golem: { blk: 15, half: 1 }, bat: { aspd: 30 }, wolf: { dodge: 15 },
+  pdrone: { cdr: 15, hpP: 20 }, pspider: { sacMsl: 80 }, medic: { regen: 2 } };
+D.AURA_R = 9 * 1.25;   // 第 38 輪：靈氣範圍 +25%（召喚物不管散多開都吃得到）
+D.CURSE_R = 6 * 1.25;  // 詛咒光環
+D.HOLY_R = 4 * 1.25;   // 聖火靈氣
 })();
 
 // 星際快遞交易所的上市公司及初始股價。

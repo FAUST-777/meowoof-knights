@@ -7,7 +7,7 @@ SK.val = (id, l) => D.SKILLS[id].v(l);
 // 技能說明（l＝等級；0 級顯示 1 級的數值）
 SK.desc = function (id, l) {
   const s = D.SKILLS[id], L = Math.max(1, l);
-  return G.t(s.desc).replace(/\{v\}/g, s.v(L)).replace(/\{d\}/g, s.d ? s.d(L) : '').replace(/\{j\}/g, s.jv ? s.jv(L) : '').replace(/\{cd\}/g, s.cd || '');
+  return G.t(s.desc).replace(/\{v\}/g, s.v(L)).replace(/\{d\}/g, s.d ? s.d(L) : '').replace(/\{j\}/g, s.jv ? s.jv(L) : '').replace(/\{k\}/g, s.kv ? s.kv(L) : '').replace(/\{m\}/g, s.mv ? s.mv(L) : '').replace(/\{cd\}/g, s.cd || '');
 };
 // 6 大體系：最多開 3 個，關閉的體系點數保留但不生效
 SK.on = (S, tree) => (S.treesOn || []).includes(tree);
@@ -40,7 +40,8 @@ SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a +
 // 被動總和
 SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', 'thornStun', 'leech', 'regen', 'rageAtk', 'lowDr', 'nine', 'risk',
   'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP',
-  'sacrifice', 'auraFlip', 'pain', 'healFlip', 'paranoia', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark']; // 第 37 輪
+  'sacrifice', 'auraFlip', 'pain', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark', // 第 37 輪
+  'wude', 'toxHeal', 'toxHealT', 'split', 'bloodCurse', 'berserk', 'swHp', 'swRegen', 'firewall', 'away', 'world']; // 第 38 輪
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
   for (const [id, s] of Object.entries(D.SKILLS)) {

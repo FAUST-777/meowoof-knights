@@ -355,6 +355,11 @@ function blocked(x, z) {
   return false;
 }
 W.blocked = blocked;
+// 最近的空地（由近到遠一圈一圈找）
+W.freeNear = function (x, z, max = 6) {
+  for (let r = 0.3; r <= max; r += 0.3) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!blocked(nx, nz)) return { x: nx, z: nz }; }
+  return null;
+};
 
 // ── 操作：鍵盤、點地面走過去 ─────────────────────────────────────────
 const keys = {};
@@ -449,6 +454,8 @@ W.tick = function (dt) {
   const p = player.userData.pos;
   let mx = 0, mz = 0;
   const ctrl = G.CB && G.CB.ctrl();
+  // 第 38 輪：卡在建築物裡面（舊存檔位置、傳送點、被推進去）→ 移到最近的空地
+  if (!ctrl && blocked(p.x, p.z)) { const f = W.freeNear(p.x, p.z); if (f) { p.x = f.x; p.z = f.z; } }
   if (!(G.UI && G.UI.busy()) && !ctrl) {
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) mz -= 1; if (keys.arrowdown || keys.s) mz += 1;
@@ -479,6 +486,10 @@ W.tick = function (dt) {
       if (!blocked(nx, nz)) { p.x = nx; p.z = nz; moved = true; break; }
     }
     if (!moved && !target) { const nx = p.x + mx * sp * dt, nz = p.z + mz * sp * dt; if (!blocked(nx, p.z)) { p.x = nx; moved = true; } else if (!blocked(p.x, nz)) { p.z = nz; moved = true; } }
+    if (!moved && auto) { // 第 38 輪：自動走向怪物被建築擋住 → 改用找路繞過去
+      W._autoStuck = (W._autoStuck || 0) + dt;
+      if (W._autoStuck > 0.25) { W._autoStuck = 0; const m = G.CB.wantMove(p.x, p.z); const path = m && W.findPath(p.x, p.z, m.x, m.z, 1.2); if (path) { target = { x: m.x, z: m.z, path }; W._stuck = 0; W._flip = false; } }
+    } else if (moved) W._autoStuck = 0;
     if (!moved) { if (target) { W._stuck = (W._stuck || 0) + dt; if (W._stuck > 0.2 && !W._flip) { W._flip = true; W._side = -(W._side || 1); } if (W._stuck > 0.7) target = null; } }
     else W._stuck = 0;
     if (Math.abs(mx) > 0.2) faceL = mx < 0;
