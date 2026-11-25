@@ -532,7 +532,7 @@ function lobTick(dt) {
 const zones = [];
 let zoneT = 0;
 function addZone(kind, x, z, owner, dur, fx) {
-  const r = D.CIRCLE_R[kind] * (kind === 'fire' ? 1 : 1 + sqPs('circleR') / 100); // 國家鍊金師證照：魔法陣範圍變大
+  const r = D.CIRCLE_R[kind] * (1 + sqPs('circleR') / 100); // 國家鍊金師證照：魔法陣範圍變大（燃燒區也算魔法陣）
   const mesh = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: G.W.tex(A.circle(kind)), transparent: true, depthWrite: false, opacity: 0.85 }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0.05 + zones.length * 0.004, z); G.W.scene.add(mesh);
   zones.push({ kind, x, z, r, t: dur, life: dur, owner, fx, mesh, seen: new Map(), age: 0, burn: 0 });
@@ -556,7 +556,7 @@ function zoneTick(dt) {
     const cz = zones.filter(zn => zn.kind !== 'fire' && inside(u, zn)), fz = zones.filter(zn => zn.kind === 'fire' && inside(u, zn));
     if (!cz.length && !fz.length) continue;
     if (u.team === 0) { // 狗與小女孩：全體踩在魔法陣上回血、踩在火裡傷害變高
-      if (cz.length && gReg) heal(u, u.max * gReg / 100 * 0.25, true);
+      if ((cz.length || fz.length) && gReg) heal(u, u.max * gReg / 100 * 0.25, true);
       if (fz.length && gFire) addSt(u, 'atkP', gFire, 0.6);
       continue;
     }
