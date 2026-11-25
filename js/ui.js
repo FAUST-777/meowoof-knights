@@ -244,26 +244,62 @@ function arenaHtml() {
     <p class="dim small">${tab === 'joust' ? t('三回合衝鋒，比誰剩下的體力比例多。第一次打贏每位騎士可以拿到「傳說裝備」！') : t('在競技場即時對打：雙方自動靠近開打，技能照「技能列」的順序自動施放。開打前可以調整要放哪些技能、順序。')}</p>
     <div class="list">${ladder(tab)}</div>`;
 }
+// 第 55 輪：批次勾選（一次鎖住／解鎖／刪除）；刪除會退罐罐（D.PET_REFUND）
+UI.petSel = new Set();
 function petsHtml() {
-  const S = G.S;
-  return `<p class="dim small">${t('共 {n} 隻。按上面的「配置盔甲」把牠們塞進去；想要專屬的貓狗就去「浪浪動物之家」。', { n: S.pets.length })}</p><div class="list">` +
+  const S = G.S, sel = UI.petSel;
+  for (const u of [...sel]) if (!S.pets.some(p => p.u === u)) sel.delete(u);
+  const chosen = S.pets.filter(p => sel.has(p.u)), delOk = chosen.filter(p => !p.lock), back = delOk.reduce((a, p) => a + D.PET_REFUND(p.sp), 0);
+  return `<p class="dim small">${t('共 {n} 隻。按上面的「配置盔甲」把牠們塞進去；想要專屬的貓狗就去「浪浪動物之家」。', { n: S.pets.length })}</p>
+    <div class="pbatch"><label class="pchk"><input type="checkbox" data-pall ${chosen.length && chosen.length === S.pets.length ? 'checked' : ''}> ${t('全選')}</label>
+      <span class="dim small">${t('已選 {n} 隻', { n: chosen.length })}</span>
+      <button class="btn sm" data-pbatch="lock" ${chosen.length ? '' : 'disabled'}>🔒 ${t('鎖住')}</button><button class="btn sm" data-pbatch="unlock" ${chosen.length ? '' : 'disabled'}>🔓 ${t('解鎖')}</button>
+      <button class="btn sm" data-pbatch="del" ${delOk.length ? '' : 'disabled'}>🗑 ${t('刪除')}${delOk.length ? ` 🥫+${back}` : ''}</button></div><div class="list">` +
     S.pets.slice().sort((a, b) => D.PET_ORDER.indexOf(a.sp) - D.PET_ORDER.indexOf(b.sp)).map(p => {
       const P = D.PETS[p.sp], inA = K.placed(S, S.armor, p.u);
       // 第 39 輪：鎖住（不能刪）／刪除（整理拼圖清單）
-      return `<div class="row ${inA ? 'on' : ''}">${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${p.lock ? '🔒 ' : ''}${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn plk">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}<button class="btn sm ${p.lock ? 'gold' : ''}" data-plock="${p.u}" title="${t(p.lock ? '解鎖' : '鎖住')}">${p.lock ? '🔒' : '🔓'}</button><button class="btn sm" data-pdel="${p.u}" ${p.lock ? 'disabled' : ''} title="${t('刪除')}">🗑</button></div></div>`;
+      return `<div class="row ${inA ? 'on' : ''} ${sel.has(p.u) ? 'psel' : ''}"><label class="pchk"><input type="checkbox" data-psel="${p.u}" ${sel.has(p.u) ? 'checked' : ''}></label>${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${p.lock ? '🔒 ' : ''}${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn plk">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}<button class="btn sm ${p.lock ? 'gold' : ''}" data-plock="${p.u}" title="${t(p.lock ? '解鎖' : '鎖住')}">${p.lock ? '🔒' : '🔓'}</button><button class="btn sm" data-pdel="${p.u}" ${p.lock ? 'disabled' : ''} title="${t('刪除')}">🗑<small>🥫${D.PET_REFUND(p.sp)}</small></button></div></div>`;
     }).join('') + '</div>';
 }
+// 刪除貓狗：從清單和每套盔甲拿掉，退罐罐
+function delPets(list) {
+  const S = G.S, us = new Set(list.map(p => p.u)); let back = 0;
+  for (const p of list) back += D.PET_REFUND(p.sp);
+  S.pets = S.pets.filter(x => !us.has(x.u));
+  for (const a of Object.keys(S.packs || {})) S.packs[a] = S.packs[a].filter(x => !us.has(x.u));
+  for (const u of us) UI.petSel.delete(u);
+  S.cans += back; if (G.CB) G.CB.refresh();
+  return back;
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-psel],[data-pall]'); if (!c) return;
+  if (c.dataset.pall != null) { if (c.checked) for (const p of G.S.pets) UI.petSel.add(p.u); else UI.petSel.clear(); }
+  else { const u = +c.dataset.psel; if (c.checked) UI.petSel.add(u); else UI.petSel.delete(u); }
+  renderSheet();
+});
 document.addEventListener('click', e => {
+  const bb = e.target.closest('[data-pbatch]');
+  if (bb) {
+    const S = G.S, list = S.pets.filter(p => UI.petSel.has(p.u)), k = bb.dataset.pbatch;
+    if (k === 'lock' || k === 'unlock') { for (const p of list) p.lock = k === 'lock' ? 1 : 0; UI.toast(t(k === 'lock' ? '🔒 鎖住了 {n} 隻' : '🔓 解鎖了 {n} 隻', { n: list.length })); }
+    if (k === 'del') {
+      const ok = list.filter(p => !p.lock); if (!ok.length) return;
+      const inA = ok.filter(p => Object.values(S.packs || {}).some(l => l.some(x => x.u === p.u))).length, back = ok.reduce((a, p) => a + D.PET_REFUND(p.sp), 0);
+      if (!confirm(t('確定要刪除 {n} 隻嗎？會退還 🥫{c}。', { n: ok.length, c: back }) + (inA ? '\n' + t('其中 {n} 隻在盔甲裡，會從盔甲拿出來。', { n: inA }) : '') + (list.length > ok.length ? '\n' + t('鎖住的 {n} 隻不會刪除。', { n: list.length - ok.length }) : ''))) return;
+      delPets(ok); UI.toast(t('刪除了 {n} 隻，🥫+{c}', { n: ok.length, c: back }));
+    }
+    G.game.save(); renderSheet(); UI.hud(); return;
+  }
   const b = e.target.closest('[data-plock],[data-pdel]'); if (!b) return;
   const S = G.S, u = +(b.dataset.plock || b.dataset.pdel), p = S.pets.find(x => x.u === u); if (!p) return;
   if (b.dataset.plock) { p.lock = p.lock ? 0 : 1; UI.toast(p.lock ? t('🔒 鎖住了，不能刪除') : t('🔓 解鎖了')); }
   else {
     if (p.lock) return;
     const n = t(D.PETS[p.sp].n), inA = Object.values(S.packs || {}).some(list => list.some(x => x.u === u));
-    if (!confirm(inA ? t('「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？', { n }) : t('確定要刪除「{n}」嗎？刪除後就不見了。', { n }))) return;
-    S.pets = S.pets.filter(x => x.u !== u);
-    for (const a of Object.keys(S.packs || {})) S.packs[a] = S.packs[a].filter(x => x.u !== u);
-    UI.toast(t('刪除了「{n}」', { n })); if (G.CB) G.CB.refresh();
+    const c = D.PET_REFUND(p.sp);
+    if (!confirm((inA ? t('「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？', { n }) : t('確定要刪除「{n}」嗎？刪除後就不見了。', { n })) + '\n' + t('會退還 🥫{c}。', { c }))) return;
+    delPets([p]);
+    UI.toast(t('刪除了「{n}」', { n }) + ' 🥫+' + c);
   }
   G.game.save(); renderSheet(); UI.hud();
 });

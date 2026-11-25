@@ -123,7 +123,7 @@ CB.final = function (u) {
   if (!u) return null;
   const r = v => Math.round(v * 10) / 10, rg = u.noRegen ? 0 : u.regen + (u.aura.regen || 0);
   const blkTeam = u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0;
-  const skillDmg = (1 + ((u === P || u === mate) ? sqPs('skillDmg') : 0) / 100) * (u.mech && u.mech.skill ? 1.3 : 1);
+  const skillDmg = (1 + ((u === P || u === mate) ? sqPs('skillDmg') : 0) / 100) * (u.mech && u.mech.skill ? 1.3 : 1) * (u === P && st0 && st0.cards && st0.cards.skillDmg ? 1 + st0.cards.skillDmg / 100 : 1);
   const f = { atk: Math.round(atkOf(u)), def: Math.round(defOf(u)), hp: Math.round(u.max), aspd: Math.round(aspdOf(u)), gap: Math.round(interval(u) * 100) / 100,
     crit: r(critOf(u)), critDmg: Math.round(D.CRIT_MUL * 100 + critDmgOf(u)), dodge: r(dodgeOf(u)), blk: r(Math.min(75, (u.blk || 0) * x2(u) + blkTeam)),
     thorns: r(thornsOf(u)), leech: r(leechOf(u)), regen: r(rg), regenHp: r(u.regenHp || 0), cdr: r(100 - cdOf(u, { cd: 100 })), dr: r(drOf(u)),
@@ -283,6 +283,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
   if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
   if (mate && a === mate && pp('mateDmg')) mul *= 1 + pp('mateDmg') / 100; // 第 48 輪：責任制加班
+  if (casting === a && a === P && st0 && st0.cards && st0.cards.skillDmg) mul *= 1 + st0.cards.skillDmg / 100; // 第 55 輪：死亡騎士 Boss 卡：技能傷害
   if (has(a, 'fmul')) mul *= sv(a, 'fmul'); // 第 48 輪：爽摸貓狗：總傷害倍率
   if (casting === a && (a === P || a === mate)) { const sd = sqPs('skillDmg'); if (sd) mul *= 1 + sd / 100; } // 第 40 輪：國家鍊金師證照
   if ((casting === a || (dmgTag && dmgTag.startsWith('sum:'))) && nsv(a, 'skill')) mul *= 1 + nsv(a, 'skill') / 100; // 第 51 輪：不要睡起來嗨：技能傷害

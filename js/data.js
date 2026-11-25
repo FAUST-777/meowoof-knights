@@ -351,7 +351,7 @@ D.PLACES = {
   smith: { n: '武器盔甲店', x: -12, z: -4, npc: [-12, -0.1], door: [-12, 1.4] },
   stable:{ n: '馬廄', x: 13, z: -4, npc: [9.3, -0.1], door: [9.3, 1.3] },
   arena: { n: '比武大會場地', x: 0, z: -27, npc: [2, -14.4], door: [0.6, -13.2] },
-  exchange: { n: '納斯達克交易所', x: 7, z: 12, npc: [7, 15], door: [7, 16.4] }, // 第 50 輪：門口加西裝經理人
+  exchange: { n: '納斯達克交易所', x: 7, z: 12, npc: [7, 16.2], door: [7, 17.6] }, // 第 50 輪：門口加西裝經理人；第 55 輪：離房子遠一點，頭不會被屋簷切到
   home:  { n: '浪浪動物之家', x: -2, z: 12, npc: [-2, 15.2], door: [-2, 16.6] },
   house: { n: '待售的房子', x: 29, z: -2.5, door: [29, 1.9] },
   guild: { n: '冒險者公會', x: -29, z: -3, npc: [-26.8, 0.9], door: [-26.8, 2.4] },
@@ -361,7 +361,7 @@ D.PLACES = {
   tent:  { n: '帳篷', x: 0, z: -40, door: [0, -37.4], small: true, nolabel: true },
   crate: { n: '小木箱', x: -7.6, z: -2.5, door: [-7.6, -1.1], small: true, nolabel: true },
   church:{ n: '小教堂', x: -16, z: 12, npc: [-13.4, 15.4], door: [-13.4, 16.8] },
-  dojo:  { n: '武道訓練場', x: -27, z: 12, npc: [-27, 15.3], door: [-27, 16.7] }, // 第 48 輪：教堂左邊；第 50 輪：門口加光頭教練
+  dojo:  { n: '武道訓練場', x: -27, z: 12, npc: [-27, 16.4], door: [-27, 17.8] }, // 第 55 輪：離房子遠一點 // 第 48 輪：教堂左邊；第 50 輪：門口加光頭教練
   cabin: { n: '西部小屋', x: 82, z: -20, npc: [84.4, -16.6], door: [84.4, -15.2], h: 1.8 },
   // 第 27 輪：保險員梅莉露、米蕾（威席旁邊）；保羅（火山地帶旁邊）
   meryl: { n: '保險員梅莉露', x: 77.6, z: -15.6, npc: [77.6, -15.6], door: [77.6, -14.2], small: true, talk: true, h: 1.6 },
@@ -539,9 +539,14 @@ D.CARDS = {
   cerberus: { eff: 'aspd',    v: 15, skill: '三顆頭輪流狂咬，速度快到看不清楚。' },
   lavacrab: { eff: 'blk',     v: 19, step: 2, skill: '兩隻熔岩大鉗子夾起來超痛，碰到牠的殼還會被燙傷（反彈傷害）。' },
   firespider:{ eff: 'critDmg', v: 25, skill: '從遠方噴出火焰蛛絲，被打中會一直燒（中毒）。' },
-  tortoise: { eff: 'thorns',  v: 25, step: 3, skill: '背著一整座小火山，防禦高到不可思議，近戰打牠會被反彈一部分傷害回去。' }, // 第 47 輪
+  tortoise: { eff: 'thorns',  v: 25, step: 23.75, // 第 55 輪：最高 +120%
+              skill: '背著一整座小火山，防禦高到不可思議，近戰打牠會被反彈一部分傷害回去。' }, // 第 47 輪
 };
-D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%', thorns: '反彈傷害 +{v}%', blk: '格擋率 +{v}%', dodge: '閃避 +{v}%', regen: '每秒回復 {v}% 最大體力' };
+D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%', thorns: '反彈傷害 +{v}%', blk: '格擋率 +{v}%', dodge: '閃避 +{v}%', regen: '每秒回復 {v}% 最大體力', skillDmg: '技能傷害 +{v}%' };
+// 第 55 輪：同類效果排在一起（教堂選卡）
+D.CARD_EFF_ORDER = ['atkP', 'skillDmg', 'critDmg', 'crit', 'aspd', 'cdr', 'hpP', 'defP', 'blk', 'dodge', 'thorns', 'leech', 'regen'];
+// 第 55 輪：刪除貓狗拼圖退罐罐（越貴、越好的貓狗退越多；一定比收養便宜）
+D.PET_REFUND = sp => Math.max(1, Math.floor(D.PETS[sp].price / 20));
 D.CARD_MAX = 5;
 D.cardVal = (id, lv) => {
   const card = D.CARDS[id];
@@ -753,8 +758,10 @@ Object.assign(D.MOBS, {
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
 Object.assign(D.CARDS, {
   amm:      { eff: 'cdr',     v: 12, skill: '從殼裡噴出冰霜彈，被打中的人會變慢。' },
-  isopod:   { eff: 'dodge',   v: 12, step: 2, skill: '一身超硬的甲殼，碰到牠的刺還會被反彈傷害。' },
-  dknight:  { eff: 'regen',   v: 1.4, step: 0.4,  skill: '舉起黑劍一喊，一次召喚 12 隻骷髏兵。' },
+  isopod:   { eff: 'dodge',   v: 12, step: 3.25, // 第 55 輪：最高 25%
+              skill: '一身超硬的甲殼，碰到牠的刺還會被反彈傷害。' },
+  dknight:  { eff: 'skillDmg', v: 40, step: 20, // 第 55 輪：技能傷害 +40～120%
+               skill: '舉起黑劍一喊，一次召喚 12 隻骷髏兵。' },
   nautilus: { eff: 'critDmg', v: 30, skill: '在殼裡轉圈，從遠方噴出水砲。' },
   rjelly:   { eff: 'aspd',    v: 18, skill: '飄在空中，七彩的觸手一碰就中毒。' },
   angler:   { eff: 'atkP',    v: 15, skill: '頭上的燈籠一閃就讓你看不清楚，接著一口咬下來。' },

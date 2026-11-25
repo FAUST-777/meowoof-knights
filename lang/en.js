@@ -1684,5 +1684,17 @@ Object.assign(G.I18N["en"], {
   "被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下毒傷的 {v2} 倍，並把毒傳染給 {v3} 公尺內的 2 隻敵人": "Passive: when you or your partner hit a poisoned enemy, {v}% chance to detonate it: deal {v2}× the remaining poison damage at once and spread the poison to 2 enemies within {v3}m",
   "被動：被飛彈打中的敵人 {v3} 秒內受到的傷害 +{v}%、被暴擊的機率 +{v2}%；可以疊 3 層（每次被飛彈打中加 1 層、重新計時）": "Passive: enemies hit by missiles take +{v}% damage and +{v2}% chance to be crit for {v3}s; stacks up to 3 (each missile hit adds a stack and refreshes the timer)",
   "靈氣：自己攻擊 +{j}%；夥伴攻擊 +{k}%；召喚物攻擊 +{m}%": "Aura: your attack +{j}%; partner attack +{k}%; summons attack +{m}%",
-  "靈氣：自己暴擊率 +{j}%、暴擊傷害 +{k}%；夥伴暴擊率 +{m}%；召喚物暴擊率 +{v2}%": "Aura: your crit rate +{j}%, crit damage +{k}%; partner crit rate +{m}%; summons crit rate +{v2}%"
+  "靈氣：自己暴擊率 +{j}%、暴擊傷害 +{k}%；夥伴暴擊率 +{m}%；召喚物暴擊率 +{v2}%": "Aura: your crit rate +{j}%, crit damage +{k}%; partner crit rate +{m}%; summons crit rate +{v2}%",
+  "全選": "Select all",
+  "其中 {n} 隻在盔甲裡，會從盔甲拿出來。": "{n} of them are in armor and will be taken out.",
+  "刪除了 {n} 隻，🥫+{c}": "Removed {n}, 🥫+{c}",
+  "夥伴技能組合": "Partner skill loadouts",
+  "已選 {n} 隻": "{n} selected",
+  "最多 {n} 組": "Up to {n}",
+  "會退還 🥫{c}。": "You'll get back 🥫{c}.",
+  "確定要刪除 {n} 隻嗎？會退還 🥫{c}。": "Remove {n} pets? You'll get back 🥫{c}.",
+  "鎖住的 {n} 隻不會刪除。": "The {n} locked ones won't be removed.",
+  "🔒 鎖住了 {n} 隻": "🔒 Locked {n}",
+  "🔓 解鎖了 {n} 隻": "🔓 Unlocked {n}",
+  "（空的）": "(empty)"
 });

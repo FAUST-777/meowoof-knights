@@ -34,11 +34,12 @@ function showBar() {
   const ctx = G.BC.ctx.map(id => `<span title="${t(D.MOBS[id].n)}">🃏${D.CARDS[id] ? BC_icon(id) : ''}</span>`).join('');
   bar.innerHTML = `<b>🕯 ${t('地牢 第 {n} 層', { n: run.floor })}</b>${ctx}<button class="btn sm" data-dg="out">🏃 ${t('撤退')}</button>`;
 }
-const BC_icon = id => ({ atkP: '⚔', defP: '🛡', hpP: '❤', crit: '💥', critDmg: '🔥', aspd: '⚡', leech: '🩸', cdr: '⏳', thorns: '🌵', blk: '🛡', dodge: '💨', regen: '💚' }[D.CARDS[id].eff] || '');
+const BC_icon = id => ({ skillDmg: '✨', atkP: '⚔', defP: '🛡', hpP: '❤', crit: '💥', critDmg: '🔥', aspd: '⚡', leech: '🩸', cdr: '⏳', thorns: '🌵', blk: '🛡', dodge: '💨', regen: '💚' }[D.CARDS[id].eff] || '');
 // 每一層：先選卡（有的話）→ 守護者出現
 function floor(openingDraft = false) {
   showBar();
-  const left = G.BC.list().filter(id => !run.used.includes(id));
+  const O = D.CARD_EFF_ORDER, ord = id => { const i = O.indexOf(D.CARDS[id].eff); return i < 0 ? 99 : i; };
+  const left = G.BC.list().filter(id => !run.used.includes(id)).sort((a, b) => ord(a) - ord(b) || G.D.cardVal(b, G.S.cards[b].lv) - G.D.cardVal(a, G.S.cards[a].lv)); // 第 55 輪：同類效果排在一起
   if (!left.length) { spawn(); return; }
   if (openingDraft) {
     const limit = Math.min(D.DUNGEON.openingCardLimit, left.length);
@@ -49,7 +50,7 @@ function floor(openingDraft = false) {
       <div class="mbtns"><span data-dgpicked aria-live="polite">${t('已選 {n}／{max} 張', { n: 0, max: limit })}</span><button class="btn gold" data-dg="cards">${t('不選，直接開打')}</button></div>`, true);
     return;
   }
-  const pick = left.sort(() => Math.random() - 0.5).slice(0, 3);
+  const pick = left.slice().sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => ord(a) - ord(b));
   run.pick = { options: new Set(pick) };
   G.UI.modal(`<h2>🃏 ${t('第 {n} 層：選一張 Boss 卡', { n: run.floor })}</h2><p class="dim small">${t('選到的卡片效果一直到離開地牢都有效；每張只能用一次。')}</p>
     <div class="bcards pick">${pick.map(id => G.BC.cardHtml(id, { attr: `data-dgcard="${id}" role="button"` })).join('')}</div>

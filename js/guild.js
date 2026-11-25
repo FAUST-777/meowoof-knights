@@ -76,8 +76,29 @@ function mateHtml() {
       <div class="krow"><b>📜 ${t('技能體系（選 1 個開啟）')}</b><div class="chips">${trees}</div>
         <p class="dim small">${t('技能點 {a} / {b}（跟你一樣多，換體系會免費退點）', { a: avail, b: GD.spTotal() })}　<button class="btn sm" data-gd="reset">${t('重置')}</button></p>
         <b>⚔ ${t('夥伴的主動技能（自選 {n} 個，被動和靈氣學了就有效）', { n: D.MATE_ACT })}</b><div class="bslots mbslots">${slots}</div>
-        <div class="mskills">${skills}</div></div>
+        <div class="mskills">${skills}</div>
+        ${matePresetHtml()}</div>
     </div></div>`;
+}
+// 第 55 輪：夥伴技能組合存檔（3 格）：體系、技能點、主動技能
+const MP_N = 3;
+const mps_ = () => { const S = G.S; if (!Array.isArray(S.matePresets)) S.matePresets = []; while (S.matePresets.length < MP_N) S.matePresets.push(null); return S.matePresets; };
+function matePresetHtml() {
+  const L = mps_();
+  return `<div class="tpreset mpreset"><div class="tphead"><b>💾 ${t('夥伴技能組合')}</b><small class="dim">${t('最多 {n} 組', { n: MP_N })}</small></div>
+    ${L.map((p, i) => { const tr = p && D.TREES.find(x => x.id === p.tree), pts = p ? Object.values(p.skills || {}).reduce((a, b) => a + b, 0) : 0;
+      return `<div class="tprow"><div class="tpmain"><b>${i + 1}. ${p ? (tr ? tr.icon + ' ' + t(tr.n) : '?') : `<span class="dim">${t('（空的）')}</span>`}</b>${p ? `<small>${t('{n} 點', { n: pts })} · ${(p.bar || []).filter(id => D.SKILLS[id]).map(id => G.skillIcon(D.SKILLS[id])).join('')}</small>` : ''}</div>
+        <button class="btn sm gold" data-gd="mpsave:${i}">${t(p ? '覆蓋' : '紀錄當下配置')}</button>${p ? `<button class="btn sm" data-gd="mpload:${i}">${t('套用')}</button><button class="btn sm" data-gd="mpdel:${i}">✕</button>` : ''}</div>`; }).join('')}</div>`;
+}
+function mpSave(i) { const m = mateM(); mps_()[i] = { tree: m.tree, skills: JSON.parse(JSON.stringify(m.skills || {})), bar: GD.mateBar().slice() }; G.UI.toast(t('配置存好了')); }
+function mpLoad(i) {
+  const m = mateM(), p = mps_()[i]; if (!p || !D.TREES.some(x => x.id === p.tree)) return;
+  const sk = {}; for (const [id, l] of Object.entries(p.skills || {})) if (D.SKILLS[id] && D.SKILLS[id].tree === p.tree && l > 0) sk[id] = Math.min(D.SKILL_MAX, l);
+  const need = Object.values(sk).reduce((a, b) => a + b, 0);
+  if (need > GD.spTotal()) { G.UI.toast(t('技能點不夠，套用不了')); return; }
+  if (Object.keys(sk).some(id => G.S.lv < SK.reqLv(id))) { G.UI.toast(t('等級不夠，套用不了')); return; }
+  m.tree = p.tree; m.skills = sk; m.bar = (p.bar || []).filter(id => sk[id] && D.SKILLS[id].type === 'active').slice(0, D.MATE_ACT);
+  G.CB.refresh(); G.UI.toast(t('套用了「{n}」', { n: t(D.TREES.find(x => x.id === p.tree).n) }));
 }
 
 GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞，還是找個可靠的夥伴？」')}</p>
@@ -92,6 +113,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
   if (k === 'stat') { G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: esc(m.name || t('夥伴')) })}</h2>${G.UI.mateDetail()}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; } // 第 47 輪
+  if (k === 'mpsave') { const i = +a; if (mps_()[i] && !confirm(t('用現在的配置覆蓋「{n}」？', { n: String(i + 1) }))) return; mpSave(i); } // 第 55 輪
+  if (k === 'mpload') mpLoad(+a);
+  if (k === 'mpdel') { const i = +a; if (!confirm(t('刪除「{n}」？', { n: String(i + 1) }))) return; mps_()[i] = null; }
   if (k === 'tab') tab = a;
   if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) { Q()[a] = 0; const B = D.BOUNTIES.find(x => x.id === a); if (B && G.RG) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); } } }
   if (k === 'drop') delete Q()[a];
