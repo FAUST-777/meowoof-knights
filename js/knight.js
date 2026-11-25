@@ -103,7 +103,7 @@ K.stats = function (S, armorId) {
   const hp = Math.round(((D.BASE_HP + sub('hp')) * mult + A.hp + SH.hp + ((Hh && Hh.hp) || 0)) * (1 + ps.hpP / 100) * (mech.hp ? 1.15 : 1) * (1 + (cb.hpP || 0) / 100));
   const st = {
     atk, def, hp, pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
-    sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk + (mech.blk ? 10 : 0) + (cb.blk || 0),
+    sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk + (mech.blk ? 10 : 0) + (cb.blk || 0) + (ps.blkP || 0),
     crit: D.BASE_CRIT + syn.crit + ps.crit + (cb.crit || 0), critDmg: ps.critDmg + (mech.critDmg ? 25 : 0) + (cb.critDmg || 0),
     dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0) + (cb.dodge || 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP + (L.aspd || 0) + (mech.aspd ? 25 : 0) + (cb.aspd || 0)),
     thorns: ps.thorns + (cb.thorns || 0), leech: ps.leech + (mech.leech ? 5 : 0) + (cb.leech || 0), regen: ps.regen + (cb.regen || 0), ps, mech, cards: cb,

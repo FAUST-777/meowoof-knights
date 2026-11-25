@@ -1,6 +1,6 @@
 // 第 37 輪：新地圖的 NPC（G.FR）
 //   皮衣老黃（城市遺跡右上角）：問你要不要 GPU → 你只要罐罐 → 開神秘商店（技能點、夥伴體力最多 +200%），之後可以傳送過來
-//   艾路貓與獵人（火山地帶）：台詞跟《死前去一趟馬爾地夫》一樣，聊完送一隻有特殊能力的貓
+//   愛路貓與獵人（火山地帶）：台詞跟《死前去一趟馬爾地夫》一樣，聊完送一隻有特殊能力的貓
 //   星際快遞船長（第 38 輪改名，原本叫薇歐拉）＋V（陸生珊瑚礁）：聊完送罐罐、開傳送點
 window.G = window.G || {};
 (function () {
@@ -56,7 +56,7 @@ function buy(k) {
 
 // ── 對話（兩個人輪流講；講完送東西）────────────────────────────────────
 const TALK = {
-  felyne: { L: () => D.FELYNE_TALK, who: { '艾路貓': 'felyne', '獵人': 'hunter' }, icon: { '艾路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
+  felyne: { L: () => D.FELYNE_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
   viola: { L: () => D.VIOLA_TALK, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: 'violaTp', end: '簽收！' },
 };
 function talk(k, i, force) {
@@ -75,7 +75,7 @@ function finish(k) {
     const have = new Set((S.pets || []).map(p => p.sp)), pool = cats.filter(id => !have.has(id));
     const sp = (pool.length ? pool : cats)[Math.floor(Math.random() * (pool.length || cats.length))];
     S.felyneGift = sp; G.game.addPet(S, sp); done();
-    G.UI.modal(`<h2>🐱 ${t('艾路貓的禮物')}</h2><div class="story talk">${img(A.pet(sp, 0), 64)}<p>「${t('這隻小傢伙一直跟著我們，可是牠比較想當騎士喵。帶牠走吧喵！')}」<br><b>🐾 ${t('獲得 {n}！', { n: t(D.PETS[sp].n) })}</b><br>✨ ${t(D.MECH[D.PETS[sp].special])}</p></div>
+    G.UI.modal(`<h2>🐱 ${t('愛路貓的禮物')}</h2><div class="story talk">${img(A.pet(sp, 0), 64)}<p>「${t('這隻小傢伙一直跟著我們，可是牠比較想當騎士喵。帶牠走吧喵！')}」<br><b>🐾 ${t('獲得 {n}！', { n: t(D.PETS[sp].n) })}</b><br>✨ ${t(D.MECH[D.PETS[sp].special])}<br>🐱 ${t('開啟傳送點：以後打開地圖點 🐱 就能直接回到愛路貓這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('謝謝你們')}</button></div>`);
   }
   if (k === 'viola') {

@@ -91,7 +91,7 @@ function mateStats() {
   const tb = teamBuf(null, mps);   // 第 38 輪：3D 列印（軟體更新、印出全世界）也加給夥伴
   const base = { atk: st0.atk * MM.atk * mul('atkP'), def: st0.def * MM.def * mul('defP'), hp: Math.round(st0.hp * MM.hp * (mps.lifeFlip ? 1 : mul('hpP')) * (1 + hu * D.HUANG.hp.v / 100) * (1 + tb.hpP / 100) * (1 + Math.max(mps.truth || 0, (ps && ps.truth) || 0) / 100)), cdr: mps.cdrP || 0 }; // 第 40 輪：真理之門
   Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: D.BASE_CRIT + mps.crit + tb.crit, critDmg: mps.critDmg + tb.critDmg, dodge: D.BASE_DODGE + mps.dodge, aspd: st0.aspd * r + mps.aspdP,
-    thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5, spd: 6.2 * (1 + (st0.move || 0) / 100), lvOf: id => SK.eff(M, id), regenHp: tb.regenHp, noDebuff: tb.noDebuff, hpPs: mps.hpP, range: mps.rSword ? D.SWORD_RANGE : D.MELEE }); // 夥伴也吃馬的走路速度
+    thorns: mps.thorns, leech: mps.leech, regen: mps.regen, blk: 5 + (mps.blkP || 0), spd: 6.2 * (1 + (st0.move || 0) / 100), lvOf: id => SK.eff(M, id), regenHp: tb.regenHp, noDebuff: tb.noDebuff, hpPs: mps.hpP, range: mps.rSword ? D.SWORD_RANGE : D.MELEE }); // 夥伴也吃馬的走路速度
   madStats(mate, G.GD ? G.GD.mateBar() : []);
   if (mps.sacrifice) for (const u of units.slice()) if (u.owner === mate) removeUnit(u);
   if (mate.alive) mate.hp = Math.max(1, Math.round(mate.max * ratio));
@@ -203,7 +203,7 @@ const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (ha
 const leechOf = u => (u.ps && u.ps.bloodCurse ? 0 : u.leech + dynLeech(u));
 const noLeech = u => !!(u && u.ps && u.ps.bloodCurse);
 const cdOf = (c, s) => s.cd * (1 - Math.min(70, (c.cdr || 0) + bc(c) + (c.ps && c.ps.lifeFlip ? (c.aura.regen || 0) * c.ps.lifeFlip / 100 : 0) + Math.max(0, sqPs('cdrP') - ((c.ps && c.ps.cdrP) || 0)) + sqV('al_ult', 'kv')) / 100) * (s.sum || s.ai === 'summonAll' ? 1 - teamPs(c, 'away') / 100 : 1);
-function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * 0.4) d += u.ps.lowDr; return Math.min(80, d); }
+function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * (u.ps.lowThr || 40) / 100) d += u.ps.lowDr; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
 CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
@@ -256,6 +256,7 @@ function toxBurst(a, d) {
 }
 function damage(u, dmg, src, info = {}) {
   if (!u.alive) return 0;
+  if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u.kind === 'summon' && src && src.team !== u.team && src.alive) { u.revenge = src; u.revT = 6; } // 第 38 輪：召喚物被打（就算是遠程）會跑過去反擊
   if (u.ps && dmg > 0 && src && src.team !== u.team && !info.thorn) {
     if (u.ps.firewall) { // 第 38 輪：防火牆協議：扣掉的傷害平均分給召喚物
@@ -282,7 +283,7 @@ function damage(u, dmg, src, info = {}) {
     if (u.ps.stopLoss && u.hp < u.max * 0.3 && !(u.stopT > 0)) { u.stopT = 40; giveShield(u, u.max * u.ps.stopLoss / 100, 8); float(u, t('停損！'), '#80deea', true); }
   }
   if (u.hp <= 0) {
-    if (u.ps && u.ps.nine && !(u.nineT > 0)) { u.nineT = 90; u.hp = 1; heal(u, u.max * u.ps.nine / 100); float(u, t('九命！'), '#ffd54f', true); return dmg; }
+    if (u.ps && u.ps.nine && !(u.nineT > 0)) { u.nineT = 90; u.invT = 3; u.hp = 1; heal(u, u.max * u.ps.nine / 100); float(u, t('九命！'), '#ffd54f', true); return dmg; } // 第 45 輪：復活後無敵 3 秒
     u.hp = 0; die(u, src);
   }
   return dmg;
@@ -1067,7 +1068,7 @@ CB.tick = function (dt) {
     if (u.poseT > 0) { u.poseT -= dt; if (u.poseT <= 0) u.pose = ''; }
     if (u.flashT > 0) { u.flashT -= dt; if (u.flashT <= 0 && u.s) u.s.material.color.setRGB(1, 1, 1); }
   }
-  for (const u of [P, mate]) { if (!u) continue; if (u.bzT > 0) u.bzT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.stopT > 0) u.stopT -= dt; }
+  for (const u of [P, mate]) { if (!u) continue; if (u.bzT > 0) u.bzT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.invT > 0) u.invT -= dt; if (u.stopT > 0) u.stopT -= dt; }
   if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
   if (P.mech && P.mech.regen && P.alive && !P.noRegen) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP
   // AI

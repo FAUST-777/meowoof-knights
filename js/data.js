@@ -244,13 +244,13 @@ D.SKILLS = {
   // 1. 毛皮堡壘
   f_hide:   { tree: 'fur', row: 0, col: 0, n: '厚毛皮', icon: '🧥', type: 'passive', ps: 'defP', v: l => 6 * l, desc: '被動：防禦 +{v}%' },
   f_spike:  { tree: 'fur', row: 0, col: 1, n: '刺蝟毛', icon: '🦔', type: 'passive', ps: 'thorns', v: l => 5 + 3 * l, desc: '被動：反彈 {v}% 受到的近戰傷害' },
-  f_fat:    { tree: 'fur', row: 0, col: 2, n: '冬季脂肪', icon: '🍖', type: 'passive', ps: 'hpP', v: l => 5 * l, desc: '被動：體力 +{v}%' },
+  f_fat:    { tree: 'fur', row: 0, col: 2, n: '冬季脂肪', icon: '🍖', type: 'passive', ps: 'hpP', v: l => 10 * l, desc: '被動：體力 +{v}%' }, // 第 45 輪：5→10／級
   f_puff:   { tree: 'fur', row: 1, col: 0, n: '炸毛', icon: '💥', type: 'active', ai: 'shield', cd: 14, req: ['f_hide'], v: l => Math.min(60, 15 + 4 * l), d: () => 5, desc: '主動：{d} 秒內受到傷害 -{v}%（冷卻 {cd} 秒）' },
   f_taunt:  { tree: 'fur', row: 1, col: 1, n: '嘲諷哈氣', icon: '😾', type: 'active', ai: 'aoe', cd: 12, req: ['f_spike'], v: l => 20 + 6 * l, d: () => 6, desc: '主動：附近敵人只會打你，{d} 秒內反彈傷害 +{v}%（冷卻 {cd} 秒）' },
   f_lick:   { tree: 'fur', row: 1, col: 2, n: '舔毛療傷', icon: '👅', type: 'active', ai: 'heal', cd: 16, req: ['f_fat'], v: l => 12 + 3 * l, desc: '主動：回復 {v}% 體力（冷卻 {cd} 秒）' },
-  f_wall:   { tree: 'fur', row: 2, col: 0, n: '不動如山', icon: '⛰', type: 'passive', ps: 'lowDr', req: ['f_puff'], v: l => 10 + 3 * l, desc: '被動：體力低於 40% 時，受到傷害 -{v}%' },
-  f_mirror: { tree: 'fur', row: 2, col: 1, n: '反射鏡毛', icon: '✨', type: 'passive', ps: 'thornStun', ps2: 'thorns', req: ['f_taunt'], v: l => 3 + l, v2: l => 2 * (3 + l), desc: '被動：反彈時有 {v}% 機率暈眩攻擊者 1 秒，反彈傷害再 +{v}×2%' },
-  f_nine:   { tree: 'fur', row: 2, col: 2, n: '九命怪貓', icon: '🐈', type: 'passive', ps: 'nine', req: ['f_lick'], v: l => 20 + 5 * l, desc: '被動：受到致命傷害時不會倒下，並回復 {v}% 體力（每 90 秒一次）' },
+  f_wall:   { tree: 'fur', row: 2, col: 0, n: '不動如山', icon: '⛰', type: 'passive', ps: 'lowDr', ps2: 'lowThr', req: ['f_puff'], v: lp(40, 60, 0), v2: lp(40, 75, 0), desc: '被動：體力低於 {v2}% 時，受到傷害 -{v}%' }, // 第 45 輪
+  f_mirror: { tree: 'fur', row: 2, col: 1, n: '反射鏡毛', icon: '✨', type: 'passive', ps: 'thornStun', ps2: 'thorns', ps3: 'blkP', req: ['f_taunt'], v: l => 3 + l, v2: l => 2 * (3 + l), v3: lp(20, 35, 0), desc: '被動：反彈時有 {v}% 機率暈眩攻擊者 1 秒，反彈傷害再 +{v}×2%，格擋 +{v3}%' }, // 第 45 輪：加格擋
+  f_nine:   { tree: 'fur', row: 2, col: 2, n: '九命怪貓', icon: '🐈', type: 'passive', ps: 'nine', req: ['f_lick'], v: l => 20 + 5 * l, desc: '被動：受到致命傷害時不會倒下，並回復 {v}% 體力，之後無敵 3 秒（每 90 秒一次）' }, // 第 45 輪：加無敵
   f_ult:    { tree: 'fur', row: 3, col: 1, n: '毛球要塞', icon: '🏰', type: 'active', ai: 'aoe', cd: 30, req: ['f_wall', 'f_mirror', 'f_nine'], v: l => 30 + 5 * l, d: () => 8, desc: '大招：{d} 秒內受到傷害 -{v}%、反彈傷害 ×3，並嘲諷附近所有敵人（冷卻 {cd} 秒）' },
   // 2. 費洛蒙靈氣
   a_might:  { tree: 'aura', row: 0, col: 0, n: '力量費洛蒙', icon: '💪', type: 'aura', au: 'atkP', v: l => 8 + 4 * l, desc: '靈氣：自己和隊友攻擊 +{v}%' },
@@ -770,7 +770,7 @@ D.BOUNTIES.push(
 // 新的 NPC
 Object.assign(D.PLACES, {
   huang:  { n: '皮衣老黃', x: -50, z: -38, npc: [-50, -38], door: [-50, -36.6], small: true, talk: true, h: 1.75, icon: '🧥' },
-  felyne: { n: '艾路貓', x: 61, z: 47, npc: [61, 47], door: [61, 48.4], small: true, talk: true, h: 1.05, icon: '🐱' },
+  felyne: { n: '愛路貓', x: 61, z: 47, npc: [61, 47], door: [61, 48.4], small: true, talk: true, h: 1.05, icon: '🐱' },
   hunter: { n: '獵人', x: 58.6, z: 46.6, npc: [58.6, 46.6], door: [58.6, 48], small: true, talk: true, h: 1.8, icon: '🗡' },
   viola:  { n: '星際快遞船長', x: -60, z: 49, npc: [-60, 49], door: [-60, 50.4], small: true, talk: true, h: 1.7, icon: '🚀' },
   vgirl:  { n: 'V', x: -57.4, z: 49.4, npc: [-57.4, 49.4], door: [-57.4, 50.8], small: true, talk: true, h: 1.7, icon: '💾' },
@@ -790,16 +790,16 @@ D.HUANG_LINES = [
   '以後所有的盔甲都會加速運算……開玩笑的，貓狗就夠了。',
   '這些廢墟以前都是機房。現在只剩下機器人在發呆。',
 ];
-// 艾路貓與獵人（台詞跟《死前去一趟馬爾地夫》一樣）；聊完送一隻有特殊能力的貓
+// 愛路貓與獵人（第 45 輪改名）（台詞跟《死前去一趟馬爾地夫》一樣）；聊完送一隻有特殊能力的貓
 D.FELYNE_TALK = [
   ['獵人', '你也是從「古代世界」漂過來的嗎？'],
-  ['艾路貓', '喵！古代世界的人類每天都要去一個叫「上班」的地方，好辛苦的喵。'],
+  ['愛路貓', '喵！古代世界的人類每天都要去一個叫「上班」的地方，好辛苦的喵。'],
   ['獵人', '早上擠捷運、晚上加班。一個月領的薪水，只夠付房租。'],
-  ['艾路貓', '房子貴到要不吃不喝四十年才買得起一間喵！我們一晚就能蓋好一間茅草屋喵。'],
+  ['愛路貓', '房子貴到要不吃不喝四十年才買得起一間喵！我們一晚就能蓋好一間茅草屋喵。'],
   ['獵人', '好不容易買了車，結果停車位比房子還難找。'],
-  ['艾路貓', '而且每天都在塞車喵！一條路塞成停車場，喇叭聲比海怪吼還大聲。'],
+  ['愛路貓', '而且每天都在塞車喵！一條路塞成停車場，喇叭聲比海怪吼還大聲。'],
   ['獵人', '現在想想……海平面上升之後，至少不用通勤了。'],
-  ['艾路貓', '在這裡曬太陽、釣魚、摸摸狗，才是真正的人生喵～'],
+  ['愛路貓', '在這裡曬太陽、釣魚、摸摸狗，才是真正的人生喵～'],
 ];
 // 星際快遞船長（第 38 輪改名，原本叫薇歐拉）＋V（陸生珊瑚礁）；聊完送罐罐、開傳送點
 D.VIOLA_TALK = [

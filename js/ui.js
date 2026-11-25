@@ -68,8 +68,9 @@ UI.enter = function (k) {
   if (k === 'cabin') { G.BC.wes(); return; }
   if (D.PLACES[k] && D.PLACES[k].chest) { chestOpen(k); return; }
   if (NPC_TALK[k]) { npcTalk(k); return; }
-  if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、艾路貓與獵人、薇歐拉與 V
+  if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、愛路貓與獵人、薇歐拉與 V
   if (k === 'arena' && !(G.S.seen ||= {}).arena) { G.S.seen.arena = 1; G.W.relabel(); }
+  if (k === 'guild' && !G.S.guildTp) { G.S.guildTp = 1; G.game.save(); UI.toast(t('開啟傳送點：以後打開地圖點 🏰 就能直接回到冒險者公會。')); } // 第 45 輪
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);
 };
@@ -300,7 +301,7 @@ function knightIcon() {
 }
 UI.openKnight = function (tab) { if (tab) UI.tab.knight = tab; (G.S.seen ||= {}).k = 1; UI.hud(); UI.openSheet('knight'); };
 // 第 26 輪：詳細能力值（拼圖畫面、騎士面板共用）
-const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 40% 時受到傷害 -{v}%', nine: '九命：致命傷害時回復 {v}% 體力', risk: '受到傷害 +{v}%', critStack: '每次暴擊攻擊 +{v}%（最多 5 層）',
+const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 {n}% 時受到傷害 -{v}%', nine: '九命：致命傷害時回復 {v}% 體力', risk: '受到傷害 +{v}%', critStack: '每次暴擊攻擊 +{v}%（最多 5 層）',
   critLeech: '暴擊時回復傷害的 {v}%', stopLoss: '停損護盾 {v}% 最大體力', healP: '受到的治療 +{v}%', summonP: '召喚物攻擊和體力 +{v}%', ooc: '脫離戰鬥每秒多回復 {v}%', castHeal: '放技能回復 {v}% 體力',
   frenzy: '每少 10% 體力攻速 +{v}%', summonLeech: '召喚物傷害的 {v}% 回到你身上', summonMax: '骷髏數量上限 +{v}', auraP: '靈氣效果 +{v}%', thornStun: '反彈時 {v}% 機率暈眩',
   rSword: '普攻變成遠程飛劍（{v}% 傷害）', circleR: '魔法陣範圍 +{v}%', skillDmg: '技能傷害 +{v}%', cdrP: '技能冷卻 -{v}%', girlRegen: '踩在魔法陣上每秒回復 {v}% 體力', girlFire: '踩在燃燒範圍裡傷害 +{v}%', girlBlk: '全體格擋 +{v}%', truth: '夥伴體力 +{v}%' };
@@ -310,7 +311,7 @@ UI.statsDetail = function (st) {
   const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - st.cdr / 100))}s</b></span>`; });
   const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
   const mechs = Object.keys(st.mech).filter(k => D.MECH[k]).map(k => `<span class="cdchip mech">✨ ${t(D.MECH[k])}</span>`);
-  const extra = Object.entries(PSN).filter(([k]) => st.ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(st.ps[k]) })}</span>`);
+  const extra = Object.entries(PSN).filter(([k]) => st.ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(st.ps[k]), n: st.ps.lowThr || 40 })}</span>`);
   return `<div class="sdet sd3">
     ${row('⚔', '攻擊', st.atk)}${row('🛡', '防禦', st.def)}${row('❤', '體力', st.hp)}
     ${row('⚡', '攻速', '+' + st.aspd + '%')}${row('⏱', '攻擊間隔', Math.round(gap * 100) / 100 + 's')}${row('🏃', '走路速度', '+' + (st.move || 0) + '%')}

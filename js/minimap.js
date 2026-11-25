@@ -12,6 +12,8 @@ const TP = () => [
   ...(G.S.wesUp ? [{ k: 'cabin', icon: '🤠', n: t('神槍手威席') }] : []),   // 第 27 輪：開啟 Boss 卡強化之後可以直接飛過去
   ...(G.S.huang && G.S.huang.open ? [{ k: 'huang', icon: '🧥', n: t('皮衣老黃') }] : []),   // 第 37 輪：神秘商店
   ...(G.S.violaTp ? [{ k: 'viola', icon: '🚀', n: t('星際快遞船長') }] : []),                    // 第 37 輪：星際快遞
+  ...(G.S.guildTp ? [{ k: 'guild', icon: '🏰', n: t('冒險者公會') }] : []),                      // 第 45 輪：去過公會就能傳送
+  ...(G.S.felyneGift ? [{ k: 'felyne', icon: '🐱', n: t('愛路貓') }] : []),                      // 第 45 輪：跟愛路貓聊完就能傳送
 ];
 MM.open = function () {
   root = document.getElementById('minimap'); root.hidden = false;

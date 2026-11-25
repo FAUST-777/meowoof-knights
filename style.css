@@ -626,5 +626,14 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .plk { display: flex; gap: 4px; align-items: center; } .plk .btn { min-width: 34px; padding: 4px 6px; }
 
 .opening-pick { max-height: min(55vh, 490px); overflow: auto; padding: 4px; }
-.opening-pick .bcard.on { border-color: #ffe997; background: linear-gradient(#523b5c, #322341); box-shadow: inset 0 0 0 2px #dbaf55; }
+.opening-pick .bcard.on { border: 6px solid #ff1f1f; padding: 5px; background: linear-gradient(#5c2b3b, #3a1f2a); box-shadow: 0 0 0 2px #ff1f1f, 0 0 14px rgba(255, 40, 40, .85); position: relative; } /* 第 45 輪：選到的卡粗紅框 */
+.opening-pick .bcard.on::after { content: '✔'; position: absolute; top: 4px; right: 8px; color: #fff; background: #ff1f1f; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; }
 .opening-pick .bcard:focus-visible { outline: 3px solid #fff2ae; }
+
+/* 第 45 輪：技能配置存檔 */
+.tpreset { margin-top: 12px; padding: 10px; border: 2px solid #6b5a45; border-radius: 10px; background: rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.tphead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tprow { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 8px; background: rgba(255, 255, 255, .06); }
+.tpmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tpmain b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpmain small { color: #c8b48a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

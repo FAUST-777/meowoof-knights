@@ -50,10 +50,35 @@ function render() {
         ${rows}${nodes}
       </div>
       <div class="tspent">${t('這棵樹已投入 {n} 點', { n: spent })}</div>
+      ${presetHtml()}
     </div>
     <div class="tinfo ${pop ? 'pop' : ''}">${pop ? '<button class="btn sm tpclose" data-tpclose>✕</button>' : ''}${info()}${pop ? `<div class="dim small">${t('再點一次技能（或按上面的學習）就是加點')}</div>` : ''}</div>
   </div>`;  centerTab();
 }
+// 第 45 輪：技能配置存檔（技能點分配＋開啟的體系＋技能列），可以存好幾組
+const PRESET_MAX = 8;
+const presets = () => (Array.isArray(G.S.presets) ? G.S.presets : (G.S.presets = []));
+const total = (sk) => Object.keys(sk || {}).reduce((a, id) => a + (D.SKILLS[id] ? sk[id] : 0), 0);
+function presetHtml() {
+  const L = presets();
+  return `<div class="tpreset"><div class="tphead"><b>💾 ${t('技能配置')}</b><button class="btn sm gold" data-tpsave ${L.length >= PRESET_MAX ? 'disabled' : ''}>＋ ${t('紀錄當下配置')}</button></div>
+    ${L.length ? L.map((p, i) => `<div class="tprow"><div class="tpmain"><b>${esc(p.name)}</b><small>${(p.trees || []).map(id => (D.TREES.find(x => x.id === id) || {}).icon || '').join('')} · ${t('{n} 點', { n: total(p.skills) })} · ${(p.bar || []).filter(id => id && D.SKILLS[id]).map(id => G.skillIcon(D.SKILLS[id])).join('')}</small></div>
+      <button class="btn sm gold" data-tpload="${i}">${t('套用')}</button><button class="btn sm" data-tpover="${i}">${t('覆蓋')}</button><button class="btn sm" data-tpdel="${i}">✕</button></div>`).join('')
+      : `<div class="dim small">${t('把現在的技能點、開啟的體系、技能列存起來，之後一鍵切換（最多 {n} 組）。', { n: PRESET_MAX })}</div>`}</div>`;
+}
+const snap = (name) => { const S = G.S; return { name, skills: JSON.parse(JSON.stringify(S.skills || {})), trees: (S.treesOn || []).slice(), bar: SK.slots(S).slice() }; };
+function presetLoad(p) {
+  const S = G.S, have = total(S.skills) + S.sp, sk = {};
+  for (const id of Object.keys(p.skills || {})) if (D.SKILLS[id] && p.skills[id] > 0) sk[id] = Math.min(D.SKILL_MAX, p.skills[id]);
+  const need = total(sk);
+  if (need > have) { G.UI.toast(t('技能點不夠，套用不了')); return false; }
+  if (Object.keys(sk).some(id => S.lv < SK.reqLv(id))) { G.UI.toast(t('等級不夠，套用不了')); return false; }
+  S.skills = sk; S.sp = have - need;
+  S.treesOn = (p.trees || []).filter(x => D.TREES.some(tr => tr.id === x)).slice(0, D.TREE_ON_MAX);
+  S.bar = (p.bar || []).slice(0, D.BAR_MAX).map(id => (id && SK.lv(S, id) && SK.slottable(id) ? id : null));
+  return true;
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 第 37 輪：手機版分頁是一排橫向滑動的，切換後把選到的那個捲到中間
 function centerTab() { const r = root && root.querySelector('.ttabs'), on = r && r.querySelector('.ttab.on'); if (r && on && r.scrollWidth > r.clientWidth) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2 - r.offsetLeft; }
 function info() {
@@ -90,6 +115,15 @@ TR.bind = function () {
       else G.UI.toast(r === 'on' ? t('開啟了「{n}」', { n: t(D.TREES.find(x => x.id === tree).n) }) : t('關閉了「{n}」（點數保留）', { n: t(D.TREES.find(x => x.id === tree).n) }));
       render(); G.game.save();
     }
+    if (d.tpsave != null) {
+      const L = presets(); if (L.length >= PRESET_MAX) return;
+      const name = prompt(t('幫這組配置取個名字'), t('配置 {n}', { n: L.length + 1 }));
+      if (name == null) return;
+      L.push(snap(name.trim().slice(0, 20) || t('配置 {n}', { n: L.length + 1 }))); G.game.save(); render(); G.UI.toast(t('配置存好了'));
+    }
+    if (d.tpload != null) { const p = presets()[+d.tpload]; if (p && presetLoad(p)) { G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); render(); G.UI.toast(t('套用了「{n}」', { n: p.name })); } }
+    if (d.tpover != null) { const L = presets(), p = L[+d.tpover]; if (p && confirm(t('用現在的配置覆蓋「{n}」？', { n: p.name }))) { L[+d.tpover] = snap(p.name); G.game.save(); render(); G.UI.toast(t('配置存好了')); } }
+    if (d.tpdel != null) { const L = presets(), p = L[+d.tpdel]; if (p && confirm(t('刪除「{n}」？', { n: p.name }))) { L.splice(+d.tpdel, 1); G.game.save(); render(); } }
     if (d.tresetone != null) {
       const n = SK.treePts(S, tree); if (!n) return;
       if (!confirm(t('把「{t}」的 {n} 點全部退回來？', { t: t(D.TREES.find(x => x.id === tree).n), n }))) return;
