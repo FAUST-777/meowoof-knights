@@ -20,7 +20,14 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
 const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'weak', 'mark', 'vuln']);   // 負面狀態
-const hasBad = u => u.st.some(b => BAD.has(b.k));
+const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
+// 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
+const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
+function mslMk(c, e) {
+  const v = teamPs(c, 'mslMark'); if (!v || !e || !e.alive || e.team === c.team) return;
+  const o = mkN(e) ? e.mslMk : (e.mslMk = { n: 0 });
+  o.n = Math.min(3, o.n + 1); o.t = teamPs(c, 'mslMarkT') || 5; o.dmg = v; o.crit = teamPs(c, 'mslMarkCrit');
+}
 let dmgTag = null; // 第 50 輪：現在這下傷害是哪一招（訓練場的傷害分布用；null＝普攻）
 let actor = null; // 第 38 輪：現在是誰在掛負面狀態（不講武德用）
 function addSt(u, k, v, dur, by) {
@@ -263,7 +270,7 @@ const leechOf = u => (u.ps && u.ps.bloodCurse ? 0 : u.leech + dynLeech(u) + nsv(
 const noLeech = u => !!(u && u.ps && u.ps.bloodCurse);
 const cdOf = (c, s) => s.cd * (1 - Math.min(70, (c.cdr || 0) + bc(c) + sv(c, 'cdrSt') + sv(c, 'cdrVamp') + (c.ps && c.ps.lifeFlip ? (c.aura.regen || 0) * c.ps.lifeFlip / 100 : 0) + Math.max(0, sqPs('cdrP') - ((c.ps && c.ps.cdrP) || 0)) + sqV('al_ult', 'kv')) / 100) * (s.sum || s.ai === 'summonAll' ? 1 - teamPs(c, 'away') / 100 : 1);
 function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * (u.ps.lowThr || 40) / 100) d += u.ps.lowDr; return Math.min(80, d); }
-const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
+const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0) + mkN(u) * ((u.mslMk && u.mslMk.dmg) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
 CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
 CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100); // 靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
@@ -283,7 +290,7 @@ function hit(a, d, mul = 1, opt = {}) {
   let dmg = atkOf(a) * mul * (0.9 + R() * 0.2) * (opt.pierce ? 1 : 100 / (100 + defOf(d)));
   // 第 40 輪：比特幣煉成陣：上面的敵人攻擊不會暴擊、被打必定暴擊、受到的暴擊傷害增加
   // 第 51 輪：比特幣煉成陣不再讓敵人必定被暴擊；血霧的「接下來 3 下必定暴擊」；對沖基金每次沒暴擊 +2%
-  let crit = has(a, 'nocrit') ? false : !opt.noCrit && (opt.crit || has(a, 'allcrit') || a.critN > 0 || R() * 100 < critOf(a) + (opt.critAdd || 0));
+  let crit = has(a, 'nocrit') ? false : !opt.noCrit && (opt.crit || has(a, 'allcrit') || a.critN > 0 || R() * 100 < critOf(a) + (opt.critAdd || 0) + mkN(d) * ((d.mslMk && d.mslMk.crit) || 0)); // 第 54 輪：追蹤標記：被暴擊機率
   if (a.critN > 0 && !opt.dot && crit) a.critN--;
   if (a.ps && a.ps.hedge && !opt.dot) a.hedgeN = crit ? 0 : (a.hedgeN || 0) + a.ps.hedge;
   if (crit) dmg *= (D.CRIT_MUL + (critDmgOf(a) + sv(d, 'critMe')) / 100) * (opt.critMul || 1);
@@ -317,8 +324,9 @@ function teamPs(a, k) { const o = a.owner || a; return Math.max((o.ps && o.ps[k]
 function toxBurst(a, d) {
   const ps_ = d.st.filter(b => b.k === 'poison'); let v = 0; for (const b of ps_) v += b.v * b.t;
   d.st = d.st.filter(b => b.k !== 'poison'); float(d, t('毒爆！'), '#76ff03', true);
-  const n = foes(a).filter(e => e !== d && dist(e, d) < 3.5).slice(0, 2);
+  const n = foes(a).filter(e => e !== d && dist(e, d) < (teamPs(a, 'toxR') || 3.5)).slice(0, 2); // 第 54 輪：傳染範圍 4～9 公尺
   for (const e of n) for (const b of ps_) addSt(e, 'poison', b.v, Math.max(2, b.t), a);
+  v *= teamPs(a, 'toxMul') || 1; // 第 54 輪：毒傷 ×1.2～2
   if (v >= 1) { const tg0 = dmgTag; dmgTag = 'k_chain'; try { damage(d, Math.round(v), a); } finally { dmgTag = tg0; } }
 }
 function damage(u, dmg, src, info = {}) {
@@ -507,10 +515,10 @@ function missileTick(dt) {
       for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
       const near = m.sp ? foes(m.c).filter(e => e !== m.tg && Math.hypot(e.x - m.b[0], e.z - m.b[2]) < m.sp + (e.rad || 0)) : [];
       const mk = teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag;
-      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk && m.tg.alive) addSt(m.tg, 'mark', mk, 5); }
+      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk) mslMk(m.c, m.tg); }
       if (near.length) { // 第 47 輪：範圍爆炸
         casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = D.MSL_SPLASH.k;
-        try { for (const e of near) if (e.alive) { m.onHit(e); if (mk && e.alive) addSt(e, 'mark', mk, 5); } } finally { casting = null; actor = null; splashK = 1; }
+        try { for (const e of near) if (e.alive) { m.onHit(e); if (mk) mslMk(m.c, e); } } finally { casting = null; actor = null; splashK = 1; }
       }
       dmgTag = tagM;
     }
@@ -1128,7 +1136,7 @@ CB.getFocus = () => focus;
 CB.peace = function (u, on) {
   if (!u) return; u.peace = !!on;
   if (!on) return;
-  u.st = []; if (focus === u) focus = null;
+  u.st = []; u.mslMk = null; if (focus === u) focus = null;
   for (const x of units) { if (x.tg === u) x.tg = null; if (x.revenge === u) x.revenge = null; if (x.lastHitBy === u) x.lastHitBy = null; if (x.dash && x.dash.tg === u) x.dash = null; }
   for (const arr of [missiles, projs, blades, lobs]) { for (const o of arr) if (o.s) G.W.unspr(o.s); arr.length = 0; }
   CB.clearZones();
@@ -1209,6 +1217,7 @@ CB.tick = function (dt) {
     if (u.life != null && (u.life -= dt) <= 0) { u.hp = 0; die(u, null); continue; } // 人體煉成：時間到就死（會爆炸）
     { const cdk = has(u, 'cdSlow') ? 0.5 : 1; for (const k in u.cds) if (u.cds[k] > 0) u.cds[k] -= dt * cdk; } // 第 51 輪：比特幣煉成陣上冷卻變 2 倍
     for (const b of u.st) b.t -= dt;
+    if (u.mslMk && u.mslMk.t > 0) u.mslMk.t -= dt;
     if (u.st.length) u.st = u.st.filter(b => b.t > 0);
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     const dps = sv(u, 'bleed') + sv(u, 'poison');

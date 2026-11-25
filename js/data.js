@@ -253,13 +253,13 @@ D.SKILLS = {
   f_nine:   { tree: 'fur', row: 2, col: 2, n: '九命怪貓', icon: '🐈', type: 'passive', ps: 'nine', req: ['f_lick'], v: l => 20 + 5 * l, desc: '被動：受到致命傷害時不會倒下，並回復 {v}% 體力，之後無敵 3 秒（每 90 秒一次）' }, // 第 45 輪：加無敵
   f_ult:    { tree: 'fur', row: 3, col: 1, n: '毛球要塞', icon: '🏰', type: 'active', ai: 'aoe', cd: 30, req: ['f_wall', 'f_mirror', 'f_nine'], v: l => 30 + 5 * l, d: () => 8, desc: '大招：{d} 秒內受到傷害 -{v}%、反彈傷害 ×3，並嘲諷附近所有敵人（冷卻 {cd} 秒）' },
   // 2. 費洛蒙靈氣
-  a_might:  { tree: 'aura', row: 0, col: 0, n: '力量費洛蒙', icon: '💪', type: 'aura', au: 'might', v: () => 1, desc: '靈氣：自己攻擊 +60%；夥伴攻擊 +5%；召喚物攻擊 +8%' }, // 第 51 輪：照對象分開算
+  a_might:  { tree: 'aura', row: 0, col: 0, n: '力量費洛蒙', icon: '💪', type: 'aura', au: 'might', v: lp(0.33, 1, 2), jv: l => r1(60 * D.SKILLS.a_might.v(l)), kv: l => r1(5 * D.SKILLS.a_might.v(l)), mv: l => r1(8 * D.SKILLS.a_might.v(l)), desc: '靈氣：自己攻擊 +{j}%；夥伴攻擊 +{k}%；召喚物攻擊 +{m}%' }, // 第 51 輪：照對象分開算；第 54 輪：照等級（1 級是 10 級的 33%）
   a_def:    { tree: 'aura', row: 0, col: 1, n: '安心費洛蒙', icon: '🛡', type: 'aura', au: 'defP', v: l => 10 + 5 * l, desc: '靈氣：自己和隊友防禦 +{v}%' },
-  a_pray:   { tree: 'aura', row: 0, col: 2, n: '祈禱費洛蒙', icon: '🙏', type: 'aura', au: 'regen', v: () => 8, desc: '靈氣：自己和隊友每秒回復 {v}% 體力' },
+  a_pray:   { tree: 'aura', row: 0, col: 2, n: '祈禱費洛蒙', icon: '🙏', type: 'aura', au: 'regen', v: lp(2, 8, 1), desc: '靈氣：自己和隊友每秒回復 {v}% 體力' }, // 第 54 輪：2～8%
   a_fury:   { tree: 'aura', row: 1, col: 0, n: '狂熱費洛蒙', icon: '🔥', type: 'aura', au: 'aspdP', req: ['a_might'], v: l => 8 + 3 * l, desc: '靈氣：自己和隊友攻速 +{v}%' },
   a_thorn:  { tree: 'aura', row: 1, col: 1, n: '荊棘費洛蒙', icon: '🌵', type: 'aura', au: 'thorns', req: ['a_def'], v: l => 15 + 8 * l, desc: '靈氣：自己和隊友反彈 {v}% 受到的傷害' },
   a_wind:   { tree: 'aura', row: 1, col: 2, n: '清風費洛蒙', icon: '🍃', type: 'aura', au: 'dodge', req: ['a_pray'], v: lp(6, 22, 0), jv: lp(10, 50, 0), desc: '靈氣：自己和隊友閃避 +{v}%、移動速度 +{j}%' }, // 第 51 輪：移速最多 +50%、閃避最多 +22%
-  a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'conc', req: ['a_fury'], v: () => 1, desc: '靈氣：自己暴擊率 +17%、暴擊傷害 +50%；夥伴暴擊率 +2%；召喚物暴擊率 +5%' }, // 第 51 輪：照對象分開算
+  a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'conc', req: ['a_fury'], v: lp(0.33, 1, 2), jv: l => r1(17 * D.SKILLS.a_conc.v(l)), kv: l => r1(50 * D.SKILLS.a_conc.v(l)), mv: l => r1(2 * D.SKILLS.a_conc.v(l)), v2: l => r1(5 * D.SKILLS.a_conc.v(l)), desc: '靈氣：自己暴擊率 +{j}%、暴擊傷害 +{k}%；夥伴暴擊率 +{m}%；召喚物暴擊率 +{v2}%' }, // 第 51 輪：照對象分開算；第 54 輪：照等級
   a_holy:   { tree: 'aura', row: 2, col: 1, n: '聖火費洛蒙', icon: '✨', type: 'aura', au: 'holy', req: ['a_thorn'], v: l => 15 + 6 * l, desc: '靈氣：每秒對身邊的敵人造成攻擊力 {v}% 的傷害' },
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
   a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
@@ -839,9 +839,9 @@ Object.assign(D.SKILLS, {
   k_weak:  { tree: 'msl', row: 1, col: 0, n: '弱點分析', type: 'passive', ps: 'debuffAmp', req: ['k_auto'], v: l => 4 + 2 * l, desc: '被動：你、夥伴和召喚物打身上有負面狀態的敵人，傷害 +{v}%' },
   k_clus:  { tree: 'msl', row: 1, col: 1, n: '集束飛彈', type: 'active', ai: 'msl', cd: 10, req: ['k_tox'], v: l => 55 + 8 * l, d: l => 4 + Math.floor(l / 3), desc: '主動：發射 {d} 枚小飛彈平均打附近的敵人，每枚 {v}% 傷害並造成流血（冷卻 {cd} 秒）' },
   k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）' },
-  k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', req: ['k_weak'], v: l => 8 + 2 * l, desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下的毒傷，並傳染給旁邊的敵人' },
+  k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', ps2: 'toxMul', ps3: 'toxR', req: ['k_weak'], v: l => 8 + 2 * l, v2: lp(1.2, 2, 1), v3: lp(4, 9, 1), desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下毒傷的 {v2} 倍，並把毒傳染給 {v3} 公尺內的 2 隻敵人' }, // 第 54 輪：毒傷 ×1.2～2、範圍 4～9 公尺
   k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', ps2: 'salvoR', ps3: 'salvoCrit', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), v2: lp(1.5, 5, 1), v3: lp(10, 37, 0), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態；自動飛彈爆炸半徑 {v2} 公尺、暴擊率 +{v3}%' }, // 第 51 輪
-  k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', req: ['k_ap'], v: l => 5 + 2 * l, desc: '被動：被飛彈打中的敵人 5 秒內受到的傷害 +{v}%' },
+  k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', ps2: 'mslMarkCrit', ps3: 'mslMarkT', req: ['k_ap'], v: lp(5, 15, 0), v2: lp(7, 22, 0), v3: lp(5, 15, 0), desc: '被動：被飛彈打中的敵人 {v3} 秒內受到的傷害 +{v}%、被暴擊的機率 +{v2}%；可以疊 3 層（每次被飛彈打中加 1 層、重新計時）' }, // 第 54 輪：可疊 3 層
   k_ult:   { tree: 'msl', row: 3, col: 1, n: '飛彈雨', type: 'active', ai: 'msl', cd: 25, req: ['k_chain', 'k_salvo', 'k_mark'], v: l => 60 + 8 * l, d: l => 12 + l, desc: '大招：3 秒內往 10 公尺內的敵人落下 {d} 枚飛彈，每枚 {v}% 傷害，並掛上中毒、流血、致盲、緩速、破防、虛弱（冷卻 {cd} 秒）' },
 });
 
