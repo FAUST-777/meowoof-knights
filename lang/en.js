@@ -1567,5 +1567,6 @@ Object.assign(G.I18N["en"], {
   "配置存好了": "Loadout saved",
   "開啟傳送點：以後打開地圖點 🏰 就能直接回到冒險者公會。": "Teleport unlocked: open the map and tap 🏰 to return to the Adventurers' Guild.",
   "開啟傳送點：以後打開地圖點 🐱 就能直接回到愛路貓這裡。": "Teleport unlocked: open the map and tap 🐱 to return to Ailo the Cat.",
-  "體力低於 {n}% 時受到傷害 -{v}%": "Below {n}% HP: damage taken -{v}%"
+  "體力低於 {n}% 時受到傷害 -{v}%": "Below {n}% HP: damage taken -{v}%",
+  "技能樹畫面出錯了，請截圖給開發者：": "The skill tree screen hit an error. Please send a screenshot to the developer:"
 });

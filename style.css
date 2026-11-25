@@ -637,3 +637,5 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tpmain { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tpmain b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tpmain small { color: #c8b48a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terr { margin: 40px auto; max-width: 520px; padding: 16px; background: #2b2018; border: 3px solid #ff8a80; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; } /* 第 46 輪 */
+.terr code { color: #ff8a80; word-break: break-all; }

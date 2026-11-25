@@ -11,7 +11,17 @@ TR.isOpen = () => root && !root.hidden;
 TR.render = () => render();
 const mobile = () => innerWidth <= 760;
 
+// 第 46 輪：畫面出錯時不要整片黑——顯示標題列、關閉鈕和錯誤訊息
 function render() {
+  try { renderTree(); }
+  catch (e) {
+    console.error(e);
+    root.innerHTML = `<div class="thead"><b>📜 ${t('技能樹')}</b><button class="btn sm" data-tclose>✕</button></div>
+      <div class="terr"><p>${t('技能樹畫面出錯了，請截圖給開發者：')}</p><code>${esc(e && e.message)}</code>
+      <button class="btn" data-tclose>${t('關閉')}</button></div>`;
+  }
+}
+function renderTree() {
   const S = G.S, need = D.xpNeed(S.lv), ids = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree);
   const spent = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree).reduce((a, id) => a + SK.lv(S, id), 0);
   const CW = 96, RH = 104, OX = 70, OY = 26, NS = 60;
@@ -57,12 +67,15 @@ function render() {
 }
 // 第 45 輪：技能配置存檔（技能點分配＋開啟的體系＋技能列），可以存好幾組
 const PRESET_MAX = 8;
-const presets = () => (Array.isArray(G.S.presets) ? G.S.presets : (G.S.presets = []));
+const presets = () => (Array.isArray(G.S.presets) ? (G.S.presets = G.S.presets.filter(p => p && typeof p === 'object')) : (G.S.presets = []));
 const total = (sk) => Object.keys(sk || {}).reduce((a, id) => a + (D.SKILLS[id] ? sk[id] : 0), 0);
 function presetHtml() {
-  const L = presets();
+  try { return presetInner(); } catch (e) { console.error(e); return ''; } // 第 46 輪：配置區出錯不影響整棵樹
+}
+function presetInner() {
+  const L = presets().filter(p => p && typeof p === 'object');
   return `<div class="tpreset"><div class="tphead"><b>💾 ${t('技能配置')}</b><button class="btn sm gold" data-tpsave ${L.length >= PRESET_MAX ? 'disabled' : ''}>＋ ${t('紀錄當下配置')}</button></div>
-    ${L.length ? L.map((p, i) => `<div class="tprow"><div class="tpmain"><b>${esc(p.name)}</b><small>${(p.trees || []).map(id => (D.TREES.find(x => x.id === id) || {}).icon || '').join('')} · ${t('{n} 點', { n: total(p.skills) })} · ${(p.bar || []).filter(id => id && D.SKILLS[id]).map(id => G.skillIcon(D.SKILLS[id])).join('')}</small></div>
+    ${L.length ? L.map((p, i) => `<div class="tprow"><div class="tpmain"><b>${esc(p.name || '?')}</b><small>${(p.trees || []).map(id => (D.TREES.find(x => x.id === id) || {}).icon || '').join('')} · ${t('{n} 點', { n: total(p.skills) })} · ${(p.bar || []).filter(id => id && D.SKILLS[id]).map(id => G.skillIcon(D.SKILLS[id])).join('')}</small></div>
       <button class="btn sm gold" data-tpload="${i}">${t('套用')}</button><button class="btn sm" data-tpover="${i}">${t('覆蓋')}</button><button class="btn sm" data-tpdel="${i}">✕</button></div>`).join('')
       : `<div class="dim small">${t('把現在的技能點、開啟的體系、技能列存起來，之後一鍵切換（最多 {n} 組）。', { n: PRESET_MAX })}</div>`}</div>`;
 }

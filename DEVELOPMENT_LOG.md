@@ -713,3 +713,18 @@
 - 存 2 組配置、重置後套用第 1 組，技能、技能列、剩餘點數都還原。
 - 第 20 層開場選卡：選到的卡 border 6px rgb(255,31,31)、有 ✔。
 - `node tools/check-boss-art.js` 通過。
+
+## 第 46 輪：技能樹打開一片黑（2026-11-25）
+
+**需求原文**：點進去技能介面畫面一片漆黑？幫我修正 也幫我檢查 會不會有檔廣告程式影響 幫我恢復修正、上版
+
+**調查**
+- 一片黑＝`#tree` 的背景，裡面沒有內容（連標題列都沒有）→ 代表 `render()` 中途拋錯，`innerHTML` 沒寫進去。
+- 擋廣告：抓 EasyList、EasyPrivacy、EasyList China、Fanboy Annoyance、uBlock filters／annoyances 的通用隱藏規則（約 4.2 萬條），在打開的技能樹上逐條 `querySelectorAll`，沒有任何一條命中技能樹或 HUD 的元素；新加的 class（tpreset／tphead／tprow／tpmain）也不是 ad 開頭。
+- 用新存檔、10 個體系全點滿、每個技能都點過、從騎士面板按鈕和 K 鍵打開，本機和線上都沒有 page error，重現不出來。
+
+**做法**（`js/tree.js`）
+- `render()` 包 try/catch：出錯時照樣顯示標題列和 ✕，中間顯示錯誤訊息，不會再整片黑、也能關掉。
+- 技能配置區塊另外包 try/catch，出錯只會少掉這一塊；`S.presets` 讀取時濾掉壞掉的資料。
+
+**驗證**：puppeteer 故意讓技能列拋錯 → 看得到標題列和錯誤訊息、可以關閉、再打開恢復正常；壞掉的 presets（null、數字）被濾掉；第 45 輪測試照樣通過，0 page error。
