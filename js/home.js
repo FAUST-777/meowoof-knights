@@ -61,8 +61,8 @@ function panel() {
   if (cat === 'deco') {
     const bg = (c, pat) => pat === 'stripe' ? `repeating-linear-gradient(90deg,${c} 0 5px,#fff 5px 9px)` : pat === 'panel' ? `linear-gradient(${c} 50%,${A.shade(c, -0.25)} 50%)` : c;
     const sw = (k, tbl, cur) => Object.entries(tbl).map(([id, [n, c, pat]]) => `<button class="sw ${cur === id ? 'on' : ''} ${pat ? 'tex' : ''}" data-hdeco="${k}:${id}" title="${t(n)}" style="background:${bg(c, pat)}"></button>`).join('');
-    return tabs + `<div class="adrow"><b>${t('地板')}</b>（${t('免費')}）<div class="chips">${sw('floor', D.HOME_FLOORS, S.home.floor)}</div></div>
-      <div class="adrow"><b>${t('牆壁')}</b>（${t('免費')}）<div class="chips">${sw('wall', D.HOME_WALLS, S.home.wall)}</div><small class="dim">${t('最後兩個是有花紋的材質：條紋壁紙、木頭護牆板')}</small></div>`;
+    return tabs + `<div class="krow"><b>${t('地板')}</b>（${t('免費')}）<div class="chips">${sw('floor', D.HOME_FLOORS, S.home.floor)}</div></div>
+      <div class="krow"><b>${t('牆壁')}</b>（${t('免費')}）<div class="chips">${sw('wall', D.HOME_WALLS, S.home.wall)}</div><small class="dim">${t('最後兩個是有花紋的材質：條紋壁紙、木頭護牆板')}</small></div>`;
   }
   const cards = D.FURN_ORDER.map(id => {
     const F = D.FURN[id], c = A.furn(id), who = F.who === 'cat' ? '🐱' : F.who === 'dog' ? '🐶' : F.who === 'any' ? '🐱🐶' : '';

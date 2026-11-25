@@ -68,12 +68,12 @@ function mateHtml() {
   return `<div class="mate">
     <div class="mprev">${img(A.mate(m, 0, 'idle'), 120)}${img(A.mate(m, 0, 'attack'), 80)}
       <div class="kst">Lv ${S.lv}　⚔${u ? Math.round(u.atk) : '-'} 🛡${u ? Math.round(u.def) : '-'} ❤${u ? u.max : '-'}</div></div>
-    <div class="adform">
-      <div class="adrow"><b>${t('名字')}</b><input id="mateName" maxlength="${D.NAME_MAX}" value="${esc(m.name)}" placeholder="${t('夥伴')}" autocomplete="off"></div>
-      <div class="adrow"><b>${t('性別')}</b><div class="chips"><button class="chip2 ${m.gender !== 'f' ? 'on' : ''}" data-gd="look:gender:m">👦 ${t('男生')}</button><button class="chip2 ${m.gender === 'f' ? 'on' : ''}" data-gd="look:gender:f">👧 ${t('女生')}</button></div></div>
-      <div class="adrow"><b>${t('膚色')}</b><div class="chips">${sw('skin', D.MATE_SKINS)}</div><b>${t('髮色')}</b><div class="chips">${sw('hairCol', D.MATE_HAIRS)}</div></div>
-      <div class="adrow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
-      <div class="adrow"><b>📜 ${t('技能體系（選 1 個開啟）')}</b><div class="chips">${trees}</div>
+    <div class="kform">
+      <div class="krow"><b>${t('名字')}</b><input id="mateName" maxlength="${D.NAME_MAX}" value="${esc(m.name)}" placeholder="${t('夥伴')}" autocomplete="off"></div>
+      <div class="krow"><b>${t('性別')}</b><div class="chips"><button class="chip2 ${m.gender !== 'f' ? 'on' : ''}" data-gd="look:gender:m">👦 ${t('男生')}</button><button class="chip2 ${m.gender === 'f' ? 'on' : ''}" data-gd="look:gender:f">👧 ${t('女生')}</button></div></div>
+      <div class="krow"><b>${t('膚色')}</b><div class="chips">${sw('skin', D.MATE_SKINS)}</div><b>${t('髮色')}</b><div class="chips">${sw('hairCol', D.MATE_HAIRS)}</div></div>
+      <div class="krow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>📜 ${t('技能體系（選 1 個開啟）')}</b><div class="chips">${trees}</div>
         <p class="dim small">${t('技能點 {a} / {b}（跟你一樣多，換體系會免費退點）', { a: avail, b: GD.spTotal() })}　<button class="btn sm" data-gd="reset">${t('重置')}</button></p>
         <b>⚔ ${t('夥伴的主動技能（自選 {n} 個，被動和靈氣學了就有效）', { n: D.MATE_ACT })}</b><div class="bslots mbslots">${slots}</div>
         <div class="mskills">${skills}</div></div>

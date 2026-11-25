@@ -669,3 +669,11 @@
 
 **後續平衡**（需求原文：「用方案1 改完上版」）：烏龍茶燃燒瓶的魔法陣倍率 ×2～6 改成 ×1.5～2.5（`lp(1.5, 2.5, 1)`）。10 級在魔法陣上一瓶 120%×2.5×6 秒＝1,800%（每秒平均 225%），比特幣陣必暴＋證照＋易傷全疊約 6,100%（原本約 14,700%）。
 
+
+## 第 43 輪：PC Chrome 騎士「外觀」沒有選項（廣告擋除誤殺）（2026-11-25）
+**需求**：「貓狗裝盔甲 我用 PC Chrome 開，結果外觀沒有選項，我用 Mac 是有，手機 Chrome 也有。」（附截圖：外觀分頁只剩預覽與「恢復預設」）
+**做法**
+- 原因：外觀的每一列用 class `adrow`，EasyList（AdBlock／uBlock 等廣告擋除外掛預設清單）有通用規則 `##.adrow`，會把這些元素藏起來；PC 的 Chrome 有裝擋廣告，Mac／手機沒裝，所以只有 PC 看不到。認養、公會、家具等用同一個 class 的畫面也會被藏。
+- 把 `ad` 開頭的 class 全部改名：`adrow`→`krow`、`adform`→`kform`、`adprev`→`kprev`、`adgo`→`kgo`、`adopt`→`kadopt`（`data-adgo`／`data-adopt` 不是 class，不受影響）。
+- 拿現有 EasyList 通用隱藏規則比對 style.css 所有 class 與頁面所有 id，沒有其他撞名。
+**驗證**：puppeteer（Edge，swiftshader）1280×800、1920×1080、630×1100 開騎士外觀：6 列選項都有高度，無 page error。

@@ -419,8 +419,8 @@ function barClick(d) {
 }
 function loadHtml() {
   const S = G.S;
-  return `<div class="adrow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}<button class="btn sm gold" data-kgo="tree">📜 ${t('到技能樹拖技能進來')}</button></div>
-    <div class="adrow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
+  return `<div class="krow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}<button class="btn sm gold" data-kgo="tree">📜 ${t('到技能樹拖技能進來')}</button></div>
+    <div class="krow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
 }
 function loadSet(spec) {
   const S = G.S, [k] = spec.split(':');
@@ -454,19 +454,19 @@ function shelterHtml() {
   const stepper = k => `<div class="stp"><span>${{ atk: '⚔', def: '🛡', hp: '❤' }[k]}</span><button class="btn sm" data-ad="st:${k}:-1" ${a.st[k] <= 0 ? 'disabled' : ''}>−</button><b>${a.st[k]}</b><button class="btn sm" data-ad="st:${k}:1" ${used >= max ? 'disabled' : ''}>＋</button></div>`;
   const pid = previewPet(o);
   return `<p class="npc">🧑‍⚕️ ${t('志工：「每一隻都在等一個家……順便等一副盔甲。想要什麼樣的孩子？」')}</p>
-  <div class="adopt">
-    <div class="adprev">${img(A.pet(pid, 0), 88)}<b>${esc(G.game.cleanName(a.name)) || t(B.n)}</b><small>${t(B.n)}・${t(G.game.poseOf(a.pose).n)}・${cells}${t('格')}</small></div>
-    <div class="adform">
-      <div class="adrow"><b>1. ${t('貓還是狗')}</b><div class="chips">${chip('kind', 'cat', '🐱 ' + t('貓'), a.kind === 'cat')}${chip('kind', 'dog', '🐶 ' + t('狗'), a.kind === 'dog')}</div></div>
-      <div class="adrow"><b>2. ${t('品種')}</b><div class="chips">${breeds}</div></div>
-      <div class="adrow"><b>3. ${t('姿勢版型')}</b><div class="pchips">${poses}</div></div>
-      <div class="adrow"><b>4. ${t('毛色')}</b>（${t(D.COATS[o.coat].n)}）<div class="chips">${coats}</div><b>${t('花紋')}</b><div class="chips">${pats}</div></div>
-      <div class="adrow"><b>5. ${t('命名')}</b><input id="adName" maxlength="${D.NAME_MAX}" value="${esc(a.name)}" placeholder="${esc(t(B.n))}" autocomplete="off"></div>
-      <div class="adrow"><b>6. ${t('能力值')}</b><div class="chips">${chip('custom', '0', '🎲 ' + t('隨機（總和 {a}～{b}）', { a: lo, b: hi }), !a.custom)}${chip('custom', '1', '✍ ' + t('自訂（+🥫{n}）', { n: Math.ceil((D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells) / D.CAN_RATE) }), a.custom)}</div>
+  <div class="kadopt">
+    <div class="kprev">${img(A.pet(pid, 0), 88)}<b>${esc(G.game.cleanName(a.name)) || t(B.n)}</b><small>${t(B.n)}・${t(G.game.poseOf(a.pose).n)}・${cells}${t('格')}</small></div>
+    <div class="kform">
+      <div class="krow"><b>1. ${t('貓還是狗')}</b><div class="chips">${chip('kind', 'cat', '🐱 ' + t('貓'), a.kind === 'cat')}${chip('kind', 'dog', '🐶 ' + t('狗'), a.kind === 'dog')}</div></div>
+      <div class="krow"><b>2. ${t('品種')}</b><div class="chips">${breeds}</div></div>
+      <div class="krow"><b>3. ${t('姿勢版型')}</b><div class="pchips">${poses}</div></div>
+      <div class="krow"><b>4. ${t('毛色')}</b>（${t(D.COATS[o.coat].n)}）<div class="chips">${coats}</div><b>${t('花紋')}</b><div class="chips">${pats}</div></div>
+      <div class="krow"><b>5. ${t('命名')}</b><input id="adName" maxlength="${D.NAME_MAX}" value="${esc(a.name)}" placeholder="${esc(t(B.n))}" autocomplete="off"></div>
+      <div class="krow"><b>6. ${t('能力值')}</b><div class="chips">${chip('custom', '0', '🎲 ' + t('隨機（總和 {a}～{b}）', { a: lo, b: hi }), !a.custom)}${chip('custom', '1', '✍ ' + t('自訂（+🥫{n}）', { n: Math.ceil((D.CUSTOM_STAT_FEE + D.CUSTOM_STAT_CELL * cells) / D.CAN_RATE) }), a.custom)}</div>
         ${a.custom ? `<div class="stps">${['atk', 'def', 'hp'].map(stepper).join('')}</div><small class="dim">${t('可分配 {n} 點，剩 {r} 點', { n: max, r: max - used })}</small>` : ''}</div>
-      <div class="adrow"><b>7. ✨ ${t('訂製特效（很貴，+🥫{n}）', { n: Math.ceil(D.CUSTOM_MECH_FEE / D.CAN_RATE) })}</b><div class="chips">${chip('mech', '', t('不要'), !a.mech)}${Object.entries(D.MECH).map(([k, n]) => chip('mech', k, '✨ ' + t(n), a.mech === k)).join('')}</div>
+      <div class="krow"><b>7. ✨ ${t('訂製特效（很貴，+🥫{n}）', { n: Math.ceil(D.CUSTOM_MECH_FEE / D.CAN_RATE) })}</b><div class="chips">${chip('mech', '', t('不要'), !a.mech)}${Object.entries(D.MECH).map(([k, n]) => chip('mech', k, '✨ ' + t(n), a.mech === k)).join('')}</div>
         <small class="dim">${t('放進穿著的盔甲才有效，同一種重複無效')}</small></div>
-      <div class="adgo"><span>${t('認養費')} <b>🥫${cost}</b>　<small class="dim">${t('現有')} 🥫${S.cans}</small> <button class="btn sm" data-exch>⇄ ${t('兌換')}</button></span>
+      <div class="kgo"><span>${t('認養費')} <b>🥫${cost}</b>　<small class="dim">${t('現有')} 🥫${S.cans}</small> <button class="btn sm" data-exch>⇄ ${t('兌換')}</button></span>
         <button class="btn gold big" data-adgo>🐾 ${t('認養！')}</button></div>
     </div>
   </div>`;
@@ -507,14 +507,14 @@ function dollHtml() {
   return `<p class="npc">🧵 ${t('裁縫：「顏色隨便換不用錢！頭飾要買，戴上去比武的時候特別帥。」')}</p>
   <div class="doll">
     <div class="dprev">${img(big, 130)}${img(A.fighter(look, "attack", null, 0), 70)}</div>
-    <div class="adform">
-      <div class="adrow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div></div>
-      <div class="adrow"><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div></div>
-      <div class="adrow"><b>🔰 ${t('胸口 logo')}</b><div class="chips">${logos}</div><div class="chips">${sw('logoCol', D.DOLL_COLORS)}</div></div>
-      <div class="adrow"><b>🪶 ${t('頭部毛飾顏色')}</b><div class="chips">${sw('plume', D.DOLL_COLORS)}</div></div>
-      <div class="adrow"><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
-      <div class="adrow"><b>👑 ${t('頭飾')}</b><div class="chips">${hats}</div></div>
-      <div class="adgo"><button class="btn sm" data-dollreset>${t('恢復預設')}</button></div>
+    <div class="kform">
+      <div class="krow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div></div>
+      <div class="krow"><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>🔰 ${t('胸口 logo')}</b><div class="chips">${logos}</div><div class="chips">${sw('logoCol', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>🪶 ${t('頭部毛飾顏色')}</b><div class="chips">${sw('plume', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>👑 ${t('頭飾')}</b><div class="chips">${hats}</div></div>
+      <div class="kgo"><button class="btn sm" data-dollreset>${t('恢復預設')}</button></div>
     </div>
   </div>`;
 }
