@@ -94,7 +94,7 @@ function start() {
   if (autoWas == null) { autoWas = !!G.S.autoCast; G.S.autoCast = true; } // 訓練時自動放技能（離開時恢復原本的設定）
   G.CB.focus(dummy); show();
 }
-function stop() { run = false; G.CB.peace(dummy, true); G.CB.focus(null); show(); } // 第 50 輪：按停止全體停手
+function stop() { run = false; G.CB.peace(dummy, true); clearDummy(); G.CB.focus(null); show(); } // 第 50 輪：按停止全體停手；第 53 輪：木頭人負面狀態全部清掉
 
 // 第 49 輪：技能配置改了（暫停時改、或沒暫停直接開技能樹改）→ 清掉原本觸發的 buff、召喚物，DPS 重新計算
 // 第 52 輪：木頭人身上的負面狀態（中毒、流血、破防…）清掉、補滿血
