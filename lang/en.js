@@ -1696,5 +1696,7 @@ Object.assign(G.I18N["en"], {
   "鎖住的 {n} 隻不會刪除。": "The {n} locked ones won't be removed.",
   "🔒 鎖住了 {n} 隻": "🔒 Locked {n}",
   "🔓 解鎖了 {n} 隻": "🔓 Unlocked {n}",
-  "（空的）": "(empty)"
+  "（空的）": "(empty)",
+  "被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下毒傷的 {v2} 倍，並把毒傳染給 {v3} 公尺內最多 {j} 隻敵人": "Passive: when you or your partner hit a poisoned enemy, {v}% chance to detonate it: deal {v2}× the remaining poison damage at once and spread the poison to up to {j} enemies within {v3}m",
+  "被動：被飛彈打中的敵人 {v3} 秒內受到的傷害 +{v}%、被暴擊的機率 +{v2}%、受到的暴擊傷害 +{v2}%；可以疊 3 層（每次被飛彈打中加 1 層、重新計時）": "Passive: enemies hit by missiles take +{v}% damage, +{v2}% chance to be crit and +{v2}% crit damage taken for {v3}s; stacks up to 3 (each missile hit adds a stack and refreshes the timer)"
 });

@@ -294,7 +294,7 @@ function hit(a, d, mul = 1, opt = {}) {
   let crit = has(a, 'nocrit') ? false : !opt.noCrit && (opt.crit || has(a, 'allcrit') || a.critN > 0 || R() * 100 < critOf(a) + (opt.critAdd || 0) + mkN(d) * ((d.mslMk && d.mslMk.crit) || 0)); // 第 54 輪：追蹤標記：被暴擊機率
   if (a.critN > 0 && !opt.dot && crit) a.critN--;
   if (a.ps && a.ps.hedge && !opt.dot) a.hedgeN = crit ? 0 : (a.hedgeN || 0) + a.ps.hedge;
-  if (crit) dmg *= (D.CRIT_MUL + (critDmgOf(a) + sv(d, 'critMe')) / 100) * (opt.critMul || 1);
+  if (crit) dmg *= (D.CRIT_MUL + (critDmgOf(a) + sv(d, 'critMe') + mkN(d) * ((d.mslMk && d.mslMk.crit) || 0)) / 100) * (opt.critMul || 1); // 第 56 輪：追蹤標記：受到的暴擊傷害
   let blk = false;
   const bk = Math.min(75, (d.blk || 0) * x2(d) + (d.team === 0 ? sqPs('girlBlk') + sv(d, 'blkSt') : 0)); // 第 40 輪：狗與小女孩：全體都能格擋
   if (bk && !opt.dot && R() * 100 < bk) { dmg *= 0.3; blk = true; }
@@ -325,7 +325,8 @@ function teamPs(a, k) { const o = a.owner || a; return Math.max((o.ps && o.ps[k]
 function toxBurst(a, d) {
   const ps_ = d.st.filter(b => b.k === 'poison'); let v = 0; for (const b of ps_) v += b.v * b.t;
   d.st = d.st.filter(b => b.k !== 'poison'); float(d, t('毒爆！'), '#76ff03', true);
-  const n = foes(a).filter(e => e !== d && dist(e, d) < (teamPs(a, 'toxR') || 3.5)).slice(0, 2); // 第 54 輪：傳染範圍 4～9 公尺
+  const o_ = a.owner || a, kl = Math.max((o_.lvOf && o_.lvOf('k_chain')) || 0, (P && P.lvOf && P.lvOf('k_chain')) || 0), cnt = kl ? D.SKILLS.k_chain.jv(kl) : 2; // 第 56 輪：傳染 2～20 隻
+  const n = foes(a).filter(e => e !== d && dist(e, d) < (teamPs(a, 'toxR') || 3.5)).sort((x, y) => dist(x, d) - dist(y, d)).slice(0, cnt); // 第 54 輪：傳染範圍 4～9 公尺
   for (const e of n) for (const b of ps_) addSt(e, 'poison', b.v, Math.max(2, b.t), a);
   v *= teamPs(a, 'toxMul') || 1; // 第 54 輪：毒傷 ×1.2～2
   if (v >= 1) { const tg0 = dmgTag; dmgTag = 'k_chain'; try { damage(d, Math.round(v), a); } finally { dmgTag = tg0; } }

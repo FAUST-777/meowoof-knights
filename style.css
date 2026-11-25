@@ -661,5 +661,10 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .pchk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
 .pchk input { width: 18px; height: 18px; cursor: pointer; accent-color: #c0392b; }
 .row .pchk { align-self: center; padding-right: 2px; }
-.row.psel { outline: 2px solid #c0392b; outline-offset: -2px; }
+.row.pchosen { outline: 2px solid #c0392b; outline-offset: -2px; } /* 第 56 輪：改名（.psel 跟比武大會的下拉選單撞名，手機版卡片被縮成 32vw） */
+.pbatch.float { position: sticky; top: 0; z-index: 5; background: #fff8e7; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); border: 2px solid #c0392b; }
+@media (max-width: 760px) {
+  .pbatch.float { position: fixed; left: 8px; right: 8px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 70; margin: 0; padding: 8px; justify-content: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+  .pbatch.float + .list { padding-bottom: 70px; }
+}
 [data-pdel] small { font-size: 10px; margin-left: 2px; }

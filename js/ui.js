@@ -79,7 +79,8 @@ UI.enter = function (k) {
 // ── 面板 ─────────────────────────────────────────────────────────────
 UI.render = () => { if (UI.sheet) renderSheet(); };
 UI.openSheet = function (k) { UI.sheet = k; $('#sheet').hidden = false; renderSheet(); $('#sheetBody').scrollTop = 0; }; // 打開時一律從最上面開始（看得到配置盔甲＋技能樹）
-UI.closeSheet = function () { UI.sheet = null; $('#sheet').hidden = true; UI.hud(); G.game.save(); };
+UI.closeSheet = function () { if (UI.petSel) UI.petSel.clear(); UI.sheet = null; // 第 56 輪：離開介面就清空貓狗勾選
+  $('#sheet').hidden = true; UI.hud(); G.game.save(); };
 function renderSheet() {
   const k = UI.sheet; if (!k) return;
   const title = { exchange: '📡 ' + t('納斯達克交易所'), cards: '🃏 ' + t('Boss 卡'), guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
@@ -251,14 +252,14 @@ function petsHtml() {
   for (const u of [...sel]) if (!S.pets.some(p => p.u === u)) sel.delete(u);
   const chosen = S.pets.filter(p => sel.has(p.u)), delOk = chosen.filter(p => !p.lock), back = delOk.reduce((a, p) => a + D.PET_REFUND(p.sp), 0);
   return `<p class="dim small">${t('共 {n} 隻。按上面的「配置盔甲」把牠們塞進去；想要專屬的貓狗就去「浪浪動物之家」。', { n: S.pets.length })}</p>
-    <div class="pbatch"><label class="pchk"><input type="checkbox" data-pall ${chosen.length && chosen.length === S.pets.length ? 'checked' : ''}> ${t('全選')}</label>
+    <div class="pbatch ${chosen.length ? 'float' : ''}"><label class="pchk"><input type="checkbox" data-pall ${chosen.length && chosen.length === S.pets.length ? 'checked' : ''}> ${t('全選')}</label>
       <span class="dim small">${t('已選 {n} 隻', { n: chosen.length })}</span>
       <button class="btn sm" data-pbatch="lock" ${chosen.length ? '' : 'disabled'}>🔒 ${t('鎖住')}</button><button class="btn sm" data-pbatch="unlock" ${chosen.length ? '' : 'disabled'}>🔓 ${t('解鎖')}</button>
       <button class="btn sm" data-pbatch="del" ${delOk.length ? '' : 'disabled'}>🗑 ${t('刪除')}${delOk.length ? ` 🥫+${back}` : ''}</button></div><div class="list">` +
     S.pets.slice().sort((a, b) => D.PET_ORDER.indexOf(a.sp) - D.PET_ORDER.indexOf(b.sp)).map(p => {
       const P = D.PETS[p.sp], inA = K.placed(S, S.armor, p.u);
       // 第 39 輪：鎖住（不能刪）／刪除（整理拼圖清單）
-      return `<div class="row ${inA ? 'on' : ''} ${sel.has(p.u) ? 'psel' : ''}"><label class="pchk"><input type="checkbox" data-psel="${p.u}" ${sel.has(p.u) ? 'checked' : ''}></label>${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${p.lock ? '🔒 ' : ''}${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn plk">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}<button class="btn sm ${p.lock ? 'gold' : ''}" data-plock="${p.u}" title="${t(p.lock ? '解鎖' : '鎖住')}">${p.lock ? '🔒' : '🔓'}</button><button class="btn sm" data-pdel="${p.u}" ${p.lock ? 'disabled' : ''} title="${t('刪除')}">🗑<small>🥫${D.PET_REFUND(p.sp)}</small></button></div></div>`;
+      return `<div class="row ${inA ? 'on' : ''} ${sel.has(p.u) ? 'pchosen' : ''}"><label class="pchk"><input type="checkbox" data-psel="${p.u}" ${sel.has(p.u) ? 'checked' : ''}></label>${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${p.lock ? '🔒 ' : ''}${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn plk">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}<button class="btn sm ${p.lock ? 'gold' : ''}" data-plock="${p.u}" title="${t(p.lock ? '解鎖' : '鎖住')}">${p.lock ? '🔒' : '🔓'}</button><button class="btn sm" data-pdel="${p.u}" ${p.lock ? 'disabled' : ''} title="${t('刪除')}">🗑<small>🥫${D.PET_REFUND(p.sp)}</small></button></div></div>`;
     }).join('') + '</div>';
 }
 // 刪除貓狗：從清單和每套盔甲拿掉，退罐罐
@@ -336,7 +337,7 @@ function knightIcon() {
   g.imageSmoothingEnabled = false; g.drawImage(src, 4, 3 + src.height - 36, 20, 20, 0, 0, 20, 20);
   $('#btnKnight').innerHTML = `<img class="pxi" src="${c.toDataURL()}" alt="">`;
 }
-UI.openKnight = function (tab) { if (tab) UI.tab.knight = tab; (G.S.seen ||= {}).k = 1; UI.hud(); UI.openSheet('knight'); };
+UI.openKnight = function (tab) { if (UI.petSel) UI.petSel.clear(); if (tab) UI.tab.knight = tab; (G.S.seen ||= {}).k = 1; UI.hud(); UI.openSheet('knight'); };
 // 第 26 輪：詳細能力值（拼圖畫面、騎士面板共用）
 const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 {n}% 時受到傷害 -{v}%', nine: '九命：致命傷害時回復 {v}% 體力', risk: '受到傷害 +{v}%', critStack: '每次暴擊攻擊 +{v}%（最多 5 層）',
   critLeech: '暴擊時回復傷害的 {v}%', stopLoss: '停損護盾 {v}% 最大體力', healP: '受到的治療 +{v}%', summonP: '召喚物攻擊和體力 +{v}%', ooc: '脫離戰鬥每秒多回復 {v}%', castHeal: '放技能回復 {v}% 體力',
@@ -688,7 +689,7 @@ UI.init = function () {
     if (d.closesheet != null) UI.closeSheet();
     if (d.enter) UI.enter(d.enter);
     if (d.adopt != null) act();
-    if (d.tab) { const [s, k] = d.tab.split(':'); UI.tab[s] = k; renderSheet(); }
+    if (d.tab) { const [s, k] = d.tab.split(':'); if (UI.tab[s] !== k) UI.petSel.clear(); UI.tab[s] = k; renderSheet(); } // 第 56 輪：換分頁也清空勾選
     if (d.buy) { const [ty, id] = d.buy.split(':'); buy(ty, id); }
     if (d.equip) { const [ty, id] = d.equip.split(':'); G.S[ty] = id; G.game.save(); renderSheet(); UI.hud(); if (ty === 'armor' && !K.pack(G.S).length) UI.toast(t('這套盔甲還是空的喔')); }
     if (d.fight) { const [m, i] = d.fight.split(':'); if (m === 'duel') { UI.closeSheet(); UI.duelPrep(+i); } else if (G.J.start(m, +i)) UI.closeSheet(); else renderSheet(); }
