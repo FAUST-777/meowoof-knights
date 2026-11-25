@@ -895,3 +895,5 @@
 | 毒爆連鎖（毒傷倍率／範圍） | ×1.2／4 公尺 | ×1.6／6.2 公尺 | ×2／9 公尺 |
 
 **驗證**（puppeteer，桌機＋手機，0 page error）：說明 1／5／10 級數字如上；力量費洛蒙 1 級主角 +19.8%、夥伴 +1.7%，10 級 +60%／+5%；訓練場飛彈打木頭人疊到 3 層、15 秒、每層 15%／22%，停止後清掉；第 50、51 輪回歸通過；`node tools/check-boss-art.js` 通過。
+
+**上版紀錄（第 54 輪）**：推 `main` 時 GitHub 回 500，重試後推上去，但 Vercel 沒有收到 GitHub 的通知、沒有自動部署（空 commit 再推一次也沒有）。改用 `vercel deploy --prod` 從本機（dev＝main）直接部署，`vercel curl` 確認線上是 r54。之後 meowoof-knights.vercel.app 對 curl／無頭瀏覽器回「Vercel Security Checkpoint」（403），其他專案正常，可能是 Vercel 防火牆（Attack Challenge／自動防護）在擋，沒有動防火牆設定。
