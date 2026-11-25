@@ -305,23 +305,52 @@ const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 
   critLeech: '暴擊時回復傷害的 {v}%', stopLoss: '停損護盾 {v}% 最大體力', healP: '受到的治療 +{v}%', summonP: '召喚物攻擊和體力 +{v}%', ooc: '脫離戰鬥每秒多回復 {v}%', castHeal: '放技能回復 {v}% 體力',
   frenzy: '每少 10% 體力攻速 +{v}%', summonLeech: '召喚物傷害的 {v}% 回到你身上', summonMax: '骷髏數量上限 +{v}', auraP: '靈氣效果 +{v}%', thornStun: '反彈時 {v}% 機率暈眩',
   rSword: '普攻變成遠程飛劍（{v}% 傷害）', circleR: '魔法陣範圍 +{v}%', skillDmg: '技能傷害 +{v}%', cdrP: '技能冷卻 -{v}%', girlRegen: '踩在魔法陣上每秒回復 {v}% 體力', girlFire: '踩在燃燒範圍裡傷害 +{v}%', girlBlk: '全體格擋 +{v}%', truth: '夥伴體力 +{v}%' };
-UI.statsDetail = function (st) {
+// 第 47 輪：F＝CB.final(u)（戰鬥裡的最終數值）；有給就顯示最終值，括號是盔甲＋被動的基礎值
+const finalGrid = (F, st) => {
+  const f = F.f, b = F.base, row = (ic, n, v, bv) => `<div>${ic} ${t(n)}<b>${v}${bv != null && String(bv) !== String(v) ? ` <small class="sdb">(${bv})</small>` : ''}</b></div>`;
+  const pc = (v, plus) => (v ? (plus && v > 0 ? '+' : '') + v + '%' : '—');
+  return `<div class="sdet sd3">
+    ${row('⚔', '攻擊', f.atk, b.atk)}${row('🛡', '防禦', f.def, b.def)}${row('❤', '體力', f.hp)}
+    ${row('⚡', '攻速', pc(f.aspd, 1), pc(b.aspd, 1))}${row('⏱', '攻擊間隔', f.gap + 's')}${f.move != null ? row('🏃', '走路速度', pc(f.move, 1)) : row('🛡', '受到傷害減免', pc(f.dr))}
+    ${row('💥', '暴擊率', f.crit + '%', b.crit + '%')}${row('🔥', '暴擊傷害', f.critDmg + '%', b.critDmg + '%')}${row('💨', '閃避', f.dodge + '%', b.dodge + '%')}
+    ${row('🔰', '格擋率', f.blk + '%', b.blk + '%')}${row('🌵', '反彈', pc(f.thorns), pc(b.thorns))}${row('🩸', '吸血', pc(f.leech), pc(b.leech))}
+    ${row('💗', '回血', f.regen ? f.regen + '%/s' : '—', b.regen ? b.regen + '%/s' : '—')}${row('⏳', '技能冷卻', f.cdr ? '-' + f.cdr + '%' : '—', b.cdr ? '-' + b.cdr + '%' : '—')}${row('✨', '技能傷害', pc(f.skillDmg, 1))}
+    ${f.regenHp ? row('🖨', '每秒回復', '+' + f.regenHp) : ''}${f.move != null && f.dr ? row('🛡', '受到傷害減免', pc(f.dr)) : ''}
+    ${st ? row('🐎', '衝鋒攻擊', st.joustAtk) + row('🐾', '盔甲裡', t('{n} 隻', { n: st.count })) + row('🏆', '戰力', K.power(st)) : ''}</div>
+    <p class="dim small">${t('顯示的是戰鬥中的最終數值（已算進靈氣、被動、夥伴、石魔人等加成），括號裡是盔甲＋自己被動的基礎值。')}${F.tmp || F.bad ? ' ' + t('目前身上有 {a} 個增益、{b} 個負面狀態，也算進去了。', { a: F.tmp, b: F.bad }) : ''}</p>
+    ${F.team.length ? `<div class="sdx"><b>🌐 ${t('團隊／靈氣加成')}</b>${F.team.map(([ic, s_, v]) => `<span class="cdchip">${ic} ${t(s_, { v })}</span>`).join('')}</div>` : ''}`;
+};
+const psChips = ps => Object.entries(PSN).filter(([k]) => ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(ps[k]), n: ps.lowThr || 40 })}</span>`);
+UI.statsDetail = function (st, F) {
   const S = G.S, SK = G.SK, gap = D.ATK_GAP / Math.max(0.3, 1 + st.aspd / 100);
   const row = (ic, n, v) => `<div>${ic} ${t(n)}<b>${v}</b></div>`;
-  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - st.cdr / 100))}s</b></span>`; });
+  const cdr = F ? F.f.cdr : st.cdr;
+  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - cdr / 100))}s</b></span>`; });
   const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
   const mechs = Object.keys(st.mech).filter(k => D.MECH[k]).map(k => `<span class="cdchip mech">✨ ${t(D.MECH[k])}</span>`);
-  const extra = Object.entries(PSN).filter(([k]) => st.ps[k]).map(([k, s]) => `<span class="cdchip">${t(s, { v: r1(st.ps[k]), n: st.ps.lowThr || 40 })}</span>`);
-  return `<div class="sdet sd3">
+  const extra = psChips(st.ps);
+  return `${F ? finalGrid(F, st) : `<div class="sdet sd3">
     ${row('⚔', '攻擊', st.atk)}${row('🛡', '防禦', st.def)}${row('❤', '體力', st.hp)}
     ${row('⚡', '攻速', '+' + st.aspd + '%')}${row('⏱', '攻擊間隔', Math.round(gap * 100) / 100 + 's')}${row('🏃', '走路速度', '+' + (st.move || 0) + '%')}
     ${row('💥', '暴擊率', Math.round(st.crit) + '%')}${row('🔥', '暴擊傷害', Math.round(D.CRIT_MUL * 100 + st.critDmg) + '%')}${row('💨', '閃避', r1(st.dodge) + '%')}
     ${row('🔰', '格擋率', st.blk + '%')}${row('🌵', '反彈', st.thorns ? r1(st.thorns) + '%' : '—')}${row('🩸', '吸血', st.leech ? r1(st.leech) + '%' : '—')}
     ${row('💗', '回血', st.regen ? r1(st.regen) + '%/s' : '—')}${row('⏳', '技能冷卻', st.cdr ? '-' + st.cdr + '%' : '—')}${row('✨', '技能傷害', st.mech.skill ? '+30%' : '—')}
-    ${row('🐎', '衝鋒攻擊', st.joustAtk)}${row('🐾', '盔甲裡', t('{n} 隻', { n: st.count }))}${row('🏆', '戰力', K.power(st))}</div>
+    ${row('🐎', '衝鋒攻擊', st.joustAtk)}${row('🐾', '盔甲裡', t('{n} 隻', { n: st.count }))}${row('🏆', '戰力', K.power(st))}</div>`}
     ${cds.length ? `<div class="sdx"><b>⏳ ${t('技能冷卻')}</b>${cds.join('')}</div>` : ''}
     ${auras.length ? `<div class="sdx"><b>🌸 ${t('開著的靈氣')}</b>${auras.join('')}</div>` : ''}
     ${mechs.length ? `<div class="sdx"><b>✨ ${t('特殊貓狗')}</b>${mechs.join('')}</div>` : ''}
+    ${extra.length ? `<div class="sdx"><b>📜 ${t('被動加成')}</b>${extra.join('')}</div>` : ''}`;
+};
+// 第 47 輪：夥伴的詳細能力值（冒險者公會 → 夥伴）
+UI.mateDetail = function () {
+  const u = G.CB.mate(); if (!u) return '';
+  const F = G.CB.final(u), SK = G.SK, M = u.M;
+  const cds = (G.GD ? G.GD.mateBar() : []).map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - F.f.cdr / 100))}s</b></span>`; });
+  const auras = SK.auras(M).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
+  const extra = psChips(u.ps || {});
+  return `${finalGrid(F, null)}
+    ${cds.length ? `<div class="sdx"><b>⏳ ${t('技能冷卻')}</b>${cds.join('')}</div>` : ''}
+    ${auras.length ? `<div class="sdx"><b>🌸 ${t('開著的靈氣')}</b>${auras.join('')}</div>` : ''}
     ${extra.length ? `<div class="sdx"><b>📜 ${t('被動加成')}</b>${extra.join('')}</div>` : ''}`;
 };
 // 這套盔甲加了什麼（拼圖畫面、記住的組合 👁）
@@ -340,7 +369,7 @@ function knightHtml() {
   const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['load', '📋 ' + t('技能列')]];
   const body = { look: dollHtml, pets: petsHtml, gear: gearHtml, load: loadHtml }[tab]();
   return `<div class="kquick"><button class="btn gold ${seen.pack ? '' : 'blink'} ${np ? 'dot' : ''}" data-kgo="pack">🧩 ${t('配置盔甲')}<small>${np ? t('新貓狗 {n}', { n: np }) : Math.round(st.fill * 100) + '%'}</small></button><button class="btn ${S.sp ? 'gold dot' : ''}" data-kgo="tree">📜 ${t('技能樹')}<small>${S.sp ? t('技能點 {n}', { n: S.sp }) : 'Lv ' + S.lv}</small></button><button class="btn ${S.cardNew ? 'gold dot' : ''}" data-kgo="cards">🃏 ${t('Boss 卡')}<small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small></button></div>
-    <div class="kst">⚔${st.atk} 🛡${st.def} ❤${st.hp} ⚡+${st.aspd}% 💥${Math.round(st.crit)}%　<button class="btn sm" data-kstat>📊 ${t('詳細能力值')}</button>　<span class="dim">${t('戰力')} ${K.power(st)}・${t('擊倒')} ${G.S.stats.kill || 0}・${t('救出')} 🐾${G.S.stats.rescue || 0}</span></div>
+    <div class="kst">${(F => `⚔${F.atk} 🛡${F.def} ❤${F.hp} ⚡+${F.aspd}% 💥${Math.round(F.crit)}%`)(G.CB && G.CB.player() ? G.CB.final(G.CB.player()).f : st)}　<button class="btn sm" data-kstat>📊 ${t('詳細能力值')}</button>　<span class="dim">${t('戰力')} ${K.power(st)}・${t('擊倒')} ${G.S.stats.kill || 0}・${t('救出')} 🐾${G.S.stats.rescue || 0}</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="knight:${k}">${n}</button>`).join('')}</div>${body}`;
 }
 // 裝備：只列已經擁有的，點了就換上
@@ -606,7 +635,7 @@ UI.init = function () {
     if (d.house != null) buyHouse();
     if (d.well != null) searchWell();
     if (d.egg != null) eggTalk();
-    if (d.kstat != null) modal(`<h2>📊 ${t('詳細能力值')}</h2>${UI.statsDetail(K.stats(G.S))}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
+    if (d.kstat != null) modal(`<h2>📊 ${t('詳細能力值')}</h2>${UI.statsDetail(K.stats(G.S), G.CB && G.CB.player() ? G.CB.final(G.CB.player()) : null)}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
     if (d.duelgo != null) { closeModal(); UI._prep = null; UI.closeSheet(); G.CB.startDuel(+d.duelgo); return; }
     if (d.ad) adSet(d.ad);
     if (d.adgo != null) adGo();

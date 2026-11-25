@@ -42,7 +42,7 @@ SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', '
   'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP',
   'sacrifice', 'auraFlip', 'pain', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark', // 第 37 輪
   'wude', 'toxHeal', 'toxHealT', 'split', 'bloodCurse', 'berserk', 'swHp', 'swRegen', 'firewall', 'away', 'world',
-  'rSword', 'circleR', 'skillDmg', 'cdrP', 'girlRegen', 'girlFire', 'girlBlk', 'truth', 'lowThr', 'blkP']; // 第 38 輪、第 40 輪、第 45 輪
+  'rSword', 'circleR', 'skillDmg', 'cdrP', 'girlRegen', 'girlFire', 'girlBlk', 'truth', 'lowThr', 'blkP', 'armyAspd']; // 第 38 輪、第 40 輪、第 45 輪
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
   for (const [id, s] of Object.entries(D.SKILLS)) {

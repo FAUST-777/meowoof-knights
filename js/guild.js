@@ -67,7 +67,7 @@ function mateHtml() {
   }).join('');
   return `<div class="mate">
     <div class="mprev">${img(A.mate(m, 0, 'idle'), 120)}${img(A.mate(m, 0, 'attack'), 80)}
-      <div class="kst">Lv ${S.lv}　⚔${u ? Math.round(u.atk) : '-'} 🛡${u ? Math.round(u.def) : '-'} ❤${u ? u.max : '-'}</div></div>
+      <div class="kst">Lv ${S.lv}　⚔${u ? Math.round(u.atk) : '-'} 🛡${u ? Math.round(u.def) : '-'} ❤${u ? u.max : '-'}</div>${u ? `<button class="btn sm gold" data-gd="stat">📊 ${t('詳細能力值')}</button>` : ''}</div>
     <div class="kform">
       <div class="krow"><b>${t('名字')}</b><input id="mateName" maxlength="${D.NAME_MAX}" value="${esc(m.name)}" placeholder="${t('夥伴')}" autocomplete="off"></div>
       <div class="krow"><b>${t('性別')}</b><div class="chips"><button class="chip2 ${m.gender !== 'f' ? 'on' : ''}" data-gd="look:gender:m">👦 ${t('男生')}</button><button class="chip2 ${m.gender === 'f' ? 'on' : ''}" data-gd="look:gender:f">👧 ${t('女生')}</button></div></div>
@@ -90,6 +90,7 @@ GD.afterRender = function () {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
+  if (k === 'stat') { G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: esc(m.name || t('夥伴')) })}</h2>${G.UI.mateDetail()}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; } // 第 47 輪
   if (k === 'tab') tab = a;
   if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) { Q()[a] = 0; const B = D.BOUNTIES.find(x => x.id === a); if (B && G.RG) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); } } }
   if (k === 'drop') delete Q()[a];

@@ -303,10 +303,10 @@ D.SKILLS = {
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '💀', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
   n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{v}%÷2，持續 {d} 秒（冷卻 {cd} 秒）' },
-  n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), desc: '被動：每種骷髏的數量上限 +{v}' },
+  n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', ps2: 'armyAspd', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), v2: lp(20, 30, 0), desc: '被動：每種骷髏的數量上限 +{v}；全體（主角、夥伴、召喚物）攻速 +{v2}%' }, // 第 47 輪：加全體攻速
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '生命虹吸', icon: '🧪', type: 'passive', ps: 'summonLeech', req: ['n_curse'], v: l => 4 + 2 * l, desc: '被動：召喚物造成傷害的 {v}% 回到你身上' },
-  n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，所有召喚物傷害 +5%、防禦 +5%' },
+  n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，夥伴和所有召喚物攻擊 +10%、防禦 +15%、攻速 +10%' }, // 第 47 輪
 };
 D.SKILL_MAX = 10;
 // 召喚物（全部永久，直到被打倒）：hp＝你最大體力的幾倍、range 攻擊距離、spd 速度、h 圖的高度
@@ -439,7 +439,7 @@ D.MOBS = {
   salamander:{ n: '火蜥蜴',     hp: 320, atk: 34, def: 22, spd: 4.5, range: 1.5, gap: 1.1, h: 1.0, poison: 0.12, rescue: 0.08 },
   lavacrab:{ n: '熔岩巨蟹',     hp: 1400, atk: 52, def: 40, spd: 3.2, range: 2.6, gap: 1.4, h: 2.6, boss: true, rescue: 1, thorns: 15 },
   firespider:{ n: '火焰蜘蛛女王', hp: 1300, atk: 56, def: 30, spd: 4.8, range: 6, gap: 1.1, h: 2.4, ranged: '#ff6d00', boss: true, rescue: 1, poison: 0.18 },
-  tortoise:{ n: '火山巨龜',     hp: 2400, atk: 50, def: 90, spd: 1.8, range: 2.8, gap: 1.8, h: 3.4, boss: true, rescue: 1, thorns: 35, reflectAll: true },
+  tortoise:{ n: '火山巨龜',     hp: 2400, atk: 50, def: 90, spd: 1.8, range: 2.8, gap: 1.8, h: 3.4, boss: true, rescue: 1, thorns: 35 }, // 第 47 輪：只反彈近戰
 };
 D.mobScale = L => ({ hp: 1 + 0.2 * (L - 1) + 0.004 * (L - 1) ** 2, atk: 1 + 0.18 * (L - 1) + 0.005 * (L - 1) ** 2, def: 1 + 0.12 * (L - 1) });
 D.mobXp = (L, m) => Math.round((5 + L * 2.5) * (m.boss ? 12 : m.elite ? 2 : 1));
@@ -538,7 +538,7 @@ D.CARDS = {
   cerberus: { eff: 'aspd',    v: 15, skill: '三顆頭輪流狂咬，速度快到看不清楚。' },
   lavacrab: { eff: 'blk',     v: 19, step: 2, skill: '兩隻熔岩大鉗子夾起來超痛，碰到牠的殼還會被燙傷（反彈傷害）。' },
   firespider:{ eff: 'critDmg', v: 25, skill: '從遠方噴出火焰蛛絲，被打中會一直燒（中毒）。' },
-  tortoise: { eff: 'thorns',  v: 25, step: 3, skill: '背著一整座小火山，防禦高到不可思議，而且所有傷害都會反彈一部分回去。' },
+  tortoise: { eff: 'thorns',  v: 25, step: 3, skill: '背著一整座小火山，防禦高到不可思議，近戰打牠會被反彈一部分傷害回去。' }, // 第 47 輪
 };
 D.CARD_EFF = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', hpP: '體力 +{v}%', crit: '暴擊率 +{v}%', critDmg: '暴擊傷害 +{v}%', aspd: '攻速 +{v}%', leech: '吸血 +{v}%', cdr: '技能冷卻 -{v}%', thorns: '反彈傷害 +{v}%', blk: '格擋率 +{v}%', dodge: '閃避 +{v}%', regen: '每秒回復 {v}% 最大體力' };
 D.CARD_MAX = 5;
@@ -818,7 +818,7 @@ D.V_LINES = ['在不夜城，你要嘛成為傳奇，要嘛成為一具沒人記
 // ── 新的技能體系：精神異常（第 38 輪改名）（極端反轉）、飛彈快遞（垂直升空往下追蹤的飛彈，掛負面狀態）──
 D.TREES.push(
   { id: 'mad', n: '精神異常', icon: '🌀', desc: '極端反轉：召喚物被獻祭成自己的力量、輔助靈氣變成詛咒光環、負面狀態變成增益、吸血和回血變成別的能力' },
-  { id: 'msl', n: '飛彈快遞', icon: '🚀', desc: '垂直升空再往下追蹤的飛彈：掛中毒、流血、致盲、緩速、破防、虛弱；你和夥伴打有負面狀態的敵人更痛' },
+  { id: 'msl', n: '飛彈快遞', icon: '🚀', desc: '垂直升空再往下追蹤的飛彈：掛中毒、流血、致盲、緩速、破防、虛弱；每枚飛彈都有小範圍爆炸（旁邊的敵人吃一半傷害和同樣的效果）；你和夥伴打有負面狀態的敵人更痛' },
 );
 // ai：msl＝7 公尺內有敵人就放
 Object.assign(D.SKILLS, {
@@ -837,7 +837,7 @@ Object.assign(D.SKILLS, {
   k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
   k_weak:  { tree: 'msl', row: 1, col: 0, n: '弱點分析', type: 'passive', ps: 'debuffAmp', req: ['k_auto'], v: l => 4 + 2 * l, desc: '被動：你、夥伴和召喚物打身上有負面狀態的敵人，傷害 +{v}%' },
   k_clus:  { tree: 'msl', row: 1, col: 1, n: '集束飛彈', type: 'active', ai: 'msl', cd: 10, req: ['k_tox'], v: l => 55 + 8 * l, d: l => 4 + Math.floor(l / 3), desc: '主動：發射 {d} 枚小飛彈平均打附近的敵人，每枚 {v}% 傷害並造成流血（冷卻 {cd} 秒）' },
-  k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸波及旁邊的敵人（冷卻 {cd} 秒）' },
+  k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）' },
   k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', req: ['k_weak'], v: l => 8 + 2 * l, desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下的毒傷，並傳染給旁邊的敵人' },
   k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態' },
   k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', req: ['k_ap'], v: l => 5 + 2 * l, desc: '被動：被飛彈打中的敵人 5 秒內受到的傷害 +{v}%' },
@@ -872,15 +872,18 @@ Object.assign(D.SKILLS, {
   al_step:  { tree: 'alch', row: 0, col: 0, n: '閃身步', type: 'passive', ps: 'dodge', v: lp(5, 20, 0), desc: '被動：閃避 +{v}%' },
   al_sword: { tree: 'alch', row: 0, col: 1, n: '遙控煉金劍', type: 'passive', ps: 'rSword', ps2: 'aspdP', v: lp(75, 110, 0), v2: lp(1, 15, 0), jv: lp(1, 5, 0), kv: lp(1, 15, 0), desc: '被動：普攻改成遠程，丟出你現在裝備的劍（傷害是原本的 {v}%），攻速 +{k}%；劍打中敵人會分裂成 {j} 把，射向旁邊其他的敵人，分裂出去的劍打中也會再分裂，直到沒有別的敵人可以打' },
   al_tea:   { tree: 'alch', row: 0, col: 2, n: '半糖去冰珍奶', type: 'active', ai: 'buff', cd: 18, v: lp(50, 125, 0), d: lp(5, 7, 0), jv: lp(17, 27, 0), kv: lp(5, 12, 0), desc: '主動：全體喝下半糖去冰珍珠奶茶，{d} 秒內移動速度 +{j}%、閃避 +{k}%、攻速 +{v}%（冷卻 {cd} 秒）' },
-  al_human: { tree: 'alch', row: 1, col: 0, n: '人體煉成', type: 'active', ai: 'far', cd: 24, req: ['al_step'], v: lp(300, 1000, 0), d: () => 10, desc: '主動：從遠處複製一個敵人（王也可以，但是體型變小）：複製體幫你打架，各項數值是你的 20%，自帶嘲諷，{d} 秒後死亡；死掉時大爆炸，對周圍敵人造成你攻擊力 {v}% 的傷害（無視防禦）（冷卻 {cd} 秒）' },
-  al_land:  { tree: 'alch', row: 1, col: 1, n: '國土煉成陣', type: 'active', ai: 'far', cd: 16, req: ['al_sword'], v: lp(10, 20, 0), d: lp(6, 12, 0), jv: lp(10, 50, 0), kv: lp(5, 15, 0), desc: '主動：往遠處丟出魔法陣，持續 {d} 秒：踩到的敵人強制失去最大體力的 5%，並且中毒、流血、緩速、致盲、易傷；站在上面的敵人防禦 -{v}%、閃避 -{j}%、攻擊 -{k}%（冷卻 {cd} 秒）' },
+  al_human: { tree: 'alch', row: 1, col: 0, n: '人體煉成', type: 'active', ai: 'far', cd: 24, req: ['al_step'], v: () => 222, d: () => 10, // 第 47 輪：300～1000% → 222%
+    desc: '主動：從遠處複製一個敵人（王也可以，但是體型變小）：複製體幫你打架，各項數值是你的 20%，自帶嘲諷，{d} 秒後死亡；死掉時大爆炸，對周圍敵人造成你攻擊力 {v}% 的傷害（無視防禦）（冷卻 {cd} 秒）' },
+  al_land:  { tree: 'alch', row: 1, col: 1, n: '國土煉成陣', type: 'active', ai: 'far', cd: 16, req: ['al_sword'], v: lp(10, 20, 0), d: lp(6, 12, 0), jv: lp(10, 50, 0), kv: lp(5, 15, 0), desc: '主動：往遠處丟出魔法陣，持續 {d} 秒：踩到的敵人中毒、流血、緩速、致盲、易傷；站在上面的敵人防禦 -{v}%、閃避 -{j}%、攻擊 -{k}%；我方（主角、夥伴、召喚物）站在上面每秒回復 1% 體力、格擋 +15%、技能冷卻 -10%（冷卻 {cd} 秒）' }, // 第 47 輪：拿掉失去 5% 最大體力，改成我方加成
   al_btc:   { tree: 'alch', row: 1, col: 2, n: '比特幣煉成陣', type: 'active', ai: 'far', cd: 30, req: ['al_tea'], v: lp(77, 7, 0), d: lp(10, 20, 0), jv: lp(55, 77, 0), kv: lp(66, 85, 0), desc: '主動：花掉 💰{v}，往遠處丟出超大魔法陣，持續 {d} 秒：上面的敵人攻擊不會暴擊、被打必定暴擊、受到的暴擊傷害 +{j}%、移動速度 -{k}%（冷卻 {cd} 秒）' },
-  al_fire:  { tree: 'alch', row: 2, col: 0, n: '烏龍茶燃燒瓶', type: 'active', ai: 'far', cd: 8, req: ['al_human'], v: lp(40, 120, 0), d: lp(3, 6, 0), jv: lp(1.5, 2.5, 1), kv: lp(10, 30, 0), desc: '主動：往敵人丟燃燒瓶，在地上燒出一圈火 {d} 秒，每秒造成攻擊力 {v}% 的傷害；燃燒區也算魔法陣（吃得到證照、狗與小女孩）；敵人同時踩在其他魔法陣上，每秒傷害 ×{j}；火裡的敵人防禦 -{k}%（冷卻 {cd} 秒）' },
+  al_fire:  { tree: 'alch', row: 2, col: 0, n: '烏龍茶燃燒瓶', type: 'active', ai: 'far', cd: 8, req: ['al_human'], v: lp(40, 120, 0), d: lp(3, 6, 0), jv: () => 1.2, kv: lp(10, 30, 0), desc: '主動：往敵人丟燃燒瓶，在地上燒出一圈火 {d} 秒，每秒造成攻擊力 {v}% 的傷害；燃燒區也算魔法陣（吃得到證照、狗與小女孩）；敵人同時踩在其他魔法陣上，每秒傷害 ×{j}；火裡的敵人防禦 -{k}%（冷卻 {cd} 秒）' },
   al_cert:  { tree: 'alch', row: 2, col: 1, n: '國家鍊金師證照', type: 'passive', ps: 'circleR', ps2: 'skillDmg', ps3: 'cdrP', req: ['al_land'], v: lp(20, 50, 0), v2: lp(15, 30, 0), v3: lp(5, 15, 0), jv: lp(15, 30, 0), kv: lp(5, 15, 0), desc: '被動：所有魔法陣範圍 +{v}%；你和夥伴的技能傷害 +{j}%、技能冷卻 -{k}%' },
   al_girl:  { tree: 'alch', row: 2, col: 2, n: '狗與小女孩', type: 'passive', ps: 'girlRegen', ps2: 'girlFire', ps3: 'girlBlk', req: ['al_btc'], v: lp(1, 7, 0), v2: lp(10, 22, 0), v3: lp(20, 30, 0), jv: lp(10, 22, 0), kv: lp(20, 30, 0), desc: '被動：全體踩在任何魔法陣上，每秒回復 {v}% 體力；踩在燃燒範圍裡傷害 +{j}%；全體格擋 +{k}%（就算本來不會格擋也可以）' },
   al_ult:   { tree: 'alch', row: 3, col: 1, n: '真理之門', type: 'passive', ps: 'truth', req: ['al_fire', 'al_cert', 'al_girl'], v: lp(77, 777, 0), jv: lp(10, 50, 0), kv: lp(5, 10, 0), mv: lp(5, 15, 0), desc: '大招（被動）：夥伴體力 +{v}%；只剩下你和夥伴的時候（沒有召喚物），怪物會先打夥伴；全體受到傷害時，得到自己最大體力 100% 的護盾（每人冷卻 16 秒）；全體負面狀態持續時間 -{j}%、技能冷卻 -{k}%、移動速度 +{m}%' },
 });
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };
+D.LAND_ALLY = { regen: 1, blk: 15, cdr: 10 }; // 第 47 輪：國土煉成陣：我方站在上面每秒回 1%、格擋 +15%、冷卻 -10%
+D.MSL_SPLASH = { r: 1.5, ap: 3.5, k: 0.5 };   // 第 47 輪：飛彈快遞的飛彈爆炸半徑（穿甲飛彈更大）、旁邊敵人吃的傷害倍率
 D.SWORD_RANGE = 6;   // 遙控煉金劍的普攻距離   // 魔法陣、燃燒區的半徑（國家鍊金師證照會放大魔法陣）
 D.AURA_R = 9 * 1.25;   // 第 38 輪：靈氣範圍 +25%（召喚物不管散多開都吃得到）
 D.CURSE_R = 6 * 1.25;  // 詛咒光環

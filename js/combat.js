@@ -108,6 +108,32 @@ CB.syncMate = function () {
   mate.knightArt = art; mateStats(); mate.hp = mate.max;
 };
 CB.mate = () => mate;
+// 第 47 輪：詳細能力值用的「最終數值」（含靈氣、被動、夥伴、石魔人、亡者大軍、魔法陣、身上的暫時效果）
+CB.final = function (u) {
+  if (!u) return null;
+  const r = v => Math.round(v * 10) / 10, rg = u.noRegen ? 0 : u.regen + (u.aura.regen || 0);
+  const blkTeam = u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0;
+  const skillDmg = (1 + ((u === P || u === mate) ? sqPs('skillDmg') : 0) / 100) * (u.mech && u.mech.skill ? 1.3 : 1);
+  const f = { atk: Math.round(atkOf(u)), def: Math.round(defOf(u)), hp: Math.round(u.max), aspd: Math.round(aspdOf(u)), gap: Math.round(interval(u) * 100) / 100,
+    crit: r(critOf(u)), critDmg: Math.round(D.CRIT_MUL * 100 + critDmgOf(u)), dodge: r(dodgeOf(u)), blk: r(Math.min(75, (u.blk || 0) * x2(u) + blkTeam)),
+    thorns: r(thornsOf(u)), leech: r(leechOf(u)), regen: r(rg), regenHp: r(u.regenHp || 0), cdr: r(100 - cdOf(u, { cd: 100 })), dr: r(drOf(u)),
+    skillDmg: Math.round((skillDmg - 1) * 100), move: u === P ? Math.round((CB.speedMul() - 1) * 100) : null };
+  const base = { atk: Math.round(u.atk), def: Math.round(u.def), hp: Math.round(u.max), aspd: Math.round(u.aspd), crit: r(u.crit), critDmg: Math.round(D.CRIT_MUL * 100 + u.critDmg), dodge: r(u.dodge),
+    blk: r(u.blk || 0), thorns: r(u.thorns || 0), leech: r(u.leech || 0), regen: r(u.regen || 0), cdr: r(u.cdr || 0) };
+  // 從哪裡來的團隊加成
+  const team = [], AU = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', aspdP: '攻速 +{v}%', crit: '暴擊率 +{v}%', dodge: '閃避 +{v}%', thorns: '反彈 +{v}%', regen: '每秒回復 +{v}%', leech: '吸血 +{v}%' };
+  for (const [k, v] of Object.entries(u.aura || {})) if (AU[k] && v) team.push(['🌸', AU[k], r(v)]);
+  if (golemBuf(u)) team.push(['🗿', '石魔人在場：攻擊 +10%、防禦 +15%、攻速 +10%', 0]);
+  if (isTeam(u) && sqPs('armyAspd')) team.push(['⚰', '亡者大軍：攻速 +{v}%', sqPs('armyAspd')]);
+  if (u.team === 0 && sqPs('girlBlk')) team.push(['👧', '全體格擋 +{v}%', sqPs('girlBlk')]);
+  if (sv(u, 'blkSt')) team.push(['⚗', '站在國土煉成陣上：格擋 +{v}%', sv(u, 'blkSt')]);
+  if (sv(u, 'cdrSt')) team.push(['⚗', '站在國土煉成陣上：技能冷卻 -{v}%', sv(u, 'cdrSt')]);
+  const oc = Math.max(0, sqPs('cdrP') - ((u.ps && u.ps.cdrP) || 0)); if (oc) team.push(['📜', '技能冷卻 -{v}%（主角和夥伴取高的）', oc]);
+  if (sqV('al_ult', 'kv')) team.push(['🚪', '真理之門：技能冷卻 -{v}%', sqV('al_ult', 'kv')]);
+  if ((u === P || u === mate) && sqPs('skillDmg')) team.push(['📜', '技能傷害 +{v}%', sqPs('skillDmg')]);
+  const tmp = u.st.filter(b => !BAD.has(b.k) && !['blkSt', 'cdrSt'].includes(b.k)).length, bad = u.st.filter(b => BAD.has(b.k)).length;
+  return { f, base, team, tmp, bad };
+};
 CB.mateRevive = () => D.MATE_REVIVE;
 // ── 第 38 輪：3D 列印給召喚物和夥伴的加成（主角和夥伴誰的高用誰的）──
 function teamBuf(o, ops) {
@@ -180,20 +206,25 @@ function atkOf(u) {
   let m = 1 + (sv(u, 'atkP') + (u.aura.atkP || 0)) / 100;
   if (u.ps && u.ps.rageAtk && u.hp < u.max * 0.5) m *= 1 + u.ps.rageAtk / 100;
   if (u.ps && u.cstack) m *= 1 + u.cstack * u.ps.critStack / 100;
-  if (u.owner) m *= (1 + sv(u.owner, 'sumAtk') / 100) * (golemOf(u.owner) ? 1.05 : 1); // 石魔人在場：召喚物傷害 +5%
+  if (u.owner) m *= 1 + sv(u.owner, 'sumAtk') / 100;
+  if (golemBuf(u)) m *= 1.1; // 第 47 輪：石魔人在場：夥伴＋召喚物攻擊 +10%
   return u.atk * m * x2(u) * (1 - Math.min(0.8, sv(u, 'weak')));
 }
 const x2 = u => (has(u, 'x2') ? 2 : 1); // 第 38 輪：精神妨礙：夥伴除了體力以外全部 ×2
 const awayOn = () => teamPs(P, 'away') > 0 || (mate && mate.ps && mate.ps.away > 0);
 function nearestSummon(u, r) { let best = null, bd = r; for (const o of units) if (o.alive && o.kind === 'summon' && o.team !== u.team) { const d = dist(u, o); if (d < bd) { bd = d; best = o; } } return best; }
 const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem' && x.alive);
-const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100)) * (u.owner && golemOf(u.owner) ? 1.05 : 1) * x2(u);
+// 第 47 輪：石魔人在場（主角或夥伴召喚的都算）→ 夥伴＋召喚物 攻擊 +10%、防禦 +15%、攻速 +10%
+const golemBuf = u => u.team === 0 && (u.owner || (mate && u === mate)) && units.some(x => x.type === 'golem' && x.alive && x.team === 0);
+// 第 47 輪：亡者大軍：全體（主角＋夥伴＋召喚物）攻速
+const isTeam = u => u.team === 0 && (u === P || u === mate || !!u.owner);
+const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.8, sv(u, 'brk') / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);  // 血源詛咒：靈氣、技能給的吸血也換成別的
 const bc = u => (u.ps && u.ps.bloodCurse ? dynLeech(u) * u.ps.bloodCurse / 300 : 0);
 const critOf = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + bc(u)) * x2(u);
 const critDmgOf = u => (u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3) * x2(u);
 function aspdOf(u) {
-  let a = u.aspd + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u);
+  let a = u.aspd + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u) + (golemBuf(u) ? 10 : 0) + (isTeam(u) ? sqPs('armyAspd') : 0);
   if (u.ps && u.ps.frenzy) a += u.ps.frenzy * Math.floor((1 - u.hp / u.max) * 10);
   return a * x2(u) - sv(u, 'slow') * 100;
 }
@@ -202,7 +233,7 @@ const dodgeOf = u => Math.min(60, (u.dodge + sv(u, 'dodgeP') + (u.aura.dodge || 
 const thornsOf = u => (u.thorns + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
 const leechOf = u => (u.ps && u.ps.bloodCurse ? 0 : u.leech + dynLeech(u));
 const noLeech = u => !!(u && u.ps && u.ps.bloodCurse);
-const cdOf = (c, s) => s.cd * (1 - Math.min(70, (c.cdr || 0) + bc(c) + (c.ps && c.ps.lifeFlip ? (c.aura.regen || 0) * c.ps.lifeFlip / 100 : 0) + Math.max(0, sqPs('cdrP') - ((c.ps && c.ps.cdrP) || 0)) + sqV('al_ult', 'kv')) / 100) * (s.sum || s.ai === 'summonAll' ? 1 - teamPs(c, 'away') / 100 : 1);
+const cdOf = (c, s) => s.cd * (1 - Math.min(70, (c.cdr || 0) + bc(c) + sv(c, 'cdrSt') + (c.ps && c.ps.lifeFlip ? (c.aura.regen || 0) * c.ps.lifeFlip / 100 : 0) + Math.max(0, sqPs('cdrP') - ((c.ps && c.ps.cdrP) || 0)) + sqV('al_ult', 'kv')) / 100) * (s.sum || s.ai === 'summonAll' ? 1 - teamPs(c, 'away') / 100 : 1);
 function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * (u.ps.lowThr || 40) / 100) d += u.ps.lowDr; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
@@ -210,8 +241,10 @@ CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60
 CB.speedMul = () => (1 + ((P && P.aura.dodge) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100); // 靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
+let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
 function hit(a, d, mul = 1, opt = {}) {
   if (!d || !d.alive) return null;
+  if (splashK !== 1) { mul *= splashK; opt = Object.assign({}, opt, { small: true }); }
   if (!opt.sure && R() * 100 < dodgeOf(d) + sv(a, 'blind')) { float(d, t('閃避！'), '#e0e0e0'); return { miss: true, dmg: 0 }; }
   if (casting === a && a.mech && a.mech.skill) mul *= 1.3; // 特殊貓狗：技能傷害 +30%
   if (casting === a && (a === P || a === mate)) { const sd = sqPs('skillDmg'); if (sd) mul *= 1 + sd / 100; } // 第 40 輪：國家鍊金師證照
@@ -221,7 +254,7 @@ function hit(a, d, mul = 1, opt = {}) {
   const crit = has(a, 'nocrit') ? false : has(d, 'critMe') ? true : !opt.noCrit && (opt.crit || has(a, 'allcrit') || R() * 100 < critOf(a));
   if (crit) dmg *= (D.CRIT_MUL + (critDmgOf(a) + sv(d, 'critMe')) / 100) * (opt.critMul || 1);
   let blk = false;
-  const bk = Math.min(75, (d.blk || 0) * x2(d) + (d.team === 0 ? sqPs('girlBlk') : 0)); // 第 40 輪：狗與小女孩：全體都能格擋
+  const bk = Math.min(75, (d.blk || 0) * x2(d) + (d.team === 0 ? sqPs('girlBlk') + sv(d, 'blkSt') : 0)); // 第 40 輪：狗與小女孩：全體都能格擋
   if (bk && !opt.dot && R() * 100 < bk) { dmg *= 0.3; blk = true; }
   dmg *= takenMul(d) * (1 - drOf(d) / 100);
   dmg = Math.max(1, Math.round(dmg));
@@ -392,7 +425,8 @@ function refreshSummons() { for (const u of units) if (u.kind === 'summon' && u.
 // ── 第 37 輪：飛彈（跟星際貨運一樣：先垂直升空，再往下俯衝追蹤目標）──────────
 const missiles = [], puffs = [];
 const MIS_TRAIL = { s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
-function missile(c, tg, kind, delay, onHit) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
+// 第 47 輪：sp＝爆炸半徑（飛彈快遞的飛彈都有小範圍；旁邊的敵人吃 D.MSL_SPLASH.k 的傷害＋同樣的效果）
+function missile(c, tg, kind, delay, onHit, sp) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, sp: sp || 0, t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
 const BADS = ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak'];
 const BAD_N = { poison: '中毒', bleed: '流血', blind: '致盲', slow: '緩速', brk: '破防', weak: '虛弱' };
 function applyBad(c, x, k, dur) {
@@ -427,7 +461,13 @@ function missileTick(dt) {
     if (p >= 1) {
       G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1);
       for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
-      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } const mk = teamPs(m.c, 'mslMark'); if (mk && m.tg.alive) addSt(m.tg, 'mark', mk, 5); }
+      const near = m.sp ? foes(m.c).filter(e => e !== m.tg && Math.hypot(e.x - m.b[0], e.z - m.b[2]) < m.sp + (e.rad || 0)) : [];
+      const mk = teamPs(m.c, 'mslMark');
+      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk && m.tg.alive) addSt(m.tg, 'mark', mk, 5); }
+      if (near.length) { // 第 47 輪：範圍爆炸
+        casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = D.MSL_SPLASH.k;
+        try { for (const e of near) if (e.alive) { m.onHit(e); if (mk && e.alive) addSt(e, 'mark', mk, 5); } } finally { casting = null; actor = null; splashK = 1; }
+      }
     }
   }
   for (const q of puffs.slice()) { q.t -= dt; q.s.material.opacity = Math.max(0, q.t / q.life) * 0.85; q.s.position.y += dt * 0.4; if (q.t <= 0) { G.W.unspr(q.s); puffs.splice(puffs.indexOf(q), 1); } }
@@ -438,7 +478,7 @@ function autoMslTick(u, dt) {
   u.mslT = (u.mslT ?? 1) - dt; if (u.mslT > 0) return;
   const es = foes(u).filter(e => dist(u, e) < 9); if (!es.length) { u.mslT = 0.5; return; }
   u.mslT = 3; const n = 1 + (u.ps.salvo || 0), pct = u.ps.autoMsl / 100;
-  for (let i = 0; i < n; i++) missile(u, es[Math.floor(R() * es.length)], 'auto', i * 0.12, x => { hit(u, x, pct); if (u.ps.salvo) randBad(u, x, 4); });
+  for (let i = 0; i < n; i++) missile(u, es[Math.floor(R() * es.length)], 'auto', i * 0.12, x => { hit(u, x, pct); if (u.ps.salvo) randBad(u, x, 4); }, D.MSL_SPLASH.r);
 }
 // 第 38 輪：獻祭詭雷蜘蛛：每 3 秒自動對周圍敵人發射飛彈，掛易傷 2 秒
 function sacMslTick(u, dt) {
@@ -559,6 +599,7 @@ function zoneTick(dt) {
     if (u.team === 0) { // 狗與小女孩：全體踩在魔法陣上回血、踩在火裡傷害變高
       if ((cz.length || fz.length) && gReg) heal(u, u.max * gReg / 100 * 0.25, true);
       if (fz.length && gFire) addSt(u, 'atkP', gFire, 0.6);
+      if (cz.some(zn => zn.kind === 'land')) { const L = D.LAND_ALLY; heal(u, u.max * L.regen / 100 * 0.25, true); addSt(u, 'blkSt', L.blk, 0.6); addSt(u, 'cdrSt', L.cdr, 0.6); } // 第 47 輪：國土煉成陣：我方踩在上面回血、格擋、冷卻
       continue;
     }
     for (const zn of cz) {
@@ -566,7 +607,7 @@ function zoneTick(dt) {
       try {
         if (zn.kind === 'land') {
           const nx = zn.seen.get(u.id);
-          if (nx === undefined) { damage(u, Math.max(1, Math.round(u.max * 0.05)), o); float(u, t('等價交換！'), '#7cf7c9'); }
+          if (nx === undefined) float(u, t('等價交換！'), '#7cf7c9'); // 第 47 輪：拿掉失去 5% 最大體力
           if (nx === undefined || zn.age >= nx) { zn.seen.set(u.id, zn.age + 2); const a = atkOf(o); addSt(u, 'poison', a * 0.1, 3); addSt(u, 'bleed', a * 0.1, 3); addSt(u, 'slow', 0.3, 3); addSt(u, 'blind', 25, 3); addSt(u, 'vuln', 15, 3); }
           addSt(u, 'brk', F.def, 0.6); addSt(u, 'weak', F.weak / 100, 0.6); addSt(u, 'dodgeP', -F.dodge, 0.6);
         } else { addSt(u, 'nocrit', 1, 0.6); addSt(u, 'critMe', F.critDmg, 0.6); addSt(u, 'mslow', F.slow, 0.6); }
@@ -662,11 +703,11 @@ function cast(id, manual, c = P) {
     }
     case 'al_fire': lob(c, tg, A.bottle(), () => addZone('fire', tg.x, tg.z, c, d, { dps: v / 100, mul: s.jv(l), def: s.kv(l) })); break;
     // 第 37 輪：飛彈快遞
-    case 'k_tox': { const es = foes(c).filter(e => dist(c, e) < 7).sort(() => R() - 0.5).slice(0, d); es.forEach((e, i) => missile(c, e, 's_bio', i * 0.08, x => { hit(c, x, v / 100); addSt(x, 'poison', atkOf(c) * 0.12, 6); })); break; }
-    case 'k_flash': for (const [i, e] of foes(c).filter(e => dist(c, e) < 7).entries()) missile(c, e, 's_tri', i * 0.05, x => { addSt(x, 'blind', v, d); addSt(x, 'slow', v / 100, d); float(x, t('致盲！'), '#fff59d'); }); break;
-    case 'k_clus': { const es = foes(c).filter(e => dist(c, e) < 8); for (let i = 0; i < d; i++) missile(c, es[i % es.length], 's_swarm', i * 0.06, x => { hit(c, x, v / 100); addSt(x, 'bleed', atkOf(c) * 0.1, 4); }); break; }
-    case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', 40, d); addSt(x, 'weak', 0.2, d); for (const e of foes(c)) if (e !== x && dist(e, x) < 2.5) hit(c, e, v / 300, { small: true }); fxRing(x, '#ff6d00'); }); break; }
-    case 'k_ult': { const es = foes(c).filter(e => dist(c, e) < 10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }); fxRing(c, '#ff9100'); break; }
+    case 'k_tox': { const es = foes(c).filter(e => dist(c, e) < 7).sort(() => R() - 0.5).slice(0, d); es.forEach((e, i) => missile(c, e, 's_bio', i * 0.08, x => { hit(c, x, v / 100); addSt(x, 'poison', atkOf(c) * 0.12, 6); }, D.MSL_SPLASH.r)); break; }
+    case 'k_flash': for (const [i, e] of foes(c).filter(e => dist(c, e) < 7).entries()) missile(c, e, 's_tri', i * 0.05, x => { addSt(x, 'blind', v, d); addSt(x, 'slow', v / 100, d); float(x, t('致盲！'), '#fff59d'); }, D.MSL_SPLASH.r); break;
+    case 'k_clus': { const es = foes(c).filter(e => dist(c, e) < 8); for (let i = 0; i < d; i++) missile(c, es[i % es.length], 's_swarm', i * 0.06, x => { hit(c, x, v / 100); addSt(x, 'bleed', atkOf(c) * 0.1, 4); }, D.MSL_SPLASH.r); break; }
+    case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', 40, d); addSt(x, 'weak', 0.2, d); if (splashK === 1) fxRing(x, '#ff6d00'); }, D.MSL_SPLASH.ap); break; } // 第 47 輪：爆炸範圍變大（旁邊的敵人也吃破防、虛弱）
+    case 'k_ult': { const es = foes(c).filter(e => dist(c, e) < 10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }, D.MSL_SPLASH.r); fxRing(c, '#ff9100'); break; }
     default: return false;
   } } finally { casting = null; actor = null; }
   c.cds[id] = cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
