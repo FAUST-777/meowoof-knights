@@ -249,7 +249,7 @@ D.SKILLS = {
   f_taunt:  { tree: 'fur', row: 1, col: 1, n: '嘲諷哈氣', icon: '😾', type: 'active', ai: 'aoe', cd: 12, req: ['f_spike'], v: l => 20 + 6 * l, d: () => 6, desc: '主動：附近敵人只會打你，{d} 秒內反彈傷害 +{v}%（冷卻 {cd} 秒）' },
   f_lick:   { tree: 'fur', row: 1, col: 2, n: '舔毛療傷', icon: '👅', type: 'active', ai: 'heal', cd: 16, req: ['f_fat'], v: l => 12 + 3 * l, desc: '主動：回復 {v}% 體力（冷卻 {cd} 秒）' },
   f_wall:   { tree: 'fur', row: 2, col: 0, n: '不動如山', icon: '⛰', type: 'passive', ps: 'lowDr', req: ['f_puff'], v: l => 10 + 3 * l, desc: '被動：體力低於 40% 時，受到傷害 -{v}%' },
-  f_mirror: { tree: 'fur', row: 2, col: 1, n: '反射鏡毛', icon: '🪞', type: 'passive', ps: 'thornStun', ps2: 'thorns', req: ['f_taunt'], v: l => 3 + l, v2: l => 2 * (3 + l), desc: '被動：反彈時有 {v}% 機率暈眩攻擊者 1 秒，反彈傷害再 +{v}×2%' },
+  f_mirror: { tree: 'fur', row: 2, col: 1, n: '反射鏡毛', icon: '✨', type: 'passive', ps: 'thornStun', ps2: 'thorns', req: ['f_taunt'], v: l => 3 + l, v2: l => 2 * (3 + l), desc: '被動：反彈時有 {v}% 機率暈眩攻擊者 1 秒，反彈傷害再 +{v}×2%' },
   f_nine:   { tree: 'fur', row: 2, col: 2, n: '九命怪貓', icon: '🐈', type: 'passive', ps: 'nine', req: ['f_lick'], v: l => 20 + 5 * l, desc: '被動：受到致命傷害時不會倒下，並回復 {v}% 體力（每 90 秒一次）' },
   f_ult:    { tree: 'fur', row: 3, col: 1, n: '毛球要塞', icon: '🏰', type: 'active', ai: 'aoe', cd: 30, req: ['f_wall', 'f_mirror', 'f_nine'], v: l => 30 + 5 * l, d: () => 8, desc: '大招：{d} 秒內受到傷害 -{v}%、反彈傷害 ×3，並嘲諷附近所有敵人（冷卻 {cd} 秒）' },
   // 2. 費洛蒙靈氣
@@ -270,7 +270,7 @@ D.SKILLS = {
   w_lever:  { tree: 'wolf', row: 1, col: 0, n: '高槓桿', icon: '📈', type: 'passive', ps: 'critDmg', ps2: 'risk', req: ['w_insider'], v: l => 12 * l, v2: () => 5, desc: '被動：暴擊傷害 +{v}%，但受到傷害 +5%' },
   w_pump:   { tree: 'wolf', row: 1, col: 1, n: '拉抬股價', icon: '🚀', type: 'active', ai: 'buff', cd: 15, req: ['w_short'], v: l => 10 + 3 * l, d: () => 6, desc: '主動：{d} 秒內暴擊率 +{v}%、攻速 +{v}%（冷卻 {cd} 秒）' },
   w_margin: { tree: 'wolf', row: 1, col: 2, n: '融資追繳', icon: '💸', type: 'active', ai: 'atk', cd: 12, req: ['w_allin'], v: l => 150 + 20 * l, desc: '主動：花掉 10% 體力，造成 {v}% 傷害，暴擊的話再 ×1.5（冷卻 {cd} 秒）' },
-  w_bubble: { tree: 'wolf', row: 2, col: 0, n: '泡沫行情', icon: '🫧', type: 'passive', ps: 'critStack', req: ['w_lever'], v: l => 2 + l, desc: '被動：每次暴擊攻擊 +{v}%（最多疊 5 層，3 秒沒暴擊就歸零）' },
+  w_bubble: { tree: 'wolf', row: 2, col: 0, n: '泡沫行情', icon: '💭', type: 'passive', ps: 'critStack', req: ['w_lever'], v: l => 2 + l, desc: '被動：每次暴擊攻擊 +{v}%（最多疊 5 層，3 秒沒暴擊就歸零）' },
   w_hedge:  { tree: 'wolf', row: 2, col: 1, n: '對沖', icon: '⚖', type: 'passive', ps: 'critLeech', req: ['w_pump'], v: l => 3 + 1.5 * l, desc: '被動：暴擊時回復造成傷害的 {v}%' },
   w_stop:   { tree: 'wolf', row: 2, col: 2, n: '停損', icon: '🛑', type: 'passive', ps: 'stopLoss', req: ['w_margin'], v: l => 15 + 4 * l, desc: '被動：體力低於 30% 時得到 {v}% 最大體力的護盾（每 40 秒一次）' },
   w_ult:    { tree: 'wolf', row: 3, col: 1, n: '黑色星期五', icon: '🖤', type: 'active', ai: 'buff', cd: 35, req: ['w_bubble', 'w_hedge', 'w_stop'], v: l => 50 + 10 * l, d: () => 6, desc: '大招：{d} 秒內每一擊都暴擊、暴擊傷害 +{v}%，但受到傷害 +30%（冷卻 {cd} 秒）' },
@@ -301,7 +301,7 @@ D.SKILLS = {
   n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒' },
   n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: l => 20 + 3 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，永久跟著你）' },
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
-  n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '🩻', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
+  n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '💀', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
   n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, d: () => 6, desc: '主動：身邊的敵人攻擊 -{v}%、受到傷害 +{v}%÷2，持續 {d} 秒（冷卻 {cd} 秒）' },
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), desc: '被動：每種骷髏的數量上限 +{v}' },
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
@@ -462,13 +462,13 @@ D.FOREST = {
     { n: '幽暗林道', z0: 62, z1: 90, lv: [7, 16], mobs: ['goblin', 'crow', 'wolf', 'ghost', 'shroom'] },
     { n: '黑暗森林深處', z0: 90, z1: 124, lv: [17, 28], mobs: ['wolf', 'ghost', 'treant', 'catcher', 'crow'] },
     { n: '迷霧沼澤', icon: '🌫', z0: 124, z1: 172, lv: [26, 32], mobs: ['frog', 'frog', 'croc', 'bog', 'ghost'], swamp: true },
-    { n: '亂葬岡', icon: '🪦', z0: 172, z1: 226, lv: [34, 40], mobs: ['zombie', 'zombie', 'skeleton', 'skeleton', 'ghost'] },
+    { n: '亂葬岡', icon: '⚰️', z0: 172, z1: 226, lv: [34, 40], mobs: ['zombie', 'zombie', 'skeleton', 'skeleton', 'ghost'] },
     { n: '沙丘', icon: '🏜', x0: 46, x1: 110, z0: -42, z1: 38, lv: [18, 28], mobs: ['worm', 'antlion', 'antlion', 'worm'] },
     { n: '城市遺跡', icon: '🏙', x0: -110, x1: -46, z0: -42, z1: 38, lv: [40, 48], mobs: ['drone', 'drone', 'robot', 'rspider', 'robot'] },
     { n: '火山地帶', icon: '🌋', x0: 46, x1: 110, z0: 38, z1: 112, lv: [32, 40], mobs: ['magma', 'magma', 'imp', 'salamander', 'imp'], depthZ: true, gate: [70, 41] },
     // 第 37 輪：火山南邊的冰雪遺跡、城市遺跡南邊的陸生珊瑚礁
     { n: '冰雪遺跡', icon: '❄️', x0: 46, x1: 110, z0: 112, z1: 170, lv: [42, 50], mobs: ['yukionna', 'pjelly', 'iceturtle', 'puffer', 'puffer'], depthZ: true, gate: [62, 115] },
-    { n: '陸生珊瑚礁', icon: '🪸', x0: -110, x1: -46, z0: 38, z1: 112, lv: [44, 52], mobs: ['octo', 'octo', 'ammo', 'urchin', 'crabby'], depthZ: true, gate: [-55, 41] },
+    { n: '陸生珊瑚礁', icon: '🐚', x0: -110, x1: -46, z0: 38, z1: 112, lv: [44, 52], mobs: ['octo', 'octo', 'ammo', 'urchin', 'crabby'], depthZ: true, gate: [-55, 41] },
   ],
   // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
   bosses: [

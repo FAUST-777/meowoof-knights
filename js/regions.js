@@ -279,7 +279,7 @@ function tent() {
 RG.labels = function (box, push, walkTo) {
   const VP = D.VOLC.pass, vx = (VP[0] + VP[1]) / 2;
   const ix = (D.ICE.pass[0] + D.ICE.pass[1]) / 2, rx = (D.REEF.pass[0] + D.REEF.pass[1]) / 2;
-  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['❄️ ' + G.t('冰雪遺跡'), ix, D.ICE.z0 + 1, ix, D.ICE.z0 + 3], ['🪸 ' + G.t('陸生珊瑚礁'), rx, D.REEF.z0 + 1, rx, D.REEF.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['🪦 ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
+  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['❄️ ' + G.t('冰雪遺跡'), ix, D.ICE.z0 + 1, ix, D.ICE.z0 + 3], ['🐚 ' + G.t('陸生珊瑚礁'), rx, D.REEF.z0 + 1, rx, D.REEF.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['⚰️ ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
     const el = document.createElement('div'); el.className = 'wlabel dark'; el.textContent = txt; box.appendChild(el);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(wx, wz, 0.6); });
     push(el, x, 3.4, z);

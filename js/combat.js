@@ -651,7 +651,7 @@ function cast(id, manual, c = P) {
       if (!team.length) return no(t('沒有召喚物或夥伴'));
       for (const u of team) { addSt(u, 'aspdP', v, d); addSt(u, 'spdP', v, d); addSt(u, 'defP', s.jv(l), d); addSt(u, 'critP', s.kv(l), d); } fxRing(c, '#ffab91'); break; }
     // 第 40 輪：煉金術師
-    case 'al_tea': for (const u of allies(c)) { addSt(u, 'aspdP', v, d); addSt(u, 'spdP', s.jv(l), d); addSt(u, 'dodgeP', s.kv(l), d); float(u, '🧋', '#d7ccc8'); } break;
+    case 'al_tea': for (const u of allies(c)) { addSt(u, 'aspdP', v, d); addSt(u, 'spdP', s.jv(l), d); addSt(u, 'dodgeP', s.kv(l), d); float(u, '🥤', '#d7ccc8'); } break;
     case 'al_human': clone(c, tg, v / 100, d); break;
     case 'al_land': lob(c, tg, A.orb('#7cf7c9'), () => addZone('land', tg.x, tg.z, c, d, { def: v, dodge: s.jv(l), weak: s.kv(l) })); break;
     case 'al_btc': {

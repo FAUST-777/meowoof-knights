@@ -677,3 +677,11 @@
 - 把 `ad` 開頭的 class 全部改名：`adrow`→`krow`、`adform`→`kform`、`adprev`→`kprev`、`adgo`→`kgo`、`adopt`→`kadopt`（`data-adgo`／`data-adopt` 不是 class，不受影響）。
 - 拿現有 EasyList 通用隱藏規則比對 style.css 所有 class 與頁面所有 id，沒有其他撞名。
 **驗證**：puppeteer（Edge，swiftshader）1280×800、1920×1080、630×1100 開騎士外觀：6 列選項都有高度，無 page error。
+
+## 第 44 輪：Windows 10 部分 icon 變方框（2026-11-25）
+**需求**：「PC 這台也是部分 icon 看不到，幫我檢查。」（附截圖：許願井標題、搜尋按鈕的 icon 變成方框）
+**做法**
+- 原因：Windows 10 的 Segoe UI Emoji 只支援到 Emoji 12；Emoji 13 以後的符號（🪣 水桶等）在 Win10 顯示成方框，Mac／手機／Win11 正常。
+- 用 Unicode emoji-data 掃描整個 js／lang，找出 Emoji 13 以上的 9 個符號全部換成舊版就有的：🪣→⛲（許願井）、🪶→🦚（頭部毛飾）、🪙→💰、🪦→⚰️（亂葬岡）、🪸→🐚（陸生珊瑚礁）、🧋→🥤、🪞→✨（反射鏡毛）、🫧→💭（泡沫行情）、🩻→💀（骨甲）；志工 🧑‍⚕️（12.1）→👩‍⚕️。
+- 掃描後 Emoji 13 以上剩 0 個；12.0（🩸🟡🟫）Win10 1903 以後支援，保留。
+**驗證**：重新掃描 0 個；puppeteer（Edge）1280／1920／630 寬載入騎士面板無 page error。

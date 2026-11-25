@@ -37,7 +37,7 @@ EX.trade = function (id, side, count) {
   G.game.save();
   return true;
 };
-EX.html = () => `<p class="ex-wallet">🪙 ${t('可用金幣')} <b>${G.S.gold.toLocaleString()}</b></p>
+EX.html = () => `<p class="ex-wallet">💰 ${t('可用金幣')} <b>${G.S.gold.toLocaleString()}</b></p>
 <div class="ex-list">${D.EXCHANGE_STOCKS.map(f => {
   const r = record(f), value = round(r.price * r.shares), pnl = round(value - r.cost);
   const stat = (key, val, cls = '') => `<div><dt>${t(key)}</dt><dd class="${cls}">${val}</dd></div>`;

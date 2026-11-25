@@ -39,7 +39,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '🪣', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '⛲', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -152,8 +152,8 @@ function wellModal(found) {
   let body;
   if (found) { const P = D.PETS[found]; body = `<div class="story talk">${img(A.pet(found, 0), 64)}<p><b>${t('撈到了「{n}」！', { n: t(P.n) })}</b><br>✨ ${t(D.MECH[P.special])}<br><small class="dim">${t(P.desc)}</small></p></div><p class="dim small">${t('特殊貓狗只有一小格，放進穿著的盔甲裡才有效；同一種機制重複放無效。')}</p>`; }
   else if (left > 0) body = `<p>${t('井裡暫時沒有動靜……{s} 秒後再來看看。', { s: left })}</p>`;
-  else body = `<p>${t('廣場的老許願井，聽說偶爾會撈到很特別的貓狗。')}</p><div class="mbtns"><button class="btn gold big" data-well>🪣 ${t('搜尋')}</button></div>`;
-  modal(`<h2>🪣 ${t('許願井')}</h2>${body}<div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
+  else body = `<p>${t('廣場的老許願井，聽說偶爾會撈到很特別的貓狗。')}</p><div class="mbtns"><button class="btn gold big" data-well>⛲ ${t('搜尋')}</button></div>`;
+  modal(`<h2>⛲ ${t('許願井')}</h2>${body}<div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
 }
 function searchWell() {
   const S = G.S; if ((S.wellT || 0) > Date.now()) { wellModal(); return; }
@@ -453,7 +453,7 @@ function shelterHtml() {
   const pats = Object.entries(D.PATTERNS).map(([id, n]) => chip('pat', id, t(n), id === o.pat)).join('');
   const stepper = k => `<div class="stp"><span>${{ atk: '⚔', def: '🛡', hp: '❤' }[k]}</span><button class="btn sm" data-ad="st:${k}:-1" ${a.st[k] <= 0 ? 'disabled' : ''}>−</button><b>${a.st[k]}</b><button class="btn sm" data-ad="st:${k}:1" ${used >= max ? 'disabled' : ''}>＋</button></div>`;
   const pid = previewPet(o);
-  return `<p class="npc">🧑‍⚕️ ${t('志工：「每一隻都在等一個家……順便等一副盔甲。想要什麼樣的孩子？」')}</p>
+  return `<p class="npc">👩‍⚕️ ${t('志工：「每一隻都在等一個家……順便等一副盔甲。想要什麼樣的孩子？」')}</p>
   <div class="kadopt">
     <div class="kprev">${img(A.pet(pid, 0), 88)}<b>${esc(G.game.cleanName(a.name)) || t(B.n)}</b><small>${t(B.n)}・${t(G.game.poseOf(a.pose).n)}・${cells}${t('格')}</small></div>
     <div class="kform">
@@ -511,7 +511,7 @@ function dollHtml() {
       <div class="krow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div></div>
       <div class="krow"><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div></div>
       <div class="krow"><b>🔰 ${t('胸口 logo')}</b><div class="chips">${logos}</div><div class="chips">${sw('logoCol', D.DOLL_COLORS)}</div></div>
-      <div class="krow"><b>🪶 ${t('頭部毛飾顏色')}</b><div class="chips">${sw('plume', D.DOLL_COLORS)}</div></div>
+      <div class="krow"><b>🦚 ${t('頭部毛飾顏色')}</b><div class="chips">${sw('plume', D.DOLL_COLORS)}</div></div>
       <div class="krow"><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
       <div class="krow"><b>👑 ${t('頭飾')}</b><div class="chips">${hats}</div></div>
       <div class="kgo"><button class="btn sm" data-dollreset>${t('恢復預設')}</button></div>
