@@ -30,6 +30,7 @@ MM.open = function () {
     const pl = D.PLACES[b.dataset.mmtp];
     if (G.CB && G.CB.duel()) return;
     if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
+    if (G.DJ && G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
     G.W.teleport(pl.door[0], pl.door[1] + 0.8); MM.close();
     G.UI.toast(t('傳送到「{n}」', { n: b.querySelector('small').textContent }));
   };
@@ -70,7 +71,7 @@ function draw() {
   const A_ = D.PLACES.arena, c = pos(A_.x, A_.z); g.fillStyle = '#f2dfae'; g.beginPath(); g.ellipse(c.x, c.y, 15 * k, 11 * k, 0, 0, Math.PI * 2); g.fill();
   // 建築
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(10 + k * 2)}px sans-serif`;
-  const icon = { exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', cabin: '🤠', paul: '🏜', huang: '🧥', felyne: '🐱', viola: '🚀' };
+  const icon = { exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', church: '⛪', dojo: '🥋', cabin: '🤠', paul: '🏜', huang: '🧥', felyne: '🐱', viola: '🚀' };
   for (const [id, p] of Object.entries(D.PLACES)) { if (!icon[id] && !p.chest) continue; const q = pos(p.x, p.z); g.fillText(p.chest ? '🎁' : icon[id], q.x, q.y); }
   for (const B of F.bosses) { const q = pos(B.x, B.z); g.fillStyle = '#32222c'; g.beginPath(); g.arc(q.x, q.y, 7, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#e9ba62'; g.lineWidth = 1; g.stroke(); g.fillText('👑', q.x, q.y); }

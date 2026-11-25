@@ -9,7 +9,7 @@ const R = (i, k, s) => A.hash(i, k, s);
 
 RG.build = function () {
   W = G.W;
-  edges(); dunes(); volcano(); ice(); city(); reef(); graveyard(); church(); dungeonRoom(); tent();
+  edges(); dunes(); volcano(); ice(); city(); reef(); graveyard(); church(); dojo(); dungeonRoom(); tent();
 };
 
 // 村子／森林兩側：樹牆，只留小路接到新地圖
@@ -232,6 +232,18 @@ function church() {
   const bell = new T.Mesh(new T.ConeGeometry(1.15, 1.4, 4), new T.MeshLambertMaterial({ color: 0x5e35b1 })); bell.position.set(P.x, 7.7, P.z + 0.2); bell.rotation.y = Math.PI / 4; W.scene.add(bell);
   W.spr(A.cross(), 1.2, P.x, P.z + 0.2, 8.3);
   W.patch(A.dirt(), (P.npc[0] - 2) / 2 - 1, P.door[1] + 0.2, 13, 2.2, [4, 1], 0.012);
+}
+// ── 第 48 輪：武道訓練場（教堂左邊）＋裡面的房間（地圖外面）──────────────
+function dojo() {
+  const P = D.PLACES.dojo;
+  W.house({ k: 'dojo', x: P.x, z: P.z, w: 6.5, d: 5, h: 3.2, wall: 'timber', roof: '#3e2723', door: 0.5, win: [0.18, 0.82] });
+  W.patch(A.dirt(), P.x, P.door[1] - 0.6, 3, 2.4, [1, 1], 0.012);
+  const Rm = D.DOJO.room, cx = (Rm.x0 + Rm.x1) / 2, cz = (Rm.z0 + Rm.z1) / 2, w = Rm.x1 - Rm.x0, d = Rm.z1 - Rm.z0;
+  W.patch(A.dojoFloor(), cx, cz, w + 2, d + 2, [w / 2, d / 2], 0.01);
+  const wall = 0x6d4c41;
+  W.box(cx, 0, Rm.z0, w + 2, 4, 1, wall); W.box(Rm.x0, 0, cz, 1, 4, d + 2, wall); W.box(Rm.x1, 0, cz, 1, 4, d + 2, wall); W.box(cx, 0, Rm.z1 + 0.4, w + 2, 0.8, 0.4, wall);
+  for (let x = Rm.x0 + 2; x < Rm.x1; x += 5) torches.push(W.spr(A.torch(0), 1.3, x, Rm.z0 + 0.8, 1));
+  for (let z = Rm.z0 + 4; z < Rm.z1; z += 6) for (const x of [Rm.x0 + 0.8, Rm.x1 - 0.8]) torches.push(W.spr(A.torch(0), 1.3, x, z, 1));
 }
 // ── 地牢房間（地圖外面；修女帶你傳送下去）───────────────────────────────
 function dungeonRoom() {

@@ -171,6 +171,7 @@ function build() {
     if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
     if (Math.hypot(x - D.PLACES.church.x, z - D.PLACES.church.z) < 7.5) continue; // 教堂
+    if (Math.hypot(x - D.PLACES.dojo.x, z - D.PLACES.dojo.z) < 7) continue; // 第 48 輪：武道訓練場
     if (z > D.FOREST.z0 - 4) continue;
     spr(A.tree(i % 3), 3.6 + R(i, 3) * 1.4, x, z); n++;
     if (Math.abs(x) < 40 && Math.abs(z) < 40) solids.push({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.4, z1: z + 0.4 });
@@ -346,7 +347,7 @@ W.strays = strays;
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
   const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
-  if (z < -46) { if (x <= DR.x0 || x >= DR.x1 || z <= DR.z0 || z >= DR.z1) return true; } // 地牢房間（地圖外面）
+  if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
   else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.ICE.z1 : D.REEF.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
   else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }

@@ -1,0 +1,122 @@
+// 第 48 輪：武道訓練場（G.DJ）— 教堂左邊；進去後是地圖外面的房間，中間一隻大木頭人
+//   木頭人的數值可以套用打贏過的地牢層數的守護者（外觀不變、不會死、不會打人）
+//   上面的半透明面板：DPS／總傷害／時間；「設定」會暫停，可以看主角＋夥伴能力值、改技能配置
+window.G = window.G || {};
+(function () {
+const D = G.D, t = (s, p) => G.t(s, p), DJ = G.DJ = {};
+let on = false, run = false, pause = false, floor = 0, dummy = null, total = 0, time = 0, bar = null, autoWas = null, uiT = 0;
+const Rm = () => D.DOJO.room;
+const bossOf = f => D.DUNGEON.bosses[(f - 1) % D.DUNGEON.bosses.length];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+DJ.active = () => on;
+DJ.paused = () => on && pause;
+DJ.onDmg = function (v) { if (on && run && !pause) total += v; };
+
+// 門口
+DJ.menu = function () {
+  G.UI.modal(`<h2>🥋 ${t('武道訓練場')}</h2>
+    <p>${t('裡面有一隻打不壞的大木頭人。可以把它的數值換成打贏過的地牢守護者，測試你和夥伴的 DPS。')}</p>
+    <p class="dim small">${t('木頭人不會動也不會打人，但防禦、閃避、反彈會照那一層的守護者算。')}</p>
+    <div class="mbtns"><button class="btn" data-close>${t('先不要')}</button><button class="btn gold big" data-dj="enter">🥋 ${t('進去訓練')}</button></div>`);
+};
+DJ.enter = function () {
+  if (on || (G.CB && G.CB.duel()) || (G.DG && G.DG.active())) return;
+  G.UI.closeModal(); G.W.stop();
+  on = true; run = false; pause = false; floor = G.S.dgMax || 0;
+  G.CB.clearMobs(); G.CB.clearZones();
+  const r = Rm(), cx = (r.x0 + r.x1) / 2;
+  G.W.teleport(cx, r.z1 - 3);
+  const P = G.CB.player(); G.CB.refresh(); P.hp = P.max; P.st = []; P.cds = {};
+  for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = cx + (Math.random() - 0.5) * 3; u.z = r.z1 - 2; }
+  spawn(); show();
+  G.UI.toast(t('選好木頭人的數值，按「開始」就會自動打'));
+};
+function spawn() {
+  G.CB.clearMobs();
+  const r = Rm(), cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2 - 2, DU = D.DUNGEON;
+  dummy = floor > 0 ? G.CB.spawnDummy(bossOf(floor), DU.lv(floor), DU.hpMul(floor), cx, cz) : G.CB.spawnDummy('slime', 1, 1, cx, cz);
+  total = 0; time = 0;
+}
+DJ.leave = function () {
+  if (!on) return;
+  on = false; run = false; pause = false; dummy = null;
+  if (autoWas != null) { G.S.autoCast = autoWas; autoWas = null; }
+  G.UI.closeModal(); G.CB.clearMobs(); G.CB.clearZones();
+  const d = D.PLACES.dojo.door; G.W.teleport(d[0], d[1] + 0.8);
+  for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = d[0] - 1 - Math.random(); u.z = d[1] + 1.5; }
+  G.CB.refresh(); const P = G.CB.player(); P.hp = P.max; show(); G.UI.hud(); G.game.save();
+};
+function start() {
+  if (!dummy || !dummy.alive) spawn();
+  total = 0; time = 0; run = true; pause = false;
+  const P = G.CB.player(); P.cds = {}; P.hp = P.max; P.st = []; const m = G.CB.mate(); if (m) { m.cds = {}; m.st = []; }
+  dummy.st = []; dummy.hp = dummy.max;
+  if (autoWas == null) { autoWas = !!G.S.autoCast; G.S.autoCast = true; } // 訓練時自動放技能（離開時恢復原本的設定）
+  G.CB.focus(dummy); show();
+}
+function stop() { run = false; G.CB.focus(null); show(); }
+
+// 每一幀（game.js 呼叫）：回傳 true＝暫停中（戰鬥不要動）
+DJ.frame = function (dt) {
+  if (!on) return false;
+  if (pause) { if (!G.UI.busy()) settings(); return true; }
+  if (run) {
+    time += dt;
+    if (dummy && dummy.alive && G.CB.getFocus() !== dummy) G.CB.focus(dummy); // 一直盯著木頭人打
+  }
+  uiT -= dt; if (uiT <= 0) { uiT = 0.25; stats(); }
+  return false;
+};
+const fmt = v => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)));
+function stats() {
+  if (!bar) return;
+  const el = bar.querySelector('[data-djstat]'); if (!el) return;
+  const dps = time > 0.5 ? total / time : 0;
+  el.innerHTML = `<span>⚔ DPS <b>${fmt(dps)}</b></span><span>💥 ${t('總傷害')} <b>${fmt(total)}</b></span><span>⏱ <b>${time.toFixed(1)}s</b></span>`;
+}
+function show() {
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'djbar'; document.getElementById('app').appendChild(bar);
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-dj]'); if (b) { e.stopPropagation(); act(b.dataset.dj); } });
+    bar.addEventListener('change', e => { if (e.target.matches('[data-djfloor]')) { floor = +e.target.value; run = false; spawn(); show(); } });
+  }
+  bar.hidden = !on; if (!on) return;
+  const max = G.S.dgMax || 0, DU = D.DUNGEON;
+  const opts = max ? Array.from({ length: max }, (_, i) => max - i).map(f => `<option value="${f}" ${f === floor ? 'selected' : ''}>${t('第 {n} 層', { n: f })} - ${esc(t(D.MOBS[bossOf(f)].n))}（Lv ${DU.lv(f)}）</option>`).join('')
+    : `<option value="0">${t('練習用（Lv 1）')}</option>`;
+  const dm = dummy;
+  bar.innerHTML = `<div class="djrow"><b>🥋 ${t('武道訓練場')}</b>
+      <select data-djfloor ${run ? 'disabled' : ''}>${opts}</select>
+      ${run ? `<button class="btn sm" data-dj="stop">⏹ ${t('停止')}</button>` : `<button class="btn sm gold" data-dj="start">▶ ${t('開始')}</button>`}
+      <button class="btn sm" data-dj="set">⚙ ${t('設定')}</button><button class="btn sm" data-dj="out">🏃 ${t('離開')}</button></div>
+    <div class="djstat" data-djstat></div>
+    ${dm ? `<div class="djdm dim small">🎯 ❤${fmt(dm.max)} 🛡${Math.round(dm.def)} 💨${Math.round(dm.dodge)}%${dm.thorns ? ` 🌵${dm.thorns}%` : ''}</div>` : ''}`;
+  stats();
+}
+// 設定（暫停）：主角＋夥伴能力值、改技能
+function settings() {
+  pause = true;
+  const P = G.CB.player(), m = G.CB.mate(), tab = DJ.tab || 'me';
+  const body = tab === 'mate' && m ? G.UI.mateDetail() : G.UI.statsDetail(G.K.stats(G.S), G.CB.final(P));
+  G.UI.modal(`<h2>⏸ ${t('暫停')}：${t('能力值與技能')}</h2>
+    <div class="tabs"><button class="btn sm ${tab === 'me' ? 'on' : ''}" data-dj="tab:me">🛡 ${t('主角')}</button>${m ? `<button class="btn sm ${tab === 'mate' ? 'on' : ''}" data-dj="tab:mate">🤝 ${t('夥伴')}</button>` : ''}</div>
+    <div class="pstats">${body}</div>
+    <div class="mbtns"><button class="btn gold" data-dj="resume">▶ ${t('繼續')}</button><button class="btn" data-dj="tree">📜 ${t('我的技能樹')}</button>${m ? `<button class="btn" data-dj="mateSk">🤝 ${t('夥伴技能')}</button>` : ''}</div>`, true);
+}
+function act(k) {
+  const [a, v] = k.split(':');
+  if (a === 'enter') DJ.enter();
+  if (a === 'start') start();
+  if (a === 'stop') stop();
+  if (a === 'out') DJ.leave();
+  if (a === 'set') { DJ.tab = 'me'; settings(); }
+  if (a === 'tab') { DJ.tab = v; settings(); }
+  if (a === 'resume') { pause = false; G.UI.closeModal(); G.CB.refresh(); show(); }
+  if (a === 'tree') { G.UI.closeModal(); G.TR.open(); }
+  if (a === 'mateSk') { G.UI.closeModal(); if (G.GD.openMate) G.GD.openMate(); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dj]'); if (!b || b.closest('#djbar')) return;
+  act(b.dataset.dj);
+});
+})();

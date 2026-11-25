@@ -361,6 +361,7 @@ D.PLACES = {
   tent:  { n: '帳篷', x: 0, z: -40, door: [0, -37.4], small: true, nolabel: true },
   crate: { n: '小木箱', x: -7.6, z: -2.5, door: [-7.6, -1.1], small: true, nolabel: true },
   church:{ n: '小教堂', x: -16, z: 12, npc: [-13.4, 15.4], door: [-13.4, 16.8] },
+  dojo:  { n: '武道訓練場', x: -27, z: 12, door: [-27, 15.8] }, // 第 48 輪：教堂左邊
   cabin: { n: '西部小屋', x: 82, z: -20, npc: [84.4, -16.6], door: [84.4, -15.2], h: 1.8 },
   // 第 27 輪：保險員梅莉露、米蕾（威席旁邊）；保羅（火山地帶旁邊）
   meryl: { n: '保險員梅莉露', x: 77.6, z: -15.6, npc: [77.6, -15.6], door: [77.6, -14.2], small: true, talk: true, h: 1.6 },
@@ -855,7 +856,7 @@ Object.assign(D.SKILLS, {
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
   p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒（冷卻 {cd} 秒）' },
   p_fw:     { tree: 'print', row: 2, col: 0, n: '防火牆協議', type: 'passive', ps: 'firewall', req: ['p_patch'], v: lp(5, 15, 0), desc: '被動：有召喚物在場時，你受到的傷害 -{v}%，扣掉的傷害平均分給全部召喚物' },
-  p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 20, req: ['p_medic'], v: lp(33, 77, 0), d: () => 6, jv: lp(22, 33, 0), kv: lp(10, 25, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度、攻速 +{v}%，防禦 +{j}%，暴擊率 +{k}%（冷卻 {cd} 秒）' },
+  p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 20, req: ['p_medic'], v: lp(1.2, 2.7, 1), d: lp(3, 7, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +277%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）' }, // 第 48 輪：強化
   p_away:   { tree: 'print', row: 2, col: 2, n: '我不在家', type: 'passive', ps: 'away', req: ['p_quilt'], v: lp(10, 50, 0), desc: '被動：只要有召喚物在場，怪物會先打召喚物；所有召喚技能冷卻 -{v}%' },
   p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%，而且不會被掛上負面狀態' },
 });
@@ -881,7 +882,24 @@ Object.assign(D.SKILLS, {
   al_girl:  { tree: 'alch', row: 2, col: 2, n: '狗與小女孩', type: 'passive', ps: 'girlRegen', ps2: 'girlFire', ps3: 'girlBlk', req: ['al_btc'], v: lp(1, 7, 0), v2: lp(10, 22, 0), v3: lp(20, 30, 0), jv: lp(10, 22, 0), kv: lp(20, 30, 0), desc: '被動：全體踩在任何魔法陣上，每秒回復 {v}% 體力；踩在燃燒範圍裡傷害 +{j}%；全體格擋 +{k}%（就算本來不會格擋也可以）' },
   al_ult:   { tree: 'alch', row: 3, col: 1, n: '真理之門', type: 'passive', ps: 'truth', req: ['al_fire', 'al_cert', 'al_girl'], v: lp(77, 777, 0), jv: lp(10, 50, 0), kv: lp(5, 10, 0), mv: lp(5, 15, 0), desc: '大招（被動）：夥伴體力 +{v}%；只剩下你和夥伴的時候（沒有召喚物），怪物會先打夥伴；全體受到傷害時，得到自己最大體力 100% 的護盾（每人冷卻 16 秒）；全體負面狀態持續時間 -{j}%、技能冷卻 -{k}%、移動速度 +{m}%' },
 });
+// ── 第 48 輪：重點栽培（全部都是幫夥伴；夥伴自己不能選這個體系）──
+D.TREES.push({ id: 'mate', n: '重點栽培', icon: '🎖', desc: '把資源全部砸在夥伴身上：嘲諷、共享裝備、復活更快、加 buff、上護盾，還能讓夥伴隨機放別的體系的大招' });
+Object.assign(D.SKILLS, {
+  mt_car:   { tree: 'mate', row: 0, col: 0, n: '競選廣播車', type: 'passive', ps: 'campaign', ps2: 'campaignDodge', v: lp(20, 40, 0), v2: lp(5, 15, 0), desc: '被動：夥伴永久群體嘲諷，怪物優先打夥伴；夥伴防禦 +{v}%、閃避 +{v2}%' },
+  mt_gear:  { tree: 'mate', row: 0, col: 1, n: '共享裝備', type: 'passive', ps: 'mateShare', v: lp(100, 168, 0), desc: '被動：夥伴的全部能力值改用你的 {v}% 計算（原本比較高的項目維持原本的）' },
+  mt_ad:    { tree: 'mate', row: 0, col: 2, n: '看廣告復活', type: 'passive', ps: 'mateRev', v: lp(2, 12, 0), desc: '被動：夥伴倒下後復活的時間 -{v} 秒' },
+  mt_bonus: { tree: 'mate', row: 1, col: 0, n: '發年終獎金', type: 'active', ai: 'mate', cd: 20, req: ['mt_car'], d: lp(6, 10, 0), v: lp(50, 100, 0), jv: lp(20, 50, 0), kv: lp(50, 70, 0), desc: '主動：{d} 秒內夥伴攻速 +{v}%、暴擊率 +{j}%、防禦 +{k}%（冷卻 {cd} 秒）' },
+  mt_lotto: { tree: 'mate', row: 1, col: 1, n: '隨機抽獎', type: 'active', ai: 'mate', cd: 30, req: ['mt_gear'], v: l => l, desc: '主動：夥伴直接放一招隨機體系的主動大招，大招等級 = {v}（冷卻 {cd} 秒）' },
+  mt_quilt: { tree: 'mate', row: 1, col: 2, n: '給夥伴蓋被被', type: 'active', ai: 'mate', cd: 18, req: ['mt_ad'], d: () => 8, v: lp(300, 500, 0), jv: lp(50, 100, 0), desc: '主動：夥伴得到自己體力 {v}% 的護盾，反彈傷害 +{j}%，持續 {d} 秒（冷卻 {cd} 秒）' },
+  mt_leg:   { tree: 'mate', row: 2, col: 0, n: '給夥伴加雞腿', type: 'active', ai: 'mate', cd: 15, req: ['mt_bonus'], d: () => 5, v: lp(99, 66, 0), jv: lp(111, 222, 0), kv: lp(77, 100, 0), desc: '主動：花掉 💰{v}，{d} 秒內夥伴必定暴擊、暴擊傷害 +{j}%、攻速 +{k}%；金幣不夠就不會施放（冷卻 {cd} 秒）' },
+  mt_blame: { tree: 'mate', row: 2, col: 1, n: '推託甩鍋', type: 'passive', ps: 'blame', ps2: 'mateHp', req: ['mt_lotto'], v: lp(10, 50, 0), v2: lp(5, 25, 0), desc: '被動：你受到的任何傷害有 {v}% 改由夥伴分攤；夥伴體力 +{v2}%' },
+  mt_ot:    { tree: 'mate', row: 2, col: 2, n: '責任制加班', type: 'passive', ps: 'otBoom', ps2: 'mateDmg', req: ['mt_quilt'], v: lp(111, 222, 0), v2: lp(50, 177, 0), desc: '被動：夥伴倒下時大爆炸，對 6 公尺內的敵人造成夥伴攻擊力 {v}% 的必定暴擊傷害（無視防禦）；夥伴傷害 +{v2}%' },
+  mt_ult:   { tree: 'mate', row: 3, col: 1, n: '長官加碼獎', type: 'active', ai: 'mate', cd: 20, req: ['mt_leg', 'mt_blame', 'mt_ot'], v: l => l, desc: '大招：夥伴直接放一招隨機體系的主動大招，大招等級 = {v}（冷卻 {cd} 秒）' },
+});
+D.MATE_ULTS = ['f_ult', 'w_ult', 's_ult', 'v_ult', 'n_ult', 'm_ult', 'k_ult']; // 隨機抽獎／長官加碼獎抽得到的主動大招
+D.OT_R = 6;  // 責任制加班：爆炸半徑
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };
+D.DOJO = { room: { x0: -12, x1: 12, z0: -142, z1: -120 } }; // 第 48 輪：武道訓練場房間（地圖外面，跟地牢一樣傳送過去）
 D.LAND_ALLY = { regen: 1, blk: 15, cdr: 10 }; // 第 47 輪：國土煉成陣：我方站在上面每秒回 1%、格擋 +15%、冷卻 -10%
 D.MSL_SPLASH = { r: 1.5, ap: 3.5, k: 0.5 };   // 第 47 輪：飛彈快遞的飛彈爆炸半徑（穿甲飛彈更大）、旁邊敵人吃的傷害倍率
 D.SWORD_RANGE = 6;   // 遙控煉金劍的普攻距離   // 魔法陣、燃燒區的半徑（國家鍊金師證照會放大魔法陣）

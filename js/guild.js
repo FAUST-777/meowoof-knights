@@ -56,7 +56,7 @@ function mateHtml() {
   }
   const u = G.CB.mate(), M = G.CB.mateState(), avail = GD.spTotal() - GD.spUsed();
   const sw = (k, list) => list.map(c => `<button class="sw ${m[k] === c ? 'on' : ''}" data-gd="look:${k}:${c}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('');
-  const trees = D.TREES.map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
+  const trees = D.TREES.filter(tr => tr.id !== 'mate').map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
   const mbar = GD.mateBar();
   const slots = Array.from({ length: D.MATE_ACT }, (_, i) => { const id = mbar[i], s = id && D.SKILLS[id]; return `<div class="bslot ${s ? 't-' + s.tree : 'empty'}" style="cursor:default"><small>${i + 1}</small>${s ? `<span>${G.skillIcon(s)}</span><b>${t(s.n)}</b>` : '<span class="plus">＋</span>'}</div>`; }).join('');
   const skills = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === m.tree).sort((a, b) => D.SKILLS[a].row - D.SKILLS[b].row || D.SKILLS[a].col - D.SKILLS[b].col).map(id => {
@@ -83,6 +83,7 @@ function mateHtml() {
 GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞，還是找個可靠的夥伴？」')}</p>
   <div class="tabs"><button class="btn sm ${tab === 'bounty' ? 'on' : ''}" data-gd="tab:bounty">📜 ${t('懸賞任務')}</button><button class="btn sm ${tab === 'mate' ? 'on' : ''}" data-gd="tab:mate">🤝 ${t('夥伴')}</button></div>
   ${tab === 'bounty' ? bountyHtml() : mateHtml()}`;
+GD.openMate = () => { tab = 'mate'; G.UI.openSheet('guild'); }; // 第 48 輪：訓練場的設定直接開夥伴頁
 GD.afterRender = function () {
   const el = document.getElementById('mateName');
   if (el) { el.oninput = e => { mateM().name = G.game.cleanName(e.target.value); }; el.onchange = () => { G.CB.syncMate(); G.game.save(); }; }

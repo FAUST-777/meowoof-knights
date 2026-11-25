@@ -136,7 +136,7 @@ function loop(t) {
   const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
   if (G.J && G.J.active()) { G.J.tick(dt); return; }
   if (G.HM && G.HM.isOpen()) { G.HM.tick(dt); return; }
-  if (G.CB) G.CB.tick(dt);
+  if (!(G.DJ && G.DJ.frame(dt)) && G.CB) G.CB.tick(dt); // 第 48 輪：訓練場按「設定」時暫停戰鬥
   G.EX.tick();
   G.W.tick(dt);
   game.strayTick(dt);

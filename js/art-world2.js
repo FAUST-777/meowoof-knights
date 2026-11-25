@@ -126,6 +126,7 @@ const ground = (key, base, dots, extra) => mk(key, 32, 32, g => {
 A.desert = () => ground('desert', '#e6c88c', ['#d8b676', '#f1d9a6', '#cfa865'], g => { for (let y = 4; y < 32; y += 9) for (let x = 0; x < 32; x += 2) px(g, x, y + Math.round(Math.sin(x / 4) * 1.5), 2, 1, '#d4ae6e'); });
 A.asphalt = () => ground('asphalt', '#5b5f66', ['#4d5157', '#686c73', '#53575d'], g => { line(g, 3, 4, 12, 13, 1, '#3d4046'); line(g, 12, 13, 15, 22, 1, '#3d4046'); px(g, 20, 27, 6, 2, '#c8a83a'); px(g, 24, 2, 2, 2, '#7a7e86'); });
 A.graveGround = () => ground('graveg', '#3d3741', ['#332e38', '#4a4350', '#3f4a38'], g => { for (let i = 0; i < 5; i++) px(g, Math.floor(hash(i, 81) * 28), Math.floor(hash(i, 82) * 28), 3, 2, '#55473a'); });
+A.dojoFloor = () => ground('dojofl', '#b08452', ['#a07644', '#bf9462'], g => { for (let y = 0; y < 32; y += 8) px(g, 0, y, 32, 1, '#7d5a34'); for (let y = 0; y < 32; y += 8) px(g, (y * 3) % 32, y, 1, 8, '#7d5a34'); }); // 第 48 輪：武道訓練場木地板
 A.dungeonFloor = () => ground('dgfloor', '#4a4650', ['#3c3842', '#57525e'], g => { for (let y = 0; y < 32; y += 8) { px(g, 0, y, 32, 1, '#2e2b33'); for (let x = (y / 8) % 2 ? 4 : 0; x < 32; x += 8) px(g, x, y, 1, 8, '#2e2b33'); } });
 
 // ── 道具、建築物（sprite）──────────────────────────────────────────────

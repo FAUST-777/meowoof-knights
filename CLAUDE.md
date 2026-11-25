@@ -35,6 +35,7 @@
 - 第 38 輪：技能體系 9 個（新增 print 3D 列印；mad 改名精神異常），召喚獻祭／血源詛咒／人格分裂／生死顛倒在 combat.js `madStats()` 直接改能力值，3D 列印給召喚物＋夥伴的加成在 `teamBuf()`；靈氣範圍 `D.AURA_R`；被動數值用 data.js `lp(1級, 10級)`。
 - 第 42 輪：技能體系 10 個（新增 alch 煉金術師，技能 id `al_*`）；地上的魔法陣／火燒區在 combat.js `zones`（`addZone`），全體被動用 `sqPs()`／`sqV()`（主角、夥伴誰的高用誰的）；召喚物自己的技能在 `SUM_SK`；吸血鬼之牙的嗜血改成召喚嗜血熊 `v_bear`。
 - 第 45 輪：技能配置存檔 `S.presets`（tree.js）；傳送點 `S.guildTp`／`S.felyneGift`；九命無敵 `u.invT`。
+- 第 48 輪：技能體系 11 個（新增 mate 重點栽培，只給主角；`pp()`＝主角的被動）；武道訓練場 `js/dojo.js`（G.DJ，`D.DOJO.room`，`CB.spawnDummy`，`DJ.frame` 暫停）。
 - Boss 卡 `js/cards.js`（G.BC，`D.CARDS`、`S.cards`；`BC.ctx`＝這場戰鬥選到的卡，`K.stats` 會加進去）＋沙丘神槍手威席；教堂地牢 `js/dungeon.js`（G.DG，`D.DUNGEON`，房間在地圖外 z<-46）。
 - 新手提示：`S.seen`（k 騎士頭像、pack 配置盔甲、arena 比武大會）沒看過會閃；紅點：技能點、新貓狗（`S.petSeen`）、新 Boss 卡（`S.cardNew`）。`nolabel` 的地點不顯示名字。
 - 自己的家：`D.PLACES.house`，`S.house` 買了沒、`S.home`（furn 家具、floor、wall）；家具 `D.FURN`。

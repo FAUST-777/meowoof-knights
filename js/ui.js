@@ -65,6 +65,7 @@ UI.enter = function (k) {
   if (k === 'tent') { tentStory(); return; }
   if (k === 'crate') { crateOpen(); return; }
   if (k === 'church') { G.DG.menu(); return; }
+  if (k === 'dojo') { G.DJ.menu(); return; } // 第 48 輪
   if (k === 'cabin') { G.BC.wes(); return; }
   if (D.PLACES[k] && D.PLACES[k].chest) { chestOpen(k); return; }
   if (NPC_TALK[k]) { npcTalk(k); return; }
@@ -304,7 +305,8 @@ UI.openKnight = function (tab) { if (tab) UI.tab.knight = tab; (G.S.seen ||= {})
 const PSN = { rageAtk: '體力低於 50% 時攻擊 +{v}%', lowDr: '體力低於 {n}% 時受到傷害 -{v}%', nine: '九命：致命傷害時回復 {v}% 體力', risk: '受到傷害 +{v}%', critStack: '每次暴擊攻擊 +{v}%（最多 5 層）',
   critLeech: '暴擊時回復傷害的 {v}%', stopLoss: '停損護盾 {v}% 最大體力', healP: '受到的治療 +{v}%', summonP: '召喚物攻擊和體力 +{v}%', ooc: '脫離戰鬥每秒多回復 {v}%', castHeal: '放技能回復 {v}% 體力',
   frenzy: '每少 10% 體力攻速 +{v}%', summonLeech: '召喚物傷害的 {v}% 回到你身上', summonMax: '骷髏數量上限 +{v}', auraP: '靈氣效果 +{v}%', thornStun: '反彈時 {v}% 機率暈眩',
-  rSword: '普攻變成遠程飛劍（{v}% 傷害）', circleR: '魔法陣範圍 +{v}%', skillDmg: '技能傷害 +{v}%', cdrP: '技能冷卻 -{v}%', girlRegen: '踩在魔法陣上每秒回復 {v}% 體力', girlFire: '踩在燃燒範圍裡傷害 +{v}%', girlBlk: '全體格擋 +{v}%', truth: '夥伴體力 +{v}%' };
+  rSword: '普攻變成遠程飛劍（{v}% 傷害）', circleR: '魔法陣範圍 +{v}%', skillDmg: '技能傷害 +{v}%', cdrP: '技能冷卻 -{v}%', girlRegen: '踩在魔法陣上每秒回復 {v}% 體力', girlFire: '踩在燃燒範圍裡傷害 +{v}%', girlBlk: '全體格擋 +{v}%', truth: '夥伴體力 +{v}%',
+  campaign: '怪物優先打夥伴，夥伴防禦 +{v}%', campaignDodge: '夥伴閃避 +{v}%', mateShare: '夥伴能力改用你的 {v}%', mateRev: '夥伴復活時間 -{v} 秒', blame: '受到的傷害 {v}% 由夥伴分攤', mateHp: '夥伴體力 +{v}%', otBoom: '夥伴倒下時爆炸 {v}%', mateDmg: '夥伴傷害 +{v}%' }; // 第 48 輪
 // 第 47 輪：F＝CB.final(u)（戰鬥裡的最終數值）；有給就顯示最終值，括號是盔甲＋被動的基礎值
 const finalGrid = (F, st) => {
   const f = F.f, b = F.base, row = (ic, n, v, bv) => `<div>${ic} ${t(n)}<b>${v}${bv != null && String(bv) !== String(v) ? ` <small class="sdb">(${bv})</small>` : ''}</b></div>`;
