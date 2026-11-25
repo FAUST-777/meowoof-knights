@@ -97,7 +97,9 @@ function start() {
 function stop() { run = false; G.CB.peace(dummy, true); G.CB.focus(null); show(); } // 第 50 輪：按停止全體停手
 
 // 第 49 輪：技能配置改了（暫停時改、或沒暫停直接開技能樹改）→ 清掉原本觸發的 buff、召喚物，DPS 重新計算
-function cfgCheck() { if (!on || snap() === cfg) return; G.CB.resetTeam(); cfg = snap(); total = 0; time = 0; br = {}; G.UI.toast(t('技能配置改了：buff、召喚物清掉，DPS 重新計算')); show(); }
+// 第 52 輪：木頭人身上的負面狀態（中毒、流血、破防…）清掉、補滿血
+function clearDummy() { if (dummy) { dummy.st = []; dummy.dotAcc = 0; dummy.hp = dummy.max; } }
+function cfgCheck() { if (!on || snap() === cfg) return; G.CB.resetTeam(); clearDummy(); cfg = snap(); total = 0; time = 0; br = {}; G.UI.toast(t('技能配置改了：buff、召喚物清掉，DPS 重新計算')); show(); }
 // 每一幀（game.js 呼叫）：回傳 true＝暫停中（戰鬥不要動）
 DJ.frame = function (dt) {
   if (!on) return false;
@@ -151,7 +153,7 @@ function act(k) {
   if (a === 'enter') DJ.enter();
   if (a === 'start') start();
   if (a === 'stop') stop();
-  if (a === 'reset') { total = 0; time = 0; br = {}; stats(); G.UI.toast(t('傷害紀錄清空了，重新計算')); } // 第 50 輪
+  if (a === 'reset') { total = 0; time = 0; br = {}; clearDummy(); stats(); G.UI.toast(t('傷害紀錄清空了，重新計算')); } // 第 50 輪
   if (a === 'dist') G.UI.modal(distHtml()); // 第 50 輪
   if (a === 'out') DJ.leave();
   if (a === 'set') { DJ.tab = 'me'; settings(); }
