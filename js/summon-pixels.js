@@ -13,16 +13,39 @@ const sprites = {
     p(8,5,4,1,'#a276bb'); p(8,7,1,1,'#ffc4d1'); p(11,7,1,1,'#ffc4d1');
     p(9,9,2,1,'#f2d3dc');
   }],
-  // 第 40 輪：嗜血熊：紅眼大黑熊，胸口白色 V
-  bear: [24, 22, (p,f) => {
-    p(4,2,4,4,'#2b2b33'); p(16,2,4,4,'#2b2b33'); p(5,3,2,2,'#4a4048'); p(17,3,2,2,'#4a4048');
-    p(5,4,14,9,'#1c1c22'); p(7,5,10,2,'#33333d'); p(8,10,8,4,'#3a3036');
-    p(7,7,3,2,'#ff1744'); p(14,7,3,2,'#ff1744'); p(8,7,1,1,'#ffcdd2'); p(15,7,1,1,'#ffcdd2');
-    p(10,10,4,2,'#5d4037'); p(11,10,2,1,'#111'); p(10,13,4,1,'#e0e0e0');
-    p(3,13,18,7,'#1c1c22'); p(4,13,16,2,'#2b2b33');
-    p(7,14,2,2,'#f5f5f5'); p(9,16,2,2,'#f5f5f5'); p(11,17,2,2,'#f5f5f5'); p(13,16,2,2,'#f5f5f5'); p(15,14,2,2,'#f5f5f5');
-    p(2,15,3,4,'#26262e'); p(19,15,3,4,'#26262e');
-    p(4+f,19,4,3,'#26262e'); p(16-f,19,4,3,'#26262e'); p(4+f,21,1,1,'#bdbdbd'); p(7+f,21,1,1,'#bdbdbd'); p(16-f,21,1,1,'#bdbdbd'); p(19-f,21,1,1,'#bdbdbd');
+  bear: [29, 26, (p, f, active) => {
+    const fur = '#48445b', shadow = '#343044', edge = '#777086', muzzle = '#8c6e76';
+    const tuft = '#eee1cf', tuftShade = '#b7a6aa', red = '#f35b69';
+    const lift = f && !active ? 1 : 0;
+    const reach = active ? 2 : 0;
+
+    // Blocky chest and staggered paws give the bear a heavy stance.
+    p(6,11-lift,14,10,shadow); p(8,11-lift,11,7,fur);
+    p(5,13-lift,5,6,fur); p(6,13-lift,3,2,edge);
+    p(8+f,19,5,4,shadow); p(8+f,22,5,2,fur);
+    p(16-f,18,5,5,fur); p(17-f,22,5,2,shadow);
+    p(10+f,23,2,1,tuftShade); p(19-f,23,2,1,tuftShade);
+    p(11,14-lift,2,2,tuftShade); p(13,16-lift,2,2,tuft);
+    p(15,17-lift,2,1,tuft); p(16,15-lift,2,2,tuft);
+    p(18,13-lift,2,2,tuftShade);
+
+    // Rounded ears and a projecting snout keep the silhouette distinct from the wolf.
+    const x = reach, y = -lift;
+    p(8+x,3+y,5,5,fur); p(9+x,2+y,3,2,edge); p(10+x,4+y,2,2,'#9b747e');
+    p(18+x,3+y,4,5,shadow); p(19+x,4+y,2,2,edge);
+    p(8+x,7+y,15,6,fur); p(10+x,5+y,10,3,fur); p(11+x,5+y,7,1,edge);
+    p(8+x,10+y,5,3,shadow); p(12+x,7+y,5,1,edge); p(18+x,7+y,4,1,shadow);
+    p(14+x,8+y,2,2,red); p(20+x,8+y,2,2,red);
+    p(15+x,8+y,1,1,'#ffac99');
+    p(15+x,10+y,9,3,muzzle); p(21+x,10+y,4,2,ink); p(22+x,10+y,1,1,edge);
+    p(15+x,12+y,8,2,shadow); p(17+x,13+y,5,1,muzzle);
+    if (active) {
+      p(18+x,12+y,6,2,ink); p(21+x,12+y,1,1,tuft);
+      p(19,15,6,4,fur); p(23,14,4,3,edge);
+      p(25,14,2,1,tuft); p(26,16,1,1,tuft); p(24,17,2,1,tuftShade);
+    } else {
+      p(19,15-lift,4,5,fur); p(20,16-lift,2,2,edge); p(20,19-lift,2,1,tuftShade);
+    }
   }],
   wolf: [23, 16, (p,f) => {
     p(1,5,4,3,'#bec9d4'); p(3,6,6,4,'#687f9b'); p(5,7,13,5,'#879ab3');
@@ -146,7 +169,7 @@ Object.assign(sprites, {
   robot:humanoid('#a3a9ba','#647594','#9ff2e6',p=>{p(7,1,2,2,'#a3a9ba');p(7,11,2,2,'#9ff2e6');p(5,3,6,1,'#e4ebef');p(7,10,1,1,'#bed2df');}),
   antlion:crawler('#b29167','#ffe3a2'), rspider:crawler('#73678e','#f39bb7',true),
 });
-const actionSprites = new Set(['pdrone','pspider','medic']);
+const actionSprites = new Set(['bear','pdrone','pspider','medic']);
 A.summon = function (id, frame = 0, variant = 0, pose) {
   const shape = id === 'skarmy' ? (variant % 2 ? 'skdog' : 'skcat') : id;
   const f = frame % 2, active = pose === 'attack' && actionSprites.has(shape);
