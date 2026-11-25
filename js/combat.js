@@ -357,7 +357,7 @@ function summon(c, type, n, pct, hpMul = 1) {
     const v = uid;
     mkUnit({ team: 0, kind: 'summon', type, owner: c, x, z, atk: b.atk * pct / 100 * sp, def: b.def * Sm.def, max: hp, hp,
       range: Sm.range, spd: Sm.spd, gap: Sm.gap, ranged: Sm.ranged, msl: Sm.msl, healer: Sm.healer, fly: Sm.fly, h: Sm.h, crit: D.BASE_CRIT + tb.crit, critDmg: tb.critDmg, regenHp: tb.regenHp, noDebuff: tb.noDebuff,
-      healCd: type === 'medic' ? D.SKILLS.p_medic.v(c.lvOf('p_medic') || 1) : 0, art: f => (A.printArt && A.printArt[type] ? A.printArt[type](f) : A.summon(type, f, v)) });
+      healCd: type === 'medic' ? D.SKILLS.p_medic.v(c.lvOf('p_medic') || 1) : 0, art: (f, pose) => A.summon(type, f, v, pose) });
   }
 }
 function summonMax(c, id) { const l = c.lvOf(id); return l ? sv2(id, l) + (/^n_(cat|dog|mage)$/.test(id) ? c.ps.summonMax || 0 : 0) : 0; } // 第 39 輪：亡者大軍只加骷髏（石魔人固定 1 隻）
@@ -564,8 +564,12 @@ function stepTo(u, tx, tz, dt, stop) {
   for (const a of [0.8, -0.8, 1.5, -1.5]) { const c = Math.cos(a), s = Math.sin(a), ex = u.x + (dx * c - dz * s) * k, ez = u.z + (dx * s + dz * c) * k; if (!G.W.blocked(ex, ez)) { u.x = ex; u.z = ez; return true; } }
   return false;
 }
+const bossAttackDuration = u => u.boss && A.bossAttackDuration(u.mob);
 function attack(u, tg) {
-  face(u, tg); u.pose = 'attack'; u.poseT = 0.22; u.t = interval(u);
+  face(u, tg);
+  u.pose = 'attack';
+  u.poseT = bossAttackDuration(u) || 0.22;
+  u.t = interval(u);
   if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1)); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
   if (u.ranged || (u.range > 2.5)) { shoot(u, tg, u.ranged || '#ffffff'); return; }
   const r = hit(u, tg, 1, { melee: true });
@@ -715,7 +719,7 @@ function spawnMob(id, lv, x, z, boss, minion = false) {
   const m = D.MOBS[id], sc = D.mobScale(lv), big = m.boss ? D.BOSS_SCALE : 1; // 第 37 輪：王的體型 ×2
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
     spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.boss ? 0.9 : 0,
-    aggro: boss ? 12 : 8, crit: 5, art: f => minion ? A.summon(id, f) : A.mob(id, f), boss, minion,
+    aggro: boss ? 12 : 8, crit: 5, art: (f, pose, time) => minion ? A.summon(id, f) : A.mob(id, f, pose, time), boss, minion,
     thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
 }
 function forestTick(dt) {
@@ -734,7 +738,10 @@ function forestTick(dt) {
     u.sumT = (u.sumT ?? 2) - dt; if (u.sumT > 0) continue; u.sumT = mm.sumCd || 6;
     const n = units.filter(x => x.minionOf === u && x.alive).length;
     for (let i = 0; i < Math.min(per, cap - n); i++) { const a = per > 6 ? i / per * Math.PI * 2 : R() * Math.PI * 2, rr = per > 6 ? 4.5 : 3, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * rr, u.z + Math.sin(a) * rr * 0.8, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
-    if (n < cap) float(u, per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
+    if (n < cap) {
+      if (G.BOSS_ANIMATIONS[u.mob]?.[3].cast) u.summonPoseT = 0.45;
+      float(u, per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
+    }
   }
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
@@ -937,10 +944,16 @@ function draw(dt) {
     u.ft += dt * (u.moving ? 7 : 2.5); const f = Math.floor(u.ft) % 2;
     let c;
     if (u.knightArt) c = u.knightArt(Math.floor(u.ft) % 4, !u.alive || u.hp <= 0 ? 'down' : u.pose === 'attack' || u.pose === 'cast' ? u.pose : u.moving ? 'walk' : 'idle');
-    else c = u.art(f);
+    else if (u.kind === 'mob' && (G.BOSS_ANIMATIONS[u.mob] || bossAttackDuration(u))) {
+      if (u.summonPoseT > 0) u.summonPoseT = Math.max(0, u.summonPoseT - dt);
+      const pose = u.summonPoseT > 0 ? 'cast' : u.pose || (u.moving ? 'walk' : 'idle');
+      const length = pose === 'attack' ? (bossAttackDuration(u) || 0.22) : pose === 'hurt' ? 0.18 : pose === 'cast' ? 0.45 : 0;
+      const remaining = pose === 'cast' ? u.summonPoseT : u.poseT;
+      c = u.art(Math.floor(u.ft), pose, length ? remaining / length : undefined);
+    } else c = u.art(f, u.pose);
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     G.W.setSpr(u.s, c);
-    const lunge = u.pose === 'attack' ? 0.25 * u.face : 0;
+    const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
     u.s.position.set(u.x + lunge, u.fly ? 0.5 + Math.sin(u.ft * 2) * 0.15 : 0, u.z);
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }

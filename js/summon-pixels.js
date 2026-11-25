@@ -57,6 +57,42 @@ const sprites = {
     p(6+f,19,3,1,'#b5adc4'); p(13-f,19,3,1,'#b5adc4');
     p(9,10,1,3,'#a8df80'); p(10,12,3,1,'#a8df80'); p(12,13,1,2,'#a8df80'); p(9,10,1,1,'#ddf3ab');
   }],
+  pdrone: [25, 17, (p,f,active) => {
+    const y = f ? 1 : 0, amber = '#d68a5e', pale = '#ffe9be', shade = '#a68a95', steel = '#655e7c';
+    p(4,6+y,16,3,steel); p(2,5+y,5,4,shade); p(18,4+y,5,4,shade);
+    p(2,5+y,4,1,amber); p(19,4+y,4,1,amber);
+    p(1,3+y,6,1,f ? '#a9dbdd' : '#d7eddf'); p(18,2+y,6,1,f ? '#a9dbdd' : '#d7eddf');
+    p(7,5+y,10,7,amber); p(9,4+y,6,2,pale); p(8,6+y,8,3,pale);
+    p(8,9+y,7,2,shade); p(9,7+y,3,1,'#fff8db'); p(7,9+y,1,1,'#996071');
+    p(14,6+y,5,5,steel); p(15,7+y,3,3,ink); p(16,7+y,2,2,'#75dce7');
+    p(9,12+y,5,1,steel); p(10,13+y,3,1,'#65bacb'); p(11,14,1,1,'#c6f4f0');
+    if (active) { p(19,8+y,2,2,'#83e9ec'); p(21,7+y,2,3,'#f7fff1'); }
+  }],
+  pspider: [25, 19, (p,f,active) => {
+    const step = f ? 1 : -1, shell = '#a33548', light = '#e46865', joint = '#582e42', ochre = '#d6ac52';
+    for (let i = 0; i < 4; i++) {
+      const x = 5 + i * 3, s = i % 2 ? step : -step;
+      p(x+1,11,3,2,'#77384e'); p(x+2+s,13,2,3,joint);
+      p(x-2+s,12,4,2,shell); p(x-3+s,14,2,3,light); p(x-4+s,16,3,1,joint);
+    }
+    p(4,8,14,5,shell); p(6,7,9,2,light); p(5,10,10,1,'#c14c56');
+    p(7,11,9,2,joint); p(8,11,2,1,'#e08873');
+    p(15,9,6,4,'#bd4854'); p(19,10,4,3,ochre); p(20,10,2,1,active ? '#fff4b3' : '#ed895b');
+    p(8,5,11,3,joint); p(8,3,10,2,'#83839b'); p(9,3,7,1,'#bab7c8');
+    p(10,2,3,2,'#e88a74'); p(14,2,3,2,'#d3766b'); p(18,4,3,2,ochre); p(19,4,1,1,'#ffe699');
+    if (active) { p(21,4,2,2,'#ffc474'); p(23,4,1,1,'#fff5c7'); }
+  }],
+  medic: [25, 19, (p,f,active) => {
+    const y = f ? 1 : 0, ivory = '#fff0d5', pearl = '#fff9e7', teal = '#629691', mint = '#afe0c5', coral = '#d7727c';
+    p(3,6+y,18,3,teal); p(2,5+y,5,4,mint); p(18,4+y,5,4,mint);
+    p(2,5+y,4,1,ivory); p(19,4+y,4,1,ivory);
+    p(1,3+y,6,1,f ? mint : pearl); p(18,2+y,6,1,f ? mint : pearl);
+    p(7,5+y,11,8,ivory); p(9,4+y,7,2,pearl); p(7,11+y,10,2,teal);
+    p(6,8+y,2,4,teal); p(17,8+y,3,4,'#83959a'); p(18,9+y,1,2,mint);
+    p(11,6+y,2,5,coral); p(9,8+y,6,1,coral); p(11,6+y,1,1,'#ffb7aa');
+    p(10,13+y,4,1,mint); p(11,14+y,2,1,active ? '#f0ffe3' : '#8edab8');
+    if (active) { p(10,15+y,4,1,mint); p(11,16+y,2,1,pearl); }
+  }],
   skeleton: [16,20,(p,f) => {
     p(4,2,8,6,bone);p(5,4,2,2,ink);p(9,4,2,2,ink);p(6,8,4,2,shade);
     p(5,2,5,1,ivory);p(4,6,2,2,shade);p(10,6,2,2,shade);p(8,8,1,1,ink);
@@ -99,13 +135,17 @@ Object.assign(sprites, {
   robot:humanoid('#a3a9ba','#647594','#9ff2e6',p=>{p(7,1,2,2,'#a3a9ba');p(7,11,2,2,'#9ff2e6');p(5,3,6,1,'#e4ebef');p(7,10,1,1,'#bed2df');}),
   antlion:crawler('#b29167','#ffe3a2'), rspider:crawler('#73678e','#f39bb7',true),
 });
-A.summon = function (id, frame = 0, variant = 0) {
+const actionSprites = new Set(['pdrone','pspider','medic']);
+A.summon = function (id, frame = 0, variant = 0, pose) {
   const shape = id === 'skarmy' ? (variant % 2 ? 'skdog' : 'skcat') : id;
-  const f = frame % 2, key = shape + '/' + f;
+  const f = frame % 2, active = pose === 'attack' && actionSprites.has(shape);
+  const key = shape + '/' + f + '/' + active;
   if (cache[key]) return cache[key];
-  const [w,h,draw] = sprites[shape];
+  const sprite = sprites[shape];
+  if (!sprite) return A.mob(shape, f); // 地牢手下可使用區域怪物的貼圖。
+  const [w,h,draw] = sprite;
   const c = A.cv(w,h), g = c.getContext('2d');
-  draw((x,y,width,height,color) => A.px(g,x,y,width,height,color),f);
+  draw((x,y,width,height,color) => A.px(g,x,y,width,height,color), f, active);
   A.outline(c,ink);
   return (cache[key] = c);
 };

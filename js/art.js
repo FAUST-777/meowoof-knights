@@ -411,6 +411,10 @@ function bitmapPose(look, pose, frame, sword) {
     if(L&&want[L]){relum(i,want[L],RG.ref[L]);continue;}
     if(steel){for(let k=0;k<3;k++)data[i+k]=Math.round(data[i+k]*.82+armor[k]*.18);}
   }
+  if (look.swordId && kind === 'attack') {
+    // The original horizontal blade starts immediately after the glove.
+    for (let y = 24; y <= 27; y++) for (let x = 30; x < 48; x++) data[(y * 48 + x) * 4 + 3] = 0;
+  }
   // 擦掉原圖的小盾牌（連外框），擦掉後在身體範圍內的洞補成深色，再把新盾牌貼上去
   const SB=RG.shield, newShield=SB&&(look.shieldId||look.noShield);
   if(newShield){
@@ -446,6 +450,12 @@ function bitmapPose(look, pose, frame, sword) {
     const x=kind==='attack'||kind==='charge'?4:8;
     px(g,x,29,4,2,look.tail.dark);px(g,x,27,2,2,look.tail.fur);
   }
+  if (look.swordId && kind === 'attack') {
+    const weapon = A.sword(look.swordId);
+    const width = Math.min(21, Math.round(weapon.width * .64));
+    g.imageSmoothingEnabled = false;
+    g.drawImage(weapon, 25, 21, width, 9);
+  }
   c.hd=hd&&kind!=='down'?hd:null;
   return cache[key]=c;
 }
@@ -456,10 +466,11 @@ A.knight = function (look, frame = 0, pose = 'idle') {
   if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame);
   const PAD = look.hat === 'halo' ? A.HALO_PAD : 0; // 天使環要飄高一點：畫布上面多留空間
-  const c = A.cv(28, 36 + PAD), g = c.getContext('2d');
+  const width = bitmap && pose === 'attack' && look.swordId ? 44 : 28;
+  const c = A.cv(width, 36 + PAD), g = c.getContext('2d');
   if(bitmap){
-    const x=pose==='charge'?3:10;
-    g.drawImage(bitmap,x,2,28,36,0,PAD,28,36);
+    const x = pose === 'charge' ? 3 : (48 - width) / 2;
+    g.drawImage(bitmap, x, 2, width, 36, 0, PAD, width, 36);
     const hd = bitmap.hd;
     c.hd = hd ? { x0: hd.x0 - x, x1: hd.x1 - x, top: hd.top - 2 + PAD, ptop: hd.ptop - 2 + PAD, cx: hd.cx - x } : null;
     if (PAD && c.hd) { const H = HAT_PX.halo; drawSprite(g, H.px, H.col, c.hd.cx - (H.px[0].length >> 1), Math.max(0, c.hd.ptop - 9), false); }
@@ -560,6 +571,56 @@ function davinciShield() {
   px(g,11,18,2,2,'#27414c'); px(g,18,18,2,2,'#27414c'); px(g,14,22,3,2,'#553721');
   return (cache.davinciShield = c);
 }
+const swordStyles = {
+  wood: { width: 26, half: 2, edge: '#38231e', light: '#f1c989', face: '#c58d50', dark: '#855435', guard: '#ab7547', grip: '#634038' },
+  iron: { width: 29, half: 2, edge: '#27313a', light: '#d6e6e9', face: '#9bafb9', dark: '#637584', guard: '#9a795c', grip: '#523d35' },
+  steel: { width: 32, half: 3, edge: '#243148', light: '#f3fcff', face: '#a9d2e4', dark: '#6587ad', guard: '#a5bdd3', grip: '#283952' },
+  excal: { width: 34, half: 3, edge: '#534035', light: '#fff7d8', face: '#f4de8f', dark: '#bc9650', guard: '#eea844', grip: '#654875' },
+  chain: { width: 33, half: 4, edge: '#281f28', light: '#fdd79d', face: '#a4a3a5', dark: '#514957', guard: '#c66c3b', grip: '#583645' },
+};
+function swordSprite(id) {
+  const key = 'sword/' + id;
+  if (cache[key]) return cache[key];
+  const s = swordStyles[id], c = A.cv(s.width, 15), g = c.getContext('2d');
+  const mid = 7;
+  for (let x = 8; x < s.width; x++) {
+    const half = Math.min(s.half, Math.floor((s.width - 1 - x) / 2));
+    const y = mid - half;
+    px(g, x, y, 1, 2 * half + 1, s.edge);
+    if (half < 1) continue;
+    px(g, x, y + 1, 1, half, s.face);
+    px(g, x, mid, 1, 1, s.light);
+    if (half > 1) px(g, x, mid + 1, 1, half - 1, s.dark);
+    if (id === 'chain' && half === s.half && x % 3 === 0) {
+      px(g, x, y - 1, 2, 1, s.edge);
+      px(g, x, y, 1, 1, '#ded3c7');
+      px(g, x, mid + half, 1, 2, '#e59658');
+    }
+  }
+  if (id === 'wood') {
+    px(g, 12, 7, 5, 1, '#a36c40'); px(g, 18, 7, 3, 1, '#dbab6b');
+  } else if (id === 'steel') {
+    px(g, 12, 6, 10, 1, '#d8eff8'); px(g, 11, 8, 6, 1, '#496483');
+  } else if (id === 'excal') {
+    px(g, 11, 6, 14, 1, '#fff2b7'); px(g, 12, 7, 2, 2, '#6ac9d6'); px(g, 16, 7, 2, 1, '#6ac9d6');
+  } else if (id === 'chain') {
+    px(g, 10, 6, 16, 2, '#493740'); px(g, 11, 7, 14, 1, '#fa8e45');
+    for (let x = 12; x < 26; x += 4) px(g, x, 8, 2, 1, '#c06b48');
+  }
+  const guard = id === 'excal' || id === 'chain' ? 12 : 8;
+  px(g, 6, mid - (guard >> 1), 4, guard + 1, s.edge);
+  px(g, 7, mid - (guard >> 1) + 1, 2, guard - 1, s.guard);
+  px(g, 4, 5, 7, 5, s.edge); px(g, 4, 6, 5, 3, s.grip);
+  px(g, 1, 5, 3, 5, s.edge); px(g, 2, 6, 2, 3, s.guard);
+  px(g, 5, 6, 1, 2, s.guard);
+  if (id === 'excal') {
+    px(g, 8, 4, 3, 7, s.guard); px(g, 8, 6, 2, 3, '#56b8c7'); px(g, 8, 6, 1, 1, '#e1fcf8');
+  }
+  if (id === 'chain') px(g, 8, 6, 3, 3, '#fb9351');
+  return (cache[key] = c);
+}
+A.sword = id => swordSprite(swordStyles[id] ? id : 'wood');
+
 const gearArt = { shield: { davinci: davinciShield } };
 A.registerGearArt = (group, drawings) => Object.assign(gearArt[group] ||= {}, drawings);
 A.mountGear = function (group, id) {
@@ -627,7 +688,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
   g.drawImage(A.horse(hid, frame), 7, 12);
   const shift = opt.recoil ? -3 : opt.charge ? 1 : 0;
   // 騎士坐在馬鞍正中間；高度跟著這一格馬鞍的高低走（馬跳起來騎士也跟著跳）
-  const seat = horseSeat(frame), bob = 0;
+  const seat = A.mountSeat?.(hid, frame) || horseSeat(frame), bob = 0;
   const kn = A.knight(Object.assign({}, look, { noShield: true }), 0, 'ride');
   const kx = 7 + seat.x - 13 + shift, ky = 12 + seat.y + 3 - 31;
   px(g, kx + 12, ky + 27, 5, 9, sh(look.body, -0.25)); px(g, kx + 12, ky + 35, 7, 2, '#3b2a24'); // 垂在馬側的腿＋馬靴

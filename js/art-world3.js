@@ -128,19 +128,45 @@ const NPCS = {
 const oldNpc = A.npc;
 A.npc = (kind, f = 0) => (NPCS[kind] ? NPCS[kind](f % 2) : oldNpc(kind, f));
 
-// ── 坐騎：沙蟲（自己畫，61×47 跟馬一樣大，騎士坐在背上）、爪黃飛電（白馬＋金色馬蹄）──
+// 與騎士共用逐格鞍點，店內與衝鋒畫面使用同一張坐騎貼圖。
+const sandwormBob = [0, -1, -2, -1];
+A.mountSeat = (id, frame) => id === 'sandworm' ? { x: 33, y: 22 + sandwormBob[frame % 4] } : null;
+function sandworm(frame) {
+  return mk('sandworm-mount/' + frame, 73, 47, g => {
+    const bob = sandwormBob[frame];
+    const outline = '#2d1b1c', shade = '#784531', amber = '#b66c42', sand = '#da9d5b', cream = '#f1c883';
+    const segments = [[7,38,5,3],[15,37,7,5],[23,35,8,7],[31,33,9,8],[40,32,9,9],[48,30,9,10],[55,26,9,10]];
+    for (const [i, segment] of segments.entries()) {
+      const [x, row, rx, ry] = segment, y = row + Math.round(Math.sin(i * 1.1 - frame * Math.PI / 2) * 1.4);
+      blob(g, x, y, rx, ry, outline);
+      blob(g, x, y, rx - 1, ry - 1, shade);
+      blob(g, x - 1, y - 1, rx - 2, Math.max(1, ry - 2), amber);
+      px(g, x - 3, y - ry + 2, 5, 1, sand);
+      if (i > 1) {
+        px(g, x - 5, y - ry + 3, 4, 1, cream);
+        px(g, x - 6, y - ry + 4, 2, 2, sand);
+        px(g, x - 4, y + 3, 4, 1, '#9b573b');
+      }
+    }
+    const y = 22 + bob;
+    blob(g, 60, y, 11, 12, outline); blob(g, 59, y - 1, 10, 11, shade);
+    blob(g, 59, y - 3, 9, 9, amber); blob(g, 58, y - 6, 8, 5, sand);
+    px(g, 54, y - 11, 7, 2, cream); px(g, 52, y - 8, 4, 2, '#efbd77');
+    blob(g, 65, y + 1, 6, 8, '#4f2626'); blob(g, 65, y + 1, 5, 6, '#8a4b3c');
+    blob(g, 66, y + 1, 3, 5, '#2a1a22'); px(g, 64, y - 5, 3, 2, cream);
+    px(g, 67, y - 3, 2, 2, '#ffedc3'); px(g, 68, y + 2, 2, 2, '#f6d99e'); px(g, 65, y + 6, 3, 1, cream);
+    px(g, 56, y - 4, 4, 3, outline); px(g, 57, y - 3, 2, 1, '#ffda85');
+    const seat = A.mountSeat('sandworm', frame);
+    px(g, 23, seat.y, 18, 4, outline); px(g, 24, seat.y + 1, 16, 2, '#a0503c');
+    px(g, 25, seat.y - 1, 13, 2, '#64362f'); px(g, 26, seat.y - 1, 11, 1, '#d5995b');
+    px(g, 31, seat.y + 3, 8, 8, '#52272c'); px(g, 32, seat.y + 3, 6, 7, '#7a3d38');
+    px(g, 34, seat.y + 7, 3, 3, '#d5a16a'); px(g, 35, seat.y + 8, 1, 1, '#633d31');
+  }, null);
+}
+
 const oldHorse = A.horse;
 A.horse = function (hid, frame = 0) {
-  if (hid === 'sandworm') return mk('mtworm' + (frame % 4), 61, 47, g => {
-    const k = frame % 4, s = k % 2;
-    for (let i = 0; i < 9; i++) { const x = 4 + i * 5, y = 34 - Math.round(Math.sin((i / 8) * Math.PI) * 9) + (i % 2 ? s : -s) * 0; blob(g, x, y, 5, 7 - Math.abs(4 - i) * 0.4 | 0, i % 2 ? '#c98d5a' : '#b5784a'); px(g, x - 3, y - 5, 6, 1, '#e0a878'); }
-    blob(g, 8, 42, 6, 3, '#d8b26e'); blob(g, 40, 42, 6, 3, '#d8b26e');
-    // 頭（往右上抬起，張開圓口）
-    blob(g, 51, 22 - s, 8, 9, '#b5784a'); blob(g, 54, 22 - s, 5, 6, '#4a1212'); blob(g, 55, 22 - s, 2, 3, '#200606');
-    for (let a = 0; a < 10; a++) px(g, 54 + Math.round(Math.cos(a / 10 * 6.28) * 4), 22 - s + Math.round(Math.sin(a / 10 * 6.28) * 5), 1, 1, '#fff8e1');
-    px(g, 45, 15 - s, 2, 2, '#ffeb3b'); px(g, 46, 15 - s, 1, 1, '#1d1d24');
-    px(g, 22, 20, 14, 3, '#5d4037'); px(g, 23, 21, 12, 1, '#c79a2c'); // 背上的鞍
-  }, '#2e1a10');
+  if (hid === 'sandworm') return sandworm(frame % 4);
   if (hid === 'zhuahuang') {
     const key = 'zh' + (frame % 4); if (cache[key]) return cache[key];
     const base = oldHorse('white', frame), c = A.cv(base.width, base.height), g = c.getContext('2d'); g.drawImage(base, 0, 0);

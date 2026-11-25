@@ -132,6 +132,6 @@ K.look = function (S) {
     }
   }
   const dl = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
-  return { body: A.color, trim: A.trim, ears, tail, plume: dl.plume, tabard: dl.tabard, cape: dl.cape, logo: dl.logo, logoCol: dl.logoCol, armorCol: dl.armor || '', hat: dl.hat || '', shieldId: S.shield || 'wood', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
+  return { body: A.color, trim: A.trim, ears, tail, plume: dl.plume, tabard: dl.tabard, cape: dl.cape, logo: dl.logo, logoCol: dl.logoCol, armorCol: dl.armor || '', hat: dl.hat || '', swordId: S.sword || 'wood', shieldId: S.shield || 'wood', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
 };
 })();

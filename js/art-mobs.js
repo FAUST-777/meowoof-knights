@@ -114,6 +114,31 @@ function wolfArt(col, eye, f) {
     px(g, 20, 5, 1, 1, eye); px(g, 21, 9, 3, 1, '#fff');
   });
 }
+function animatedBoss(id, frame, pose, poseTime) {
+  const animation = G.BOSS_ANIMATIONS[id];
+  if (!animation) return null;
+  const [width, height, colors, poses] = animation;
+  const frames = poses[pose] || poses.idle;
+  const index = poseTime === undefined ? frame % frames.length
+    : Math.max(0, Math.min(frames.length - 1, Math.floor((1 - poseTime) * frames.length)));
+  const key = 'boss/' + id + '/' + (poses[pose] ? pose : 'idle') + '/' + index;
+  if (cache[key]) return cache[key];
+
+  const pixels = atob(frames[index]), palette = atob(colors);
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < pixels.length; i++) {
+    const color = pixels.charCodeAt(i);
+    if (!color) continue;
+    const slot = (color - 1) * 3, offset = i * 4;
+    rgba[offset] = palette.charCodeAt(slot);
+    rgba[offset + 1] = palette.charCodeAt(slot + 1);
+    rgba[offset + 2] = palette.charCodeAt(slot + 2);
+    rgba[offset + 3] = 255;
+  }
+  const canvas = A.cv(width, height);
+  canvas.getContext('2d').putImageData(new ImageData(rgba, width, height), 0, 0);
+  return (cache[key] = canvas);
+}
 function paintedMob(id, frame) {
   const image = G.BOSS_PIXELS[id];
   if (!image) return null;
@@ -125,9 +150,102 @@ function paintedMob(id, frame) {
   g.putImageData(new ImageData(data, w, h), 0, frame ? 1 : 0);
   return (cache[key] = c);
 }
+// Each profile sets the movement, effect, origin, size and two effect colors.
+const bossAttacks = {
+  treant:     ['slam',    'ground', .73, .80, 14, '#d3a261', '#ffe1a4'],
+  catcher:    ['swing',   'slash',  .77, .57, 14, '#ca9a65', '#fff1d3'],
+  witch:      ['cast',    'rune',   .78, .44, 10, '#b574dd', '#f3caef'],
+  croc:       ['snap',    'bite',   .76, .62, 11, '#c8b286', '#fff3cb'],
+  frogking:   ['hop',     'spit',   .77, .53, 12, '#a6cc51', '#e5ff85'],
+  bigworm:    ['rise',    'ground', .71, .79, 15, '#c9824e', '#ffe29e'],
+  hydra:      ['snap',    'spit',   .73, .39, 13, '#83d83f', '#dfff94'],
+  lavacrab:   ['claw',    'slash',  .76, .56, 12, '#e45335', '#ffd578'],
+  firespider: ['cast',    'spark',  .78, .57, 12, '#fa662e', '#ffe38c'],
+  lich:       ['cast',    'rune',   .79, .37, 11, '#9c72d9', '#c7f6ff'],
+  tortoise:   ['slam',    'ground', .70, .82, 15, '#d9753b', '#ffc75f'],
+  mspider:    ['claw',    'spark',  .73, .59, 11, '#b17cec', '#ece0ff'],
+  thor:       ['swing',   'bolt',   .76, .40, 15, '#659ddd', '#ffeea3'],
+  cerberus:   ['snap',    'bite',   .78, .43, 13, '#e25d3c', '#ffd27d'],
+  amm:        ['cast',    'ice',    .73, .58, 12, '#6fcadf', '#e6fbff'],
+  isopod:     ['recoil',  'spit',   .70, .17, 11, '#7bbd48', '#e2f6a4'],
+  dknight:    ['swing',   'slash',  .77, .54, 15, '#52b8b5', '#d4fff5'],
+  nautilus:   ['claw',    'bubble', .74, .65, 12, '#4fbfc7', '#baf9ed'],
+  rjelly:     ['pulse',   'bolt',   .69, .63, 14, '#ba76ee', '#bcfff4'],
+  angler:     ['snap',    'glint',  .76, .37, 13, '#ffba4c', '#fff5a8'],
+};
+const attackMotion = {
+  // Forward shift, vertical shift, then movement concentrated in the upper/front section.
+  slam:   [[1,-3,2],[3,2,3],[1,1,1], [0,0,0]],
+  swing:  [[0,-1,2],[3,0,5],[1,1,-2],[0,0,0]],
+  cast:   [[-1,0,1],[0,-1,3],[-1,0,2],[0,0,0]],
+  snap:   [[2,-1,2],[4,0,4],[1,1,-1],[0,0,0]],
+  hop:    [[1,-3,2],[4,-4,2],[2,1,1],[0,0,0]],
+  rise:   [[0,1,1],[2,-5,3],[1,-2,1],[0,0,0]],
+  claw:   [[1,-1,2],[3,0,4],[1,1,-1],[0,0,0]],
+  recoil: [[1,0,0],[-2,0,-2],[0,1,1],[0,0,0]],
+  pulse:  [[0,-2,1],[1,1,3],[0,-1,1],[0,0,0]],
+};
+// Short pixel streaks stay inside the sprite's existing canvas.
+const attackMarks = {
+  ground: [[-11,2,-4,2],[-2,1,4,1],[6,2,11,2],[-8,-2,-6,-4],[7,-3,9,-5]],
+  slash:  [[-5,-9,3,-6],[3,-6,7,-2],[7,-2,7,2],[7,2,3,7],[3,7,-3,9]],
+  rune:   [[-5,0,0,-5],[0,-5,5,0],[5,0,0,5],[0,5,-5,0],[0,-2,0,2],[8,-5,8,-3]],
+  bite:   [[-4,-4,3,-2],[3,-2,6,0],[-4,5,3,3],[3,3,6,0],[7,-3,9,-4]],
+  spit:   [[-2,1,2,0],[3,0,6,-1],[8,-2,9,-2],[6,3,7,3]],
+  spark:  [[-3,2,2,-2],[2,-2,3,1],[3,1,8,-3],[2,4,4,3],[9,2,10,2]],
+  bolt:   [[-6,-6,0,-2],[0,-2,-2,0],[-2,0,5,3],[5,3,3,5],[3,5,8,7]],
+  ice:    [[-3,3,0,-5],[0,-5,3,2],[3,2,-3,3],[7,0,8,-3],[9,2,10,1]],
+  bubble: [[-3,-2,0,-4],[0,-4,3,-2],[3,-2,3,1],[3,1,0,3],[0,3,-3,1],[-3,1,-3,-2],[7,-5,9,-4]],
+  glint:  [[-6,0,6,0],[0,-6,0,6],[-3,-3,3,3],[3,-3,-3,3]],
+};
+A.bossAttackDuration = id => bossAttacks[id] ? 0.36 : 0;
+function bossAttackFrame(id, f, poseTime) {
+  const profile = bossAttacks[id];
+  if (!profile) return null;
+  const frame = poseTime === undefined ? f % 4 : Math.max(0, Math.min(3, Math.floor((1 - poseTime) * 4)));
+  const key = 'boss-attack/' + id + '/' + frame;
+  if (cache[key]) return cache[key];
+  const [motion, effect, originX, originY, size, color, light] = profile;
+  const [dx, dy, bend] = attackMotion[motion][frame];
+  const source = animatedBoss(id, [0,1,2,0][frame], frame === 3 ? 'idle' : 'attack') || paintedMob(id, 0);
+  const { width, height } = source;
+  const image = source.getContext('2d').getImageData(0, 0, width, height);
+  const canvas = A.cv(width, height), g = canvas.getContext('2d');
+  const pixels = new Uint8ClampedArray(image.data.length);
+  for (let y = 0; y < height; y++) {
+    const shift = dx + Math.round(bend * Math.min(1, (height - y) / (height * .8)));
+    const sourceY = y - Math.round(dy * Math.min(1, y / 8, (height - 1 - y) / 8));
+    for (let x = 0; x < width; x++) {
+      // Ease motion at the canvas edges so teeth, paws and tails stay in frame.
+      const sourceX = x - Math.round(shift * Math.min(1, x / 12, (width - 1 - x) / 12));
+      const from = (sourceY * width + sourceX) * 4, to = (y * width + x) * 4;
+      pixels[to] = image.data[from];
+      pixels[to + 1] = image.data[from + 1];
+      pixels[to + 2] = image.data[from + 2];
+      pixels[to + 3] = image.data[from + 3];
+    }
+  }
+  g.putImageData(new ImageData(pixels, width, height), 0, 0);
+  if (frame < 3) {
+    const spread = [0.65, 1, 0.9][frame] * size / 12;
+    const x = Math.round(width * originX) + frame, y = Math.round(height * originY);
+    for (const [i, [x0,y0,x1,y1]] of attackMarks[effect].entries()) {
+      if (frame === 2 && i % 2 === 0) continue;
+      const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let j = 0; j <= steps; j++) {
+        const bx = Math.round(x + spread * (x0 + (x1 - x0) * j / steps));
+        const by = Math.round(y + spread * (y0 + (y1 - y0) * j / steps));
+        px(g, bx, by, frame === 1 ? 2 : 1, 1, i % 2 ? color : light);
+      }
+    }
+  }
+  return (cache[key] = canvas);
+}
+
 // Regional art adds fallback drawings. Approved boss sprites always take priority.
 A.registerMobArt = drawings => Object.assign(MOB, drawings);
-A.mob = (id, f = 0) => paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
+A.mob = (id, f = 0, pose = 'idle', poseTime) =>
+  (pose === 'attack' && bossAttackFrame(id, f, poseTime)) || animatedBoss(id, f, pose, poseTime) || paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
 
 // 遠程子彈
 A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);

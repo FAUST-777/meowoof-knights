@@ -197,13 +197,22 @@ function lancePic(id) {
   g.drawImage(lance, -34, -(h >> 1), 68, h);
   return img(c, 22);
 }
+function swordPic(id) {
+  const c = A.cv(42, 29), g = c.getContext('2d');
+  const sword = A.sword(id);
+  g.imageSmoothingEnabled = false;
+  g.translate(21, 14);
+  g.rotate(-.42);
+  g.drawImage(sword, -(sword.width >> 1), -7);
+  return img(c, 34);
+}
 function smithHtml() {
   const S = G.S, tab = UI.tab.smith || 'armor';
   const tabs = `<div class="tabs">${[['armor', '🧥 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')], ['shield', '🛡 ' + t('盾牌')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
   let rows = '';
   if (tab === 'armor') rows = D.ARMOR_ORDER.map(id => { const a = D.ARMORS[id], cells = K.grid(id).total; return itemRow({ type: 'armor', id, name: t(a.n), desc: t(a.desc), stat: `${cells} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, price: a.price, owned: S.armors.includes(id), on: S.armor === id, pic: gridPic(id) }); }).join('');
   if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
-  if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: `<span class="emo">🗡</span>` })).join('');
+  if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: swordPic(id) })).join('');
   if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: img(A.mountGear('shield', id), 40) })).join('');
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
@@ -339,7 +348,7 @@ function gearHtml() {
   return `<p class="dim small">${t('這裡可以換上已經擁有的裝備；想買新的就去村子裡的「武器盔甲店」和「馬廄」。')}</p>` +
     sec('🧥 ' + t('盔甲'), own('armor', D.ARMORS, S.armors, (a, id) => `${K.grid(id).total} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, id => gridPic(id))) +
     sec('🛡 ' + t('盾牌'), own('shield', D.SHIELDS, S.shields, a => `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, id => img(A.mountGear('shield', id), 40))) +
-    sec('🗡 ' + t('劍'), own('sword', D.SWORDS, S.swords, a => `⚔+${a.atk}`, () => '<span class="emo">🗡</span>')) +
+    sec('🗡 ' + t('劍'), own('sword', D.SWORDS, S.swords, a => `⚔+${a.atk}`, swordPic)) +
     sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, id => lancePic(id))) +
     sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}`, id => img(A.horse(id, 0), 44)));
 }
@@ -496,7 +505,7 @@ function dollHtml() {
   }).join('');
   return `<p class="npc">🧵 ${t('裁縫：「顏色隨便換不用錢！頭飾要買，戴上去比武的時候特別帥。」')}</p>
   <div class="doll">
-    <div class="dprev">${img(big, 130)}${img(A.fighter(look, "attack", D.SWORDS[S.sword].color || "#cfd8dc", 0), 70)}</div>
+    <div class="dprev">${img(big, 130)}${img(A.fighter(look, "attack", null, 0), 70)}</div>
     <div class="adform">
       <div class="adrow"><b>🛡 ${t('盔甲顏色')}</b><div class="chips">${sw('armor', D.ARMOR_COLORS)}</div></div>
       <div class="adrow"><b>👕 ${t('身體顏色')}</b><div class="chips">${sw('tabard', D.DOLL_COLORS)}</div></div>
