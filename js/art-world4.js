@@ -19,9 +19,36 @@ A.missile = kind => mk('msl' + kind, 16, 9, g => {
   else if (kind === 's_tri') { F('#ffd23f', -6, -1, 10, 2); F('#fff7b0', 4, -1, 2, 2); F('#c89a1a', -7, -2, 2, 1); F('#c89a1a', -7, 1, 2, 1); }
   else if (kind === 's_fat') { blob(g, 7, 4, 6, 3, '#4a4f5a'); F('#7a808c', -5, -2, 8, 1); F('#d2283a', 4, -2, 3, 5); F('#ffd23f', -2, -3, 1, 7); F('#ffd23f', 0, -3, 1, 7); F('#2b2f36', -8, -4, 2, 2); F('#2b2f36', -8, 3, 2, 2); }
   else if (kind === 's_drill') { F('#8f9aa6', -6, -2, 8, 4); F('#ff9a3c', -6, -2, 2, 4); for (let i = 0; i < 6; i++) F('#c9d2db', 2 + i, -2 + (i >> 1), 1, 4 - (i >> 1) * 2 || 1); F('#55606c', -7, -3, 3, 1); F('#55606c', -7, 2, 3, 1); }
+  else if (kind === 'cruise') { F('#cfd8dc', -6, -1, 10, 3); F('#90a4ae', -6, 1, 10, 1); F('#ff5252', 4, -1, 2, 3); F('#40c4ff', -1, -1, 2, 1); F('#546e7a', -4, -3, 3, 2); F('#546e7a', -4, 2, 3, 2); F('#546e7a', -7, -2, 2, 1); F('#546e7a', -7, 2, 2, 1); } // 第 40 輪：無人機的巡弋飛彈
   else if (kind === 'auto') { F('#1d5fd6', -5, -1, 9, 3); F('#7fd8ff', -3, -1, 1, 3); F('#7fd8ff', 0, -1, 1, 3); F('#e6f6ff', 4, -1, 2, 2); F('#2fb8ff', -6, -2, 2, 1); F('#2fb8ff', -6, 2, 2, 1); }
   else { F('#dfe6ee', -3, -1, 6, 2); F('#ff3b3b', 3, -1, 2, 2); F('#8f9aa6', -4, -2, 2, 1); F('#8f9aa6', -4, 1, 2, 1); }
 }, '#05080a');
+// ── 第 40 輪：煉金術師：地上的魔法陣、燃燒區、燃燒瓶 ───────────────────
+A.circle = kind => mk('circle' + kind, 48, 48, g => {
+  const C = 23.5, ring = (r, w, col) => { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const d = Math.hypot(x + 0.5 - C - 0.5, y + 0.5 - C - 0.5); if (d >= r - w && d < r) px(g, x, y, 1, 1, col); } };
+  if (kind === 'fire') {
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+      const d = Math.hypot(x - C, y - C), n = hash(x * 7 + y * 13) % 100;
+      if (d < 21 + (n % 4)) px(g, x, y, 1, 1, d < 9 ? (n < 50 ? '#fff59d' : '#ffca28') : d < 16 ? (n < 45 ? '#ff9800' : '#ffb300') : (n < 55 ? '#e64a19' : '#ff7043'));
+    }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 8 + (hash(i * 31) % 12); px(g, Math.round(C + Math.cos(a) * r), Math.round(C + Math.sin(a) * r), 2, 2, '#fffde7'); }
+    return;
+  }
+  const main = kind === 'btc' ? '#ffb300' : '#7cf7c9', dark = kind === 'btc' ? '#e65100' : '#1de9b6', soft = kind === 'btc' ? '#ffe082' : '#b9fbe0';
+  ring(24, 2, main); ring(21, 1, dark); ring(13, 1, main);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; px(g, Math.round(C + Math.cos(a) * 19.5), Math.round(C + Math.sin(a) * 19.5), i % 3 ? 1 : 2, i % 3 ? 2 : 1, soft); } // 符文
+  const pt = (k, r, off) => [Math.round(C + Math.cos(k / 3 * Math.PI * 2 + off) * r), Math.round(C + Math.sin(k / 3 * Math.PI * 2 + off) * r)];
+  for (const off of [-Math.PI / 2, Math.PI / 2]) for (let k = 0; k < 3; k++) { const [x0, y0] = pt(k, 20, off), [x1, y1] = pt(k + 1, 20, off); line(g, x0, y0, x1, y1, 1, dark); }
+  if (kind === 'btc') { // ₿
+    px(g, 20, 15, 2, 18, '#fff8e1'); px(g, 22, 15, 6, 2, '#fff8e1'); px(g, 22, 23, 6, 2, '#fff8e1'); px(g, 22, 31, 7, 2, '#fff8e1');
+    px(g, 27, 17, 2, 6, '#fff8e1'); px(g, 28, 25, 2, 6, '#fff8e1'); px(g, 22, 13, 1, 2, '#fff8e1'); px(g, 25, 13, 1, 2, '#fff8e1'); px(g, 22, 33, 1, 2, '#fff8e1'); px(g, 25, 33, 1, 2, '#fff8e1');
+  } else { // 國土煉成陣：中間一個方塊＋十字
+    ring(6, 1, soft); line(g, 24, 11, 24, 37, 1, soft); line(g, 11, 24, 37, 24, 1, soft); px(g, 22, 22, 4, 4, main);
+  }
+}, null);
+A.bottle = () => mk('bottle', 7, 11, g => {
+  px(g, 3, 0, 2, 2, '#f5f5f5'); px(g, 2, 2, 3, 2, '#a1887f'); px(g, 1, 4, 5, 6, '#8d6e63'); px(g, 2, 5, 3, 3, '#d7a86e'); px(g, 2, 5, 1, 2, '#fff3e0'); px(g, 3, 0, 1, 1, '#ff9800');
+});
 A.puff = col => mk('puff' + col, 6, 6, g => { blob(g, 3, 3, 2, 2, col); px(g, 2, 2, 1, 1, '#ffffff'); }, null);
 
 // ── 冰雪遺跡、陸生珊瑚礁的怪物（面向右）──────────────────────────────

@@ -41,13 +41,14 @@ SK.reset = function (S) { const n = Object.values(S.skills).reduce((a, b) => a +
 SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', 'thornStun', 'leech', 'regen', 'rageAtk', 'lowDr', 'nine', 'risk',
   'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP',
   'sacrifice', 'auraFlip', 'pain', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark', // 第 37 輪
-  'wude', 'toxHeal', 'toxHealT', 'split', 'bloodCurse', 'berserk', 'swHp', 'swRegen', 'firewall', 'away', 'world']; // 第 38 輪
+  'wude', 'toxHeal', 'toxHealT', 'split', 'bloodCurse', 'berserk', 'swHp', 'swRegen', 'firewall', 'away', 'world',
+  'rSword', 'circleR', 'skillDmg', 'cdrP', 'girlRegen', 'girlFire', 'girlBlk', 'truth']; // 第 38 輪、第 40 輪
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
   for (const [id, s] of Object.entries(D.SKILLS)) {
     if (s.type !== 'passive') continue;
     const l = SK.eff(S, id); if (!l) continue;
-    o[s.ps] += s.v(l); if (s.ps2) o[s.ps2] += s.v2(l);
+    o[s.ps] += s.v(l); if (s.ps2) o[s.ps2] += s.v2(l); if (s.ps3) o[s.ps3] += s.v3(l);
   }
   return o;
 };
@@ -88,6 +89,9 @@ SK.migrate = function (S) {
   S.treesOn = (S.treesOn || []).filter(x => D.TREES.some(t => t.id === x));
   if (!S.sk7) { S.sk7 = 1; S.treesOn = []; }
   if (!S.treesOn.length) S.treesOn = D.TREES_DEFAULT.slice();
+  // 第 40 輪：夥伴學過、但已經不存在的技能（例如嗜血）拿掉，點數自動退回
+  const ms = S.mate && S.mate.skills; if (ms) for (const id of Object.keys(ms)) if (!D.SKILLS[id]) delete ms[id];
+  if (S.mate && Array.isArray(S.mate.bar)) S.mate.bar = S.mate.bar.filter(id => D.SKILLS[id]);
   S.sp += back; delete S.jsel;
   // 第 20 輪：技能列固定 6 格，靈氣也放進技能列（舊的靈氣選擇搬進空格）
   const old = (S.bar || []).filter(SK.slottable).concat((S.auras || []).filter(SK.slottable));

@@ -107,7 +107,7 @@ K.stats = function (S, armorId) {
     crit: D.BASE_CRIT + syn.crit + ps.crit + (cb.crit || 0), critDmg: ps.critDmg + (mech.critDmg ? 25 : 0) + (cb.critDmg || 0),
     dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0) + (cb.dodge || 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP + (L.aspd || 0) + (mech.aspd ? 25 : 0) + (cb.aspd || 0)),
     thorns: ps.thorns + (cb.thorns || 0), leech: ps.leech + (mech.leech ? 5 : 0) + (cb.leech || 0), regen: ps.regen + (cb.regen || 0), ps, mech, cards: cb,
-    cdr: Math.min(60, (mech.cdr ? 20 : 0) + (cb.cdr || 0)),  // 技能冷卻 -%
+    cdr: Math.min(60, (mech.cdr ? 20 : 0) + (cb.cdr || 0) + (ps.cdrP || 0)), // 第 40 輪：國家鍊金師證照  // 技能冷卻 -%
     armorDef: A.def, armorHp: A.hp, mult,
     horse: Hh ? { move: Hh.move || 0 } : null, move: Hh ? Hh.move || 0 : 0,
     // 騎馬衝鋒用的攻擊（含長槍、馬速）

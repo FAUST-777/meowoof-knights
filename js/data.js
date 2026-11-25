@@ -228,7 +228,7 @@ D.TREES = [
   { id: 'aura', n: '費洛蒙靈氣', icon: '🌸', desc: '像聖騎士的靈氣：放進技能列就會開著（放幾個都有效），自己和身邊的隊友一起變強' },
   { id: 'wolf', n: '華爾街之狼', icon: '💹', desc: '暴擊率、暴擊傷害：高風險、高報酬' },
   { id: 'sun', n: '躺著曬太陽', icon: '☀️', desc: '回血、補血、護盾、幫自己和隊友加 buff' },
-  { id: 'vamp', n: '吸血鬼之牙', icon: '🦇', desc: '吸血、燒自己的血換傷害，還能召喚蝙蝠和狼' },
+  { id: 'vamp', n: '吸血鬼之牙', icon: '🦇', desc: '吸血、燒自己的血換傷害，還能召喚蝙蝠、狼和嗜血熊' },
   { id: 'necro', n: '死靈術式', icon: '💀', desc: '召喚一大群骷髏貓狗在身邊幫忙圍毆' },
 ];
 D.TREE_ON_MAX = 3;     // 6 大體系最多同時開啟幾個（關閉的體系點數保留但不生效）
@@ -288,17 +288,17 @@ D.SKILLS = {
   // 5. 吸血鬼之牙
   v_fang:   { tree: 'vamp', row: 0, col: 0, n: '尖牙', icon: '🦷', type: 'passive', ps: 'leech', v: l => 2 + l, desc: '被動：吸血 {v}%（造成傷害的 {v}% 回到自己身上）' },
   v_bite:   { tree: 'vamp', row: 0, col: 1, n: '吸血咬', icon: '🩸', type: 'active', ai: 'atk', cd: 8, v: l => 140 + 15 * l, desc: '主動：造成 {v}% 傷害，回復傷害的 50%（冷卻 {cd} 秒）' },
-  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 2 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%' },
-  v_thirst: { tree: 'vamp', row: 1, col: 0, n: '嗜血', icon: '😈', type: 'passive', ps: 'rageAtk', req: ['v_fang'], v: l => 10 + 4 * l, desc: '被動：體力低於 50% 時攻擊 +{v}%' },
+  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 2 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%；蝙蝠從遠處攻擊，5% 機率讓敵人致盲' },
+  v_bear:   { tree: 'vamp', row: 1, col: 0, n: '召喚嗜血熊', icon: '🐻', type: 'active', ai: 'summon', sum: 'bear', cd: 20, req: ['v_fang'], v: l => 40 + 5 * l, d: () => 1, jv: lp(5, 100, 0), desc: '主動：召喚一隻紅眼大黑熊（永久，1 隻，攻擊力是你的 {v}%）：普攻吸血 {j}%，吸到的血平均分給熊、你、夥伴和全部召喚物；每 10 秒放「血荊棘」：全體 5 秒內反彈 30% 受到的傷害（近戰、遠程都反彈）、攻速 +20%' },
   v_price:  { tree: 'vamp', row: 1, col: 1, n: '血之代價', icon: '🍷', type: 'active', ai: 'buff', cd: 14, req: ['v_bite'], v: l => 20 + 5 * l, d: () => 6, desc: '主動：花掉 10% 體力，{d} 秒內攻擊 +{v}%、吸血 +10%（冷卻 {cd} 秒）' },
   v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 8, req: ['v_bat'], v: l => 35 + 4 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%' },
-  v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_thirst'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
+  v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_bear'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
   v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', cd: 12, req: ['v_price'], v: l => 80 + 12 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害並讓牠們流血（冷卻 {cd} 秒）' },
   v_night:  { tree: 'vamp', row: 2, col: 2, n: '夜之眷屬', icon: '🌙', type: 'passive', ps: 'summonP', ps2: 'summonLeech', req: ['v_wolf'], v: l => 10 + 3 * l, v2: () => 10, desc: '被動：召喚物攻擊和體力 +{v}%，牠們造成傷害的 10% 回到你身上' },
   v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿、再多 3 隻（永久）（冷卻 {cd} 秒）' },
   // 6. 死靈術式
   n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 3, v: l => 18 + 3 * l, d: l => 1 + Math.floor(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，會一直跟著你直到被打倒）' },
-  n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）' },
+  n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒' },
   n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: l => 20 + 3 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，永久跟著你）' },
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '🩻', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
@@ -306,12 +306,12 @@ D.SKILLS = {
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), desc: '被動：每種骷髏的數量上限 +{v}' },
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '生命虹吸', icon: '🧪', type: 'passive', ps: 'summonLeech', req: ['n_curse'], v: l => 4 + 2 * l, desc: '被動：召喚物造成傷害的 {v}% 回到你身上' },
-  n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒撞暈一個敵人 1.5 秒。石魔人在場時，所有召喚物傷害 +5%、防禦 +5%' },
+  n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: l => 40 + 6 * l, d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，所有召喚物傷害 +5%、防禦 +5%' },
 };
 D.SKILL_MAX = 10;
 // 召喚物（全部永久，直到被打倒）：hp＝你最大體力的幾倍、range 攻擊距離、spd 速度、h 圖的高度
 D.SUMMONS = {
-  bat:    { n: '蝙蝠', hp: 0.15, def: 0.3, range: 1.3, spd: 8, h: 0.9, fly: true, gap: 0.8 },
+  bat:    { n: '蝙蝠', hp: 0.15, def: 0.3, range: 5, spd: 8, h: 0.9, fly: true, gap: 0.8, ranged: '#ce93d8', blind: 5 }, // 第 40 輪：改成遠程，5% 機率致盲
   wolf:   { n: '狼', hp: 0.45, def: 0.6, range: 1.5, spd: 7.5, h: 1.1, gap: 1 },
   skcat:  { n: '骷髏貓', hp: 0.3, def: 0.5, range: 1.4, spd: 6.5, h: 0.95, gap: 1 },
   skdog:  { n: '骷髏狗', hp: 0.6, def: 1, range: 1.5, spd: 6, h: 1.42, gap: 1.2 },
@@ -321,6 +321,7 @@ D.SUMMONS = {
   pspider:{ n: '詭雷蜘蛛', hp: 0.25, def: 0.6, range: 6.5, spd: 6.5, h: 0.8, gap: 1.8, msl: true },
   medic:  { n: '救護無人機', hp: 0.2, def: 0.4, range: 0, spd: 7.5, fly: true, h: 1, gap: 99, healer: true },
   golem:  { n: '石魔人', hp: 1.6, def: 2.2, range: 1.7, spd: 5.5, h: 2, gap: 1.4, taunt: 7, charge: 8 },
+  bear:   { n: '嗜血熊', hp: 1.0, def: 1.2, range: 1.7, spd: 6.5, h: 1.9, gap: 1.1 },
 };
 D.JOUST_PASSES = 3;
 D.CONSOLATION = 5;
@@ -821,7 +822,7 @@ D.TREES.push(
 );
 // ai：msl＝7 公尺內有敵人就放
 Object.assign(D.SKILLS, {
-  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: lp(33, 100, 0), desc: '被動（反轉）：技能列上有召喚技能就自動獻祭（不用施放，召喚物不會出現，同一種不疊加），照種類得到能力（效果 {v}%，下面是 100% 的數值）：骷髏狗 防禦、體力 +30%；骷髏貓 攻擊 +30%、暴擊率 +15%；骷髏法師貓 暴擊傷害 +60%、技能冷卻 -15%；石魔人 格擋 +15%、被掛負面狀態的機率減半；蝙蝠 攻速 +30%；狼 閃避 +15%；列印無人機 技能冷卻 -15%、體力 +20%；詭雷蜘蛛 每 3 秒自動對周圍的敵人發射飛彈（掛易傷 2 秒）；救護無人機 每秒回復 2% 體力' },
+  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: lp(33, 100, 0), desc: '被動（反轉）：技能列上有召喚技能就自動獻祭（不用施放，召喚物不會出現，同一種不疊加），照種類得到能力（效果 {v}%，下面是 100% 的數值）：骷髏狗 防禦、體力 +30%；骷髏貓 攻擊 +30%、暴擊率 +15%；骷髏法師貓 暴擊傷害 +60%、技能冷卻 -15%；石魔人 格擋 +15%、被掛負面狀態的機率減半；蝙蝠 攻速 +30%；狼 閃避 +15%；列印無人機 技能冷卻 -15%、體力 +20%；嗜血熊 攻擊、體力 +15%；詭雷蜘蛛 每 3 秒自動對周圍的敵人發射飛彈（掛易傷 2 秒）；救護無人機 每秒回復 2% 體力' },
   m_flip:  { tree: 'mad', row: 0, col: 1, n: '光環反轉', type: 'passive', ps: 'auraFlip', v: l => 50 + 10 * l, desc: '被動（反轉）：你的輔助靈氣變成 {v}% 強度的詛咒光環：加攻變降攻、加防變破防、加攻速變緩速、回血變扣血…；就算沒有靈氣，身邊的敵人每秒也會受到攻擊力 {v}%÷4 的傷害' },
   m_mania: { tree: 'mad', row: 0, col: 2, n: '不講武德', type: 'passive', ps: 'wude', v: lp(40, 100, 0), desc: '被動（反轉）：你的技能本來要掛給敵人的負面狀態，全部改成加在自己身上（效果 {v}%，持續時間一樣）：中毒、流血 → 治療自己；致盲 → 暴擊傷害 +；破防 → 防禦 +；緩速 → 攻速 +；虛弱 → 攻擊 +' },
   m_pain:  { tree: 'mad', row: 1, col: 0, n: '受虐狂', type: 'passive', ps: 'pain', req: ['m_sac'], v: l => 2 + l, desc: '被動（反轉）：每被打一下，攻擊 +{v}%，持續 4 秒（最多疊 10 層）' },
@@ -848,7 +849,7 @@ D.TREES.push({ id: 'print', n: '3D列印', icon: '🖨', desc: '印出無人機�
 // ai：summonAll 還有召喚物沒補滿就放、teamShield 有召喚物或夥伴而且附近有敵人、pets 有召喚物或夥伴而且附近有敵人
 Object.assign(D.SKILLS, {
   p_crazy:  { tree: 'print', row: 0, col: 0, n: '瘋狂列印', type: 'active', ai: 'summonAll', cd: 20, v: lp(50, 90, 0), desc: '主動：開啟的體系裡學過的召喚物全部一次印出來、各自補到上限（技能不用放進技能列，包含 3D 列印的召喚物），能力是原本的 {v}%（冷卻 {cd} 秒）' },
-  p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: l => 25 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%' },
+  p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: l => 25 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 12 秒發射「巡弋飛彈」：傷害 +77%，破防 25% 持續 5 秒' },
   p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: l => 30 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%' },
   p_patch:  { tree: 'print', row: 1, col: 0, n: '軟體更新', type: 'passive', ps: 'swHp', ps2: 'swRegen', req: ['p_crazy'], v: lp(10, 50, 0), v2: lp(1, 5, 0), jv: lp(1, 5, 0), desc: '被動：召喚物和夥伴體力 +{v}%，每秒回復 {j} 點體力' },
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
@@ -859,10 +860,28 @@ Object.assign(D.SKILLS, {
   p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%，而且不會被掛上負面狀態' },
 });
 // 召喚技能 → 召喚物種類（召喚獻祭、瘋狂列印用）
-D.SUMMON_SKILL = { v_bat: 'bat', v_wolf: 'wolf', n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage', n_ult: 'golem', p_drone: 'pdrone', p_spider: 'pspider', p_medic: 'medic' };
+D.SUMMON_SKILL = { v_bat: 'bat', v_wolf: 'wolf', v_bear: 'bear', n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage', n_ult: 'golem', p_drone: 'pdrone', p_spider: 'pspider', p_medic: 'medic' };
 // 召喚獻祭：每種召喚物變成什麼能力（100% 的數值；blk 格擋、half 負面狀態機率減半、sacMsl 每 3 秒自動飛彈的傷害%、regen 每秒回復%）
 D.SAC = { skdog: { defP: 30, hpP: 30 }, skcat: { atkP: 30, crit: 15 }, skmage: { critDmg: 60, cdr: 15 }, golem: { blk: 15, half: 1 }, bat: { aspd: 30 }, wolf: { dodge: 15 },
-  pdrone: { cdr: 15, hpP: 20 }, pspider: { sacMsl: 80 }, medic: { regen: 2 } };
+  pdrone: { cdr: 15, hpP: 20 }, pspider: { sacMsl: 80 }, medic: { regen: 2 }, bear: { atkP: 15, hpP: 15 } };
+// ── 第 40 輪：煉金術師（遙控飛劍、地上的魔法陣、燃燒瓶、人體煉成）──
+// 全體＝主角＋夥伴＋召喚物；魔法陣＝國土煉成陣、比特幣煉成陣（燃燒區不算魔法陣）
+D.TREES.push({ id: 'alch', n: '煉金術師', icon: '⚗', desc: '普攻變成會分裂的遙控飛劍；在地上丟魔法陣和燃燒瓶削弱敵人；珍奶幫全體加速；人體煉成複製敵人去自爆' });
+// ai：far＝12 公尺內有目標就放
+Object.assign(D.SKILLS, {
+  al_step:  { tree: 'alch', row: 0, col: 0, n: '閃身步', type: 'passive', ps: 'dodge', v: lp(5, 20, 0), desc: '被動：閃避 +{v}%' },
+  al_sword: { tree: 'alch', row: 0, col: 1, n: '遙控煉金劍', type: 'passive', ps: 'rSword', ps2: 'aspdP', v: lp(75, 110, 0), v2: lp(1, 15, 0), jv: lp(1, 5, 0), kv: lp(1, 15, 0), desc: '被動：普攻改成遠程，丟出你現在裝備的劍（傷害是原本的 {v}%），攻速 +{k}%；劍打中敵人會分裂成 {j} 把，射向旁邊其他的敵人，分裂出去的劍打中也會再分裂，直到沒有別的敵人可以打' },
+  al_tea:   { tree: 'alch', row: 0, col: 2, n: '半糖去冰珍奶', type: 'active', ai: 'buff', cd: 18, v: lp(50, 125, 0), d: lp(5, 7, 0), jv: lp(17, 27, 0), kv: lp(5, 12, 0), desc: '主動：全體喝下半糖去冰珍珠奶茶，{d} 秒內移動速度 +{j}%、閃避 +{k}%、攻速 +{v}%（冷卻 {cd} 秒）' },
+  al_human: { tree: 'alch', row: 1, col: 0, n: '人體煉成', type: 'active', ai: 'far', cd: 24, req: ['al_step'], v: lp(300, 1000, 0), d: () => 10, desc: '主動：從遠處複製一個敵人（王也可以，但是體型變小）：複製體幫你打架，各項數值是你的 20%，自帶嘲諷，{d} 秒後死亡；死掉時大爆炸，對周圍敵人造成你攻擊力 {v}% 的傷害（無視防禦）（冷卻 {cd} 秒）' },
+  al_land:  { tree: 'alch', row: 1, col: 1, n: '國土煉成陣', type: 'active', ai: 'far', cd: 16, req: ['al_sword'], v: lp(10, 20, 0), d: lp(6, 12, 0), jv: lp(10, 50, 0), kv: lp(5, 15, 0), desc: '主動：往遠處丟出魔法陣，持續 {d} 秒：踩到的敵人強制失去最大體力的 5%，並且中毒、流血、緩速、致盲、易傷；站在上面的敵人防禦 -{v}%、閃避 -{j}%、攻擊 -{k}%（冷卻 {cd} 秒）' },
+  al_btc:   { tree: 'alch', row: 1, col: 2, n: '比特幣煉成陣', type: 'active', ai: 'far', cd: 30, req: ['al_tea'], v: lp(777, 77, 0), d: lp(10, 20, 0), jv: lp(55, 77, 0), kv: lp(66, 85, 0), desc: '主動：花掉 💰{v}，往遠處丟出超大魔法陣，持續 {d} 秒：上面的敵人攻擊不會暴擊、被打必定暴擊、受到的暴擊傷害 +{j}%、移動速度 -{k}%（冷卻 {cd} 秒）' },
+  al_fire:  { tree: 'alch', row: 2, col: 0, n: '烏龍茶燃燒瓶', type: 'active', ai: 'far', cd: 8, req: ['al_human'], v: lp(40, 120, 0), d: lp(3, 6, 0), jv: lp(2, 6, 0), kv: lp(10, 30, 0), desc: '主動：往敵人丟燃燒瓶，在地上燒出一圈火 {d} 秒，每秒造成攻擊力 {v}% 的傷害；敵人同時踩在任何魔法陣上，每秒傷害 ×{j}；火裡的敵人防禦 -{k}%（冷卻 {cd} 秒）' },
+  al_cert:  { tree: 'alch', row: 2, col: 1, n: '國家鍊金師證照', type: 'passive', ps: 'circleR', ps2: 'skillDmg', ps3: 'cdrP', req: ['al_land'], v: lp(20, 50, 0), v2: lp(15, 30, 0), v3: lp(5, 15, 0), jv: lp(15, 30, 0), kv: lp(5, 15, 0), desc: '被動：所有魔法陣範圍 +{v}%；你和夥伴的技能傷害 +{j}%、技能冷卻 -{k}%' },
+  al_girl:  { tree: 'alch', row: 2, col: 2, n: '狗與小女孩', type: 'passive', ps: 'girlRegen', ps2: 'girlFire', ps3: 'girlBlk', req: ['al_btc'], v: lp(1, 7, 0), v2: lp(10, 22, 0), v3: lp(20, 30, 0), jv: lp(10, 22, 0), kv: lp(20, 30, 0), desc: '被動：全體踩在任何魔法陣上，每秒回復 {v}% 體力；踩在燃燒範圍裡傷害 +{j}%；全體格擋 +{k}%（就算本來不會格擋也可以）' },
+  al_ult:   { tree: 'alch', row: 3, col: 1, n: '真理之門', type: 'passive', ps: 'truth', req: ['al_fire', 'al_cert', 'al_girl'], v: lp(77, 777, 0), jv: lp(10, 50, 0), kv: lp(5, 10, 0), mv: lp(5, 15, 0), desc: '大招（被動）：夥伴體力 +{v}%；只剩下你和夥伴的時候（沒有召喚物），怪物會先打夥伴；全體受到傷害時，得到自己最大體力 100% 的護盾（每人冷卻 16 秒）；全體負面狀態持續時間 -{j}%、技能冷卻 -{k}%、移動速度 +{m}%' },
+});
+D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };
+D.SWORD_RANGE = 6;   // 遙控煉金劍的普攻距離   // 魔法陣、燃燒區的半徑（國家鍊金師證照會放大魔法陣）
 D.AURA_R = 9 * 1.25;   // 第 38 輪：靈氣範圍 +25%（召喚物不管散多開都吃得到）
 D.CURSE_R = 6 * 1.25;  // 詛咒光環
 D.HOLY_R = 4 * 1.25;   // 聖火靈氣
