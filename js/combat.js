@@ -1092,6 +1092,21 @@ CB.spawnDummy = function (mobId, lv, hpMul, x, z) {
 CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
 CB.focus = u => { focus = u; manualT = 0; };
 CB.getFocus = () => focus;
+// 第 49 輪：回到乾淨狀態（武道訓練場進場、開始、改技能配置時用）：
+//   主角＋夥伴的增益／負面狀態、護盾、冷卻、各種內部計時全部清掉；召喚物、複製體收掉；地上的魔法陣、飛行中的飛彈／飛劍／子彈／燃燒瓶清掉
+CB.resetTeam = function () {
+  for (const u of units.slice()) if (u.owner || u.type === 'clone') removeUnit(u);
+  CB.clearZones();
+  for (const arr of [missiles, projs, blades, lobs]) { for (const o of arr) if (o.s) G.W.unspr(o.s); arr.length = 0; }
+  CB.refresh();
+  for (const u of [P, mate]) {
+    if (!u) continue;
+    u.st = []; u.shield = 0; u.shieldT = 0; u.cds = {}; u.stun = 0;
+    u.invT = 0; u.nineT = 0; u.stopT = 0; u.bzT = 0; u.cstack = 0; u.cstackT = 0; u.mslT = 1; u.smT = 1.5;
+    if (u === mate && !u.alive) { u.alive = true; u.reviveT = 0; if (u.s) u.s.visible = true; if (u.sh) u.sh.visible = true; }
+    u.hp = u.max;
+  }
+};
 CB.dropMinions = boss => { for (const u of units.slice()) if (u.minionOf === boss && u.alive) { float(u, '💨', '#e0e0e0'); removeUnit(u); } }; // 第 27 輪：地牢王倒下，小怪逃走
 
 // ── 每格更新 ─────────────────────────────────────────────────────────

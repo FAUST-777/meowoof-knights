@@ -1641,5 +1641,6 @@ Object.assign(G.I18N["en"], {
   "長官加碼獎": "Boss's Extra Bonus",
   "開始": "Start",
   "隨機抽獎": "Lucky Draw",
-  "離開": "Leave"
+  "離開": "Leave",
+  "技能配置改了：buff、召喚物清掉，DPS 重新計算": "Skill setup changed: buffs and summons cleared, DPS restarted"
 });

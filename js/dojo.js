@@ -4,6 +4,8 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, t = (s, p) => G.t(s, p), DJ = G.DJ = {};
+let cfg = ''; // 第 49 輪：目前的技能配置（主角技能點、體系、技能列；夥伴體系、技能點、主動技能），一變就清 buff
+const snap = () => { const S = G.S, M = S.mate || {}; return JSON.stringify([S.skills, S.treesOn, S.bar, M.tree, M.skills, M.bar]); };
 let on = false, run = false, pause = false, floor = 0, dummy = null, total = 0, time = 0, bar = null, autoWas = null, uiT = 0;
 const Rm = () => D.DOJO.room;
 const bossOf = f => D.DUNGEON.bosses[(f - 1) % D.DUNGEON.bosses.length];
@@ -26,8 +28,8 @@ DJ.enter = function () {
   G.CB.clearMobs(); G.CB.clearZones();
   const r = Rm(), cx = (r.x0 + r.x1) / 2;
   G.W.teleport(cx, r.z1 - 3);
-  const P = G.CB.player(); G.CB.refresh(); P.hp = P.max; P.st = []; P.cds = {};
-  for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = cx + (Math.random() - 0.5) * 3; u.z = r.z1 - 2; }
+  G.CB.resetTeam(); cfg = snap(); // 第 49 輪：原本身上的 buff、護盾、召喚物都清掉，不會帶進來疊加
+  const m = G.CB.mate(); if (m) { m.x = cx + (Math.random() - 0.5) * 3; m.z = r.z1 - 2; }
   spawn(); show();
   G.UI.toast(t('選好木頭人的數值，按「開始」就會自動打'));
 };
@@ -49,13 +51,15 @@ DJ.leave = function () {
 function start() {
   if (!dummy || !dummy.alive) spawn();
   total = 0; time = 0; run = true; pause = false;
-  const P = G.CB.player(); P.cds = {}; P.hp = P.max; P.st = []; const m = G.CB.mate(); if (m) { m.cds = {}; m.st = []; }
+  G.CB.resetTeam(); cfg = snap(); // 第 49 輪：每次開始都從乾淨狀態算
   dummy.st = []; dummy.hp = dummy.max;
   if (autoWas == null) { autoWas = !!G.S.autoCast; G.S.autoCast = true; } // 訓練時自動放技能（離開時恢復原本的設定）
   G.CB.focus(dummy); show();
 }
 function stop() { run = false; G.CB.focus(null); show(); }
 
+// 第 49 輪：技能配置改了（暫停時改、或沒暫停直接開技能樹改）→ 清掉原本觸發的 buff、召喚物，DPS 重新計算
+function cfgCheck() { if (!on || snap() === cfg) return; G.CB.resetTeam(); cfg = snap(); total = 0; time = 0; G.UI.toast(t('技能配置改了：buff、召喚物清掉，DPS 重新計算')); show(); }
 // 每一幀（game.js 呼叫）：回傳 true＝暫停中（戰鬥不要動）
 DJ.frame = function (dt) {
   if (!on) return false;
@@ -64,7 +68,7 @@ DJ.frame = function (dt) {
     time += dt;
     if (dummy && dummy.alive && G.CB.getFocus() !== dummy) G.CB.focus(dummy); // 一直盯著木頭人打
   }
-  uiT -= dt; if (uiT <= 0) { uiT = 0.25; stats(); }
+  uiT -= dt; if (uiT <= 0) { uiT = 0.25; cfgCheck(); stats(); }
   return false;
 };
 const fmt = v => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)));
@@ -111,7 +115,7 @@ function act(k) {
   if (a === 'out') DJ.leave();
   if (a === 'set') { DJ.tab = 'me'; settings(); }
   if (a === 'tab') { DJ.tab = v; settings(); }
-  if (a === 'resume') { pause = false; G.UI.closeModal(); G.CB.refresh(); show(); }
+  if (a === 'resume') { pause = false; G.UI.closeModal(); G.CB.refresh(); cfgCheck(); show(); }
   if (a === 'tree') { G.UI.closeModal(); G.TR.open(); }
   if (a === 'mateSk') { G.UI.closeModal(); if (G.GD.openMate) G.GD.openMate(); }
 }
