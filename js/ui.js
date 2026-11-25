@@ -238,9 +238,24 @@ function petsHtml() {
   return `<p class="dim small">${t('共 {n} 隻。按上面的「配置盔甲」把牠們塞進去；想要專屬的貓狗就去「浪浪動物之家」。', { n: S.pets.length })}</p><div class="list">` +
     S.pets.slice().sort((a, b) => D.PET_ORDER.indexOf(a.sp) - D.PET_ORDER.indexOf(b.sp)).map(p => {
       const P = D.PETS[p.sp], inA = K.placed(S, S.armor, p.u);
-      return `<div class="row ${inA ? 'on' : ''}">${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}</div></div>`;
+      // 第 39 輪：鎖住（不能刪）／刪除（整理拼圖清單）
+      return `<div class="row ${inA ? 'on' : ''}">${img(A.pet(p.sp, 0), 40)}<div class="rmain"><b>${p.lock ? '🔒 ' : ''}${t(P.n)}</b><small>${UI.petDesc(P)}</small><span class="rst">⚔${P.atk} 🛡${P.def} ❤${P.hp}・${K.size(p.sp)}${t('格')}・${P.kind === 'cat' ? '🐱' : '🐶'}</span></div><div class="rbtn plk">${inA ? `<span class="tag">${t('在盔甲裡')}</span>` : ''}<button class="btn sm ${p.lock ? 'gold' : ''}" data-plock="${p.u}" title="${t(p.lock ? '解鎖' : '鎖住')}">${p.lock ? '🔒' : '🔓'}</button><button class="btn sm" data-pdel="${p.u}" ${p.lock ? 'disabled' : ''} title="${t('刪除')}">🗑</button></div></div>`;
     }).join('') + '</div>';
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-plock],[data-pdel]'); if (!b) return;
+  const S = G.S, u = +(b.dataset.plock || b.dataset.pdel), p = S.pets.find(x => x.u === u); if (!p) return;
+  if (b.dataset.plock) { p.lock = p.lock ? 0 : 1; UI.toast(p.lock ? t('🔒 鎖住了，不能刪除') : t('🔓 解鎖了')); }
+  else {
+    if (p.lock) return;
+    const n = t(D.PETS[p.sp].n), inA = Object.values(S.packs || {}).some(list => list.some(x => x.u === u));
+    if (!confirm(inA ? t('「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？', { n }) : t('確定要刪除「{n}」嗎？刪除後就不見了。', { n }))) return;
+    S.pets = S.pets.filter(x => x.u !== u);
+    for (const a of Object.keys(S.packs || {})) S.packs[a] = S.packs[a].filter(x => x.u !== u);
+    UI.toast(t('刪除了「{n}」', { n })); if (G.CB) G.CB.refresh();
+  }
+  G.game.save(); renderSheet(); UI.hud();
+});
 
 // 罐罐不夠：提示並打開兌換
 function canShort(need) { UI.toast(t('罐罐不夠！需要 🥫{n}，現在有 🥫{h}', { n: need, h: G.S.cans })); exchangeModal(); }

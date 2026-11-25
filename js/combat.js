@@ -360,7 +360,7 @@ function summon(c, type, n, pct, hpMul = 1) {
       healCd: type === 'medic' ? D.SKILLS.p_medic.v(c.lvOf('p_medic') || 1) : 0, art: f => (A.printArt && A.printArt[type] ? A.printArt[type](f) : A.summon(type, f, v)) });
   }
 }
-function summonMax(c, id) { const l = c.lvOf(id); return l ? sv2(id, l) + (/^n_/.test(id) ? c.ps.summonMax || 0 : 0) : 0; }
+function summonMax(c, id) { const l = c.lvOf(id); return l ? sv2(id, l) + (/^n_(cat|dog|mage)$/.test(id) ? c.ps.summonMax || 0 : 0) : 0; } // 第 39 輪：亡者大軍只加骷髏（石魔人固定 1 隻）
 // 第 38 輪：瘋狂列印：開啟的體系裡學過的召喚物全部補滿
 function printAll(c, pct, dry) {
   let n = 0;
@@ -545,6 +545,12 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
 }
 
 // ── 移動與 AI ────────────────────────────────────────────────────────
+const heavy = u => !!(u.boss || u.kind === 'duelist' || (u.mob && D.MOBS[u.mob] && D.MOBS[u.mob].boss));
+function shove(u, ex, ez) {
+  const nx = u.x + ex, nz = u.z + ez;
+  if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return; }
+  if (u.fly || !G.W.blocked(nx, nz)) { u.x = nx; u.z = nz; }
+}
 function face(u, o) { if (o) u.face = o.x < u.x ? -1 : 1; }
 function stepTo(u, tx, tz, dt, stop) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
@@ -553,7 +559,7 @@ function stepTo(u, tx, tz, dt, stop) {
   const k = Math.min(1, spd * dt / d), nx = u.x + dx * k, nz = u.z + dz * k;
   if (Math.abs(dx) > 0.05) u.face = dx < 0 ? -1 : 1;
   if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return true; }
-  if (u.fly || !G.W.blocked(nx, nz)) { u.x = nx; u.z = nz; return true; }
+  if (u.fly || !G.W.blocked(nx, nz) || G.W.blocked(u.x, u.z)) { u.x = nx; u.z = nz; return true; } // 已經卡在牆裡就讓它走出來
   // 擋住：試著往旁邊繞
   for (const a of [0.8, -0.8, 1.5, -1.5]) { const c = Math.cos(a), s = Math.sin(a), ex = u.x + (dx * c - dz * s) * k, ez = u.z + (dx * s + dz * c) * k; if (!G.W.blocked(ex, ez)) { u.x = ex; u.z = ez; return true; } }
   return false;
@@ -912,7 +918,11 @@ CB.tick = function (dt) {
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
     const a = units[i], b = units[j]; if (!a.alive || !b.alive || a.fly || b.fly) continue;
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = (a.owner && b.owner ? 1 : 0.7) + (a.rad || 0) + (b.rad || 0); // 第 37 輪：召喚物散開一點、王比較大
-    if (d > 0.01 && d < m) { const k = (m - d) / d * 0.25; if (a !== P) { a.x -= dx * k; a.z -= dz * k; } if (b !== P) { b.x += dx * k; b.z += dz * k; } }
+    if (d > 0.01 && d < m) {
+      // 第 39 輪：王、主角不會被推；只推到空地上（不會被推出地圖或推進建築物）
+      const ma = a !== P && !heavy(a), mb = b !== P && !heavy(b), k = (m - d) / d * (ma && mb ? 0.25 : 0.5);
+      if (ma) shove(a, -dx * k, -dz * k); if (mb) shove(b, dx * k, dz * k);
+    }
   }
   draw(dt);
   hud(dt);

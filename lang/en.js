@@ -1477,3 +1477,13 @@ Object.assign(G.I18N.en, {
   "開啟傳送點：以後打開地圖點 🚀 就能直接飛到星際快遞船長這裡。": "Teleport unlocked: open the map and tap 🚀 to fly straight to the Star Freight Captain.",
   "防火牆協議": "Firewall Protocol"
 });
+// 第 39 輪
+Object.assign(G.I18N.en, {
+  "「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？": "\"{n}\" is in your armor and will be taken out if deleted. Delete it?",
+  "刪除了「{n}」": "Deleted \"{n}\"",
+  "確定要刪除「{n}」嗎？刪除後就不見了。": "Delete \"{n}\"? It will be gone for good.",
+  "解鎖": "Unlock",
+  "鎖住": "Lock",
+  "🔒 鎖住了，不能刪除": "🔒 Locked: it can't be deleted",
+  "🔓 解鎖了": "🔓 Unlocked"
+});
