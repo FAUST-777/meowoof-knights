@@ -26,7 +26,7 @@ game.load = function () {
   if (S.seen == null && S.story) S.seen = { k: 1, pack: 1, arena: (S.wins && (S.wins.duel || []).length + (S.wins.joust || []).length) ? 1 : 0 };
   if (S.petSeen == null) S.petSeen = (S.nid || 1) - 1;
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
-  if (S.pos && (S.pos.z < -46 || !isFinite(S.pos.x))) S.pos = { x: D.PLACES.church.door[0], z: D.PLACES.church.door[1] + 0.8 }; // 在地牢裡關掉遊戲 → 回到教堂
+  if (S.pos && ((S.pos.z < -46 && !G.OBS.contains(S.pos.x, S.pos.z)) || !isFinite(S.pos.x))) S.pos = { x: D.PLACES.church.door[0], z: D.PLACES.church.door[1] + 0.8 }; // 在地牢裡關掉遊戲 → 回到教堂
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
   for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.ridToStats(P); D.PETS[id] = P; }

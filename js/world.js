@@ -161,6 +161,7 @@ function build() {
   buildGuild();
   buildForest();
   if (G.RG) G.RG.build();
+  G.OBS.build();
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -346,7 +347,8 @@ W.strays = strays;
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
   const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
-  if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
+  const onDeck = G.OBS.contains(x, z);
+  if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!onDeck && !inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
   else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.ICE.z1 : D.REEF.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
   else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
@@ -507,7 +509,11 @@ W.tick = function (dt) {
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機
-  camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5);
+  const onDeck = G.OBS.contains(p.x, p.z);
+  if (onDeck) {
+    camera.position.set(p.x, 16, p.z + 27);
+    camera.lookAt(p.x, 2.8, p.z - 12);
+  } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   // 旗子、觀眾
   animT += dt;
   if (animT > 0.25) {
@@ -536,7 +542,7 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  const dk = A.terrainAtmosphere(p.x, p.z);
+  const dk = onDeck ? 0.06 : A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;
   const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.55).toFixed(2);

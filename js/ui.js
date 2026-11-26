@@ -64,6 +64,7 @@ UI.enter = function (k) {
   if (k === 'egg') { eggTalk(); return; }
   if (k === 'tent') { tentStory(); return; }
   if (k === 'crate') { crateOpen(); return; }
+  if (k === 'observatory' || k === 'observatoryExit') { G.OBS.travel(k === 'observatory'); return; }
   if (k === 'church') { G.DG.menu(); return; }
   if (k === 'dojo') { G.DJ.menu(); return; } // 第 48 輪
   if (k === 'cabin') { G.BC.wes(); return; }

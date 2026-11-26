@@ -42,6 +42,12 @@
 
 四隻各有站立、走路、攻擊的概念稿（`quest-boss-pose-preview.png`，本次交付圖），目前是造型參考，尚未轉為遊戲動畫或對應技能資料。
 
+## 台北 101 瞭望台任務戰場
+
+- 城市遺跡的 `D.PLACES.observatory` 是塔底電梯，屋頂的 `D.PLACES.observatoryExit` 是下樓電梯。由 `G.OBS.travel` 切換地圖。
+- `D.OBSERVATORY.room` 是 56 × 52 的獨立高台（約四倍地牢），Boss 可用 `D.OBSERVATORY.bossSpawn`。`G.OBS.contains(x, z)` 可判斷是否位於場地。場地目前空置，待玩家確認劇情再配置任務 Boss 和裝備獎勵。
+- 接入任務 Boss 時，留意野外每格清理會移除距離玩家超過 46 的怪。任務戰應管理自己的 Boss 生命週期及入口／離場條件。
+
 ## 架構
 - `js/data.js` 數值文字 → `js/skills.js` 等級／技能點／靈氣（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）＋`js/art-mobs.js`（怪物、召喚物、家具、森林）→ `js/world.js` 3D 村莊＋黑暗森林＋自己的家外觀（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 騎馬衝鋒（G.J，2D 畫面）→ `js/combat.js` 即時戰鬥（G.CB：森林打怪＋競技場劍術比武）→ `js/home.js` 家裡（G.HM：擺家具、貓狗跑來跑去）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。

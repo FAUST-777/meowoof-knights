@@ -351,7 +351,10 @@ D.TIPS = [
 
 // ── 村莊 ─────────────────────────────────────────────────────────────
 // 建築位置（x, z）；door 是門口互動點
+D.OBSERVATORY = { room: { x0: -28, x1: 28, z0: -220, z1: -168 }, bossSpawn: [0, -202] };
 D.PLACES = {
+  observatory: { n: '台北 101 瞭望台', x: -58, z: -28.7, door: [-58, -26.6], small: true },
+  observatoryExit: { n: '搭電梯回城市遺跡', x: 0, z: -171, door: [0, -173.1], small: true },
 // npc＝門口 NPC 站的位置；door＝玩家跟 NPC 交易時站的位置（在 NPC 前面，不會貼著房子）
   smith: { n: '武器盔甲店', x: -12, z: -4, npc: [-12, -0.1], door: [-12, 1.4] },
   stable:{ n: '馬廄', x: 13, z: -4, npc: [9.3, -0.1], door: [9.3, 1.3] },
