@@ -50,12 +50,13 @@ game.exchange = function (dir, n) {
   game.save(); return true;
 };
 game.exchangeMax = dir => (dir === 'toCan' ? Math.floor(G.S.gold / D.CAN_RATE) : Math.floor(G.S.cans));
-game.save = function () { if (G.S) G.S.lastSeen = Date.now(); try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
+game.save = function () { if (game.locked) return; if (G.S) G.S.lastSeen = Date.now(); try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
 game.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
 game.importCode = function (txt) {
   const S = JSON.parse(decodeURIComponent(escape(atob(txt.trim()))));
   if (!S || !S.v || !Array.isArray(S.pets)) throw new Error('bad');
   localStorage.setItem(D.SAVE_KEY, JSON.stringify(S));
+  game.locked = true;   // 第 45 輪：重新整理前不要再存，不然 beforeunload 會用舊進度蓋掉剛匯入的存檔
 };
 
 // 設定

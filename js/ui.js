@@ -698,7 +698,7 @@ UI.init = function () {
     if (d.export != null) { $('#saveTxt').value = G.game.exportCode(); $('#saveTxt').select(); UI.toast(t('已匯出，複製起來保存')); }
     if (d.import != null) { try { G.game.importCode($('#saveTxt').value); location.reload(); } catch (x) { UI.toast(t('存檔碼不正確')); } }
     if (d.secret != null) secret($('#secret').value.trim());
-    if (d.reset != null) { if (confirm(t('確定要刪除存檔、從頭開始嗎？'))) { localStorage.removeItem(D.SAVE_KEY); G.game.save = () => {}; location.reload(); } }
+    if (d.reset != null) { if (confirm(t('確定要刪除存檔、從頭開始嗎？'))) { G.game.locked = true; localStorage.removeItem(D.SAVE_KEY); location.reload(); } }
     if (d.donate != null) donate();
   });
   $('#pname').onclick = donate;
