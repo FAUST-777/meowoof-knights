@@ -369,7 +369,7 @@ D.SECRET_SCENES = {
 };
 D.AIRSHIP_STATION_LINE = '目前飛船站 在整修中 還不能通車 等中和的連城路捷運修好 我們也差不多可以開放了';
 D.PLACES = {
-  airshipStation: { n: '飛空艇停泊站', x: 27.5, z: 12, npc: [24.6, 16.6], door: [24.6, 18], talk: true, talkName: '船長站務員', icon: '⚓', h: 1.68, labelH: 1.05 },
+  airshipStation: { n: '飛空艇停泊站', x: 27.5, z: 17, npc: [24.6, 21.6], door: [24.6, 23], talk: true, talkName: '船長站務員', icon: '⚓', h: 1.68, labelH: 1.05 },
   observatory: { x: -58, z: -30, door: [-58, -26.6], nolabel: true, hiddenEntry: true },
   cargoEntrance: { x: -70, z: 46, door: [-70, 48.5], nolabel: true, hiddenEntry: true },
   craterEntrance: { x: 99, z: 47, door: [99, 40.2], nolabel: true, hiddenEntry: true },
