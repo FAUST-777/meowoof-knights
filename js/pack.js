@@ -46,7 +46,25 @@ function trayHtml(S, mobile) {
 // 第 27 輪：擁有的盔甲照強弱排（越強越後面）
 const ownedArmors = () => D.ARMOR_ORDER.filter(id => G.S.armors.includes(id));
 function statLine(o) { return `⚔${o.atk} 🛡${o.def} ❤${o.hp}` + (o.special ? `<em class="mech">✨ ${t(D.MECH[o.special])}</em>` : ''); }
+// 第 58 輪：手機（尤其 iPhone Safari）canvas 總記憶體有上限，以前每次重畫都替每隻貓狗新開 canvas，
+//   貓狗一多就爆 → getContext 回傳 null → 拼圖畫面整個空白。改成每種貓狗×方向只轉一次圖片網址，之後都用 <img>。
+const imgUrl = {};
+function petImg(sp, r, c) {
+  const k = sp + '|' + r;
+  if (!imgUrl[k]) { try { imgUrl[k] = c.toDataURL(); } catch (e) { imgUrl[k] = ''; } }
+  const im = document.createElement('img'); im.src = imgUrl[k]; im.draggable = false; im.alt = '';
+  return im;
+}
+// 畫面出錯也不要整個空白：至少留標題和 ✕，並提示錯誤
 function render() {
+  try { renderInner(); }
+  catch (e) {
+    console.error(e);
+    if (!root.querySelector('[data-pclose]')) root.innerHTML = `<div class="phead"><b>🧩 ${t('盔甲配置')}</b><button class="btn sm" data-pclose>✕</button></div>`;
+    root.insertAdjacentHTML('beforeend', `<div class="hint" style="color:#c0392b">⚠ ${String(e && e.message || e).replace(/[<>&]/g, '')}</div>`);
+  }
+}
+function renderInner() {
   const S = G.S, g = K.grid(armorId), st = K.stats(S, armorId);
   const owned = ownedArmors(), mob = innerWidth < 760;
   root.innerHTML = `
@@ -79,8 +97,8 @@ function render() {
   }
   board.innerHTML = html;
   for (const p of K.pack(S, armorId)) {
-    const pet = K.pet(S, p.u), c = A.pet(pet.sp, p.r), img = new Image();
-    const el = document.createElement('canvas'); el.width = c.width; el.height = c.height; el.getContext('2d').drawImage(c, 0, 0);
+    const pet = K.pet(S, p.u); if (!pet || !D.PETS[pet.sp]) continue;
+    const c = A.pet(pet.sp, p.r), el = petImg(pet.sp, p.r, c);
     el.className = 'ppet' + (D.PETS[pet.sp].special ? ' special' : ''); el.dataset.u = p.u; // 特殊貓狗：紫色螢光框
     Object.assign(el.style, { left: p.x * cs + 'px', top: p.y * cs + 'px', width: c.width / A.CELL * cs + 'px', height: c.height / A.CELL * cs + 'px' });
     board.appendChild(el);
@@ -91,7 +109,7 @@ function render() {
   for (const p of free) {
     const P = D.PETS[p.sp], c = A.pet(p.sp, 0), card = document.createElement('div');
     card.className = 'tcard' + (P.special ? ' special' : ''); card.dataset.u = p.u;
-    const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0);
+    const cv = petImg(p.sp, 0, c);
     const lim = tray.classList.contains('mtray') ? 30 : 56, sc = Math.min((lim === 30 ? 1.3 : 2.2) * 14 / A.CELL, lim / Math.max(c.width, c.height) * 1.6);
     cv.style.width = c.width * sc + 'px'; cv.style.height = c.height * sc + 'px';
     card.appendChild(cv);
@@ -138,7 +156,7 @@ function presetDo(spec) {
 }
 // 隊伍組成（純貓／純狗／混合）
 function cansHtml() {
-  const S = G.S, kinds = new Set(K.pack(S, armorId).map(p => D.PETS[K.pet(S, p.u).sp].kind));
+  const S = G.S, kinds = new Set(K.pack(S, armorId).map(p => K.pet(S, p.u)).filter(p => p && D.PETS[p.sp]).map(p => D.PETS[p.sp].kind));
   const team = kinds.size === 1 ? (kinds.has('cat') ? '🐱 ' + t('純貓隊') : '🐶 ' + t('純狗隊')) : kinds.size === 2 ? '🐱🐶 ' + t('貓狗混合隊') : '';
   return team ? `<div class="crow"><span class="team">${team}</span></div>` : '';
 }

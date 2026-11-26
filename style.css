@@ -4,6 +4,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; color: var(--ink);
   font-family: "Zpix", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
+.ppet, .tcard img { image-rendering: pixelated; image-rendering: crisp-edges; -webkit-touch-callout: none; -webkit-user-drag: none; }
 [hidden] { display: none !important; }
 #app, #view { position: fixed; inset: 0; }
 #view canvas { display: block; }
