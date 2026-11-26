@@ -47,6 +47,60 @@ function dunes() {
     else W.spr(A.dune(i % 2), 1.4 + R(i, 5, 21), x, z);
   }
 }
+// 火山池：岩殼、熔岩流紋和少量亮點共用一張有不規則邊緣的像素貼圖。
+function lavaSurface(variant) {
+  const c = A.cv(64, 48), g = c.getContext('2d');
+  const palette = ['#61534e', '#786056', '#9c624e', '#c67554', '#d98c61', '#e9aa73', '#f4be84'];
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const dx = (x - 31.5) / 30, dy = (y - 23.5) / 22;
+    const angle = Math.atan2(dy, dx);
+    const edge = Math.hypot(dx, dy) + 0.045 * Math.sin(angle * 7 + variant) + 0.025 * Math.sin(angle * 13);
+    if (edge > 1) continue;
+    const fleck = R(x, y, 96 + variant);
+    const current = Math.sin(y * 0.62 + Math.sin(x * 0.20 + variant) * 2.3 + x * 0.11);
+    let tone = edge > 0.87 ? (fleck > 0.59 ? 1 : 0) :
+      edge > 0.75 ? (fleck > 0.67 ? 3 : 2) :
+      Math.max(2, Math.min(6, Math.round(4.6 - edge + current * 1.25 + (fleck - 0.5) * 1.4)));
+    if (edge < 0.65 && fleck > 0.986) tone = 6;
+    g.fillStyle = palette[tone];
+    g.fillRect(x, y, 1, 1);
+  }
+  return new T.MeshBasicMaterial({ map: W.tex(c), alphaTest: 0.45 });
+}
+
+// 冰雪遺跡的金屬殘片：保留原本的形體，在每個面上畫接縫、鉚釘、霜和褪色的導光條。
+function wreckPanel(kind) {
+  const top = kind === 'top', end = kind === 'end';
+  const c = A.cv(end ? 24 : 64, top ? 28 : 30), g = c.getContext('2d');
+  const w = c.width, h = c.height;
+  const rect = (color, x, y, width, height) => { g.fillStyle = color; g.fillRect(x, y, width, height); };
+  rect(top ? '#7b8990' : '#596770', 0, 0, w, h);
+  for (let i = 0; i < w * 3; i++) {
+    const x = Math.floor(R(i, 1, 99) * w), y = Math.floor(R(i, 2, 99) * h);
+    rect(R(i, 3, 99) < 0.5 ? '#71818a' : '#64747b', x, y, 1 + i % 3, 1);
+  }
+  rect('#a0aeb1', 1, 1, w - 2, 1);
+  rect('#424f58', 0, h - 3, w, 3);
+  for (const x of [2, Math.round(w * 0.65), w - 4]) {
+    rect('#4b5961', x, 3, 1, h - 6);
+    rect('#acb6b7', x + 1, 5, 2, 2);
+    rect('#849498', x + 1, h - 7, 2, 2);
+  }
+  if (!end) {
+    const x = Math.round(w * 0.22), y = top ? 3 : 0;
+    rect('#3c5860', x - 2, y, 8, top ? h - 5 : 11);
+    rect('#659c9f', x, y, 4, top ? h - 6 : 9);
+    rect('#aed7cc', x + 1, y + 1, 1, top ? h - 9 : 7);
+  }
+  for (let x = 1; x < w - 1; x++) {
+    if (R(x >> 2, 5, 99) < 0.34) continue;
+    const frost = 1 + Math.floor(R(x, 6, 99) * (top ? 5 : 3));
+    rect('#a5b9ba', x, 0, 1, frost + 1);
+    rect('#cedbd8', x, 0, 1, frost);
+  }
+  return new T.MeshLambertMaterial({ map: W.tex(c) });
+}
+
 // ── 第 27 輪：火山地帶（沙丘南邊）────────────────────────────────────
 function volcano() {
   const V = D.VOLC;
@@ -58,11 +112,15 @@ function volcano() {
   const busy = (x, z, r) => Math.abs(x - (V.pass[0] + V.pass[1]) / 2) < 7 && z < V.z0 + 8 || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || z < V.z0 + 14 && x > 86 || x < V.x0 + 2
     || Math.hypot(x - FE.x + 1, z - FE.z) < 5 + r || (x > IP[0] - 3 && x < IP[1] + 3 && z > V.z1 - 9);
   // 岩漿池（踩不進去）
+  const lava = Array.from({ length: 3 }, (_, i) => lavaSurface(i));
   for (let i = 0, n = 0; i < 300 && n < 9; i++) {
     const x = V.x0 + 6 + R(i, 1, 72) * (V.x1 - V.x0 - 12), z = V.z0 + 8 + R(i, 2, 72) * (V.z1 - V.z0 - 18), r = 1.6 + R(i, 3, 72) * 1.8;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0xc97753 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
-    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.55, 14), new T.MeshBasicMaterial({ color: 0xf7bc77 })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x + 0.3, 0.025, z); W.scene.add(m2);
+    const pool = new T.Mesh(new T.PlaneGeometry(r * 2.6, r * 2), lava[n % lava.length]);
+    pool.name = 'lava-pool';
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(x, 0.02, z);
+    W.scene.add(pool);
     W.solid({ circle: true, x, z, rx: r * 1.3 + 0.3, rz: r + 0.3 });
     embers.push({ x, z, r });
   }
@@ -121,10 +179,16 @@ function ice() {
     else { W.spr(A.iceRock(i % 3), 1 + R(i, 6, 83) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
   }
   // 倒下的高科技遺跡（大塊金屬）
+  const top = wreckPanel('top'), side = wreckPanel('side'), end = wreckPanel('end');
+  const panels = [end, end, top, side, side, side];
   for (let i = 0; i < 5; i++) {
     const x = I.x0 + 10 + R(i, 7, 84) * (I.x1 - I.x0 - 20), z = I.z0 + 12 + R(i, 8, 84) * (I.z1 - I.z0 - 20);
     if (busy(x, z, 3) || W.blocked(x, z)) continue;
-    const w = 3 + R(i, 9, 84) * 3, h = 1.2 + R(i, 10, 84) * 1.6; W.box(x, 0, z, w, h, 1.6, 0x5b6774); W.box(x - w / 4, h, z, 0.8, 0.25, 1.62, 0x00e5ff);
+    const w = 3 + R(i, 9, 84) * 3, h = 1.2 + R(i, 10, 84) * 1.6;
+    const wreck = new T.Mesh(new T.BoxGeometry(w, h, 1.6), panels);
+    wreck.name = 'frozen-wreck';
+    wreck.position.set(x, h / 2, z);
+    W.scene.add(wreck);
     W.solid({ x0: x - w / 2 - 0.2, x1: x + w / 2 + 0.2, z0: z - 1, z1: z + 1 });
   }
   // 飄雪
