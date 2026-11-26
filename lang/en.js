@@ -1736,7 +1736,7 @@ Object.assign(G.I18N["en"], {
   "聖騎士證照": "Paladin License",
   "血源爆發！": "Bloodborne burst!",
   "被動（反轉）：防禦 -{v}%，扣掉的防禦值 ×{v2} 加到攻擊上；格擋率減半，少掉的那一半變成暴擊率": "Passive (inverted): defense -{v}%, and the lost defense ×{v2} is added to attack; block rate is halved and the lost half becomes crit rate",
-  "被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 50 秒": "Passive: you, your partner and summons can't lifesteal; the stolen HP builds up and every 3s bursts within {v2}m of you for stolen HP ×{v} damage; enemies hit have their bleed burst instantly (remaining total ×{v3}), then bleed again for 50s",
+  "被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 10 秒": "Passive: you, your partner and summons can't lifesteal; the stolen HP builds up and every 3s bursts within {v2}m of you for stolen HP ×{v} damage; enemies hit have their bleed burst instantly (remaining total ×{v3}), then bleed again for 10s",
   "被動：你受到的治療全部變成傷害：對 {v2} 公尺內所有敵人造成治療量 ×{v} 的傷害，並掛上中毒 10 秒、流血 10 秒": "Passive: all healing you receive becomes damage: enemies within {v2}m take healing ×{v} damage and are poisoned and bleed for 10s",
   "被動：所有煉成陣（國土、比特幣）效果改成：場上每個陣讓我方全體閃避 +{v}%，放下時回復我方全體 {v2}% 體力；站在陣上的我方閃避最高 99%，超過的部分變成暴擊傷害": "Passive: all alchemy circles (Homeland, Bitcoin) instead give: each circle on the field grants the whole team +{v}% dodge and heals the team {v2}% HP when placed; allies standing on a circle can reach 99% dodge, and anything above becomes crit damage",
   "被動：技能列上的召喚技能自動獻祭（召喚物不出現，同種不疊加），變成：": "Passive: summon skills in your skill bar are sacrificed automatically (no summons appear; the same kind doesn't stack), becoming:",

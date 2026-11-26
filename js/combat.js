@@ -295,7 +295,7 @@ function bcTick(dt) {
   const r = P.ps.bcR || 9, es = foes(P).filter(e => dist(P, e) < r + (e.rad || 0)); if (!es.length) return;
   fxRing(P, '#b71c1c'); float(P, t('血源爆發！'), '#ff1744', true);
   actor = P; const tg0 = dmgTag; dmgTag = 'm_para';
-  try { for (const e of es) { damage(e, Math.round(acc * P.ps.bloodCurse), P, { small: true }); if (e.alive) { settleBleed(P, e, P.ps.bcBleed || 2); if (e.alive) addSt(e, 'bleed', atkOf(P) * 0.15, 50, P); } } } finally { actor = null; dmgTag = tg0; }
+  try { for (const e of es) { damage(e, Math.round(acc * P.ps.bloodCurse), P, { small: true }); if (e.alive) { settleBleed(P, e, P.ps.bcBleed || 1.1); if (e.alive) addSt(e, 'bleed', atkOf(P) * 0.15, 10, P); } } } finally { actor = null; dmgTag = tg0; }
 }
 // 第 60 輪：獻祭石魔人：格擋時對周圍敵人造成範圍傷害（0.4 秒內只觸發一次）
 function sacBoom(d) {

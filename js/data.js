@@ -838,7 +838,7 @@ Object.assign(D.SKILLS, {
   m_pain:  { tree: 'mad', row: 1, col: 0, n: '受虐狂', type: 'passive', ps: 'pain', req: ['m_sac'], v: l => 2 + l, desc: '被動（反轉）：每被打一下，攻擊 +{v}%，持續 4 秒（最多疊 10 層）' },
   m_heal:  { tree: 'mad', row: 1, col: 1, n: '有毒治療', type: 'passive', ps: 'toxHeal', ps2: 'toxHealR', req: ['m_flip'], v: lp(1, 3, 1), v2: lp(9, 12, 0), desc: '被動：你受到的治療全部變成傷害：對 {v2} 公尺內所有敵人造成治療量 ×{v} 的傷害，並掛上中毒 10 秒、流血 10 秒' },
   m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'passive', ps: 'split', ps2: 'splitX', req: ['m_mania'], v: lp(55, 99, 0), v2: lp(2, 6, 1), desc: '被動（反轉）：防禦 -{v}%，扣掉的防禦值 ×{v2} 加到攻擊上；格擋率減半，少掉的那一半變成暴擊率' },
-  m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', ps2: 'bcR', ps3: 'bcBleed', req: ['m_pain'], v: () => 3, v2: lp(9, 12, 0), v3: lp(2, 4, 1), desc: '被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 50 秒' },
+  m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', ps2: 'bcR', ps3: 'bcBleed', req: ['m_pain'], v: () => 1.1, v2: lp(9, 12, 0), v3: () => 1.1, desc: '被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 10 秒' }, // 第 61 輪：×3→×1.1、結算 ×1.1、流血 50→10 秒
   m_rev:   { tree: 'mad', row: 2, col: 1, n: '反轉術式', type: 'passive', ps: 'lifeFlip', ps2: 'flipHeal', req: ['m_heal'], v: () => 30, v2: lp(5, 15, 0), desc: '被動：所有煉成陣（國土、比特幣）效果改成：場上每個陣讓我方全體閃避 +{v}%，放下時回復我方全體 {v2}% 體力；站在陣上的我方閃避最高 99%，超過的部分變成暴擊傷害' },
   m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'passive', ps: 'berserk', req: ['m_swap'], v: lp(10, 100, 0), desc: '被動（反轉）：技能要花掉的體力改成給自己護盾，而且護盾 +{v}%；技能讓自己受到的傷害增加時（高槓桿、黑色星期五…），被打到就得到「增加的 %」× 最大體力的護盾（也 +{v}%，每 8 秒一次）' },
   m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(3, 7, 0), d: () => 10, desc: '大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦減半，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）' },
@@ -886,9 +886,9 @@ D.SAC_TXT = { skdog: '反彈傷害 +{thorns}%', skcat: '暴擊率 +{crit}%（超
   bat: '攻速 +{aspd}%、吸血 +{leech}%', wolf: '走速 +{move}%、閃避 +{dodge}%', bear: '體力 +{hpP}%、防禦 +{defP}%', pdrone: '每 {mslGap} 秒發射 {mslN} 顆飛彈（普攻 2 倍，50% 易傷 {mslT} 秒）',
   pspider: '每 {mslGap} 秒發射 {mslN} 顆飛彈（普攻 2 倍，50% 破甲 {mslT} 秒）', medic: '每秒回復 {regen}% 體力' };
 // 第 60 輪：光環反轉後每種靈氣變成什麼（[1 級, 10 級]，照光環反轉的等級）
-D.FLIP = {
-  might: { dmg: [100, 333] }, defP: { boss: [111, 222] }, regen: { boomR: [3, 9], boom: [100, 120] }, aspdP: { pmul: [2, 5] }, thorns: { brk: [50, 99], pop: [10, 30] },
-  dodge: { slow: [20, 77] }, conc: {}, holy: { hot: [1, 5], def: [22, 33] }, leech: { dmg: [55, 87] },
+D.FLIP = { // 第 61 輪：傷害類（力量、安心、祈禱、狂熱、救贖）全部減半
+  might: { dmg: [50, 166.5] }, defP: { boss: [55.5, 111] }, regen: { boomR: [3, 9], boom: [50, 60] }, aspdP: { pmul: [1, 2.5] }, thorns: { brk: [50, 99], pop: [10, 30] },
+  dodge: { slow: [20, 77] }, conc: {}, holy: { hot: [1, 5], def: [22, 33] }, leech: { dmg: [27.5, 43.5] },
 };
 D.FLIP_TXT = { might: '範圍內敵人每秒受到 {dmg}% 傷害', defP: '範圍內 Boss 每秒受到 {boss}% 傷害', regen: '範圍內敵人死掉會爆炸（{boomR} 公尺，傷害＝(敵人最大體力＋你的攻擊) ×{boom}%）',
   aspdP: '範圍內敵人中毒 20 秒，毒傷 ×{pmul}', thorns: '範圍內敵人防禦 -{brk}%；打有流血的敵人 {pop}% 機率立刻結算流血', dodge: '範圍內敵人攻速 -{slow}%', conc: '範圍內敵人不能暴擊、不能放技能',
