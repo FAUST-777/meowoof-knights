@@ -566,7 +566,7 @@ function adGo() {
 function setDoll(k, v) { G.S.doll[k] = v; G.game.save(); renderSheet(); }
 function dollHtml() {
   const S = G.S, dl = S.doll, look = K.look(S);
-  const big = A.cv(48, 40); big.getContext('2d').drawImage(A.fighter(look, 'idle', null, 0), 0, 0);
+  const big = A.fighter(look, 'idle', null, 0);
   const sw = (k, list) => list.map(c => `<button class="sw ${dl[k] === c ? 'on' : ''}" data-doll="${k}:${c}" title="${c || t('原色')}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('') + `<input type="color" data-dollpick="${k}" value="${dl[k] || '#c0c6cd'}">`;
   const logos = Object.entries(D.LOGOS).map(([id, n]) => `<button class="chip2 ${dl.logo === id ? 'on' : ''}" data-doll="logo:${id}">${t(n)}</button>`).join('');
   const hats = `<button class="chip2 ${!dl.hat ? 'on' : ''}" data-doll="hat:">${t('不戴')}</button>` + Object.entries(D.HATS).map(([id, h]) => {
