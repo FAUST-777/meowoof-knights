@@ -15,20 +15,21 @@ RG.build = function () {
 // 村子／森林兩側：樹牆，只留小路接到新地圖
 function edges() {
   for (const s of [-1, 1]) {
-    for (let z = -44; z < 36; z += 1.6) {
+    for (let z = -44; z < 36; z += 2.1) {
       if (Math.abs(z) < 4.2) continue;
-      const x = s * (42.5 + R(Math.round(z * 3), 7, 3) * 2.5);
+      const x = s * (41 + R(Math.round(z * 3), 7, 3) * 6);
       W.spr(A.tree(Math.abs(Math.round(z)) % 3), 4.2 + R(Math.round(z * 5), 2, 3) * 1.2, x, z);
     }
-    for (let z = 36; z < D.WORLD_Z; z += 1.8) W.spr(z > D.SWAMP_Z ? A.deadTree(Math.round(z) % 2) : A.darkTree(Math.round(z) % 4), 4.6, s * (42.6 + R(Math.round(z), 9, 4) * 2), z);
+    for (let z = 36; z < D.WORLD_Z; z += 2.4) {
+      const i = Math.round(z), mixTrees = (z - D.SWAMP_Z + 8) / 16;
+      const tree = R(i, 7, 4) < mixTrees ? A.deadTree(i % 2) : A.darkTree(i % 4);
+      W.spr(tree, 3.5 + R(i, 8, 4) * 1.6, s * (40 + R(i, 9, 4) * 7), z);
+    }
   }
 }
 // ── 沙丘 ─────────────────────────────────────────────────────────────
 function dunes() {
-  const S = D.SIDE, cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2;
-  W.patch(A.desert(), cx - 2, cz, S.x1 - S.x0 + 8, S.z1 - S.z0 + 6, [22, 26], 0.009);
-  W.patch(A.dirt(), 39.5, 1.4, 14, 2.4, [5, 1], 0.013);           // 從家旁邊接過去的小路
-  W.patch(A.sand(), 58, 1.4, 22, 2.6, [7, 1], 0.014);
+  const S = D.SIDE;
   const P = D.PLACES.cabin, wb = D.FOREST.bosses.find(b => b.id === 'bigworm');
   W.house({ k: 'cabin', x: P.x, z: P.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#8d5a34', door: 0.3, win: [0.75] });
   W.patch(A.dirt(), P.npc[0], P.door[1] - 0.6, 2.8, 3, [1, 1], 0.015);
@@ -45,20 +46,11 @@ function dunes() {
     else if (i % 3 === 1) { W.spr(A.rock(i % 2), 0.9 + R(i, 4, 21) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
     else W.spr(A.dune(i % 2), 1.4 + R(i, 5, 21), x, z);
   }
-  const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0xc9a463 })); clr.rotation.x = -Math.PI / 2; clr.position.set(wb.x, 0.016, wb.z); W.scene.add(clr);
 }
 // ── 第 27 輪：火山地帶（沙丘南邊）────────────────────────────────────
 function volcano() {
-  const V = D.VOLC, cx = (V.x0 + V.x1) / 2, cz = (V.z0 + V.z1) / 2;
-  W.patch(A.lavaGround(), cx - 2, cz + 1, V.x1 - V.x0 + 8, V.z1 - V.z0 + 2, [22, 26], 0.0095);
-  // 沙丘和火山中間的岩石山脊，只留一個山口
-  for (let x = V.x0 - 2; x < V.x1 + 2; x += 2.2) {
-    if (x > V.pass[0] && x < V.pass[1]) continue;
-    const z = V.z0 + (R(Math.round(x), 3, 71) - 0.5) * 1.6;
-    W.spr(A.lavaRock(Math.round(x) % 3), 2.4 + R(Math.round(x), 4, 71) * 1.2, x, z);
-    W.solid({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.9, z1: z + 0.9 });
-  }
-  W.patch(A.ash(), (V.pass[0] + V.pass[1]) / 2, V.z0 + 1, V.pass[1] - V.pass[0], 6, [4, 2], 0.013);
+  const V = D.VOLC;
+  ridge(V.z0, V.x0, V.x1, V.pass, A.lavaRock, 71, A.rock);
   // 大火山（遠遠的就看得到）
   W.spr(A.volcanoBig(), 15, 99, V.z0 + 9); W.solid({ x0: 90, x1: 108, z0: V.z0 + 4, z1: V.z0 + 11 }); // 東北角（放在南邊會擋住鏡頭）
   const bosses = D.FOREST.bosses.filter(b => b.x > V.x0 && b.z > V.z0 && b.z < V.z1);
@@ -69,8 +61,8 @@ function volcano() {
   for (let i = 0, n = 0; i < 300 && n < 9; i++) {
     const x = V.x0 + 6 + R(i, 1, 72) * (V.x1 - V.x0 - 12), z = V.z0 + 8 + R(i, 2, 72) * (V.z1 - V.z0 - 18), r = 1.6 + R(i, 3, 72) * 1.8;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0xff6d00 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
-    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.55, 14), new T.MeshBasicMaterial({ color: 0xffd54f })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x + 0.3, 0.025, z); W.scene.add(m2);
+    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0xc97753 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
+    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.55, 14), new T.MeshBasicMaterial({ color: 0xf7bc77 })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x + 0.3, 0.025, z); W.scene.add(m2);
     W.solid({ circle: true, x, z, rx: r * 1.3 + 0.3, rz: r + 0.3 });
     embers.push({ x, z, r });
   }
@@ -81,7 +73,6 @@ function volcano() {
     else if (i % 3 === 1) { W.spr(A.deadTree(i % 2), 3.2, x, z); W.solid({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.3, z1: z + 0.3 }); }
     else W.spr(A.vent(), 1.1, x, z);
   }
-  for (const b of bosses) { const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0x3a2622 })); clr.rotation.x = -Math.PI / 2; clr.position.set(b.x, 0.016, b.z); W.scene.add(clr); }
   // 火星（從岩漿池飄起來）
   for (let i = 0; i < 26; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.16, 0.16), new T.MeshBasicMaterial({ color: 0xffab40, transparent: true, depthWrite: false })); m.visible = false; W.scene.add(m); embers.push({ m, t: 0 }); }
 }
@@ -95,27 +86,30 @@ function emberTick(dt, p) {
   }
 }
 // ── 第 37 輪：冰雪遺跡（火山南邊：冰山雪地＋高科技遺跡）─────────────────────
-function ridge(Z, x0, x1, pass, art, seed) { // 兩個地圖中間的山脊，只留一個山口
+function ridge(Z, x0, x1, pass, art, seed, foothill) { // 山口保留原本的碰撞範圍
   for (let x = x0 - 2; x < x1 + 2; x += 2.2) {
     if (x > pass[0] && x < pass[1]) continue;
-    const z = Z + (R(Math.round(x), 3, seed) - 0.5) * 1.6;
-    W.spr(art(Math.round(Math.abs(x)) % 3), 2.4 + R(Math.round(x), 4, seed) * 1.2, x, z);
+    const i = Math.round(x), variant = Math.abs(i) % 3;
+    const z = Z + (R(i, 3, seed) - 0.5) * 1.6;
+    const height = 2.3 + R(i, 4, seed) * 1.35;
+    W.spr(art(variant), height, x, z + (R(i, 5, seed) - 0.5) * 2.4);
+    if ((x < pass[0] - 2 || x > pass[1] + 2) && R(i, 6, seed) < 0.48) {
+      W.spr(foothill(variant % 2), height * 0.37, x + 0.6, z - 1.5 - R(i, 7, seed) * 2);
+    }
     W.solid({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.9, z1: z + 0.9 });
   }
 }
 function ice() {
-  const I = D.ICE, cx = (I.x0 + I.x1) / 2, cz = (I.z0 + I.z1) / 2;
-  W.patch(A.snowGround(), cx - 2, cz + 1, I.x1 - I.x0 + 8, I.z1 - I.z0 + 2, [22, 20], 0.0097);
-  ridge(I.z0, I.x0, I.x1, I.pass, v => A.iceRock(v), 81);
-  W.patch(A.snowGround(), (I.pass[0] + I.pass[1]) / 2, I.z0 - 3, I.pass[1] - I.pass[0], 6, [4, 2], 0.0135);
+  const I = D.ICE;
+  ridge(I.z0, I.x0, I.x1, I.pass, A.iceRock, 81, A.lavaRock);
   const bosses = D.FOREST.bosses.filter(b => b.x > I.x0 && b.z > I.z0);
   const busy = (x, z, r) => (x > I.pass[0] - 4 && x < I.pass[1] + 4 && z < I.z0 + 8) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x < I.x0 + 2;
   // 結冰的湖（滑滑的、可以走）
   for (let i = 0, n = 0; i < 200 && n < 6; i++) {
     const x = I.x0 + 8 + R(i, 1, 82) * (I.x1 - I.x0 - 16), z = I.z0 + 10 + R(i, 2, 82) * (I.z1 - I.z0 - 16), r = 3 + R(i, 3, 82) * 3;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 22), new T.MeshBasicMaterial({ color: 0xa9d6ee })); m.rotation.x = -Math.PI / 2; m.scale.set(1.35, 1, 1); m.position.set(x, 0.012 + n * 0.0004, z); W.scene.add(m);
-    for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.PlaneGeometry(r * 0.9, 0.08), new T.MeshBasicMaterial({ color: 0xe8f6ff })); c.rotation.x = -Math.PI / 2; c.rotation.z = 0.5 + k * 0.9; c.position.set(x + (k - 1) * r * 0.35, 0.02 + n * 0.0004, z + (k - 1) * 0.3); W.scene.add(c); }
+    const m = new T.Mesh(new T.CircleGeometry(r, 22), new T.MeshBasicMaterial({ color: 0xa8c8d0 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.35, 1, 1); m.position.set(x, 0.012 + n * 0.0004, z); W.scene.add(m);
+    for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.PlaneGeometry(r * 0.9, 0.08), new T.MeshBasicMaterial({ color: 0xe1eef0 })); c.rotation.x = -Math.PI / 2; c.rotation.z = 0.5 + k * 0.9; c.position.set(x + (k - 1) * r * 0.35, 0.02 + n * 0.0004, z + (k - 1) * 0.3); W.scene.add(c); }
   }
   for (let i = 0, n = 0; i < 600 && n < 70; i++) {
     const x = I.x0 + 2 + R(i, 1, 83) * (I.x1 - I.x0 - 3), z = I.z0 + 3 + R(i, 2, 83) * (I.z1 - I.z0 - 5);
@@ -147,10 +141,8 @@ function flakeTick(dt, p) {
 }
 // ── 第 37 輪：陸生珊瑚礁（城市遺跡南邊）＋星際快遞的薇歐拉和她的飛船 ──────
 function reef() {
-  const Rf = D.REEF, cx = (Rf.x0 + Rf.x1) / 2, cz = (Rf.z0 + Rf.z1) / 2;
-  W.patch(A.reefGround(), cx + 2, cz + 1, Rf.x1 - Rf.x0 + 8, Rf.z1 - Rf.z0 + 2, [22, 26], 0.0096);
-  ridge(Rf.z0, Rf.x0, Rf.x1, Rf.pass, v => A.coral(v * 2 + 1), 91);
-  W.patch(A.reefGround(), (Rf.pass[0] + Rf.pass[1]) / 2, Rf.z0 - 2, Rf.pass[1] - Rf.pass[0], 5, [4, 2], 0.0135);
+  const Rf = D.REEF;
+  ridge(Rf.z0, Rf.x0, Rf.x1, Rf.pass, v => A.coral(v * 2 + 1), 91, A.rock);
   // 薇歐拉的飛船（星際貨運最強配件組合）
   const SH = D.VIOLA_SHIP, sh = W.spr(A.violaShip(), SH.h, SH.x, SH.z, 0.4); sh.userData.k = 'violaShip';
   W.solid({ x0: SH.x - 6.2, x1: SH.x + 6.2, z0: SH.z - 1.2, z1: SH.z + 0.8 });
@@ -162,8 +154,8 @@ function reef() {
   for (let i = 0, n = 0; i < 200 && n < 7; i++) {
     const x = Rf.x1 - 6 - R(i, 1, 92) * (Rf.x1 - Rf.x0 - 12), z = Rf.z0 + 8 + R(i, 2, 92) * (Rf.z1 - Rf.z0 - 16), r = 1.4 + R(i, 3, 92) * 1.6;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0x4fc3f7 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
-    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.5, 14), new T.MeshBasicMaterial({ color: 0xb3e5fc })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x - 0.3, 0.025, z - 0.2); W.scene.add(m2);
+    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0x83b4b4 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
+    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.5, 14), new T.MeshBasicMaterial({ color: 0xb7d3c8 })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x - 0.3, 0.025, z - 0.2); W.scene.add(m2);
     W.solid({ circle: true, x, z, rx: r * 1.3 + 0.2, rz: r + 0.2 });
   }
   for (let i = 0, n = 0; i < 600 && n < 80; i++) {
@@ -174,13 +166,10 @@ function reef() {
     else if (k === 2) W.spr(A.kelp(i % 3), 2.2 + R(i, 4, 93), x, z);
     else W.spr(A.shell(), 0.45, x, z);
   }
-  for (const b of bosses) { const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0xd9b6a0 })); clr.rotation.x = -Math.PI / 2; clr.position.set(b.x, 0.016, b.z); W.scene.add(clr); }
 }
 // ── 城市遺跡 ─────────────────────────────────────────────────────────
 function city() {
-  const S = D.SIDE, cx = -(S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2;
-  W.patch(A.asphalt(), cx + 2, cz, S.x1 - S.x0 + 8, S.z1 - S.z0 + 6, [20, 24], 0.009);
-  W.patch(A.dirt(), -39.5, 1.2, 14, 2.4, [5, 1], 0.013);
+  const S = D.SIDE;
   // 地標
   const LM = [['tp101', -58, -30, 22, 1.6], ['cks', -90, 2, 10, 7], ['torii', -66, 8, 6.5, 0], ['colo', -80, -13, 8.5, 9], ['liberty', -102, -6, 15, 1.6]];
   for (const [k, x, z, h, r] of LM) {
@@ -209,19 +198,16 @@ function city() {
     else if (i % 3 === 1) { W.spr(A.wreck(), 1.5, x, z); W.solid({ x0: x - 1.4, x1: x + 1.4, z0: z - 0.4, z1: z + 0.4 }); }
     else W.spr(A.rock(1), 0.8, x, z);
   }
-  for (const b of bosses) { const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0x3f4247 })); clr.rotation.x = -Math.PI / 2; clr.position.set(b.x, 0.016, b.z); W.scene.add(clr); }
 }
 // ── 亂葬岡 ───────────────────────────────────────────────────────────
 function graveyard() {
   const z0 = D.GRAVE_Z, z1 = D.WORLD_Z + 4, F = D.FOREST, L = F.bosses.find(b => b.id === 'lich');
-  W.patch(A.graveGround(), 0, (z0 + z1) / 2, 124, z1 - z0, [42, 20], 0.0085);
   for (let i = 0, n = 0; i < 1400 && n < 150; i++) {
     const x = (R(i, 1, 55) - 0.5) * 80, z = z0 + 1 + R(i, 2, 55) * (z1 - z0 - 6);
     if (Math.abs(x - F.pathX(z)) < 4 || Math.hypot(x - L.x, z - L.z) < 10) continue; n++;
     if (i % 4 === 0) { W.spr(A.deadTree(i % 2), 4 + R(i, 3, 55) * 1.5, x, z); W.solid({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 }); }
     else { W.spr(A.tomb(i), 1 + R(i, 4, 55) * 0.4, x, z); W.solid({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.25, z1: z + 0.25 }); }
   }
-  const clr = new T.Mesh(new T.CircleGeometry(8, 24), new T.MeshLambertMaterial({ color: 0x241f2b })); clr.rotation.x = -Math.PI / 2; clr.position.set(L.x, 0.016, L.z); W.scene.add(clr);
   W.spr(A.sign('forest'), 1.8, F.pathX(z0) + 3, z0 + 1);
 }
 // ── 教堂（浪浪動物之家左邊）───────────────────────────────────────────

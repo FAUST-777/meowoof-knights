@@ -96,9 +96,9 @@ W.init = function (el) {
   renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1 / W.pix);
   el.appendChild(renderer.domElement); renderer.domElement.style.imageRendering = 'pixelated';
-  scene = W.scene = new T.Scene(); scene.background = new T.Color(0xbfe6ff); scene.fog = new T.Fog(0xbfe6ff, 45, 85);
+  scene = W.scene = new T.Scene(); scene.background = new T.Color(0xd5e4df); scene.fog = new T.Fog(0xd5e4df, 45, 85);
   camera = new T.PerspectiveCamera(38, 1, 0.5, 200);
-  W.hemi = new T.HemisphereLight(0xffffff, 0xd8ecb8, 2.4); scene.add(W.hemi);
+  W.hemi = new T.HemisphereLight(0xffffff, 0xe3e5ca, 2.4); scene.add(W.hemi);
   const sun = W.sun = new T.DirectionalLight(0xfff2d6, 1.5); sun.position.set(-10, 20, 12); scene.add(sun);
   build();
   Object.assign(W, { scene, camera, hemi: W.hemi, sun: W.sun });
@@ -113,7 +113,9 @@ W.resize = function () {
 };
 
 function build() {
-  W.ground = patch(A.grass(), 0, 0, 120, 120, [40, 40], 0);
+  const edgeX = D.SIDE.x1 + 10, north = -60, south = D.WORLD_Z + 7;
+  W.ground = patch(A.overworldGround(-edgeX, north, edgeX * 2, south - north),
+    0, (north + south) / 2, edgeX * 2, south - north, [1, 1], 0);
   // 道路
   patch(A.dirt(), 0, -1, 3, 32, [1, 10]);
   patch(A.dirt(), 0.5, 0, 26, 3, [9, 1], 0.012);
@@ -214,16 +216,9 @@ W.syncHouse = function () {
 // ── 黑暗森林（村子南邊，無縫接上；樹很密，中間有一條彎彎的小路）──────
 function buildForest() {
   const F = D.FOREST, z0 = F.z0;
-  patch(A.darkGrass(), 0, (z0 + 128) / 2 - 2, 124, 128 - z0 + 4, [42, 32], 0.006);
-  // 村子到森林的路
-  patch(A.dirt(), -2, (16.6 + z0) / 2 + 1, 2.6, z0 - 16.6 + 2, [1, 6], 0.011);
-  // 森林小路（一段一段的泥土）
-  for (let z = z0; z < D.WORLD_Z - 2; z += 2) patch(A.dirt(), F.pathX(z), z + 1, 2.4, 2.3, [1, 1], 0.012);
   // 入口：兩根柱子＋牌子
   for (const s of [-1, 1]) box(-2 + s * 2.4, 0, z0 - 1, 0.5, 2.6, 0.5, 0x4e342e, true);
   spr(A.sign('forest'), 1.8, 1.4, z0 - 2.2);
-  // 王的空地
-  for (const B of F.bosses) { const clr = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshLambertMaterial({ color: B.z > D.SWAMP_Z ? 0x3b3a22 : 0x2e2238 })); clr.rotation.x = -Math.PI / 2; clr.position.set(B.x, 0.014, B.z); scene.add(clr); }
   const B = F.bosses[0];
   // 樹：小路和空地不長樹
   const R = (i, k) => A.hash(i, k, 77);
@@ -241,7 +236,6 @@ function buildForest() {
 // ── 迷霧沼澤（森林再往南）：泥地、水窪、枯樹、蘆葦，有兩隻王 ──────────
 function buildSwamp() {
   const F = D.FOREST, z0 = D.SWAMP_Z, z1 = D.GRAVE_Z + 1;
-  patch(A.swampGround(), 0, (z0 + z1) / 2, 124, z1 - z0, [42, 18], 0.008);
   const R = (i, k) => A.hash(i, k, 91);
   const pool = new T.MeshLambertMaterial({ color: 0x2f5650, transparent: true, opacity: 0.85 });
   for (let i = 0, n = 0; i < 200 && n < 26; i++) {
@@ -542,16 +536,10 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  // 黑暗森林：越往南越暗
-  let dk = Math.max(0, Math.min(1, (p.z - D.FOREST.z0 + 8) / 16)) * (p.z > D.GRAVE_Z ? 0.95 : p.z > D.SWAMP_Z ? 0.8 : 1);
-  if (p.z < -60) dk = 0.75;                       // 地牢
-  else if (p.x < -46 && p.z <= D.REEF.z0) dk = 0.3; // 城市遺跡：灰濛濛的
-  else if (p.x > 46 && p.z > D.ICE.z0) dk = 0.08;  // 第 37 輪：冰雪遺跡：白茫茫
-  else if (p.x > 46 && p.z > D.VOLC.z0) dk = 0.35; // 火山地帶：煙霧瀰漫
-  else if (p.x < -46 && p.z > D.REEF.z0) dk = 0.12; // 第 37 輪：陸生珊瑚礁
+  const dk = A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;
-  const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.85).toFixed(2);
+  const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.55).toFixed(2);
   scene.fog.near = 45 - dk * 25; scene.fog.far = 85 - dk * 35;
   if (G.WX) G.WX.tick(dt, p);
   renderer.render(scene, camera);
