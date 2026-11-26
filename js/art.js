@@ -586,6 +586,7 @@ function davinciShield() {
   return (cache.davinciShield = c);
 }
 const swordStyles = {
+  moonlight: { width: 35, half: 4, edge: '#283d52', light: '#d6f5ff', face: '#78b8f1', dark: '#456bc0', guard: '#dfae5c', grip: '#445578' },
   wood: { width: 26, half: 2, edge: '#38231e', light: '#f1c989', face: '#c58d50', dark: '#855435', guard: '#ab7547', grip: '#634038' },
   iron: { width: 29, half: 2, edge: '#27313a', light: '#d6e6e9', face: '#9bafb9', dark: '#637584', guard: '#9a795c', grip: '#523d35' },
   steel: { width: 32, half: 3, edge: '#243148', light: '#f3fcff', face: '#a9d2e4', dark: '#6587ad', guard: '#a5bdd3', grip: '#283952' },
@@ -631,6 +632,15 @@ function swordSprite(id) {
     px(g, 8, 4, 3, 7, s.guard); px(g, 8, 6, 2, 3, '#56b8c7'); px(g, 8, 6, 1, 1, '#e1fcf8');
   }
   if (id === 'chain') px(g, 8, 6, 3, 3, '#fb9351');
+  if (id === 'moonlight') {
+    px(g, 7, 3, 3, 2, s.edge); px(g, 7, 10, 3, 2, s.edge);
+    px(g, 8, 3, 2, 2, '#edc67e'); px(g, 8, 10, 2, 2, '#b88445');
+    px(g, 7, 5, 4, 5, '#674534'); px(g, 8, 5, 2, 5, '#e4b664');
+    px(g, 8, 6, 3, 3, '#a33647'); px(g, 8, 6, 1, 1, '#ff9d94');
+    px(g, 12, 4, 16, 1, '#aadaff'); px(g, 12, 10, 16, 1, '#578eed'); px(g, 20, 3, 6, 1, '#426399'); px(g, 21, 11, 5, 1, '#395891');
+    px(g, 13, 5, 1, 4, '#ebffed'); px(g, 14, 5, 2, 1, '#ebffed'); px(g, 14, 8, 2, 1, '#ebffed');
+    px(g, 22, 6, 6, 1, '#c3f4e5');
+  }
   return (cache[key] = c);
 }
 A.sword = id => swordSprite(swordStyles[id] ? id : 'wood');
@@ -643,6 +653,7 @@ A.mountGear = function (group, id) {
 };
 
 const mountCoats = {
+  redhare: [189, 86, 68],
   donkey: [132, 128, 132],
   white: [207, 204, 188],
   black: [69, 66, 76],
@@ -717,7 +728,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
     g.save();
     g.translate(x, y);
     if (!opt.charge || opt.broken) g.rotate(opt.broken ? .16 : -.22);
-    const height = lanceId === 'longinus' ? 10 : 7;
+    const height = lanceId === 'f91' ? 18 : lanceId === 'longinus' ? 10 : 7;
     const shaftColor = (D.LANCES[lanceId] || D.LANCES.wood).color;
     px(g, 4, 0, width - 6, 1, sh(shaftColor, -.35));
     g.drawImage(lance, 0, 0, sourceWidth, lance.height, 0, -(height >> 1), width, height);

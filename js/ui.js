@@ -92,6 +92,7 @@ function renderSheet() {
 }
 function itemRow(o) {
   const legend = ({ armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[o.type] || {})[o.id];
+  if (legend?.pendingStory && !o.owned) return '';
   const isL = legend && legend.legend;
   return `<div class="row ${o.on ? 'on' : ''} ${isL ? 'legend' : ''}">${o.pic || ''}<div class="rmain"><b>${o.name}</b><small>${o.desc}</small><span class="rst">${o.stat}</span></div>
     <div class="rbtn">${o.owned ? (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
@@ -592,6 +593,7 @@ function dollHtml() {
 }
 function buy(type, id) {
   const S = G.S, tbl = { armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[type], it = tbl[id];
+  if (!it || it.pendingStory) return;
   if (S.gold < it.price) { UI.toast(t('金幣不夠')); return; }
   S.gold -= it.price; S[type + 's'].push(id); S[type] = id;
   UI.toast(t('買下了 {n}！', { n: t(it.n) }));
@@ -636,15 +638,16 @@ function settings() {
   $('#wxSel').onchange = e => { G.settings.weather = e.target.value; G.game.saveSettings(); G.WX.set(e.target.value === 'auto' ? null : e.target.value); UI.hud(); };
   $('#pixSel').onchange = e => { G.settings.pix = +e.target.value; G.game.saveSettings(); G.W.setPix(G.settings.pix); };
 }
+const releasedGear = table => Object.keys(table).filter(id => !table[id].pendingStory);
 function secret(code) {
   const S = G.S;
   if (code === D.SECRET_CODE) { S.gold += 9999; for (const sp of D.PET_ORDER) if (!S.pets.some(p => p.sp === sp)) G.game.addPet(S, sp); UI.toast(t('🔮 神秘力量：金幣 +9999、每種貓狗都來了！')); }
   else if (code === D.SECRET_LV) { for (let i = 0; i < 10 && S.lv < D.LV_MAX; i++) { S.lv++; S.sp += D.SP_PER_LV; } UI.toast(t('🔮 神秘力量：等級提升！')); }
-  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); S.hats = Object.keys(D.HATS); S.sp += 999; G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品＋技能點 999 都送你！')); }
+  else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = releasedGear(D.LANCES); S.swords = releasedGear(D.SWORDS); S.horses = releasedGear(D.HORSES); S.shields = releasedGear(D.SHIELDS); S.hats = Object.keys(D.HATS); S.sp += 999; G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品＋技能點 999 都送你！')); }
   else if (code === D.SECRET_MAX) { // 第 60 輪：10250727
     for (const id of Object.keys(D.SKILLS)) S.skills[id] = D.SKILL_MAX;
     S.gold += 99999; S.cans += 99999;
-    S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); S.hats = Object.keys(D.HATS); G.W.syncStable();
+    S.armors = D.ARMOR_ORDER.slice(); S.lances = releasedGear(D.LANCES); S.swords = releasedGear(D.SWORDS); S.horses = releasedGear(D.HORSES); S.shields = releasedGear(D.SHIELDS); S.hats = Object.keys(D.HATS); G.W.syncStable();
     S.house = true; S.wesUp = 1; (S.huang ||= { open: 0, sp: 0, hp: 0 }).open = 1; S.violaTp = 1; S.guildTp = 1; S.felyneGift = 1;
     S.cards ||= {}; for (const id of Object.keys(D.CARDS)) S.cards[id] = { lv: D.CARD_MAX };
     G.W.syncHouse(); if (G.W.relabel) G.W.relabel(); if (G.CB) G.CB.refresh();

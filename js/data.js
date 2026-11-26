@@ -129,6 +129,7 @@ D.LANCES = {
   solar: { n: '黑金太陽矛', price: 950, atk: 12, aspd: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
   longinus: { n: '傳說・龍基努斯之矛', price: 0, legend: true, from: 'thor', atk: 24, aspd: 22, color: '#c62828', desc: '從機器雷神機甲的核心拔出來的紅色長矛，兩股槍尖像螺旋一樣纏在一起。' },
   // aspd：攻擊速度 +%（平常戰鬥、騎馬衝鋒都有效）；atk 只加騎馬衝鋒
+  f91: { n: 'F-91 帝國軍長矛', price: 0, legend: true, pendingStory: true, atk: 37, aspd: 27, color: '#8798bf', desc: '傘形護盤朝向握柄，金色尖刺環繞護盤外緣。' },
 };
 D.SWORDS = {
   wood:  { n: '木劍', price: 0, atk: 1, color: '#c8a26b', desc: '練習用的。' },
@@ -136,6 +137,7 @@ D.SWORDS = {
   steel: { n: '精鋼騎士劍', price: 450, atk: 8, color: '#e3f2fd', desc: '劍身會反光，很帥。' },
   excal: { n: '傳說・石中劍', price: 0, legend: true, atk: 20, color: '#fff59d', desc: '騎馬衝鋒冠軍獎品。拔出來的時候貓狗們都歡呼了。' },
   chain: { n: '傳說・帝國鏈鋸劍', price: 0, legend: true, from: 'mspider', atk: 32, color: '#ff6d00', desc: '從機械大蜘蛛身上拆下來的鏈鋸劍，一按開關就嗡嗡作響。貓狗們都躲得遠遠的。' },
+  moonlight: { n: '月光大劍', price: 0, legend: true, pendingStory: true, atk: 37, color: '#78b8f1', desc: '藍光劍刃配上金色護手，中央鑲著紅寶石。' },
 };
 // 盾牌：def 防禦、hp 體力、blk 格擋率%（格擋時傷害只剩 30%）
 D.SHIELDS = {
@@ -145,6 +147,7 @@ D.SHIELDS = {
   royal: { n: '金邊太陽盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
   aegis: { n: '傳說・獅心神盾', price: 0, legend: true, def: 16, hp: 40, blk: 25, color: '#ffd54f', desc: '騎馬衝鋒冠軍獎品。盾面上的獅子會對敵人吼。' },
   davinci: { n: '傳說・達文西融合獸之盾', price: 0, legend: true, from: 'lich', def: 24, hp: 70, blk: 30, color: '#8d6e63', desc: '巫妖王收藏的怪盾：齒輪、手稿和好幾種野獸的臉拼在一起，據說是天才發明家的作品。' },
+  blackdragon: { n: '黑龍盾', price: 0, legend: true, pendingStory: true, def: 26, hp: 100, blk: 32, color: '#373040', desc: '金邊黑鋼盾，中央刻著紅眼黑龍。' },
 };
 // ── 馬 ──────────────────────────────────────────────────────────────
 // move：走路速度 +%（主角和夥伴都有效；騎馬衝鋒時速度越快傷害越高）
@@ -156,6 +159,7 @@ D.HORSES = {
   pegasus:{ n: '傳說・天馬', price: 0, legend: true, move: 32, color: '#e8f4ff', mane: '#9ad0ff', desc: '騎馬衝鋒冠軍獎品。跑起來好像在飛。' },
   zhuahuang:{ n: '傳說・爪黃飛電', price: 0, legend: true, from: 'cerberus', move: 42, color: '#fafafa', mane: '#ffd54f', desc: '全身雪白、四隻蹄子金黃色的千里馬，據說以前是一位大將軍的愛馬。被機械三頭犬看守著。' },
   sandworm:{ n: '沙蟲', price: 0, legend: true, from: 'paul', move: 8, hp: 50, color: '#c98d5a', mane: '#a86a3e', desc: '沙丘的保羅送的小沙蟲。跑不快，但皮超厚：走路速度 +8%、體力 +50。' },
+  redhare: { n: '赤兔馬', price: 0, legend: true, pendingStory: true, move: 50, hp: 50, color: '#bd5644', mane: '#592e32', desc: '披著馬衣的赤紅駿馬。' },
 };
 
 // ── 比武大會 ─────────────────────────────────────────────────────────
