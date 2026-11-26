@@ -158,6 +158,7 @@ function build() {
   spr(A.board(), 1.8, 2.4, -13.6);
   buildArena();
   buildHouse();
+  G.AIR.build();
   buildGuild();
   buildForest();
   if (G.RG) G.RG.build();
@@ -171,6 +172,7 @@ function build() {
     if (inVillage && !(Math.abs(x) > 18)) continue;
     if (Math.hypot(x, z + 27) < 17) continue;
     if (Math.hypot(x - P.exchange.x, z - P.exchange.z) < 5) continue;
+    if (Math.abs(x-P.airshipStation.x) < 8 && z > P.airshipStation.z-5 && z < P.airshipStation.z+7.5) continue;
     if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
     if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
@@ -282,10 +284,12 @@ function buildArena() {
     W.crowd.push(spr(A.crowd(s + 3, 0), 0.9, sx - 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 5, 1), 0.9, sx + 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 7, 0), 0.9, sx, cz - 7.1, 2.2));
   }
   // 帳篷
-  const tents = [[-15, -16, '#e53935'], [15, -17, '#1e88e5'], [-14, -38, '#8e24aa'], [14, -38, '#43a047'], [0, -40, '#ffb300']];
-  for (const [x, z, col] of tents) {
+  const red = D.PLACES.redTent;
+  const tents = [[red.x, red.z, '#e53935', 'redTent'], [15, -17, '#1e88e5'], [-14, -38, '#8e24aa'], [14, -38, '#43a047'], [0, -40, '#ffb300']];
+  for (const [x, z, col, place] of tents) {
     const t = new T.Mesh(new T.ConeGeometry(2, 3, 8, 1, true), new T.MeshLambertMaterial({ map: tex(A.stripes(col, '#ffffff'), [2, 1]), side: T.DoubleSide }));
     t.position.set(x, 1.5, z); scene.add(t); solids.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.6, z1: z + 1.6 });
+    if (place) { t.name = place; W.pickable(t, place); }
     const top = spr(A.banner(col, 0), 1.6, x, z, 2.9); anim.push({ s: top, col, f: 0 });
   }
   // 大門＋旗子
@@ -312,7 +316,7 @@ W.relabel = function () {
     const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
-    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
+    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4), p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
@@ -522,6 +526,7 @@ W.tick = function (dt) {
     camera.position.set(p.x, 16, p.z + 27);
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
+  G.AIR.tick(dt);
   // 旗子、觀眾
   animT += dt;
   if (animT > 0.25) {

@@ -367,7 +367,11 @@ D.SECRET_SCENES = {
   },
   volcanoHit: { x: 99, z: 47, width: 20, height: 11, depth: 14 },
 };
+D.AIRSHIP_STATION_LINE = '目前飛船站 在整修中 還不能通車 等中和的連城路捷運修好 我們也差不多可以開放了';
+D.RED_TENT_GOLD = 7777;
 D.PLACES = {
+  redTent: { x: -15, z: -16, door: [-15, -13.8], nolabel: true, hiddenEntry: true },
+  airshipStation: { n: '飛空艇停泊站', x: 27.5, z: 17, npc: [24.6, 21.6], door: [24.6, 23], talk: true, talkName: '船長站務員', icon: '⚓', h: 1.68, labelH: 1.05 },
   observatory: { x: -58, z: -30, door: [-58, -26.6], nolabel: true, hiddenEntry: true },
   cargoEntrance: { x: -70, z: 46, door: [-70, 48.5], nolabel: true, hiddenEntry: true },
   craterEntrance: { x: 99, z: 47, door: [99, 40.2], nolabel: true, hiddenEntry: true },
@@ -976,7 +980,7 @@ Object.assign(D.SKILLS, {
   k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
   k_weak:  { tree: 'msl', row: 1, col: 0, n: '弱點分析', type: 'passive', ps: 'debuffAmp', req: ['k_auto'], v: l => 4 + 2 * l, desc: '被動：你、夥伴和召喚物打身上有負面狀態的敵人，傷害 +{v}%' },
   k_clus:  { tree: 'msl', row: 1, col: 1, n: '集束飛彈', type: 'active', ai: 'msl', cd: 10, req: ['k_tox'], v: l => 55 + 8 * l, d: l => 4 + Math.floor(l / 3), desc: '主動：發射 {d} 枚小飛彈平均打附近的敵人，每枚 {v}% 傷害並造成流血（冷卻 {cd} 秒）' },
-  k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）' },
+  k_ap:    { tree: 'msl', row: 1, col: 2, n: '穿甲飛彈', type: 'active', ai: 'atk', cd: 11, brk: 30, req: ['k_flash'], v: l => 180 + 25 * l, d: () => 6, desc: '主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -30%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）' },
   k_chain: { tree: 'msl', row: 2, col: 0, n: '毒爆連鎖', type: 'passive', ps: 'toxBurst', ps2: 'toxMul', ps3: 'toxR', req: ['k_weak'], v: l => 8 + 2 * l, v2: lp(1.2, 3, 1), v3: lp(4, 9, 1), jv: lp(2, 20, 0), desc: '被動：你和夥伴打中毒的敵人時，{v}% 機率引爆毒素：立刻造成剩下毒傷的 {v2} 倍，並把毒傳染給 {v3} 公尺內最多 {j} 隻敵人' }, // 第 54 輪：範圍 4～9 公尺；第 56 輪：毒傷 ×1.2～3、傳染 2～20 隻
   k_salvo: { tree: 'msl', row: 2, col: 1, n: '飽和裝填', type: 'passive', ps: 'salvo', ps2: 'salvoR', ps3: 'salvoCrit', req: ['k_clus'], v: l => 1 + Math.floor(l / 4), v2: lp(1.5, 5, 1), v3: lp(10, 37, 0), desc: '被動：自動飛彈每次多發射 {v} 枚，而且會隨機掛上一種負面狀態；自動飛彈爆炸半徑 {v2} 公尺、暴擊率 +{v3}%' }, // 第 51 輪
   k_mark:  { tree: 'msl', row: 2, col: 2, n: '追蹤標記', type: 'passive', ps: 'mslMark', ps2: 'mslMarkCrit', ps3: 'mslMarkT', req: ['k_ap'], v: lp(5, 15, 0), v2: lp(7, 22, 0), v3: lp(5, 15, 0), desc: '被動：被飛彈打中的敵人 {v3} 秒內受到的傷害 +{v}%、被暴擊的機率 +{v2}%、受到的暴擊傷害 +{v2}%；可以疊 3 層（每次被飛彈打中加 1 層、重新計時）' }, // 第 54 輪：可疊 3 層；第 56 輪：加暴擊傷害（跟被暴擊機率一樣 7～22%）

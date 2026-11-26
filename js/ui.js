@@ -39,7 +39,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '⛲', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '⛲', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].talkName || D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -63,8 +63,23 @@ UI.enter = function (k) {
   if (k === 'well') { wellModal(); return; }
   if (k === 'egg') { eggTalk(); return; }
   if (k === 'tent') { tentStory(); return; }
+  if (k === 'redTent') {
+    const S = G.S, flags = (S.flags ||= {});
+    if (!flags.redTentGold) {
+      flags.redTentGold = 1;
+      S.gold += D.RED_TENT_GOLD;
+      G.game.save();
+      UI.hud();
+      UI.toast('⛺ 💰 +' + D.RED_TENT_GOLD.toLocaleString());
+    }
+    return;
+  }
   if (k === 'crate') { crateOpen(); return; }
   if (G.SC.travel(k)) return;
+  if (k === 'airshipStation') {
+    modal(`<h2>⚓ ${t(D.PLACES.airshipStation.n)}</h2><div class="story talk">${img(A.npc(k), 62)}<p><b>${t('船長站務員')}</b><br>「${t(D.AIRSHIP_STATION_LINE)}」</p></div><div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
+    return;
+  }
   if (k === 'church') { G.DG.menu(); return; }
   if (k === 'dojo') { G.DJ.menu(); return; } // 第 48 輪
   if (k === 'cabin') { G.BC.wes(); return; }

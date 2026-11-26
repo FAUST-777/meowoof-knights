@@ -775,6 +775,7 @@ A.fighter = function (look, pose, sword, frame = 0) {
 
 // ── 商店門口的 NPC（18×26，面向玩家）：交易時找 NPC，不用貼著房子 ─────────────
 const NPC_LOOK = {
+  airshipStation: { skin: '#e7b99a', hair: '#52434a', beard: '#52434a', shirt: '#425970', apron: '#587084', hat: '#354951', prop: 'scroll' },
   smith:   { skin: '#f1c7a0', hair: '#6d4c41', beard: '#6d4c41', shirt: '#90a4ae', apron: '#8d5524', bald: true, prop: 'hammer' },
   stable:  { skin: '#f6d2b0', hair: '#c46a1d', shirt: '#7cb342', apron: '#f5f0e1', hat: '#e8c66a', prop: 'carrot' },
   home:    { skin: '#f3cfae', hair: '#3e2723', shirt: '#ffb3c6', apron: '#ffffff', prop: 'kitten' },
@@ -805,6 +806,11 @@ A.npc = function (kind, frame = 0) {
   if (L.prop === 'kitten') { p(6, 16 + b, 6, 5, '#ffab40'); p(6, 14 + b, 2, 2, '#ffab40'); p(10, 14 + b, 2, 2, '#ffab40'); p(7, 17 + b, 1, 1, '#2b1d1a'); p(10, 17 + b, 1, 1, '#2b1d1a'); }
   if (L.prop === 'scroll') { p(13, 14 + b, 4, 6, '#fff3c4'); p(13, 14 + b, 4, 1, '#c79a2c'); p(13, 19 + b, 4, 1, '#c79a2c'); }
   if (L.prop === 'horn') { p(13, 9 + b, 5, 2, '#ffd54f'); p(16, 8 + b, 2, 4, '#ffd54f'); p(14, 11 + b, 1, 4, '#c79a2c'); }
+  if (kind === 'airshipStation') {
+    p(3, 3+b, 12, 1, '#cba674'); p(8, 1+b, 2, 2, '#e8c884');
+    p(5, 14+b, 2, 1, '#dcba7b'); p(11, 14+b, 2, 1, '#dcba7b');
+    p(7, 17+b, 1, 5, '#cab17b'); p(10, 17+b, 1, 5, '#cab17b');
+  }
   A.outline(c, '#2b1d1a');
   return (cache[key] = c);
 };
