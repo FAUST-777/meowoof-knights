@@ -368,7 +368,9 @@ D.SECRET_SCENES = {
   volcanoHit: { x: 99, z: 47, width: 20, height: 11, depth: 14 },
 };
 D.AIRSHIP_STATION_LINE = '目前飛船站 在整修中 還不能通車 等中和的連城路捷運修好 我們也差不多可以開放了';
+D.RED_TENT_GOLD = 7777;
 D.PLACES = {
+  redTent: { x: -15, z: -16, door: [-15, -13.8], nolabel: true, hiddenEntry: true },
   airshipStation: { n: '飛空艇停泊站', x: 27.5, z: 17, npc: [24.6, 21.6], door: [24.6, 23], talk: true, talkName: '船長站務員', icon: '⚓', h: 1.68, labelH: 1.05 },
   observatory: { x: -58, z: -30, door: [-58, -26.6], nolabel: true, hiddenEntry: true },
   cargoEntrance: { x: -70, z: 46, door: [-70, 48.5], nolabel: true, hiddenEntry: true },

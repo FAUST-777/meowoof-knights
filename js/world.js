@@ -284,10 +284,12 @@ function buildArena() {
     W.crowd.push(spr(A.crowd(s + 3, 0), 0.9, sx - 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 5, 1), 0.9, sx + 1.5, cz - 6.2, 1.2), spr(A.crowd(s + 7, 0), 0.9, sx, cz - 7.1, 2.2));
   }
   // 帳篷
-  const tents = [[-15, -16, '#e53935'], [15, -17, '#1e88e5'], [-14, -38, '#8e24aa'], [14, -38, '#43a047'], [0, -40, '#ffb300']];
-  for (const [x, z, col] of tents) {
+  const red = D.PLACES.redTent;
+  const tents = [[red.x, red.z, '#e53935', 'redTent'], [15, -17, '#1e88e5'], [-14, -38, '#8e24aa'], [14, -38, '#43a047'], [0, -40, '#ffb300']];
+  for (const [x, z, col, place] of tents) {
     const t = new T.Mesh(new T.ConeGeometry(2, 3, 8, 1, true), new T.MeshLambertMaterial({ map: tex(A.stripes(col, '#ffffff'), [2, 1]), side: T.DoubleSide }));
     t.position.set(x, 1.5, z); scene.add(t); solids.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.6, z1: z + 1.6 });
+    if (place) { t.name = place; W.pickable(t, place); }
     const top = spr(A.banner(col, 0), 1.6, x, z, 2.9); anim.push({ s: top, col, f: 0 });
   }
   // 大門＋旗子

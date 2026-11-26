@@ -63,6 +63,17 @@ UI.enter = function (k) {
   if (k === 'well') { wellModal(); return; }
   if (k === 'egg') { eggTalk(); return; }
   if (k === 'tent') { tentStory(); return; }
+  if (k === 'redTent') {
+    const S = G.S, flags = (S.flags ||= {});
+    if (!flags.redTentGold) {
+      flags.redTentGold = 1;
+      S.gold += D.RED_TENT_GOLD;
+      G.game.save();
+      UI.hud();
+      UI.toast('⛺ 💰 +' + D.RED_TENT_GOLD.toLocaleString());
+    }
+    return;
+  }
   if (k === 'crate') { crateOpen(); return; }
   if (G.SC.travel(k)) return;
   if (k === 'airshipStation') {
