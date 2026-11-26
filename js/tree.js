@@ -22,6 +22,8 @@ function render() {
   }
 }
 function renderTree() {
+  // 手機版加點會重繪整棵技能樹；先記住說明框位置，避免每按一次就跳回頂端。
+  const oldInfo = root && root.querySelector('.tinfo.pop'), oldInfoScroll = oldInfo ? oldInfo.scrollTop : 0;
   const S = G.S, need = D.xpNeed(S.lv), ids = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree);
   const spent = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === tree).reduce((a, id) => a + SK.lv(S, id), 0);
   const CW = 96, RH = 104, OX = 70, OY = 26, NS = 60;
@@ -64,6 +66,8 @@ function renderTree() {
     </div>
     <div class="tinfo ${pop ? 'pop' : ''}">${pop ? '<button class="btn sm tpclose" data-tpclose>✕</button>' : ''}${info()}${pop ? `<div class="dim small">${t('再點一次技能（或按上面的學習）就是加點')}</div>` : ''}</div>
   </div>`;  centerTab();
+  const newInfo = root.querySelector('.tinfo.pop');
+  if (newInfo) newInfo.scrollTop = Math.min(oldInfoScroll, Math.max(0, newInfo.scrollHeight - newInfo.clientHeight));
 }
 // 第 45 輪：技能配置存檔（技能點分配＋開啟的體系＋技能列），可以存好幾組
 const PRESET_MAX = 8;

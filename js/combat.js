@@ -92,7 +92,12 @@ CB.refresh = function () {
   mateStats();
 };
 // ── 夥伴騎士：等級跟你一樣、能力是你的 70%；技能只開 1 個體系，技能點跟你一樣多 ──
-CB.mateState = () => { const m = G.S.mate || {}; return { lv: G.S.lv, skills: m.skills || (m.skills = {}), treesOn: [m.tree], sp: 0 }; };
+CB.mateState = () => {
+  const m = G.S.mate || {};
+  // 舊存檔保護：精神異常不再提供給單一體系的夥伴。
+  if (m.tree === 'mad') { m.tree = 'sun'; m.skills = {}; m.bar = []; }
+  return { lv: G.S.lv, skills: m.skills || (m.skills = {}), treesOn: [m.tree], sp: 0 };
+};
 function mateStats() {
   if (!mate || !st0) return;
   const M = CB.mateState(), mps = SK.passive(M), r = D.MATE_RATIO, mul = k => 1 + (mps[k] || 0) / 100, ratio = mate.max ? mate.hp / mate.max : 1;

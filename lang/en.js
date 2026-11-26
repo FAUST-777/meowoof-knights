@@ -1653,7 +1653,7 @@ Object.assign(G.I18N["en"], {
   "普攻": "Basic attack",
   "最高單下": "Max hit",
   "查看傷害分布": "Damage breakdown",
-  "清空傷害重算": "Reset damage",
+  "清空傷害": "Reset damage",
   "角色": "Who",
   "還沒有傷害紀錄，按「開始」打木頭人吧": "No damage yet. Press Start to hit the dummy",
   "重新整理": "Refresh",
