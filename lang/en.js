@@ -1754,5 +1754,5 @@ Object.assign(G.I18N["en"], {
   "體力 +{hpP}%、防禦 +{defP}%": "HP +{hpP}%, defense +{defP}%",
   "黑熊": "Black Bear",
   "🔮 神秘力量：技能全滿、💰＋🥫 99999、全部裝備、全部傳送點、Boss 卡全部強化滿！": "🔮 Mystic power: all skills maxed, 💰 + 🥫 99999, all gear, all teleports, all Boss cards fully upgraded!",
-  "主動：15 公尺內的敵人攻擊 -{v}%、防禦 -10%、受到傷害 +{j}%，而且不能反彈傷害、不會暴擊，持續 {d} 秒（冷卻 {cd} 秒）": "Active: enemies within 15m get -{v}% attack, -10% defense and take +{j}% damage, and can't reflect damage or crit, for {d}s (cooldown {cd}s)"
+  "主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -10%（可以跟其他破防疊加）、受到傷害 +{j}%，而且不能反彈傷害、不會暴擊，持續 {d} 秒（冷卻 {cd} 秒）": "Active: enemies within 15m get -{v}% attack, -10% more defense (stacks with other armor break) and take +{j}% damage, and can't reflect damage or crit, for {d}s (cooldown {cd}s)"
 });

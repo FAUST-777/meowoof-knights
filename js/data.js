@@ -303,7 +303,7 @@ D.SKILLS = {
   n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: l => 20 + 3 * l, d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，永久跟著你）' },
   n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物攻擊和體力 +{v}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '💀', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
-  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', rg: 15, cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, jv: l => (15 + 3 * l) / 2, d: () => 6, desc: '主動：15 公尺內的敵人攻擊 -{v}%、防禦 -10%、受到傷害 +{j}%，而且不能反彈傷害、不會暴擊，持續 {d} 秒（冷卻 {cd} 秒）' }, // 第 62 輪：範圍 6→15 公尺、防禦 -10% // 第 57 輪：直接寫算好的數字；加不能反彈、不能暴擊
+  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰弱詛咒', icon: '🌀', type: 'active', ai: 'aoe', rg: 15, cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, jv: l => (15 + 3 * l) / 2, d: () => 6, desc: '主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -10%（可以跟其他破防疊加）、受到傷害 +{j}%，而且不能反彈傷害、不會暴擊，持續 {d} 秒（冷卻 {cd} 秒）' }, // 第 62 輪：範圍 6→15 公尺、防禦 -10% // 第 57 輪：直接寫算好的數字；加不能反彈、不能暴擊
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', ps2: 'armyAspd', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), v2: lp(20, 30, 0), desc: '被動：每種骷髏的數量上限 +{v}；全體（主角、夥伴、召喚物）攻速 +{v2}%' }, // 第 47 輪：加全體攻速
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
   n_drain:  { tree: 'necro', row: 2, col: 2, n: '不要睡起來嗨', icon: '🧪', type: 'passive', ps: 'summonLeech', ps2: 'noSleep', req: ['n_curse'], v: () => 3, v2: lp(1, 2, 1), jv: lp(1, 4, 1), kv: lp(1, 3, 1), mv: lp(1, 4, 1), desc: '被動：照你場上召喚物的種類數（1～10 種）給你和你的召喚物加成，每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物造成傷害的 {v}% 回到你身上' }, // 第 51 輪：生命虹吸改名改效果
@@ -778,6 +778,7 @@ Object.assign(D.MOBS, {
   rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, rescue: 1, poison: 0.2 },
   angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
 });
+D.WORLD_BOSS_HP = 1.65;    // 第 63 輪：大世界的王體力 +65%（不含地牢、比武）
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
 Object.assign(D.CARDS, {
   amm:      { eff: 'cdr',     v: 12, skill: '從殼裡噴出冰霜彈，被打中的人會變慢。' },

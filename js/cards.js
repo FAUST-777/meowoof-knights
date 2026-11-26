@@ -37,7 +37,7 @@ BC.cardHtml = function (id, opt = {}) {
   const c = own()[id], m = D.MOBS[id], B = D.FOREST.bosses.find(b => b.id === id), sc = D.mobScale(B.lv);
   if (!c) return `<div class="bcard lock"><div class="bcpic"><img class="pxi" src="${shadowSrc(id)}" style="height:64px" alt=""></div><b>？？？</b><small>${t('在「{z}」打倒王就會掉', { z: zoneOf(B) })}</small></div>`;
   return `<div class="bcard ${opt.on ? 'on' : ''}" ${opt.attr || ''}><div class="bcpic">${BC.mini(id, 64)}</div><b>👑 ${t(m.n)} <small>★${c.lv}/${D.CARD_MAX}</small></b>
-    <div class="bcst">Lv${B.lv}　❤${Math.round(m.hp * sc.hp)} ⚔${Math.round(m.atk * sc.atk)} 🛡${Math.round(m.def * sc.def)}</div>
+    <div class="bcst">Lv${B.lv}　❤${Math.round(m.hp * sc.hp * D.WORLD_BOSS_HP)} ⚔${Math.round(m.atk * sc.atk)} 🛡${Math.round(m.def * sc.def)}</div>
     <small>📖 ${t(D.CARDS[id].skill)}</small><div class="bceff">✨ ${BC.effText(id, c.lv)}</div>${opt.extra || ''}</div>`;
 };
 BC.html = function () {

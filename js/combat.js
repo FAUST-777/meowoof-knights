@@ -19,7 +19,7 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'weak', 'mark', 'vuln', 'drink']);   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'weak', 'mark', 'vuln', 'drink']);   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -274,7 +274,7 @@ const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem'
 const golemBuf = u => u.team === 0 && (u.owner || (mate && u === mate)) && units.some(x => x.type === 'golem' && x.alive && x.team === 0);
 // 第 47 輪：亡者大軍：全體（主角＋夥伴＋召喚物）攻速
 const isTeam = u => u.team === 0 && (u === P || u === mate || !!u.owner);
-const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, sv(u, 'brk') / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
+const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);
 const bc = () => 0; // 第 60 輪：血源詛咒不再把吸血換成攻速／冷卻／暴擊（改成累積爆開，見 bcGain）
 const critRaw = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u);
@@ -795,7 +795,7 @@ function cast(id, manual, c = P) {
       summon(c, type, 1, v); break;
     }
     case 'n_bone': giveShield(c, c.max * v / 100, 10); break;
-    case 'n_curse': for (const e of around(s.rg || 6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'brk', 10, d); addSt(e, 'mark', v / 2, d); addSt(e, 'nocrit', 1, d); addSt(e, 'noThorn', 1, d); } fxRing(c, '#7e57c2'); break; // 第 57 輪：不能反彈、不會暴擊
+    case 'n_curse': for (const e of around(s.rg || 6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'brkC', 10, d); addSt(e, 'mark', v / 2, d); /* 第 63 輪：詛咒的破防另外算，可以疊在其他破防上 */ addSt(e, 'nocrit', 1, d); addSt(e, 'noThorn', 1, d); } fxRing(c, '#7e57c2'); break; // 第 57 輪：不能反彈、不會暴擊
     case 'n_boom': {
       const sk = units.find(u => u.owner === c && u.alive && /^sk/.test(u.type));
       if (!sk) return no(t('沒有骷髏可以引爆'));
@@ -1089,7 +1089,7 @@ function forestTick(dt) {
   for (const u of units.slice()) if (u.kind === 'mob' && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
-    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.aggro = 12; G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
   }
   // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {
