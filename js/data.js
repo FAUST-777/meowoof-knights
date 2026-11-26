@@ -394,8 +394,25 @@ D.FURN = {
 };
 D.FURN_ORDER = Object.keys(D.FURN);
 D.FURN_SELL = 0.5;      // 賣掉家具退回幾成
-D.HOME_FLOORS = { wood: ['木地板', '#c89a64'], cream: ['奶油磁磚', '#efe0c2'], pink: ['粉紅地毯', '#f3c4d4'], mint: ['薄荷磁磚', '#bfe6d2'], blue: ['天空藍', '#b9d3f0'], walnut: ['胡桃木', '#8a5d3b'], gray: ['水泥灰', '#a9a9b2'] };
-D.HOME_WALLS = { cream: ['奶油', '#f5e6c8'], pink: ['粉紅', '#fadbe4'], mint: ['薄荷', '#d6f2e4'], sky: ['天藍', '#d7e8fa'], lilac: ['淡紫', '#e6dcff'], brick: ['磚紅', '#c8664a'], navy: ['深藍', '#2f3f6e'], green: ['墨綠', '#3f6b52'], stripe: ['條紋壁紙', '#f3d6e0', 'stripe'], panel: ['木頭護牆板', '#d9b07c', 'panel'] };
+D.HOME_FLOORS = {
+  wood: ['木地板', '#c89a64', 'wood'], cream: ['奶油磁磚', '#efe0c2', 'tile'],
+  pink: ['粉紅地毯', '#f3c4d4', 'fabric'], mint: ['薄荷磁磚', '#bfe6d2', 'tile'],
+  blue: ['天空藍', '#b9d3f0', 'fabric'], walnut: ['胡桃木', '#8a5d3b', 'wood'],
+  gray: ['水泥灰', '#a9a9b2', 'tile'], oak: ['白橡木', '#d3bc94', 'wood'],
+  herringbone: ['人字拼木地板', '#b89674', 'herringbone'],
+  mosaic: ['復古拼花磚', '#d7ccba', 'mosaic'],
+  woven: ['亞麻編織地毯', '#ad9b83', 'fabric'],
+};
+D.HOME_WALLS = {
+  cream: ['奶油', '#f5e6c8'], pink: ['粉紅', '#fadbe4'], mint: ['薄荷', '#d6f2e4'],
+  sky: ['天藍', '#d7e8fa'], lilac: ['淡紫', '#e6dcff'], brick: ['磚紅', '#c8664a', 'brick'],
+  navy: ['深藍', '#2f3f6e'], green: ['墨綠', '#3f6b52'], stripe: ['條紋壁紙', '#f3d6e0', 'stripe'],
+  panel: ['木頭護牆板', '#d9b07c', 'panel'], limestone: ['石灰岩牆', '#c8bfa9', 'stone'],
+  linen: ['亞麻壁布', '#d9cebc', 'linen'], botanical: ['植物圖案壁紙', '#dbddc8', 'botanical'],
+  clay: ['暖陶磚牆', '#c28f78', 'brick'],
+};
+D.HOME_WINDOWS = { classic: '方格木窗', arch: '拱形木窗', round: '圓形窗', bay: '三聯景觀窗' };
+D.HOME_VIEWS = { village: '村莊晨景', forest: '森林小徑', twilight: '夕照山丘' };
 D.DECO_COST = 0;           // 第 26 輪：裝潢免費
 // 離線收入：買了房子，家裡越舒適、貓狗越被照顧好，離線時賺越多（最多算 D.OFFLINE_MAX 小時）
 D.OFFLINE_MAX = 12;

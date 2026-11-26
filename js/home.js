@@ -1,7 +1,7 @@
 // 第 18 輪：自己的家（G.HM）— 參考「喵汪星人吸貓擼狗店」：格子房間擺家具、換地板牆壁，收集到的貓狗會在家裡跑來跑去、去用家具
 window.G = window.G || {};
 (function () {
-const D = G.D, A = G.A, t = (s, p) => G.t(s, p), HM = G.HM = {}, px = A.px;
+const D = G.D, A = G.A, t = (s, p) => G.t(s, p), HM = G.HM = {};
 const TS = 16, WALL = 40;
 let root, cv, g, zoom = 1, pinch = null, scale = 3, build = false, hold = null, hover = null, pets = [], fx = [], info = '', infoT = 0, time = 0, cat = 'furn';
 const fl = new WeakMap(), flip = c => { if (!fl.has(c)) fl.set(c, A.flip(c)); return fl.get(c); };
@@ -55,17 +55,26 @@ function render() {
 }
 function panel() {
   const S = G.S;
-  const tabs = `<div class="tabs"><button class="btn sm ${cat === 'furn' ? 'on' : ''}" data-hcat="furn">🛋 ${t('家具')}</button><button class="btn sm ${cat === 'deco' ? 'on' : ''}" data-hcat="deco">🎨 ${t('地板／牆壁')}</button></div>`;
+  const tabs = `<div class="tabs"><button class="btn sm ${cat === 'furn' ? 'on' : ''}" data-hcat="furn">🛋 ${t('家具')}</button><button class="btn sm ${cat === 'deco' ? 'on' : ''}" data-hcat="deco">🎨 ${t('裝潢')}</button></div>`;
   const holdBar = hold ? `<div class="hhold">${t('拿著：{n}', { n: t(D.FURN[hold.t].n) })}　<small class="dim">${t('點房間的格子放下')}</small>
       ${hold.isNew ? `<button class="btn sm" data-hcancel>${t('不買了')}</button>` : `<button class="btn sm" data-hsell>💰 ${t('賣掉（+{n}）', { n: Math.floor(D.FURN[hold.t].price * D.FURN_SELL) })}</button><button class="btn sm" data-hcancel>${t('放回原位')}</button>`}</div>` : `<div class="dim small">${t('點家具可以拿起來移動；點下面的家具買一個新的。')}</div>`;
   if (cat === 'deco') {
-    const bg = (c, pat) => pat === 'stripe' ? `repeating-linear-gradient(90deg,${c} 0 5px,#fff 5px 9px)` : pat === 'panel' ? `linear-gradient(${c} 50%,${A.shade(c, -0.25)} 50%)` : c;
-    const sw = (k, tbl, cur) => Object.entries(tbl).map(([id, [n, c, pat]]) => `<button class="sw ${cur === id ? 'on' : ''} ${pat ? 'tex' : ''}" data-hdeco="${k}:${id}" title="${t(n)}" style="background:${bg(c, pat)}"></button>`).join('');
-    return tabs + `<div class="krow"><b>${t('地板')}</b>（${t('免費')}）<div class="chips">${sw('floor', D.HOME_FLOORS, S.home.floor)}</div></div>
-      <div class="krow"><b>${t('牆壁')}</b>（${t('免費')}）<div class="chips">${sw('wall', D.HOME_WALLS, S.home.wall)}</div><small class="dim">${t('最後兩個是有花紋的材質：條紋壁紙、木頭護牆板')}</small></div>`;
+    const choices = (key, table, fallback, windowPreview = false) => {
+      const selected = S.home[key] || fallback;
+      return Object.entries(table).map(([id, item]) => {
+        const [name, color] = Array.isArray(item) ? item : [item, null];
+        const preview = windowPreview ? A.homeWindow(id, S.home.view || 'village') : null;
+        return `<button class="chip2 ${selected === id ? 'on' : ''}" data-hdeco="${key}:${id}" aria-pressed="${selected === id}">${preview ? `<img class="pxi" src="${preview.toDataURL()}" width="32" height="21" alt=""> ` : color ? `<span aria-hidden="true" style="color:${color}">■</span> ` : ''}${t(name)}</button>`;
+      }).join('');
+    };
+    const row = (name, buttons) => `<div class="krow"><b>${t(name)}</b><div class="chips">${buttons}</div></div>`;
+    return tabs + row('地板', choices('floor', D.HOME_FLOORS, 'wood'))
+      + row('牆壁', choices('wall', D.HOME_WALLS, 'cream'))
+      + row('窗戶造型', choices('window', D.HOME_WINDOWS, 'classic', true))
+      + row('窗外風景', choices('view', D.HOME_VIEWS, 'village'));
   }
   const cards = D.FURN_ORDER.map(id => {
-    const F = D.FURN[id], c = A.furn(id), who = F.who === 'cat' ? '🐱' : F.who === 'dog' ? '🐶' : F.who === 'any' ? '🐱🐶' : '';
+    const F = D.FURN[id], c = A.homeFurniture(id), who = F.who === 'cat' ? '🐱' : F.who === 'dog' ? '🐶' : F.who === 'any' ? '🐱🐶' : '';
     return `<button class="fcard ${hold && hold.isNew && hold.t === id ? 'on' : ''}" data-hbuy="${id}" ${S.gold < F.price ? 'disabled' : ''}><img class="pxi" src="${c.toDataURL()}" style="height:${Math.min(40, c.height * 1.3)}px"><b>${t(F.n)}</b><small>💰${F.price} ${who}</small></button>`;
   }).join('');
   return tabs + holdBar + `<div class="fcards">${cards}</div>`;
@@ -179,25 +188,10 @@ function petTick(q, dt) {
 
 // ── 畫房間 ───────────────────────────────────────────────────────────
 function drawRoom() {
-  const S = G.S, WL = D.HOME_WALLS[S.home.wall] || D.HOME_WALLS.cream, wc = WL[1], fc = (D.HOME_FLOORS[S.home.floor] || D.HOME_FLOORS.wood)[1];
-  px(g, 0, 0, W(), WALL, wc);
-  if (WL[2] === 'stripe') { for (let x = 0; x < W(); x += 8) { px(g, x, 0, 4, WALL - 9, '#fff6f9'); px(g, x + 5, 0, 1, WALL - 9, A.shade(wc, -0.12)); } for (let y = 4; y < WALL - 10; y += 10) for (let x = 2; x < W(); x += 16) px(g, x, y, 1, 1, '#e57ba0'); }
-  else if (WL[2] === 'panel') { const top = Math.floor(WALL * 0.45); for (let x = 0; x < W(); x += 8) px(g, x, 0, 1, top, A.shade(wc, 0.15)); px(g, 0, top, W(), WALL - top - 9, A.shade(wc, -0.22)); px(g, 0, top, W(), 2, A.shade(wc, -0.45)); for (let x = 0; x < W(); x += 12) { px(g, x, top + 2, 1, WALL - top - 11, A.shade(wc, -0.4)); px(g, x + 1, top + 2, 1, WALL - top - 11, A.shade(wc, 0)); } }
-  else for (let x = 0; x < W(); x += 8) px(g, x, 0, 1, WALL - 8, A.shade(wc, -0.05));
-  px(g, 0, WALL - 9, W(), 9, A.shade(wc, -0.18)); px(g, 0, WALL - 9, W(), 1, A.shade(wc, 0.3)); px(g, 0, WALL - 2, W(), 2, A.shade(wc, -0.4));
-  // 窗戶（外面依時間變色）
-  for (const wx of [40, W() - 64]) { px(g, wx - 1, 5, 26, 20, '#6d4c41'); px(g, wx, 6, 24, 18, '#9fdcff'); px(g, wx + 11, 6, 2, 18, '#6d4c41'); px(g, wx, 14, 24, 2, '#6d4c41'); px(g, wx + 2, 8, 4, 2, '#e3f6ff'); }
-  // 地板
-  const tiled = S.home.floor === 'cream' || S.home.floor === 'mint' || S.home.floor === 'gray';
-  for (let y = 0; y < ROWS(); y++) for (let x = 0; x < COLS(); x++) {
-    const X = x * TS, Y = WALL + y * TS;
-    if (tiled) { px(g, X, Y, TS, TS, (x + y) % 2 ? fc : A.shade(fc, -0.06)); px(g, X, Y, TS, 1, A.shade(fc, -0.15)); px(g, X, Y, 1, TS, A.shade(fc, -0.15)); }
-    else { px(g, X, Y, TS, TS, fc); px(g, X, Y + TS - 1, TS, 1, A.shade(fc, -0.2)); if ((x + y * 3) % 4 === 0) px(g, X, Y, 1, TS, A.shade(fc, -0.2)); }
-  }
-  px(g, 0, WALL, W(), 2, 'rgba(0,0,0,.18)');
+  g.drawImage(A.homeRoom(W(), H(), WALL, G.S.home), 0, 0);
 }
 function drawFurn(f, ghost, ok) {
-  const F = D.FURN[f.t], c = A.furn(f.t), x = f.x * TS, y = WALL + (f.y + F.h) * TS - c.height;
+  const F = D.FURN[f.t], c = A.homeFurniture(f.t, ghost ? 0 : Math.floor(time * 4) % 4), x = f.x * TS, y = WALL + (f.y + F.h) * TS - c.height;
   if (ghost) { g.globalAlpha = 0.6; if (!ok) { g.fillStyle = 'rgba(255,0,0,.35)'; g.fillRect(f.x * TS, WALL + f.y * TS, F.w * TS, F.h * TS); } }
   g.drawImage(c, x, y); g.globalAlpha = 1;
 }
