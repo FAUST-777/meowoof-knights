@@ -979,3 +979,10 @@
 - `render()` 包 try/catch：出錯也會留下標題和 ✕，並用紅字顯示錯誤訊息（以後回報可以直接截圖）。`cansHtml`／盔甲裡貓狗找不到資料時跳過，不再整個掛掉。
 - 合併 main 上另一個 session 的「修正手機訓練場與技能加點介面」(aa08a54)＋dev 的第 45 輪匯入存檔修正一起上版；快取版本 r58。
 **驗證**：puppeteer 手機觸控（點清單貓狗→點格子→放下）與桌機拖曳都放得進去、圖是像素清晰；6 套盔甲逐一開啟無錯；強制 render 丟錯時畫面顯示標題＋✕＋紅字錯誤。
+
+## 第 59 輪：手機配置盔甲錯誤「p.items.length」（2026-11-26）
+**需求**：用戶更新第 58 輪後截圖：iPhone Chrome 158，配置盔甲顯示「⚠ undefined is not an object (evaluating 'p.items.length')」。
+**做法**
+- 真正原因：第 45 輪技能樹「技能配置」（tree.js）跟拼圖「記住組合」（pack.js）都存在 `S.presets`。技能樹存一組（`{name, skills, trees, bar}`，沒有 items）之後，拼圖的 presetsHtml 讀 `p.items.length` 就丟錯 → 整個拼圖畫面空白。跟手機無關，只要存過技能配置就會壞（第 58 輪加的防呆把錯誤顯示出來才抓到）。
+- 技能樹配置改存 `S.tpresets`；讀檔時拆開：`S.presets` 裡有 items 的留給拼圖、有 skills 的搬到 `S.tpresets`，兩邊資料都不會掉。拼圖 `presets()` 也把不是拼圖格式的項目當空格。快取版本 r59。
+**驗證**：puppeteer 手機，存檔 presets 混放技能配置＋拼圖組合 → 拼圖正常（組合 2 還在）、技能樹顯示原本的配置；再從技能樹存一組 → 拼圖仍正常；重新整理後兩邊都保留；0 page error。

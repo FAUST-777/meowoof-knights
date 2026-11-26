@@ -120,7 +120,7 @@ function renderInner() {
   if (hold) showGhost();
 }
 // ── 記住組合（最多 6 組）：存盔甲種類＋每隻貓狗的位置和方向 ─────────
-function presets() { const S = G.S; if (!Array.isArray(S.presets)) S.presets = []; while (S.presets.length < D.PRESET_MAX) S.presets.push(null); return S.presets; }
+function presets() { const S = G.S; if (!Array.isArray(S.presets)) S.presets = []; S.presets = S.presets.map(p => (p && Array.isArray(p.items) ? p : null)); while (S.presets.length < D.PRESET_MAX) S.presets.push(null); return S.presets; }
 function presetsHtml() {
   return presets().map((p, i) => p
     ? `<div class="pslot on"><button class="pload" data-pre="load:${i}"><b>${i + 1}. ${p.name ? p.name.replace(/[<>&"]/g, '') : t('組合 {n}', { n: i + 1 })}</b><small>${t(D.ARMORS[p.armor] ? D.ARMORS[p.armor].n : '?')}・${t('{n} 隻', { n: p.items.length })}</small></button><span><button class="btn sm" data-pre="eye:${i}" title="${t('看這套加了什麼')}">👁</button><button class="btn sm" data-pre="save:${i}" title="${t('用目前這套覆蓋')}">💾</button><button class="btn sm" data-pre="del:${i}" title="${t('刪除')}">✕</button></span></div>`

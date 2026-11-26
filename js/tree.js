@@ -71,7 +71,8 @@ function renderTree() {
 }
 // 第 45 輪：技能配置存檔（技能點分配＋開啟的體系＋技能列），可以存好幾組
 const PRESET_MAX = 8;
-const presets = () => (Array.isArray(G.S.presets) ? (G.S.presets = G.S.presets.filter(p => p && typeof p === 'object')) : (G.S.presets = []));
+// 第 59 輪：改存 S.tpresets（以前跟拼圖「記住組合」共用 S.presets，互相弄壞 → 手機拼圖空白）
+const presets = () => (Array.isArray(G.S.tpresets) ? (G.S.tpresets = G.S.tpresets.filter(p => p && typeof p === 'object' && !Array.isArray(p.items))) : (G.S.tpresets = []));
 const total = (sk) => Object.keys(sk || {}).reduce((a, id) => a + (D.SKILLS[id] ? sk[id] : 0), 0);
 function presetHtml() {
   try { return presetInner(); } catch (e) { console.error(e); return ''; } // 第 46 輪：配置區出錯不影響整棵樹

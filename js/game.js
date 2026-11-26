@@ -11,7 +11,7 @@ game.newState = function () {
     lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
     house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, exchange: {}, mate: null, wellT: 0,
     seen: {}, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
-    pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [],
+    pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [], tpresets: [],
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
   return S;
@@ -38,6 +38,12 @@ game.load = function () {
   S._refund = G.SK.migrate(S);
   S.pets = S.pets.filter(p => D.PETS[p.sp]);
   K.clean(S);
+  // 第 59 輪：技能樹配置以前也寫在 S.presets（跟拼圖「記住組合」打架）→ 拆開：有 items 的是拼圖、有 skills 的搬到 S.tpresets
+  if (!Array.isArray(S.tpresets)) S.tpresets = [];
+  if (Array.isArray(S.presets)) {
+    for (const p of S.presets) if (p && typeof p === 'object' && !Array.isArray(p.items) && p.skills) S.tpresets.push(p);
+    S.presets = S.presets.map(p => (p && typeof p === 'object' && Array.isArray(p.items) ? p : null));
+  } else S.presets = [];
   return S;
 };
 // 金幣 ⇄ 罐罐（固定匯率，兩個方向一樣，來回換不會變多也不會變少）
