@@ -763,7 +763,7 @@ function cast(id, manual, c = P) {
   const no = msg => { if (manual) G.UI.toast(msg); return false; };
   if ((s.ai === 'atk' || s.ai === 'far') && !tg) return no(t('附近沒有敵人'));
   if (c.ps.sacrifice && (s.sum || s.ai === 'summonAll')) return no(t('召喚物已經被獻祭了（召喚獻祭）'));
-  if (s.ai === 'aoe' && !around(4.5).length) return no(t('附近沒有敵人'));
+  if (s.ai === 'aoe' && !around(s.rg || 4.5).length) return no(t('附近沒有敵人'));
   if (s.ai === 'msl' && !around(id === 'k_ult' ? 10 : 7).length) return no(t('附近沒有敵人'));
   casting = c; actor = c; const tag0 = dmgTag; dmgTag = id;
   try { switch (id) {
@@ -795,7 +795,7 @@ function cast(id, manual, c = P) {
       summon(c, type, 1, v); break;
     }
     case 'n_bone': giveShield(c, c.max * v / 100, 10); break;
-    case 'n_curse': for (const e of around(6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'mark', v / 2, d); addSt(e, 'nocrit', 1, d); addSt(e, 'noThorn', 1, d); } fxRing(c, '#7e57c2'); break; // 第 57 輪：不能反彈、不會暴擊
+    case 'n_curse': for (const e of around(s.rg || 6)) { addSt(e, 'weak', v / 100, d); addSt(e, 'brk', 10, d); addSt(e, 'mark', v / 2, d); addSt(e, 'nocrit', 1, d); addSt(e, 'noThorn', 1, d); } fxRing(c, '#7e57c2'); break; // 第 57 輪：不能反彈、不會暴擊
     case 'n_boom': {
       const sk = units.find(u => u.owner === c && u.alive && /^sk/.test(u.type));
       if (!sk) return no(t('沒有骷髏可以引爆'));
@@ -878,7 +878,7 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
     let ok = false;
     switch (s.ai) {
       case 'atk': ok = near(6.5); break;
-      case 'aoe': ok = near(4); break;
+      case 'aoe': ok = near(s.rg || 4); break;
       case 'msl': ok = near(id === 'k_ult' ? 9 : 6.5); break;
       case 'buff': ok = near(7); break;
       case 'heal': ok = c.hp < c.max * 0.65; break;
