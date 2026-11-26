@@ -68,6 +68,65 @@ function lavaSurface(variant) {
   return new T.MeshBasicMaterial({ map: W.tex(c), alphaTest: 0.45 });
 }
 
+// 同一種池岸輪廓，冰面是薄霜和裂紋，礁池則有礁砂、淺灘和水波。
+function poolSurface(frozen, variant) {
+  const c = A.cv(72, 54), g = c.getContext('2d');
+  const palette = frozen
+    ? ['#aab8b4', '#c7d4ce', '#dce4dd', '#abc9ce', '#9ebcc4', '#b8d4d8']
+    : ['#998f7c', '#b9ad93', '#9eb9ac', '#81a9a6', '#699897', '#afd0bf'];
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const dx = (x - 35.5) / 35, dy = (y - 26.5) / 26;
+    const angle = Math.atan2(dy, dx);
+    const edge = Math.hypot(dx, dy) + Math.sin(angle * 5 + variant) * 0.045 +
+      Math.sin(angle * 9 - variant) * 0.025;
+    if (edge > 1) continue;
+    const grain = R(x, y, 130 + variant), clump = R(x >> 2, y >> 2, 135 + variant);
+    let tone;
+    if (edge > 0.91) tone = grain > 0.55 ? 1 : 0;
+    else if (edge > 0.77 + (clump - 0.5) * 0.11) tone = grain > 0.35 ? 2 : 1;
+    else {
+      const ripple = Math.sin(y * 0.86 + Math.sin(x * 0.20 + variant) * 1.15);
+      tone = ripple > 0.72 && clump > 0.46 ? 5 : clump > 0.5 ? 3 : 4;
+    }
+    g.fillStyle = palette[tone];
+    g.fillRect(x, y, 1, 1);
+  }
+
+  // 裂紋各自分支，礁池用不連續的水面反光；全部限制在水面內。
+  g.globalCompositeOperation = 'source-atop';
+  if (frozen) {
+    const paths = [[[15,20],[25,23],[32,20],[41,24],[57,21]], [[32,20],[28,13],[30,9]],
+      [[41,24],[44,31],[52,37],[57,36]], [[44,31],[39,35],[38,42]], [[25,23],[22,29],[16,34]]];
+    for (const path of paths) {
+      for (let i = 1; i < path.length; i++) {
+        const [x0, y0] = path[i - 1], [x1, y1] = path[i];
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (let n = 0; n <= steps; n++) {
+          const x = Math.round(x0 + (x1 - x0) * n / steps) + variant - 1;
+          const y = Math.round(y0 + (y1 - y0) * n / steps);
+          g.fillStyle = '#88a6b0'; g.fillRect(x, y, 1, 1);
+          g.fillStyle = '#deebea'; g.fillRect(x, y - 1, 1, 1);
+        }
+      }
+    }
+  } else {
+    for (let i = 0; i < 18; i++) {
+      const x = 12 + Math.floor(R(i, 1, 140 + variant) * 43), y = 11 + Math.floor(R(i, 2, 140 + variant) * 31);
+      g.fillStyle = i % 3 ? '#b4d0bf' : '#d2d4b5';
+      g.fillRect(x, y, 2 + i % 4, 1);
+    }
+  }
+  return new T.MeshBasicMaterial({ map: W.tex(c), alphaTest: 0.45 });
+}
+
+function addSurfacePool(name, x, z, r, aspect, height, material) {
+  const pool = new T.Mesh(new T.PlaneGeometry(r * 2 * aspect, r * 2), material);
+  pool.name = name;
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(x, height, z);
+  W.scene.add(pool);
+}
+
 // 冰雪遺跡的金屬殘片：保留原本的形體，在每個面上畫接縫、鉚釘、霜和褪色的導光條。
 function wreckPanel(kind) {
   const top = kind === 'top', end = kind === 'end';
@@ -163,11 +222,11 @@ function ice() {
   const bosses = D.FOREST.bosses.filter(b => b.x > I.x0 && b.z > I.z0);
   const busy = (x, z, r) => (x > I.pass[0] - 4 && x < I.pass[1] + 4 && z < I.z0 + 8) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x < I.x0 + 2;
   // 結冰的湖（滑滑的、可以走）
+  const icePools = Array.from({ length: 3 }, (_, i) => poolSurface(true, i));
   for (let i = 0, n = 0; i < 200 && n < 6; i++) {
     const x = I.x0 + 8 + R(i, 1, 82) * (I.x1 - I.x0 - 16), z = I.z0 + 10 + R(i, 2, 82) * (I.z1 - I.z0 - 16), r = 3 + R(i, 3, 82) * 3;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 22), new T.MeshBasicMaterial({ color: 0xa8c8d0 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.35, 1, 1); m.position.set(x, 0.012 + n * 0.0004, z); W.scene.add(m);
-    for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.PlaneGeometry(r * 0.9, 0.08), new T.MeshBasicMaterial({ color: 0xe1eef0 })); c.rotation.x = -Math.PI / 2; c.rotation.z = 0.5 + k * 0.9; c.position.set(x + (k - 1) * r * 0.35, 0.02 + n * 0.0004, z + (k - 1) * 0.3); W.scene.add(c); }
+    addSurfacePool('ice-pool', x, z, r, 1.35, 0.012 + n * 0.0004, icePools[n % icePools.length]);
   }
   for (let i = 0, n = 0; i < 600 && n < 70; i++) {
     const x = I.x0 + 2 + R(i, 1, 83) * (I.x1 - I.x0 - 3), z = I.z0 + 3 + R(i, 2, 83) * (I.z1 - I.z0 - 5);
@@ -215,11 +274,11 @@ function reef() {
   const bosses = D.FOREST.bosses.filter(b => b.x < -Rf.x0 && b.z > Rf.z0);
   const busy = (x, z, r) => (x > Rf.pass[0] - 4 && x < Rf.pass[1] + 4 && z < Rf.z0 + 7) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x > -Rf.x0 - 2 || Math.hypot(x - VI.x, z - VI.z) < 5 + r || (Math.abs(x - SH.x) < 9 && Math.abs(z - SH.z) < 4 + r);
   // 退潮留下的水窪
+  const reefPools = Array.from({ length: 3 }, (_, i) => poolSurface(false, i));
   for (let i = 0, n = 0; i < 200 && n < 7; i++) {
     const x = Rf.x1 - 6 - R(i, 1, 92) * (Rf.x1 - Rf.x0 - 12), z = Rf.z0 + 8 + R(i, 2, 92) * (Rf.z1 - Rf.z0 - 16), r = 1.4 + R(i, 3, 92) * 1.6;
     if (busy(x, z, r)) continue; n++;
-    const m = new T.Mesh(new T.CircleGeometry(r, 18), new T.MeshBasicMaterial({ color: 0x83b4b4 })); m.rotation.x = -Math.PI / 2; m.scale.set(1.3, 1, 1); m.position.set(x, 0.02, z); W.scene.add(m);
-    const m2 = new T.Mesh(new T.CircleGeometry(r * 0.5, 14), new T.MeshBasicMaterial({ color: 0xb7d3c8 })); m2.rotation.x = -Math.PI / 2; m2.scale.set(1.3, 1, 1); m2.position.set(x - 0.3, 0.025, z - 0.2); W.scene.add(m2);
+    addSurfacePool('reef-pool', x, z, r, 1.3, 0.02 + n * 0.0002, reefPools[n % reefPools.length]);
     W.solid({ circle: true, x, z, rx: r * 1.3 + 0.2, rz: r + 0.2 });
   }
   for (let i = 0, n = 0; i < 600 && n < 80; i++) {
@@ -237,7 +296,7 @@ function city() {
   // 地標
   const LM = [['tp101', -58, -30, 22, 1.6], ['cks', -90, 2, 10, 7], ['torii', -66, 8, 6.5, 0], ['colo', -80, -13, 8.5, 9], ['liberty', -102, -6, 15, 1.6]];
   for (const [k, x, z, h, r] of LM) {
-    W.spr(A.landmark(k), h, x, z);
+    W.spr(A.landmark(k), h, x, z).name = `landmark-${k}`;
     if (r) W.solid({ x0: x - r, x1: x + r, z0: z - 1.2, z1: z + 0.6 });
     if (k === 'torii') for (const s of [-1, 1]) W.solid({ x0: x + s * 2.5 - 0.35, x1: x + s * 2.5 + 0.35, z0: z - 0.3, z1: z + 0.3 });
   }

@@ -159,13 +159,40 @@ A.dune = v => mk('dune' + v, 48, 14, g => { blob(g, 24, 13, 23, 10, v ? '#e2c084
 
 // ── 地標（城市遺跡）：大張 sprite ──────────────────────────────────────
 A.landmark = function (kind) {
-  const ruin = (g, W, H, n) => { for (let i = 0; i < n; i++) { const x = Math.floor(hash(i, 91 + W) * W), y = Math.floor(hash(i, 92 + H) * H); px(g, x, y, 2, 1, 'rgba(40,40,40,.35)'); } };
+  // 細小風化只落在地標內，留住拱門、鳥居和塔尖的輪廓。
+  function weather(g, w, h, material) {
+    const image = g.getImageData(0, 0, w, h), data = image.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      if (!data[p + 3]) continue;
+      const cluster = hash(Math.floor(x / 3), Math.floor(y / 2), 114);
+      const grain = hash(x, y, 115);
+      const moss = material !== 'copper' && y > h * 0.6 && cluster > 0.80 && grain > 0.42;
+      const shift = (grain - 0.5) * 10 + (cluster > 0.82 ? 8 : cluster < 0.19 ? -12 : 0);
+      for (let k = 0; k < 3; k++) {
+        const soft = data[p + k] * 0.88 + [118, 120, 113][k] * 0.12;
+        data[p + k] = moss ? soft * 0.56 + [107, 124, 87][k] * 0.44 : soft + shift;
+      }
+    }
+    g.putImageData(image, 0, 0);
+  }
   if (kind === 'tp101') return mk('lm101', 26, 110, g => {
     const G1 = '#4f8a8b', G2 = '#79b4b0', Dk = '#2f5d5e';
     px(g, 12, 0, 2, 12, '#90a4ae'); px(g, 10, 10, 6, 4, G1); px(g, 9, 14, 8, 6, Dk);
     for (let i = 0; i < 8; i++) { const y = 20 + i * 9; px(g, 7, y, 12, 9, G1); px(g, 5, y + 6, 16, 3, G2); px(g, 7, y + 1, 2, 7, G2); px(g, 12, y + 2, 1, 6, Dk); }
     px(g, 6, 92, 14, 6, G1); px(g, 3, 98, 20, 12, Dk); px(g, 5, 100, 16, 3, G2); px(g, 11, 104, 4, 6, '#263238');
-    px(g, 8, 50, 3, 4, '#3d3d3d'); px(g, 15, 66, 3, 3, '#3d3d3d'); ruin(g, 26, 110, 40);
+    for (let floor = 0; floor < 8; floor++) {
+      const y = 20 + floor * 9;
+      px(g, 16, y, 3, 6, '#426d70');
+      px(g, 6, y + 6, 14, 1, '#a6b9a8');
+      for (const x of [9, 11, 14, 16]) {
+        px(g, x, y + 2, 1, 3, hash(x, floor, 27) < 0.25 ? '#405153' : '#8daba2');
+        if (floor % 3 !== 2) px(g, x, y + 3, 1, 1, '#a3b9ac');
+      }
+    }
+    px(g, 8, 50, 3, 4, '#414e50'); px(g, 15, 66, 3, 3, '#454c4b');
+    for (const x of [6, 8, 17, 19]) px(g, x, 104, 1, 4, '#84918a');
+    weather(g, 26, 110, 'glass');
   }, '#16302f');
   if (kind === 'cks') return mk('lmcks', 70, 46, g => {
     px(g, 2, 38, 66, 8, '#e8e4da'); for (let x = 2; x < 68; x += 3) px(g, x, 40 + (x % 2), 2, 1, '#c8c3b6');
@@ -174,7 +201,13 @@ A.landmark = function (kind) {
     for (const x of [16, 22, 46, 52]) px(g, x, 22, 3, 16, '#e4e0d6');
     px(g, 8, 13, 54, 6, '#2f56a8'); px(g, 6, 17, 58, 2, '#24467e'); px(g, 16, 7, 38, 6, '#2f56a8'); px(g, 14, 11, 42, 2, '#24467e');
     px(g, 33, 2, 4, 5, '#ffd54f'); px(g, 34, 0, 2, 2, '#ffd54f'); px(g, 20, 8, 30, 1, '#4f74c4'); px(g, 12, 14, 46, 1, '#4f74c4');
-    px(g, 56, 20, 6, 6, '#c8c3b6'); px(g, 58, 14, 3, 5, '#2f56a8'); ruin(g, 70, 46, 30);
+    px(g, 56, 20, 6, 6, '#c8c3b6'); px(g, 58, 14, 3, 5, '#526c88');
+    for (const [x0, x1, y] of [[17, 53, 9], [9, 59, 15]]) {
+      for (let x = x0; x < x1; x += 3) px(g, x, y, 1, 2, '#728da3');
+    }
+    for (const x of [16, 22, 46, 52]) px(g, x + 2, 24, 1, 12, '#a9a89d');
+    for (let x = 6; x < 65; x += 4) px(g, x, 43, 2, 1, '#9d9a8b');
+    weather(g, 70, 46, 'stone');
   }, '#2a2a30');
   if (kind === 'torii') return mk('lmtorii', 44, 36, g => {
     const R = '#d7372b', Dk = '#a3241b';
@@ -182,7 +215,13 @@ A.landmark = function (kind) {
     px(g, 6, 33, 8, 3, '#2b2b2b'); px(g, 30, 33, 8, 3, '#2b2b2b');
     px(g, 3, 13, 38, 3, R); px(g, 20, 8, 4, 6, R);
     px(g, 0, 3, 44, 3, '#2b2b2b'); px(g, 0, 2, 4, 2, '#2b2b2b'); px(g, 40, 2, 4, 2, '#2b2b2b'); px(g, 2, 6, 40, 3, R); px(g, 2, 8, 40, 1, Dk);
-    px(g, 19, 9, 6, 4, '#2b2b2b'); px(g, 20, 10, 4, 2, '#ffd54f');
+    px(g, 19, 9, 6, 4, '#373738'); px(g, 20, 10, 4, 2, '#d9b777');
+    for (const x of [8, 32]) {
+      px(g, x + 2, 17, 2, 16, '#943d33');
+      for (const y of [18, 25, 30]) px(g, x, y, 2, 1, '#c88670');
+    }
+    for (let x = 4; x < 42; x += 5) px(g, x, 4, 2, 1, '#6c6760');
+    weather(g, 44, 36, 'wood');
   }, '#3a120e');
   if (kind === 'colo') return mk('lmcolo', 88, 40, g => {
     const S = '#d9b98a', Dk = '#a88457', Lt = '#ead2a8';
@@ -190,13 +229,24 @@ A.landmark = function (kind) {
     for (let x = 0; x < 88; x++) { const top = x < 58 ? 2 : Math.min(30, 2 + (x - 58) * 0.9 + Math.sin(x) * 2); px(g, x, Math.round(top), 1, 40 - Math.round(top), S); }
     for (let row = 0; row < 3; row++) {
       const y = 6 + row * 11;
+      g.globalCompositeOperation = 'source-atop';
       px(g, 0, y - 2, 88, 1, Dk);
+      g.globalCompositeOperation = 'source-over';
       for (let x = 3; x < 86; x += 8) { const top = x < 58 ? 2 : 2 + (x - 58) * 0.9; if (y < top + 2) continue; px(g, x, y, 5, 8, '#5a4128'); px(g, x + 1, y - 1, 3, 1, '#5a4128'); px(g, x, y, 1, 8, Dk); }
     }
     px(g, 0, 2, 58, 2, Lt); for (let i = 0; i < 8; i++) px(g, 60 + i * 3, 36 - (i % 3), 3, 4, Dk);
+    g.globalCompositeOperation = 'source-atop';
+    for (let y = 4; y < 39; y += 5) {
+      for (let x = (y % 2) * 3; x < 88; x += 7) {
+        px(g, x, y, 2 + x % 3, 1, 'rgba(131,104,78,.32)');
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    for (let y = 7; y <= 29; y += 11) for (let x = 8; x <= 56; x += 8) px(g, x, y, 1, 6, '#d7bc92');
+    weather(g, 88, 40, 'stone');
   }, '#3e2c18');
   if (kind === 'liberty') return mk('lmlib', 30, 76, g => {
-    const C = '#5fb39a', Dk = '#3f8a74', Lt = '#8fd6c0';
+    const C = '#6f9d8e', Dk = '#426d65', Lt = '#a7c6ae';
     px(g, 6, 56, 18, 20, '#a8a293'); px(g, 4, 54, 22, 3, '#8d877a'); px(g, 8, 60, 14, 2, '#8d877a'); px(g, 10, 66, 10, 8, '#7d776b');
     px(g, 9, 28, 12, 27, C); px(g, 8, 44, 14, 11, C); px(g, 10, 30, 2, 24, Lt); px(g, 16, 34, 1, 20, Dk); px(g, 19, 40, 1, 14, Dk);
     px(g, 5, 34, 5, 6, C); px(g, 4, 36, 3, 8, Dk); // 抱著石板
@@ -204,6 +254,15 @@ A.landmark = function (kind) {
     blob(g, 14, 23, 4, 4, C); px(g, 13, 22, 1, 1, Dk); px(g, 16, 22, 1, 1, Dk);
     for (let i = 0; i < 7; i++) { const a = Math.PI * (0.1 + i * 0.8 / 6); px(g, 14 + Math.round(Math.cos(a) * -6), 19 - Math.round(Math.sin(a) * 6), 2, 2, Lt); }
     px(g, 10, 19, 9, 2, Dk);
+    line(g, 11, 27, 15, 34, 1, Lt);
+    line(g, 13, 34, 11, 49, 1, '#91b29f');
+    line(g, 16, 37, 18, 52, 1, Dk);
+    line(g, 12, 48, 9, 53, 1, Dk);
+    px(g, 18, 9, 5, 2, '#b99a66');
+    px(g, 19, 5, 2, 3, '#e8c889');
+    px(g, 7, 57, 16, 1, '#c5bba3'); px(g, 7, 71, 16, 1, '#898472');
+    px(g, 8, 63, 2, 7, '#beb5a0'); px(g, 20, 63, 2, 7, '#8b8779');
+    weather(g, 30, 76, 'copper');
   }, '#1f3d34');
   return A.rock(0);
 };

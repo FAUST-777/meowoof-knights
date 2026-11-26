@@ -117,8 +117,19 @@ CB.syncMate = function () {
   if (previous) { removeUnit(previous); mate = null; }
   const m = G.S.mate;
   if (!m || !m.hired || !P) { summons.forEach(removeUnit); return; }
-  const frames = {}, art = (f, pose) => frames[pose + f] || (frames[pose + f] = A.flip(A.mate(m, f, pose)));
-  mate = mkUnit({ team: 0, kind: 'mate', x: P.x - 1.2, z: P.z + 0.6, h: 2.4, spd: 6.2, art: f => art(f, 'idle'), name: m.name || G.t('夥伴') });
+  const frames = {};
+  const art = (f, pose) => {
+    const key = pose + f;
+    if (frames[key]) return frames[key];
+    const src = A.flip(A.mate(m, f, pose));
+    if (pose === 'down') return (frames[key] = src);
+    // 去掉夥伴圖稿的留白，讓站姿的有效高度和主角一致，腳底仍貼地。
+    const height = m.gender === 'f' ? 43 : 44;
+    const sprite = A.cv(src.width, height);
+    sprite.getContext('2d').drawImage(src, 0, 7, src.width, height, 0, 0, src.width, height);
+    return (frames[key] = sprite);
+  };
+  mate = mkUnit({ team: 0, kind: 'mate', x: P.x - 1.2, z: P.z + 0.6, h: P.h, spd: 6.2, art: f => art(f, 'idle'), name: m.name || G.t('夥伴') });
   for (const summon of summons) summon.owner = mate;
   mate.knightArt = art; mateStats(); mate.hp = mate.max;
 };
