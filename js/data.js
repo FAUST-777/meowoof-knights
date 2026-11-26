@@ -734,6 +734,11 @@ D.HATS = {
   frog:  { n: '大眼蛙頭罩', price: 280 },
   bull:  { n: '巨大血牛角', price: 380 },
   lich:  { n: '巫妖皇冠', price: 450 },
+  catHead: { n: '可愛貓貓頭', price: 180 },
+  dogHead: { n: '可愛狗狗頭', price: 180 },
+  foxHead: { n: '可愛狐狸頭', price: 220 },
+  berserker: { n: '狂戰士牛角', price: 420 },
+  doubleHalo: { n: '雙圈天使環', price: 450 },
 };
 
 // ══ 第 37 輪 ════════════════════════════════════════════════════════

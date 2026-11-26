@@ -1,6 +1,12 @@
 // English
 window.G = window.G || {}; G.I18N = G.I18N || {};
 G.I18N.en = {
+  "可愛貓貓頭": "Cute Cat Hood",
+  "可愛狗狗頭": "Cute Dog Hood",
+  "可愛狐狸頭": "Cute Fox Hood",
+  "狂戰士牛角": "Berserker Bull Horns",
+  "雙圈天使環": "Double Angel Halo",
+
 "{n} 加入了隊伍！快去盔甲裡幫牠找個位置": "{n} joined the team! Go find them a spot in the armor",
 "{n} 對戰 {o}": "{n} vs {o}",
 "{n} 被你的英姿感動，加入了隊伍！": "{n} was so impressed by your bravery that they joined the team!",
