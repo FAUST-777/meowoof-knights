@@ -1576,7 +1576,7 @@ Object.assign(G.I18N["en"], {
   "體力低於 {n}% 時受到傷害 -{v}%": "Below {n}% HP: damage taken -{v}%",
   "技能樹畫面出錯了，請截圖給開發者：": "The skill tree screen hit an error. Please send a screenshot to the developer:",
   "{n} 的詳細能力值": "{n}'s detailed stats",
-  "主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -40%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）": "Active: one big missile hits the target for {v}% damage, -40% defense and -20% attack for {d}s. Its blast is wider than normal missiles; nearby enemies take half damage and the same Armor Break and Weaken (cooldown {cd}s)",
+  "主動：一枚大飛彈打目標：{v}% 傷害，{d} 秒內防禦 -30%、攻擊 -20%，爆炸範圍比一般飛彈大，旁邊的敵人吃一半傷害、一樣破防和虛弱（冷卻 {cd} 秒）": "Active: one big missile hits the target for {v}% damage, -30% defense and -20% attack for {d}s. Its blast is wider than normal missiles; nearby enemies take half damage and the same Armor Break and Weaken (cooldown {cd}s)",
   "主動：往遠處丟出魔法陣，持續 {d} 秒：踩到的敵人中毒、流血、緩速、致盲、易傷；站在上面的敵人防禦 -{v}%、閃避 -{j}%、攻擊 -{k}%；我方（主角、夥伴、召喚物）站在上面每秒回復 1% 體力、格擋 +15%、技能冷卻 -10%（冷卻 {cd} 秒）": "Active: throw a magic circle far away for {d}s. Enemies who step on it are poisoned, bleeding, slowed, blinded and vulnerable; enemies on it get -{v}% defense, -{j}% dodge, -{k}% attack. Allies (you, partner, summons) on it regen 1% HP/s, +15% block and -10% skill cooldown (cooldown {cd}s)",
   "亡者大軍：攻速 +{v}%": "Army of the Dead: attack speed +{v}%",
   "反彈 +{v}%": "Reflect +{v}%",

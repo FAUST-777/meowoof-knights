@@ -852,7 +852,7 @@ function cast(id, manual, c = P) {
     case 'k_tox': { const es = around(7).sort(() => R() - 0.5).slice(0, d); es.forEach((e, i) => missile(c, e, 's_bio', i * 0.08, x => { hit(c, x, v / 100); addSt(x, 'poison', atkOf(c) * 0.12, 6); }, D.MSL_SPLASH.r)); break; }
     case 'k_flash': for (const [i, e] of around(7).entries()) missile(c, e, 's_tri', i * 0.05, x => { addSt(x, 'blind', v, d); addSt(x, 'slow', v / 100, d); float(x, t('致盲！'), '#fff59d'); }, D.MSL_SPLASH.r); break;
     case 'k_clus': { const es = around(8); for (let i = 0; i < d; i++) missile(c, es[i % es.length], 's_swarm', i * 0.06, x => { hit(c, x, v / 100); addSt(x, 'bleed', atkOf(c) * 0.1, 4); }, D.MSL_SPLASH.r); break; }
-    case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', 40, d); addSt(x, 'weak', 0.2, d); if (splashK === 1) fxRing(x, '#ff6d00'); }, D.MSL_SPLASH.ap); break; } // 第 47 輪：爆炸範圍變大（旁邊的敵人也吃破防、虛弱）
+    case 'k_ap': { const tg0 = tg; missile(c, tg0, 's_fat', 0, x => { hit(c, x, v / 100, { critMul: 1.2 }); addSt(x, 'brk', s.brk, d); addSt(x, 'weak', 0.2, d); if (splashK === 1) fxRing(x, '#ff6d00'); }, D.MSL_SPLASH.ap); break; } // 第 47 輪：爆炸範圍變大（旁邊的敵人也吃破防、虛弱）
     case 'k_ult': { const es = around(10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }, D.MSL_SPLASH.r); fxRing(c, '#ff9100'); break; }
     default: return false;
   } } finally { casting = null; actor = null; dmgTag = tag0; }
