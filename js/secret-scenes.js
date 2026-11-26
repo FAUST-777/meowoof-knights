@@ -94,6 +94,45 @@ function wallPanel(lab) {
   });
 }
 
+function cargoLeds(room) {
+  const colors = [
+    { name: 'pink', rim: '#ba528d', diode: '#ff8acb', core: '#ffdaec', reflection: '255,101,186' },
+    { name: 'green', rim: '#4e9a76', diode: '#85f3a5', core: '#d9ffda', reflection: '89,235,147' },
+  ];
+  const fixtures = colors.map(c => {
+    const bar = texture(30,8,(g,w) => {
+      px(g,1,1,w-2,6,'#26333b');
+      px(g,2,2,w-4,4,'#46545b');
+      px(g,4,2,w-8,1,c.rim);
+      for(let x=5;x<w-4;x+=4) {
+        px(g,x,3,3,2,c.diode); px(g,x,3,2,1,c.core);
+      }
+      px(g,2,3,1,1,'#8c9b9e'); px(g,w-3,3,1,1,'#8c9b9e');
+    });
+    const wash = texture(44,25,(g,w,h) => {
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+        const distance = ((x-21.5)/22)**2+((y-12)/12)**2;
+        const band = Math.max(0, 1-Math.ceil(distance*5)/5);
+        if(band) px(g,x,y,1,1,`rgba(${c.reflection},${band*.27})`);
+      }
+    });
+    return { ...c, bar, material: new T.MeshBasicMaterial({
+      map: W.tex(wash), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+    }) };
+  });
+  const middle = (room.z0+room.z1)/2;
+  for(let x=room.x0+6,i=0;x<room.x1-4;x+=8,i++) {
+    const wall = fixtures[i%2], path = fixtures[(i+1)%2];
+    W.spr(wall.bar,.79,x,room.z0+.94,1.8).name = 'cargo-led-'+wall.name;
+    W.spr(path.bar,.56,x+1.8,middle-5.4,.16).name = 'cargo-led-'+path.name;
+    for (const [model,x0,z0] of [[wall,x,room.z0+3.3],[path,x+1.8,middle-5.1]]) {
+      const spill = new T.Mesh(new T.PlaneGeometry(5.7,3.1),model.material);
+      spill.rotation.x=-Math.PI/2; spill.position.set(x0,.013,z0);
+      W.scene.add(spill);
+    }
+  }
+}
+
 function cargoOrLab(key) {
   const r=rooms[key].room,lab=key==='lab',color=lab?0x4a5669:0x3d555b;
   const w=r.x1-r.x0,d=r.z1-r.z0,x=(r.x0+r.x1)/2,z=(r.z0+r.z1)/2;
@@ -118,6 +157,7 @@ function cargoOrLab(key) {
     }
   }
   if (!lab) {
+    cargoLeds(r);
     for (let x0=r.x0+9;x0<r.x1-10;x0+=8) {
       const z0=z-6.3+(Math.round(x0)%3)*.5;
       W.box(x0,0,z0,2.3,.16,1.7,0x4c5b52);
