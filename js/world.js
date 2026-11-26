@@ -464,7 +464,7 @@ W.tick = function (dt) {
   // NPC 呼吸動畫
   W.npcT = (W.npcT || 0) + dt; if (W.npcs && W.npcT > 0.7) { W.npcT = 0; W.npcF = 1 - (W.npcF || 0); for (const n of W.npcs) setSpr(n, A.npc(n.userData.k, W.npcF)); for (const s of W.housePets || []) setSpr(s, A.stray(s.userData.sp, W.npcF)); }
   const p = player.userData.pos;
-  let mx = 0, mz = 0;
+  let mx = 0, mz = 0, rem = Infinity; // rem＝離這一步要去的點還有多遠（第 75 輪：最後一步不會走過頭）
   const ctrl = G.CB && G.CB.ctrl();
   // 第 38 輪：卡在建築物裡面（舊存檔位置、傳送點、被推進去）→ 移到最近的空地
   if (!ctrl && blocked(p.x, p.z)) { const f = W.freeNear(p.x, p.z); if (f) { p.x = f.x; p.z = f.z; } }
@@ -481,12 +481,15 @@ W.tick = function (dt) {
     while (target.path && target.path.length > 1 && Math.hypot(target.path[0].x - p.x, target.path[0].z - p.z) < 0.3) target.path.shift();
     const wp = target.path && target.path.length ? target.path[0] : target;
     const dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz);
-    if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; }
+    if (d < 0.15) target = null; else { mx = dx / d; mz = dz / d; rem = d; }
   }
   // 自動戰鬥：沒在操作的時候，走向要打的怪
   let auto = false;
-  if (!mx && !mz && !target && G.CB && !ctrl && !(G.UI && G.UI.busy())) { const m = G.CB.wantMove(p.x, p.z); if (m) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz); if (d > 0.05) { mx = dx / d; mz = dz / d; auto = true; } } }
-  const len = ctrl ? 0 : Math.hypot(mx, mz), sp = 6 * (G.CB ? G.CB.speedMul() : 1);
+  if (!mx && !mz && !target && G.CB && !ctrl && !(G.UI && G.UI.busy())) { const m = G.CB.wantMove(p.x, p.z); if (m) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz); if (d > 0.05) { mx = dx / d; mz = dz / d; auto = true; rem = d; } } }
+  const len = ctrl ? 0 : Math.hypot(mx, mz);
+  // 第 75 輪：一步最多只走到目標點。以前速度快（赤兔馬、靈氣）或畫面卡（dt 大）時，一步就超過 0.15 公尺的到達範圍，
+  // 會走過頭→轉身→又走過頭，主角在目的地左右狂抖、鏡頭跟著晃
+  const sp = Math.min(6 * (G.CB ? G.CB.speedMul() : 1), rem / Math.max(dt, 1e-4));
   if (len > 0) {
     mx /= len; mz /= len;
     let moved = false;
@@ -504,7 +507,7 @@ W.tick = function (dt) {
     } else if (moved) W._autoStuck = 0;
     if (!moved) { if (target) { W._stuck = (W._stuck || 0) + dt; if (W._stuck > 0.2 && !W._flip) { W._flip = true; W._side = -(W._side || 1); } if (W._stuck > 0.7) target = null; } }
     else W._stuck = 0;
-    if (Math.abs(mx) > 0.2) faceL = mx < 0;
+    if (Math.abs(mx) > 0.2 && sp * dt > 0.02) faceL = mx < 0;
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
   const cp = G.CB ? G.CB.pose() : null;
