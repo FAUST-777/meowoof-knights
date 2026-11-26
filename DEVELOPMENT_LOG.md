@@ -1010,3 +1010,4 @@
 - 血源詛咒：爆開 ×3 → ×1.1、流血結算 ×2～4 → ×1.1、再掛流血 50 → 10 秒（`bcTick`）。說明文字＋en／ja／ko／zh-CN 跟著改。快取 r61。
 - 第一次改的時候把註解寫在 `D.FLIP` 同一行中間，把荊棘費洛蒙整個註解掉了；測試看說明文字發現後修好。
 **驗證**：puppeteer 說明文字 10 級數值如上、9 種反轉都在；t60b 戰鬥測試（祈禱爆炸、安心只打 Boss、血源詛咒）0 page error。
+- 上版時 main 多了另一邊的 PR #1（地形柔化 terrain.js）、PR #2（五款頭飾）。⚠️ PR #2 合併（2705eff）解衝突時用頭飾分支的舊檔，把第 60 輪整個蓋掉（線上版一度回到第 59 輪的技能）。處理：dev 合併 e2accb3（地形）＋cherry-pick 頭飾三個提交（65705ee、0e97955、c0ef593），再 `merge -s ours origin/main` 記錄合併；確認 terrain／regions／world／art／joust 跟 main 完全一樣、差異只剩第 60、61 輪。快取統一 r62（tree.js、ui.js 第 60 輪漏升也補上）。驗證：拼圖、技能樹、密碼、頭飾 15 種、check-boss-art 都通過，0 page error。
