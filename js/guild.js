@@ -37,7 +37,12 @@ function bountyHtml() {
 }
 
 // ── 夥伴 ─────────────────────────────────────────────────────────────
-const mateM = () => (G.S.mate ||= Object.assign({ hired: false }, JSON.parse(JSON.stringify(D.MATE_DEFAULT))));
+const mateM = () => {
+  const m = (G.S.mate ||= Object.assign({ hired: false }, JSON.parse(JSON.stringify(D.MATE_DEFAULT))));
+  // 精神異常依賴跨體系搭配，不開放給只能選單一體系的夥伴；舊存檔自動轉回躺著曬太陽。
+  if (m.tree === 'mad') { m.tree = 'sun'; m.skills = {}; m.bar = []; }
+  return m;
+};
 GD.spTotal = () => D.SP_PER_LV * G.S.lv;
 // 夥伴的主動技能：最多 D.MATE_ACT 個，自己選（新學會的自動補進空位）
 GD.mateBar = function () {
@@ -56,7 +61,7 @@ function mateHtml() {
   }
   const u = G.CB.mate(), M = G.CB.mateState(), avail = GD.spTotal() - GD.spUsed();
   const sw = (k, list) => list.map(c => `<button class="sw ${m[k] === c ? 'on' : ''}" data-gd="look:${k}:${c}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('');
-  const trees = D.TREES.filter(tr => tr.id !== 'mate').map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
+  const trees = D.TREES.filter(tr => tr.id !== 'mate' && tr.id !== 'mad').map(tr => `<button class="chip2 ${m.tree === tr.id ? 'on' : ''}" data-gd="tree:${tr.id}">${tr.icon} ${t(tr.n)}</button>`).join('');
   const mbar = GD.mateBar();
   const slots = Array.from({ length: D.MATE_ACT }, (_, i) => { const id = mbar[i], s = id && D.SKILLS[id]; return `<div class="bslot ${s ? 't-' + s.tree : 'empty'}" style="cursor:default"><small>${i + 1}</small>${s ? `<span>${G.skillIcon(s)}</span><b>${t(s.n)}</b>` : '<span class="plus">＋</span>'}</div>`; }).join('');
   const skills = Object.keys(D.SKILLS).filter(id => D.SKILLS[id].tree === m.tree).sort((a, b) => D.SKILLS[a].row - D.SKILLS[b].row || D.SKILLS[a].col - D.SKILLS[b].col).map(id => {

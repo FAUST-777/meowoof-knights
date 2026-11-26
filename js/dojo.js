@@ -41,11 +41,11 @@ function tagName(tag) {
 }
 function distHtml() {
   const rows = Object.values(br).sort((a, b) => b.sum - a.sum), sum = rows.reduce((a, r) => a + r.sum, 0) || 1;
-  const body = rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${whoName(r.who)}</td><td>${tagName(r.tag)}</td><td>${r.max ? fmt(r.max) : '—'}</td><td>${fmt(r.sum)}</td><td><div class="djpct"><i style="width:${(r.sum / sum * 100).toFixed(1)}%"></i><span>${(r.sum / sum * 100).toFixed(1)}%</span></div></td></tr>`).join('')
+  const body = rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${whoName(r.who)}</td><td>${tagName(r.tag)}</td><td><div class="djpct"><i style="width:${(r.sum / sum * 100).toFixed(1)}%"></i><span>${(r.sum / sum * 100).toFixed(1)}%</span></div></td><td>${fmt(r.sum)}</td><td>${r.max ? fmt(r.max) : '—'}</td></tr>`).join('')
     : `<tr><td colspan="6" class="dim">${t('還沒有傷害紀錄，按「開始」打木頭人吧')}</td></tr>`;
   return `<h2>📊 ${t('傷害分布')}</h2>
     <p class="dim small">⚔ DPS ${fmt(time > 0.5 ? total / time : 0)}　💥 ${t('總傷害')} ${fmt(total)}　⏱ ${time.toFixed(1)}s</p>
-    <div class="djtabw"><table class="djtab"><thead><tr><th>${t('排行')}</th><th>${t('角色')}</th><th>${t('傷害方式')}</th><th>${t('最高單下')}</th><th>${t('總傷害')}</th><th>${t('佔比')}</th></tr></thead><tbody>${body}</tbody></table></div>
+    <div class="djtabw"><table class="djtab"><thead><tr><th>${t('排行')}</th><th>${t('角色')}</th><th>${t('傷害方式')}</th><th>${t('佔比')}</th><th>${t('總傷害')}</th><th>${t('最高單下')}</th></tr></thead><tbody>${body}</tbody></table></div>
     <p class="dim small">${t('中毒、流血是持續傷害，沒有單下傷害。')}</p>
     <div class="mbtns"><button class="btn" data-dj="dist">🔄 ${t('重新整理')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>`;
 }
@@ -124,23 +124,26 @@ function show() {
     bar.addEventListener('click', e => { const b = e.target.closest('[data-dj]'); if (b) { e.stopPropagation(); act(b.dataset.dj); } });
     bar.addEventListener('change', e => { if (e.target.matches('[data-djfloor]')) { floor = +e.target.value; run = false; spawn(); show(); } });
   }
-  bar.hidden = !on; if (!on) return;
+  bar.hidden = !on || pause; if (!on || pause) return;
   const max = G.S.dgMax || 0, DU = D.DUNGEON;
   const opts = max ? Array.from({ length: max }, (_, i) => max - i).map(f => `<option value="${f}" ${f === floor ? 'selected' : ''}>${t('第 {n} 層', { n: f })} - ${esc(t(D.MOBS[bossOf(f)].n))}（Lv ${DU.lv(f)}）</option>`).join('')
     : `<option value="0">${t('練習用（Lv 1）')}</option>`;
   const dm = dummy;
   bar.innerHTML = `<div class="djrow"><b>🥋 ${t('武道訓練場')}</b>
-      <select data-djfloor ${run ? 'disabled' : ''}>${opts}</select>
+      <select data-djfloor ${run ? 'disabled' : ''}>${opts}</select></div>
+    <div class="djrow">
       ${run ? `<button class="btn sm" data-dj="stop">⏹ ${t('停止')}</button>` : `<button class="btn sm gold" data-dj="start">▶ ${t('開始')}</button>`}
-      <button class="btn sm" data-dj="set">⚙ ${t('設定')}</button><button class="btn sm" data-dj="out">🏃 ${t('離開')}</button></div>
-    <div class="djrow"><button class="btn sm" data-dj="reset">🧹 ${t('清空傷害重算')}</button><button class="btn sm" data-dj="dist">📊 ${t('查看傷害分布')}</button></div>
+      <button class="btn sm" data-dj="set">⚙ ${t('設定')}</button>
+      <button class="btn sm" data-dj="reset">🧹 ${t('清空傷害')}</button>
+      <button class="btn sm" data-dj="dist">📊 ${t('查看傷害分布')}</button>
+      <button class="btn sm" data-dj="out">🏃 ${t('離開')}</button></div>
     <div class="djstat" data-djstat></div>
     ${dm ? `<div class="djdm dim small">🎯 ❤${fmt(dm.max)} 🛡${Math.round(dm.def)} 💨${Math.round(dm.dodge)}%${dm.thorns ? ` 🌵${dm.thorns}%` : ''}</div>` : ''}`;
   stats();
 }
 // 設定（暫停）：主角＋夥伴能力值、改技能
 function settings() {
-  pause = true;
+  pause = true; show();
   const P = G.CB.player(), m = G.CB.mate(), tab = DJ.tab || 'me';
   const body = tab === 'mate' && m ? G.UI.mateDetail() : G.UI.statsDetail(G.K.stats(G.S), G.CB.final(P));
   G.UI.modal(`<h2>⏸ ${t('暫停')}：${t('能力值與技能')}</h2>
