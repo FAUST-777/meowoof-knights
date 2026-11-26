@@ -368,7 +368,7 @@ const HAT_PX = {
   // 天使環：橢圓形、離頭高一點（在 A.knight 裁切後才畫，畫布上方多留空間）
   halo:  { pair: false, at: 'halo', col: { a: '#ffe066', b: '#fff6c2' }, px: ['...oooooooo...', '.ooaabbbbaaoo.', 'oab........bao', '.ooaabbbbaaoo.', '...oooooooo...'] },
   lich:  { pair: false, at: 'crown', col: { a: '#4a4458', b: '#7e57c2', g: '#76ff03', c: '#d7ccc8' }, px: ['.o...o...o.', 'oco.ogo.oco', 'oaaoaaaoaao', 'obbbbgbbbbo', 'oaaaaaaaaao', '.ooooooooo.'] },
-  bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['oo.......', 'oco......', 'oaao.....', '.oaao....', '.obaao...', '..obaaoo.', '...obbaao', '....obbbo', '.....oooo'] },
+  bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...obbaaco', '....obbbao', '.....ooooo'] },
   frog:  { pair: true, at: 'frog', col: { a: '#ffffff', k: '#111111', g: '#43a047' }, px: ['.ggg.', 'gaaag', 'gakag', 'gaaag', '.ggg.'] },
   doubleHalo: { at: 'halo', col: { a: '#ffe184', b: '#fff8d7' }, px: ['...oobbbbbboo...', '..oba......abo..', '...oobaaaaaoo...', '................', '...oobbbbbboo...', '.obba......abbo.', 'oba..........abo', '.oaabaaaaaabbao.', '...oooooooooo...'] },
   berserker: { at: 'bigside', col: { a: '#d1aa76', b: '#79524c', c: '#fbe7bb', k: '#aa4d3d' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...okbaaco', '....okbbao', '.....ooooo'] },
