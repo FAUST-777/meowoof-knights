@@ -94,7 +94,7 @@ function matePresetHtml() {
   return `<div class="tpreset mpreset"><div class="tphead"><b>💾 ${t('夥伴技能組合')}</b><small class="dim">${t('最多 {n} 組', { n: MP_N })}</small></div>
     ${L.map((p, i) => { const tr = p && D.TREES.find(x => x.id === p.tree), pts = p ? Object.values(p.skills || {}).reduce((a, b) => a + b, 0) : 0;
       return `<div class="tprow"><div class="tpmain"><b>${i + 1}. ${p ? (tr ? tr.icon + ' ' + t(tr.n) : '?') : `<span class="dim">${t('（空的）')}</span>`}</b>${p ? `<small>${t('{n} 點', { n: pts })} · ${(p.bar || []).filter(id => D.SKILLS[id]).map(id => G.skillIcon(D.SKILLS[id])).join('')}</small>` : ''}</div>
-        <button class="btn sm gold" data-gd="mpsave:${i}">${t(p ? '覆蓋' : '紀錄當下配置')}</button>${p ? `<button class="btn sm" data-gd="mpload:${i}">${t('套用')}</button><button class="btn sm" data-gd="mpdel:${i}">✕</button>` : ''}</div>`; }).join('')}</div>`;
+        <button class="btn sm ${p ? '' : 'gold'}" data-gd="mpsave:${i}">${t(p ? '覆蓋' : '紀錄當下配置')}</button>${p ? `<button class="btn sm gold" data-gd="mpload:${i}">${t('套用')}</button><button class="btn sm" data-gd="mpdel:${i}">✕</button>` : ''}</div>`; }).join('')}</div>`;
 }
 function mpSave(i) { const m = mateM(); mps_()[i] = { tree: m.tree, skills: JSON.parse(JSON.stringify(m.skills || {})), bar: GD.mateBar().slice() }; G.UI.toast(t('配置存好了')); }
 function mpLoad(i) {
