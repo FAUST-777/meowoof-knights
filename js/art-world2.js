@@ -176,24 +176,57 @@ A.landmark = function (kind) {
     }
     g.putImageData(image, 0, 0);
   }
-  if (kind === 'tp101') return mk('lm101', 26, 110, g => {
-    const G1 = '#4f8a8b', G2 = '#79b4b0', Dk = '#2f5d5e';
-    px(g, 12, 0, 2, 12, '#90a4ae'); px(g, 10, 10, 6, 4, G1); px(g, 9, 14, 8, 6, Dk);
-    for (let i = 0; i < 8; i++) { const y = 20 + i * 9; px(g, 7, y, 12, 9, G1); px(g, 5, y + 6, 16, 3, G2); px(g, 7, y + 1, 2, 7, G2); px(g, 12, y + 2, 1, 6, Dk); }
-    px(g, 6, 92, 14, 6, G1); px(g, 3, 98, 20, 12, Dk); px(g, 5, 100, 16, 3, G2); px(g, 11, 104, 4, 6, '#263238');
-    for (let floor = 0; floor < 8; floor++) {
-      const y = 20 + floor * 9;
-      px(g, 16, y, 3, 6, '#426d70');
-      px(g, 6, y + 6, 14, 1, '#a6b9a8');
-      for (const x of [9, 11, 14, 16]) {
-        px(g, x, y + 2, 1, 3, hash(x, floor, 27) < 0.25 ? '#405153' : '#8daba2');
-        if (floor % 3 !== 2) px(g, x, y + 3, 1, 1, '#a3b9ac');
+  if (kind === 'tp101') return mk('lm101', 34, 144, g => {
+    const glass = ['#62948b', '#4f7d77', '#385954'];
+    const ledge = '#bcceb3', metal = '#758b7d', shadow = '#2e4945';
+    const cx = 17;
+
+    // 細尖塔、塔冠，再接到八節上寬下窄的竹節塔身。
+    px(g, 16, 1, 2, 14, '#b5b6a2');
+    px(g, 16, 1, 1, 11, '#e0d8b8');
+    px(g, 15, 10, 4, 5, shadow);
+    px(g, 14, 14, 6, 5, glass[1]); px(g, 14, 14, 6, 1, ledge);
+    px(g, 12, 18, 10, 6, glass[1]); px(g, 12, 18, 10, 2, metal);
+    px(g, 11, 23, 12, 3, shadow); px(g, 12, 24, 10, 1, glass[0]);
+
+    for (let tier = 0; tier < 8; tier++) {
+      const y = 26 + tier * 10, half = tier < 3 ? 11 : tier < 6 ? 12 : 13;
+      for (let row = 0; row < 9; row++) {
+        const inset = Math.floor(row / 2), left = cx - half + inset, right = cx + half - inset;
+        px(g, left, y + row, cx + 3 - left, 1, row === 0 ? ledge : glass[0]);
+        px(g, cx + 3, y + row, right - cx - 3, 1, row === 0 ? metal : glass[1]);
+        if (row > 0) {
+          px(g, left, y + row, 1, 1, metal);
+          px(g, right - 1, y + row, 1, 1, shadow);
+        }
+        if (row >= 2 && row <= 7) {
+          for (const x of [cx - 5, cx - 2, cx + 2, cx + 5]) {
+            if (x > left && x < right - 1) px(g, x, y + row, 1, 1,
+              row % 3 === 0 ? glass[2] : x < cx ? '#97b5a3' : '#6b9789');
+          }
+        }
+      }
+      const neck = half - 5;
+      px(g, cx - neck, y + 9, neck * 2, 1, shadow);
+    }
+
+    // 收腰後往下放寬的長底座，底邊留出入口和裙樓。
+    for (let row = 0; row < 29; row++) {
+      const half = 7 + Math.floor(row / 5), y = 106 + row;
+      px(g, cx - half, y, half * 2, 1, glass[1]);
+      px(g, cx - half, y, 2, 1, metal);
+      px(g, cx + 5, y, half - 5, 1, glass[2]);
+      for (const x of [cx - 5, cx - 2, cx + 1, cx + 4]) {
+        px(g, x, y, 1, 1, row % 4 === 3 ? glass[2] : '#83a297');
       }
     }
-    px(g, 8, 50, 3, 4, '#414e50'); px(g, 15, 66, 3, 3, '#454c4b');
-    for (const x of [6, 8, 17, 19]) px(g, x, 104, 1, 4, '#84918a');
-    weather(g, 26, 110, 'glass');
-  }, '#16302f');
+    px(g, 4, 134, 26, 10, '#526b62');
+    px(g, 4, 134, 26, 2, ledge);
+    px(g, 7, 138, 20, 2, metal);
+    for (const x of [8, 12, 20, 24]) px(g, x, 140, 2, 4, glass[2]);
+    px(g, 15, 138, 4, 6, '#31413d');
+    weather(g, 34, 144, 'glass');
+  }, '#2e4945');
   if (kind === 'cks') return mk('lmcks', 70, 46, g => {
     px(g, 2, 38, 66, 8, '#e8e4da'); for (let x = 2; x < 68; x += 3) px(g, x, 40 + (x % 2), 2, 1, '#c8c3b6');
     px(g, 26, 36, 18, 10, '#d8d3c6'); for (let y = 36; y < 46; y += 2) px(g, 26, y, 18, 1, '#bdb7a8');
