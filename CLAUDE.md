@@ -22,7 +22,7 @@
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。
 - 貓狗能力只有 atk／def／hp（第 18 輪拿掉騎術）。戰力主要來自盔甲裡的貓狗：`D.PET_MUL` 倍率＋格子加成（`D.SLOT`，腿甲＝攻速）＋塞滿加成，武器只是小加成。
 - 盔甲格子：`D.ARMORS[id].grid`，o 一般、H 頭盔、A 手臂、C 胸甲、G 腿甲、. 不能放。新增盔甲後確認現有貓狗能塞滿。`legend: true` 的裝備（傳說）不能買，是騎馬衝鋒第一次打贏的獎品（`D.JOUST[i].legend`）。
-- 技能六大體系（`D.TREES`）：fur 毛皮堡壘、aura 費洛蒙靈氣、wolf 華爾街之狼、sun 躺著曬太陽、vamp 吸血鬼之牙、necro 死靈術式。每個體系 10 招（row 0~2 各 3 招＋row 3 大招），最多開 3 個體系（`S.treesOn`）。type：passive（`ps`／`ps2` 加到 `SK.PS` 的能力）、aura（`au`，同時開 1 個，大招「萬獸之王」可開 2 個）、active（效果寫在 combat.js `cast()` 的 switch，`ai` 決定自動施放時機）。刪掉或改 id 的技能，讀檔時 `SK.migrate` 會退點。
+- 技能六大體系（`D.TREES`）：fur 毛皮堡壘、aura 費洛蒙靈氣、wolf 華爾街之狼、sun 躺著曬太陽、vamp 吸血鬼之牙、necro 死靈術式。每個體系 10 招（row 0~2 各 3 招＋row 3 大招），最多開 3 個體系（`S.treesOn`）。type：passive（`ps`／`ps2` 加到 `SK.PS` 的能力）、aura（`au`，同時開 1 個，大招「聖騎士證照」（第 60 輪前叫萬獸之王）可開 2 個）、active（效果寫在 combat.js `cast()` 的 switch，`ai` 決定自動施放時機）。刪掉或改 id 的技能，讀檔時 `SK.migrate` 會退點。
 - 技能列 `S.bar`（最多 `D.BAR_MAX` 個，順序＝自動施放優先順序），森林打怪和競技場比武共用；`S.autoCast` 森林裡要不要自動放。
 - 黑暗森林：村子南邊（z > `D.FOREST.z0`）無縫地圖，三個區域 `D.FOREST.zones`（等級越深越高），怪物 `D.MOBS`、等級成長 `D.mobScale`；打倒有機會救出貓狗（`D.RESCUE`／怪物的 `rescue`）。
 - 冒險者公會 `js/guild.js`（G.GD）：懸賞 `D.BOUNTIES`（`S.quests`，打完當場領獎）、夥伴騎士 `S.mate`（人頭 `A.mate`，能力 `D.MATE_RATIO`，技能 1 個體系；戰鬥在 combat.js `mateAI`）。
@@ -35,6 +35,7 @@
 - 第 38 輪：技能體系 9 個（新增 print 3D 列印；mad 改名精神異常），召喚獻祭／血源詛咒／人格分裂／生死顛倒在 combat.js `madStats()` 直接改能力值，3D 列印給召喚物＋夥伴的加成在 `teamBuf()`；靈氣範圍 `D.AURA_R`；被動數值用 data.js `lp(1級, 10級)`。
 - 第 42 輪：技能體系 10 個（新增 alch 煉金術師，技能 id `al_*`）；地上的魔法陣／火燒區在 combat.js `zones`（`addZone`），全體被動用 `sqPs()`／`sqV()`（主角、夥伴誰的高用誰的）；召喚物自己的技能在 `SUM_SK`；吸血鬼之牙的嗜血改成召喚嗜血熊 `v_bear`。
 - 第 45 輪：技能配置存檔 `S.presets`（tree.js）；傳送點 `S.guildTp`／`S.felyneGift`；九命無敵 `u.invT`。
+- 第 60 輪：精神異常大改——召喚獻祭數值表 `D.SAC`、光環反轉 `D.FLIP`（數值都照該被動的等級 `D.sacV`，說明由 `SK.desc` 自動列出）；有毒治療 `toxTick`、血源詛咒 `bcTick`（吸血一律走 `leechTo`）、反轉術式改煉成陣（`flipZones`）、手搖飲發作 `drink`；靈氣範圍圈 `auraRings()`。
 - 第 48 輪：技能體系 11 個（新增 mate 重點栽培，只給主角；`pp()`＝主角的被動）；武道訓練場 `js/dojo.js`（G.DJ，`D.DOJO.room`，`CB.spawnDummy`，`DJ.frame` 暫停）。
 - Boss 卡 `js/cards.js`（G.BC，`D.CARDS`、`S.cards`；`BC.ctx`＝這場戰鬥選到的卡，`K.stats` 會加進去）＋沙丘神槍手威席；教堂地牢 `js/dungeon.js`（G.DG，`D.DUNGEON`，房間在地圖外 z<-46）。
 - 新手提示：`S.seen`（k 騎士頭像、pack 配置盔甲、arena 比武大會）沒看過會閃；紅點：技能點、新貓狗（`S.petSeen`）、新 Boss 卡（`S.cardNew`）。`nolabel` 的地點不顯示名字。
@@ -43,7 +44,7 @@
 - 存檔 key `meowoof-knights-save-v1`，設定 key `meowoof-knights-settings`。
 
 ## 框架（幾款遊戲共用的習慣）
-- 右上齒輪設定：語言、背景音樂開關＋音量、像素大小、存檔匯出／匯入、神秘模式（`D.SECRET_CODE` 7777777＝金幣 9999＋每種貓狗；`D.SECRET_ALL` 0727＝全部商品＋技能點 999；`D.SECRET_LV` 8888＝等級 +10）、抖內（PayPal `D.DONATE_URL`）、重新開始。
+- 右上齒輪設定：語言、背景音樂開關＋音量、像素大小、存檔匯出／匯入、神秘模式（`D.SECRET_CODE` 7777777＝金幣 9999＋每種貓狗；`D.SECRET_ALL` 0727＝全部商品＋技能點 999；`D.SECRET_LV` 8888＝等級 +10；`D.SECRET_MAX` 10250727＝技能全滿＋💰🥫 99999＋全部裝備＋全部傳送點＋Boss 卡全強化）、抖內（PayPal `D.DONATE_URL`）、重新開始。
 - 開場：取名 → 劇情；名字在左上角，點名字跳出抖內視窗。
 - 手機＋桌機都要能玩：手機面板從下方拉出；桌機面板在右側。
 - 多語系：畫面文字一律用 `G.t('繁中原文', {參數})`；英文在 `lang/en.js`；改完跑 `node tools/i18n.js --missing` 看缺哪些英文，補完再跑 `node tools/i18n.js` 重新產生 `lang/zh-CN.js`（不要手改）。

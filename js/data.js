@@ -8,6 +8,7 @@ D.DONATE_URL = 'https://www.paypal.com/paypalme/doge9687';
 D.SECRET_CODE = '7777777';   // 神秘模式：金幣 9999＋每種貓狗各一隻
 D.SECRET_ALL = '0727';       // 全部商品（盔甲、武器、盾牌、馬）＋技能點 999
 D.SECRET_LV = '8888';        // 等級 +10（多 10 點技能點）
+D.SECRET_MAX = '10250727';   // 第 60 輪：技能全點滿、金幣＋罐罐 99999、全部裝備、全部傳送點、Boss 卡全部＋強化滿
 
 D.START_GOLD = 100;
 // 罐罐：盔甲裡每隻貓狗每次出場要領的薪水；能力越好要越多。罐罐用金幣買
@@ -262,7 +263,7 @@ D.SKILLS = {
   a_conc:   { tree: 'aura', row: 2, col: 0, n: '專注費洛蒙', icon: '🎯', type: 'aura', au: 'conc', req: ['a_fury'], v: lp(0.33, 1, 2), jv: l => r1(17 * D.SKILLS.a_conc.v(l)), kv: l => r1(50 * D.SKILLS.a_conc.v(l)), mv: l => r1(2 * D.SKILLS.a_conc.v(l)), v2: l => r1(5 * D.SKILLS.a_conc.v(l)), desc: '靈氣：自己暴擊率 +{j}%、暴擊傷害 +{k}%；夥伴暴擊率 +{m}%；召喚物暴擊率 +{v2}%' }, // 第 51 輪：照對象分開算；第 54 輪：照等級
   a_holy:   { tree: 'aura', row: 2, col: 1, n: '聖火費洛蒙', icon: '✨', type: 'aura', au: 'holy', req: ['a_thorn'], v: l => 15 + 6 * l, desc: '靈氣：每秒對身邊的敵人造成攻擊力 {v}% 的傷害' },
   a_salv:   { tree: 'aura', row: 2, col: 2, n: '救贖費洛蒙', icon: '💗', type: 'aura', au: 'leech', req: ['a_wind'], v: l => 2 + l, desc: '靈氣：自己和隊友吸血 {v}%' },
-  a_ult:    { tree: 'aura', row: 3, col: 1, n: '萬獸之王', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
+  a_ult:    { tree: 'aura', row: 3, col: 1, n: '聖騎士證照', icon: '👑', type: 'passive', ps: 'auraP', req: ['a_conc', 'a_holy', 'a_salv'], v: l => 15 + 5 * l, desc: '大招（被動）：所有靈氣效果 +{v}%' },
   // 3. 華爾街之狼
   w_insider:{ tree: 'wolf', row: 0, col: 0, n: '內線消息', icon: '🤫', type: 'passive', ps: 'crit', ps2: 'hpP', v: lp(15, 50, 0), v2: () => -10, desc: '被動：暴擊率 +{v}%，最大體力 {v2}%' }, // 第 51 輪；第 57 輪：暴擊率照等級 15～50%
   w_short:  { tree: 'wolf', row: 0, col: 1, n: '放空', icon: '📉', type: 'active', ai: 'atk', cd: 10, v: l => 15 + 3 * l, d: () => 6, desc: '主動：標記目標，{d} 秒內牠受到的傷害 +{v}%（冷卻 {cd} 秒）' },
@@ -825,21 +826,22 @@ D.V_LINES = ['在不夜城，你要嘛成為傳奇，要嘛成為一具沒人記
 
 // ── 新的技能體系：精神異常（第 38 輪改名）（極端反轉）、飛彈快遞（垂直升空往下追蹤的飛彈，掛負面狀態）──
 D.TREES.push(
-  { id: 'mad', n: '精神異常', icon: '🌀', desc: '極端反轉：召喚物被獻祭成自己的力量、輔助靈氣變成詛咒光環、負面狀態變成增益、吸血和回血變成別的能力' },
+  { id: 'mad', n: '精神異常', icon: '🌀', desc: '極端反轉：召喚物獻祭成自己的力量、靈氣變成詛咒光環、治療和吸血變成爆炸傷害、煉成陣變成我方的增益' },
   { id: 'msl', n: '飛彈快遞', icon: '🚀', desc: '垂直升空再往下追蹤的飛彈：掛中毒、流血、致盲、緩速、破防、虛弱；每枚飛彈都有小範圍爆炸（旁邊的敵人吃一半傷害和同樣的效果）；你和夥伴打有負面狀態的敵人更痛' },
 );
 // ai：msl＝7 公尺內有敵人就放
 Object.assign(D.SKILLS, {
-  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: lp(33, 100, 0), desc: '被動（反轉）：技能列上有召喚技能就自動獻祭（不用施放，召喚物不會出現，同一種不疊加），照種類得到能力（效果 {v}%，下面是 100% 的數值）：骷髏狗 防禦、體力 +30%；骷髏貓 攻擊 +30%、暴擊率 +15%；骷髏法師貓 暴擊傷害 +60%、技能冷卻 -15%；石魔人 格擋 +15%、被掛負面狀態的機率減半；蝙蝠 攻速 +30%；狼 閃避 +15%；列印無人機 技能冷卻 -15%、體力 +20%；嗜血熊 攻擊、體力 +15%；詭雷蜘蛛 每 3 秒自動對周圍的敵人發射飛彈（掛易傷 2 秒）；救護無人機 每秒回復 2% 體力' },
-  m_flip:  { tree: 'mad', row: 0, col: 1, n: '光環反轉', type: 'passive', ps: 'auraFlip', v: l => 50 + 10 * l, desc: '被動（反轉）：你的輔助靈氣變成 {v}% 強度的詛咒光環：加攻變降攻、加防變破防、加攻速變緩速、回血變扣血…；就算沒有靈氣，身邊的敵人每秒也會受到攻擊力 {v}%÷4 的傷害' },
-  m_mania: { tree: 'mad', row: 0, col: 2, n: '不講武德', type: 'passive', ps: 'wude', v: lp(40, 100, 0), desc: '被動（反轉）：你的技能本來要掛給敵人的負面狀態，全部改成加在自己身上（效果 {v}%，持續時間一樣）：中毒、流血 → 治療自己；致盲 → 暴擊傷害 +；破防 → 防禦 +；緩速 → 攻速 +；虛弱 → 攻擊 +' },
+  // 第 60 輪：精神異常大改（數值照 m_* 的等級 lp(1 級, 10 級)）
+  m_sac:   { tree: 'mad', row: 0, col: 0, n: '召喚獻祭', type: 'passive', ps: 'sacrifice', v: l => l, desc: '被動：技能列上的召喚技能自動獻祭（召喚物不出現，同種不疊加），變成：' },
+  m_flip:  { tree: 'mad', row: 0, col: 1, n: '光環反轉', type: 'passive', ps: 'auraFlip', v: l => l, desc: '被動：技能列上的費洛蒙靈氣全部反轉（要放進技能列才生效）：' },
+  m_mania: { tree: 'mad', row: 0, col: 2, n: '不講武德', type: 'passive', ps: 'wude', ps2: 'wudeT', v: lp(10, 20, 0), v2: lp(25, 125, 0), desc: '被動：目標身上每有 1 種負面狀態，你的傷害 +{v}%；你掛給敵人的負面狀態持續時間 +{v2}%' },
   m_pain:  { tree: 'mad', row: 1, col: 0, n: '受虐狂', type: 'passive', ps: 'pain', req: ['m_sac'], v: l => 2 + l, desc: '被動（反轉）：每被打一下，攻擊 +{v}%，持續 4 秒（最多疊 10 層）' },
-  m_heal:  { tree: 'mad', row: 1, col: 1, n: '有毒治療', type: 'passive', ps: 'toxHeal', ps2: 'toxHealT', req: ['m_flip'], v: lp(45, 90, 0), v2: lp(1, 9, 0), jv: lp(1, 9, 0), desc: '被動（反轉）：你受到的治療 -{v}%，扣掉的部分變成傷害打在身邊的敵人身上，並讓牠們中毒 {j} 秒' },
-  m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'passive', ps: 'split', req: ['m_mania'], v: lp(55, 99, 0), desc: '被動（反轉）：防禦 -{v}%，扣掉的防禦值全部加到攻擊上；格擋率減半，少掉的那一半變成暴擊率' },
-  m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', req: ['m_pain'], v: lp(40, 100, 0), desc: '被動（反轉）：所有吸血都不再回血（包括召喚物和寵物吸給你的），原本能吸幾 % 的血，×{v}% 之後平均分成三份：攻速 +、技能冷卻 -、暴擊率 +' },
-  m_rev:   { tree: 'mad', row: 2, col: 1, n: '生死顛倒', type: 'passive', ps: 'lifeFlip', req: ['m_heal'], v: lp(40, 100, 0), desc: '被動（反轉）：每秒回血全部失效，回血的 % 數 ×{v}% 變成技能冷卻 -%；體力 +% 的被動也失效，% 數的三分之一 ×{v}% 變成暴擊傷害；暴擊率 -50%，扣掉的暴擊率 ×2 ×{v}% 變成暴擊傷害' },
+  m_heal:  { tree: 'mad', row: 1, col: 1, n: '有毒治療', type: 'passive', ps: 'toxHeal', ps2: 'toxHealR', req: ['m_flip'], v: lp(1, 3, 1), v2: lp(9, 12, 0), desc: '被動：你受到的治療全部變成傷害：對 {v2} 公尺內所有敵人造成治療量 ×{v} 的傷害，並掛上中毒 10 秒、流血 10 秒' },
+  m_swap:  { tree: 'mad', row: 1, col: 2, n: '人格分裂', type: 'passive', ps: 'split', ps2: 'splitX', req: ['m_mania'], v: lp(55, 99, 0), v2: lp(2, 6, 1), desc: '被動（反轉）：防禦 -{v}%，扣掉的防禦值 ×{v2} 加到攻擊上；格擋率減半，少掉的那一半變成暴擊率' },
+  m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', ps2: 'bcR', ps3: 'bcBleed', req: ['m_pain'], v: () => 3, v2: lp(9, 12, 0), v3: lp(2, 4, 1), desc: '被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 50 秒' },
+  m_rev:   { tree: 'mad', row: 2, col: 1, n: '反轉術式', type: 'passive', ps: 'lifeFlip', ps2: 'flipHeal', req: ['m_heal'], v: () => 30, v2: lp(5, 15, 0), desc: '被動：所有煉成陣（國土、比特幣）效果改成：場上每個陣讓我方全體閃避 +{v}%，放下時回復我方全體 {v2}% 體力；站在陣上的我方閃避最高 99%，超過的部分變成暴擊傷害' },
   m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'passive', ps: 'berserk', req: ['m_swap'], v: lp(10, 100, 0), desc: '被動（反轉）：技能要花掉的體力改成給自己護盾，而且護盾 +{v}%；技能讓自己受到的傷害增加時（高槓桿、黑色星期五…），被打到就得到「增加的 %」× 最大體力的護盾（也 +{v}%，每 8 秒一次）' },
-  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(138, 300, 0), d: lp(12, 30, 0), jv: lp(9, 27, 0), desc: '大招：從遠處對目標造成 {v}% 傷害（無視防禦），讓牠「沉默」{d} 秒不能放技能；{j} 秒內夥伴除了體力以外的能力全部 ×2（冷卻 {cd} 秒）' },
+  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(3, 7, 0), d: () => 10, desc: '大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦減半，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）' },
   k_auto:  { tree: 'msl', row: 0, col: 0, n: '自動飛彈艙', type: 'passive', ps: 'autoMsl', v: l => 30 + 7 * l, desc: '被動：每 3 秒自動發射飛彈，打附近隨機一個敵人，造成攻擊力 {v}% 的傷害' },
   k_tox:   { tree: 'msl', row: 0, col: 1, n: '毒氣飛彈', type: 'active', ai: 'msl', cd: 8, v: l => 70 + 10 * l, d: l => 2 + Math.floor(l / 4), desc: '主動：發射 {d} 枚毒氣飛彈打不同的敵人，每枚 {v}% 傷害並讓牠中毒（冷卻 {cd} 秒）' },
   k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
@@ -869,9 +871,29 @@ Object.assign(D.SKILLS, {
 });
 // 召喚技能 → 召喚物種類（召喚獻祭、瘋狂列印用）
 D.SUMMON_SKILL = { v_bat: 'bat', v_wolf: 'wolf', v_bear: 'bear', n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage', n_ult: 'golem', p_drone: 'pdrone', p_spider: 'pspider', p_medic: 'medic' };
-// 召喚獻祭：每種召喚物變成什麼能力（100% 的數值；blk 格擋、half 負面狀態機率減半、sacMsl 每 3 秒自動飛彈的傷害%、regen 每秒回復%）
-D.SAC = { skdog: { defP: 30, hpP: 30 }, skcat: { atkP: 30, crit: 15 }, skmage: { critDmg: 60, cdr: 15 }, golem: { blk: 15, half: 1 }, bat: { aspd: 30 }, wolf: { dodge: 15 },
-  pdrone: { cdr: 15, hpP: 20 }, pspider: { sacMsl: 80 }, medic: { regen: 2 }, bear: { atkP: 15, hpP: 15 } };
+// 第 60 輪：召喚獻祭：每種召喚物變成什麼能力（[1 級, 10 級]，照召喚獻祭的等級）
+//   thorns 反彈%、crit 暴擊率（超過 100% 轉暴擊傷害）、cdr 冷卻-%、ultDmg 大招傷害+%、boom/boomR 格擋時範圍傷害%／半徑、aspd 攻速、leech 吸血、
+//   move 走速%、dodge 閃避、hpP 體力%、defP 防禦%、mslGap/mslN 每幾秒發射幾顆飛彈（普攻 2 倍，50% 易傷／破甲）、regen 每秒回復%
+D.SAC = {
+  skdog: { thorns: [444, 666] }, skcat: { crit: [30, 70], critOver: 1 }, skmage: { cdr: [30, 50], ultDmg: [15, 35] },
+  golem: { boom: [222, 333], boomR: [5, 9], blk: [15, 15], noDebuff: 1 }, bat: { aspd: [77, 150], leech: [10, 35] }, wolf: { move: [100, 200], dodge: [20, 37] },
+  bear: { hpP: [333, 777], defP: [22, 66] }, pdrone: { mslGap: [3, 1], mslN: [1, 2], mslBad: 'vuln', mslT: [3, 8] }, pspider: { mslGap: [2, 1], mslN: [1, 3], mslBad: 'brk', mslT: [3, 8] },
+  medic: { regen: [10, 17] },
+};
+D.sacV = (a, l) => (Array.isArray(a) ? lp(a[0], a[1], 1)(l) : a);
+D.SAC_N = { skdog: '骷髏狗', skcat: '骷髏貓', skmage: '法師貓', golem: '石魔人', bat: '蝙蝠', wolf: '狼群', bear: '黑熊', pdrone: '無人機', pspider: '詭雷蜘蛛', medic: '救護無人機' };
+D.SAC_TXT = { skdog: '反彈傷害 +{thorns}%', skcat: '暴擊率 +{crit}%（超過 100% 變暴擊傷害）', skmage: '技能冷卻 -{cdr}%、大招傷害 +{ultDmg}%', golem: '格擋 +{blk}%，格擋時對 {boomR} 公尺內敵人造成 {boom}% 傷害；不會被掛負面狀態',
+  bat: '攻速 +{aspd}%、吸血 +{leech}%', wolf: '走速 +{move}%、閃避 +{dodge}%', bear: '體力 +{hpP}%、防禦 +{defP}%', pdrone: '每 {mslGap} 秒發射 {mslN} 顆飛彈（普攻 2 倍，50% 易傷 {mslT} 秒）',
+  pspider: '每 {mslGap} 秒發射 {mslN} 顆飛彈（普攻 2 倍，50% 破甲 {mslT} 秒）', medic: '每秒回復 {regen}% 體力' };
+// 第 60 輪：光環反轉後每種靈氣變成什麼（[1 級, 10 級]，照光環反轉的等級）
+D.FLIP = {
+  might: { dmg: [100, 333] }, defP: { boss: [111, 222] }, regen: { boomR: [3, 9], boom: [100, 120] }, aspdP: { pmul: [2, 5] }, thorns: { brk: [50, 99], pop: [10, 30] },
+  dodge: { slow: [20, 77] }, conc: {}, holy: { hot: [1, 5], def: [22, 33] }, leech: { dmg: [55, 87] },
+};
+D.FLIP_TXT = { might: '範圍內敵人每秒受到 {dmg}% 傷害', defP: '範圍內 Boss 每秒受到 {boss}% 傷害', regen: '範圍內敵人死掉會爆炸（{boomR} 公尺，傷害＝(敵人最大體力＋你的攻擊) ×{boom}%）',
+  aspdP: '範圍內敵人中毒 20 秒，毒傷 ×{pmul}', thorns: '範圍內敵人防禦 -{brk}%；打有流血的敵人 {pop}% 機率立刻結算流血', dodge: '範圍內敵人攻速 -{slow}%', conc: '範圍內敵人不能暴擊、不能放技能',
+  holy: '範圍內我方每秒回復 {hot}% 體力、防禦 +{def}%', leech: '範圍內敵人每秒受到 {dmg}% 傷害並流血 10 秒' };
+D.fillTxt = (txt, o, l) => G.t(txt).replace(/\{(\w+)\}/g, (_, k) => D.sacV(o[k], l));
 // ── 第 40 輪：煉金術師（遙控飛劍、地上的魔法陣、燃燒瓶、人體煉成）──
 // 全體＝主角＋夥伴＋召喚物；魔法陣＝國土煉成陣、比特幣煉成陣、燃燒區（第 42 輪後續：燃燒區也算）
 D.TREES.push({ id: 'alch', n: '煉金術師', icon: '⚗', desc: '普攻變成會分裂的遙控飛劍；在地上丟魔法陣和燃燒瓶削弱敵人；珍奶幫全體加速；人體煉成複製敵人去自爆' });

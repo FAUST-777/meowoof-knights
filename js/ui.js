@@ -647,6 +647,15 @@ function secret(code) {
   if (code === D.SECRET_CODE) { S.gold += 9999; for (const sp of D.PET_ORDER) if (!S.pets.some(p => p.sp === sp)) G.game.addPet(S, sp); UI.toast(t('🔮 神秘力量：金幣 +9999、每種貓狗都來了！')); }
   else if (code === D.SECRET_LV) { for (let i = 0; i < 10 && S.lv < D.LV_MAX; i++) { S.lv++; S.sp += D.SP_PER_LV; } UI.toast(t('🔮 神秘力量：等級提升！')); }
   else if (code === D.SECRET_ALL) { S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); S.hats = Object.keys(D.HATS); S.sp += 999; G.W.syncStable(); UI.toast(t('🔮 神秘力量：全部商品＋技能點 999 都送你！')); }
+  else if (code === D.SECRET_MAX) { // 第 60 輪：10250727
+    for (const id of Object.keys(D.SKILLS)) S.skills[id] = D.SKILL_MAX;
+    S.gold += 99999; S.cans += 99999;
+    S.armors = D.ARMOR_ORDER.slice(); S.lances = Object.keys(D.LANCES); S.swords = Object.keys(D.SWORDS); S.horses = Object.keys(D.HORSES); S.shields = Object.keys(D.SHIELDS); S.hats = Object.keys(D.HATS); G.W.syncStable();
+    S.house = true; S.wesUp = 1; (S.huang ||= { open: 0, sp: 0, hp: 0 }).open = 1; S.violaTp = 1; S.guildTp = 1; S.felyneGift = 1;
+    S.cards ||= {}; for (const id of Object.keys(D.CARDS)) S.cards[id] = { lv: D.CARD_MAX };
+    G.W.syncHouse(); if (G.W.relabel) G.W.relabel(); if (G.CB) G.CB.refresh();
+    UI.toast(t('🔮 神秘力量：技能全滿、💰＋🥫 99999、全部裝備、全部傳送點、Boss 卡全部強化滿！'));
+  }
   else { UI.toast(t('密碼不對')); return; }
   G.game.save(); UI.hud();
 }
