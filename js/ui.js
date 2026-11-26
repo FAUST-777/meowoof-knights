@@ -649,7 +649,7 @@ function secret(code) {
     for (const id of Object.keys(D.SKILLS)) S.skills[id] = D.SKILL_MAX;
     S.gold += 99999; S.cans += 99999;
     S.armors = D.ARMOR_ORDER.slice(); S.lances = releasedGear(D.LANCES); S.swords = releasedGear(D.SWORDS); S.horses = releasedGear(D.HORSES); S.shields = releasedGear(D.SHIELDS); S.hats = Object.keys(D.HATS); G.W.syncStable();
-    S.house = true; S.wesUp = 1; (S.huang ||= { open: 0, sp: 0, hp: 0 }).open = 1; S.violaTp = 1; S.guildTp = 1; S.felyneGift = 1;
+    S.house = true; S.wesUp = 1; (S.huang ||= { open: 0, sp: 0, hp: 0 }).open = 1; S.violaTp = 1; S.guildTp = 1; S.felyneGift = 1; S.jaktTp = 1;
     S.cards ||= {}; for (const id of Object.keys(D.CARDS)) S.cards[id] = { lv: D.CARD_MAX };
     G.W.syncHouse(); if (G.W.relabel) G.W.relabel(); if (G.CB) G.CB.refresh();
     UI.toast(t('🔮 神秘力量：技能全滿、💰＋🥫 99999、全部裝備、全部傳送點、Boss 卡全部強化滿！'));

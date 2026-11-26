@@ -227,6 +227,7 @@ function buildForest() {
   for (let i = 0, n = 0; i < 2200 && n < 330; i++) {
     const x = (R(i, 1) - 0.5) * 82, z = z0 + 2 + R(i, 2) * (124 - z0);
     if (Math.abs(x - F.pathX(z)) < 4.5 || Math.hypot(x - B.x, z - B.z) < 9) continue;
+    if (Math.hypot(x - D.PLACES.jakt.x, z - D.PLACES.jakt.z) < 4) continue; // 第 72 輪：傑克特站的空地
     // 每隔一段留一塊空地讓怪物站
     if (Math.abs(x - F.pathX(z)) < 12 && (Math.floor(z / 9) % 2) && Math.abs(x - F.pathX(z)) > 7) continue;
     spr(A.darkTree(i % 4), 4.2 + R(i, 3) * 1.8, x, z); n++;

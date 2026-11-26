@@ -21,6 +21,7 @@ FR.enter = function (k) {
   if (k === 'huang') { huang(); return true; }
   if (k === 'felyne' || k === 'hunter') { talk('felyne', 0); return true; }
   if (k === 'viola' || k === 'vgirl') { talk('viola', 0); return true; }
+  if (k === 'jakt') { talk('jakt', 0); return true; }
   return false;
 };
 
@@ -57,6 +58,7 @@ function buy(k) {
 // ── 對話（兩個人輪流講；講完送東西）────────────────────────────────────
 const TALK = {
   felyne: { L: () => D.FELYNE_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
+  jakt: { L: () => D.JAKT_TALK.map(l => ['惡魔獵人傑克特', l]), who: { '惡魔獵人傑克特': 'jakt' }, icon: { '惡魔獵人傑克特': '⚔' }, flag: 'jaktTp', end: '一起狩獵吧' },
   viola: { L: () => D.VIOLA_TALK, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: 'violaTp', end: '簽收！' },
 };
 function talk(k, i, force) {
@@ -78,6 +80,13 @@ function finish(k) {
     G.UI.modal(`<h2>🐱 ${t('愛路貓的禮物')}</h2><div class="story talk">${img(A.pet(sp, 0), 64)}<p>「${t('這隻小傢伙一直跟著我們，可是牠比較想當騎士喵。帶牠走吧喵！')}」<br><b>🐾 ${t('獲得 {n}！', { n: t(D.PETS[sp].n) })}</b><br>✨ ${t(D.MECH[D.PETS[sp].special])}<br>🐱 ${t('開啟傳送點：以後打開地圖點 🐱 就能直接回到愛路貓這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('謝謝你們')}</button></div>`);
   }
+  if (k === 'jakt') { // 第 72 輪：送任務道具「貓學派項鏈」＋開傳送點
+    if (S.jaktTp) { G.UI.closeModal(); return; }
+    S.jaktTp = 1; const Q = (S.qitems ||= {}); Q.catMedal = Math.max(1, Q.catMedal || 0); done();
+    const it = D.QUEST_ITEMS.catMedal;
+    G.UI.modal(`<h2>⚔ ${t('惡魔獵人的約定')}</h2><div class="story talk">${img(A.npc('jakt', 0), 64)}<p>「${t('以後有機會，我們一起去狩獵妖怪。')}」<br><b>${it.icon} ${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到。')}</small><br>⚔ ${t('開啟傳送點：以後打開地圖點 ⚔ 就能直接回到傑克特這裡。')}</p></div>
+      <div class="mbtns"><button class="btn gold" data-close>${t('一起狩獵吧')}</button></div>`);
+  }
   if (k === 'viola') {
     if (S.violaTp) { G.UI.closeModal(); return; }
     S.violaTp = 1; S.cans += D.VIOLA_CANS; done();
@@ -91,6 +100,11 @@ function again(k) {
     const [who, line] = D.FELYNE_TALK[Math.floor(Math.random() * D.FELYNE_TALK.length)];
     G.UI.modal(`<div class="story talk">${img(A.npc(who === '獵人' ? 'hunter' : 'felyne', 0), 60)}<p><b>${who === '獵人' ? '🗡' : '🐱'} ${t(who)}</b><br>「${t(line)}」</p></div>
       <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-fr="next:felyne:0">${t('從頭聽一次')}</button></div>`);
+    return;
+  }
+  if (k === 'jakt') {
+    G.UI.modal(`<div class="story talk">${img(A.npc('jakt', 0), 60)}<p><b>⚔ ${t('惡魔獵人傑克特')}</b><br>「${t(D.JAKT_LINES[Math.floor(Math.random() * D.JAKT_LINES.length)])}」</p></div>
+      <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-fr="next:jakt:0">${t('從頭聽一次')}</button></div>`);
     return;
   }
   const v = Math.random() < 0.5, L = v ? D.V_LINES : D.VIOLA_LINES;
