@@ -470,7 +470,7 @@ function reward(u) {
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
   if (m.boss && !u.dg) {
     const B = D.FOREST.bosses.find(b => b.id === u.mob) || D.QUEST_BOSSES.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180;
-    if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
+    if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; if (G.FR) G.FR.questKill(u.mob); }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
     if (G.RG) G.RG.spawnChest(u.mob, u.lv, u.x, u.z);                     // 第 27 輪：王死掉噴出寶箱
     const gd = D.GEAR_DROPS[u.mob] || (B && B.drop);                                         // 第 27 輪：第一次打倒會掉傳說裝備

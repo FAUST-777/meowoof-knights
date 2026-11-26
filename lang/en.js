@@ -1839,5 +1839,13 @@ Object.assign(G.I18N["en"], {
   "那條龍往火山的方向飛了。我們兩個打不過牠。": "The dragon flew toward the volcano. The two of us can't take it on.",
   "鸚鵡螺號鑰匙": "Nautilus Key",
   "黑騎士": "Black Knight",
-  "黑龍": "Black Dragon"
+  "黑龍": "Black Dragon",
+  "TSMC晶片": "TSMC Chip",
+  "從黑騎士空蕩蕩的盔甲頸部拔下來的晶片。": "A chip pulled from the neck of the Black Knight's empty armor.",
+  "一顆完整的晶片，上面是上古世紀人類的奈米工藝品。傳說可以提供人體煉成的材料。": "An intact chip—a piece of nanoscale craftsmanship from the humans of an ancient age. Legend says it can provide material for human transmutation.",
+  "黑騎士的盔甲「哐啷」一聲倒在地上……": "The Black Knight's armor crashes to the ground with a loud clang...",
+  "你掀開頭盔往裡面看——盔甲裡面是空的，什麼人都沒有。": "You lift the helmet and peer inside—the armor is empty. No one is there.",
+  "只有在頸部的位置，鑲嵌著一片還在微微發光的晶片。": "Only at the neck, a chip is embedded, still faintly glowing.",
+  "把晶片拔下來": "Pull out the chip",
+  "空蕩蕩的盔甲": "Empty Armor"
 });

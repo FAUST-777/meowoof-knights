@@ -30,7 +30,7 @@
 
 - 美術：GPT 的造型稿（`quest-boss-pose-preview.png`）縮成 1/5 去背，存在 `js/quest-boss-pixels.js`（併進 `G.BOSS_ANIMATIONS`，idle／walk／attack／hurt），`tools/check-boss-art.js` 也會檢查。
 - 四件裝備用 `hint: '??????'`：還沒拿到時，商店顯示「🏆 ??????」，不能買；全裝備密碼會給。
-- 任務道具 `D.QUEST_ITEMS`（`lore`＝在 騎士 → 📦 任務道具 點道具跳出的講解）：貓學派項鏈（傑克特）、狗學派項鏈（卡莉）、鸚鵡螺號鑰匙（船長）。對話邏輯在 `js/frontier.js`（`TALK`／`finish`／`kali()`／`again()`）。
+- 任務道具 `D.QUEST_ITEMS`（`lore`＝在 騎士 → 📦 任務道具 點道具跳出的講解）：貓學派項鏈（傑克特）、狗學派項鏈（卡莉）、鸚鵡螺號鑰匙（船長）、TSMC晶片（第一次打倒黑騎士，`FR.questKill`，`S.qs.chip`）。道具圖示是 GPT 畫的 36×36 PNG，嵌在 `js/quest-item-pixels.js`（`G.QUEST_ITEM_ART`，`UI.qicon(id, px)`；沒圖就用 `icon` emoji）。對話邏輯在 `js/frontier.js`（`TALK`／`finish`／`kali()`／`again()`）。
 
 ## 隱藏任務 Boss 場地
 

@@ -151,11 +151,13 @@ function npcTalk(k, gift) {
   modal(`<div class="story talk">${img(A.npc(k, 0), 56)}<p><b>${ic} ${t(P.n)}</b><br>「${line}」</p></div>${extra}<div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-npct="${k}">${t('再聊一下')}</button></div>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-npct]'); if (b) npcTalk(b.dataset.npct); });
+// 第 74 輪：任務道具圖示（有 GPT 畫的像素圖就用圖，沒有就用 emoji）
+UI.qicon = (id, px) => { const src = (G.QUEST_ITEM_ART || {})[id], it = D.QUEST_ITEMS[id] || {}; return src ? `<img class="qimg" src="${src}" style="width:${px}px;height:${px}px" alt="">` : (it.icon || '📦'); };
 // 第 73 輪：點任務道具 → 講解視窗
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-qitem]'); if (!b) return;
   const it = D.QUEST_ITEMS[b.dataset.qitem]; if (!it || !it.lore) return;
-  UI.modal(`<h2>${it.icon} ${t(it.n)}</h2><div class="qlore"><div class="qbig">${it.icon}</div><p>${t(it.lore)}</p><small class="dim">${t(it.desc || '')}</small></div>
+  UI.modal(`<h2>${t(it.n)}</h2><div class="qlore"><div class="qbig">${UI.qicon(b.dataset.qitem, 108)}</div><p>${t(it.lore)}</p><small class="dim">${t(it.desc || '')}</small></div>
     <div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
 });
 // 許願井：每 D.WELL_CD 秒可以搜一次，搜到特殊貓狗（一小格，有特殊機制）
@@ -501,7 +503,7 @@ function barClick(d) {
 function itemsHtml() {
   const own = Object.entries(G.S.qitems || {}).filter(([id, n]) => n > 0 && D.QUEST_ITEMS[id]);
   if (!own.length) return `<div class="kitems empty"><div class="kiempty">📦</div><b>${t('還沒有任務道具')}</b><small class="dim">${t('接任務、打倒王或探索地圖拿到的特殊道具會放在這裡。')}</small></div>`;
-  return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${it.icon || '📦'}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;
+  return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${UI.qicon(id, 40)}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;
 }
 function loadSet(spec) {
   const S = G.S, [k] = spec.split(':');

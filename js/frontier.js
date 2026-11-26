@@ -95,7 +95,7 @@ function finish(k) {
     if (S.jaktTp) { G.UI.closeModal(); return; }
     S.jaktTp = 1; const Q = (S.qitems ||= {}); Q.catMedal = Math.max(1, Q.catMedal || 0); done();
     const it = D.QUEST_ITEMS.catMedal;
-    G.UI.modal(`<h2>⚔ ${t('惡魔獵人的約定')}</h2><div class="story talk">${img(A.npc('jakt', 0), 64)}<p>「${t('以後有機會，我們一起去狩獵妖怪。')}」<br><b>${it.icon} ${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到。')}</small><br>⚔ ${t('開啟傳送點：以後打開地圖點 ⚔ 就能直接回到傑克特這裡。')}</p></div>
+    G.UI.modal(`<h2>⚔ ${t('惡魔獵人的約定')}</h2><div class="story talk">${img(A.npc('jakt', 0), 64)}<p>「${t('以後有機會，我們一起去狩獵妖怪。')}」<br><b>${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${G.UI.qicon('catMedal', 56)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到。')}</small><br>⚔ ${t('開啟傳送點：以後打開地圖點 ⚔ 就能直接回到傑克特這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('一起狩獵吧')}</button></div>`);
   }
   if (k === 'viola') {
@@ -108,9 +108,19 @@ function finish(k) {
 // 第 73 輪：送任務道具
 function giveItem(id, who, title) {
   const S = G.S, it = D.QUEST_ITEMS[id], Qi = (S.qitems ||= {}); Qi[id] = Math.max(1, Qi[id] || 0); done();
-  G.UI.modal(`<h2>${it.icon} ${title}</h2><div class="story talk">${img(A.npc(who, 0), 64)}<p><b>${it.icon} ${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${t(it.desc)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small></p></div>
+  G.UI.modal(`<h2>${title}</h2><div class="story talk">${who ? img(A.npc(who, 0), 64) : ''}<div class="qgift">${G.UI.qicon(id, 72)}</div><p><b>${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${t(it.desc)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small></p></div>
     <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
 }
+// 第 74 輪：任務 Boss 第一次倒下時的劇情（combat.js reward 呼叫）
+FR.questKill = function (id) {
+  const Q = (G.S.qs ||= {});
+  if (id === 'bknight' && !Q.chip) {
+    Q.chip = 1;
+    const L = D.BKNIGHT_CHIP;
+    setTimeout(() => G.UI.modal(`<h2>🛡 ${t('黑騎士')}</h2><div class="story"><p>${L.map(l => t(l)).join('<br>')}</p></div>
+      <div class="mbtns"><button class="btn gold" data-fr="chip">🔧 ${t('把晶片拔下來')}</button></div>`), 900);
+  }
+};
 // 卡莉：第一次聊→委託；打倒白龍王之後→謝禮；之後隨機一句
 function kali() {
   const Q = G.S.qs || {}, K = Q.kill || {};
@@ -154,5 +164,6 @@ document.addEventListener('click', e => {
   if (a === 'buy') buy(k);
   if (a === 'next') talk(k, +n, true);
   if (a === 'end') finish(k);
+  if (a === 'chip') giveItem('tsmcChip', null, t('空蕩蕩的盔甲'));
 });
 })();
