@@ -1508,7 +1508,7 @@ Object.assign(G.I18N["en"], {
 // 第 40 輪：召喚物技能、嗜血熊、煉金術師
 Object.assign(G.I18N["en"], {
   "主動：全體喝下半糖去冰珍珠奶茶，{d} 秒內移動速度 +{j}%、閃避 +{k}%、攻速 +{v}%（冷卻 {cd} 秒）": "Active: the whole squad drinks half-sugar, no-ice bubble tea. For {d}s: move speed +{j}%, dodge +{k}%, attack speed +{v}% ({cd}s cooldown)",
-  "主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 12 秒發射「巡弋飛彈」：傷害 +77%，破防 25% 持續 5 秒": "Active: print drones up to {d} (permanent until defeated). They shoot from range with {v}% of your attack. Every 12s they fire a Cruise Missile: +77% damage and Armor Break 25% for 5s",
+  "主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 5 秒發射「巡弋飛彈」：傷害 +77%，防禦再 -10% 持續 5 秒（可以跟其他破防疊加）": "Active: print drones up to {d} (permanent until defeated). They shoot from range with {v}% of your attack. Every 5s they fire a Cruise Missile: +77% damage and an extra -10% defense for 5s (stacks with other armor break)",
   "主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒": "Active: summon a tough Skeleton Dog (up to {d}, {v}% of your attack, very high HP, follows you forever). Every 4s it uses Doggy Dash: charges in and bites for +35% damage and poisons for 5s",
   "主動：召喚一隻紅眼大黑熊（永久，1 隻，攻擊力是你的 {v}%）：普攻吸血 {j}%，吸到的血平均分給熊、你、夥伴和全部召喚物；每 10 秒放「血荊棘」：全體 5 秒內反彈 30% 受到的傷害（近戰、遠程都反彈）、攻速 +20%": "Active: summon a red-eyed black bear (permanent, 1, {v}% of your attack). Its basic attacks leech {j}%, split evenly between the bear, you, your partner and all summons. Every 10s it casts Blood Thorns: for 5s the whole squad reflects 30% of damage taken (melee and ranged) and gets +20% attack speed",
   "主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%；蝙蝠從遠處攻擊，5% 機率讓敵人致盲": "Active: summon bats up to {d} (they follow you forever until defeated), each with {v}% of your attack. Bats attack from range and have a 5% chance to blind",
@@ -1713,7 +1713,7 @@ Object.assign(G.I18N["en"], {
   "反彈傷害 +{thorns}%": "Reflect damage +{thorns}%",
   "反轉術式": "Inverted Technique",
   "反轉術式！": "Inverted Technique!",
-  "大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦減半，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）": "Ultimate: from range, remove {v}% of the target's max HP, halve its defense for {d}s, and inflict \"Bubble Tea Attack\": it can't attack for {d}s and damage it takes spreads to other enemies within 12m (cooldown {cd}s)",
+  "大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦 -40%，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）": "Ultimate: from range, remove {v}% of the target's max HP, give it -40% defense for {d}s, and inflict \"Bubble Tea Attack\": it can't attack for {d}s and damage it takes spreads to other enemies within 12m (cooldown {cd}s)",
   "手搖飲發作！": "Bubble Tea Attack!",
   "技能冷卻 -{cdr}%、大招傷害 +{ultDmg}%": "Skill cooldown -{cdr}%, ultimate damage +{ultDmg}%",
   "攻速 +{aspd}%、吸血 +{leech}%": "Attack speed +{aspd}%, lifesteal +{leech}%",

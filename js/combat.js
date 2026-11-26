@@ -19,7 +19,7 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'weak', 'mark', 'vuln', 'drink']);   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink']);   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -274,7 +274,7 @@ const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem'
 const golemBuf = u => u.team === 0 && (u.owner || (mate && u === mate)) && units.some(x => x.type === 'golem' && x.alive && x.team === 0);
 // 第 47 輪：亡者大軍：全體（主角＋夥伴＋召喚物）攻速
 const isTeam = u => u.team === 0 && (u === P || u === mate || !!u.owner);
-const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
+const defOf = u => u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC') + sv(u, 'brkD')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);
 const bc = () => 0; // 第 60 輪：血源詛咒不再把吸血換成攻速／冷卻／暴擊（改成累積爆開，見 bcGain）
 const critRaw = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u);
@@ -614,13 +614,13 @@ function sacMslTick(u, dt) {
 // ── 第 40 輪：召喚物的技能 ─────────────────────────────────────────────
 //   石魔人「衝鋒」（8 秒）：傷害 +55%、撞暈 1.5 秒，衝鋒時給自己 25% 最大體力護盾、清掉負面狀態
 //   骷髏狗「狗狗爆衝」（4 秒）：衝過去咬，傷害 +35%、中毒 5 秒
-//   列印無人機「巡弋飛彈」（12 秒）：傷害 +77%、破防 25% 5 秒
+//   列印無人機「巡弋飛彈」（第 64 輪：5 秒）：傷害 +77%、破防 10% 5 秒（brkD，可疊加）
 //   嗜血熊「血荊棘」（10 秒）：全體 5 秒內反彈 30% 傷害（遠程也反彈）、攻速 +20%
 const SUM_SK = {
   golem: { cd: () => D.SUMMONS.golem.charge, n: '衝鋒！', col: '#bdbdbd', dash: (u, x) => { const r = hit(u, x, 1.55, { melee: true }); if (r && !r.miss) { x.stun = Math.max(x.stun, 1.5); float(x, t('暈眩！'), '#ffeb3b', true); } },
     start: u => { addShield(u, u.max * 0.25, 6); u.st = u.st.filter(b => !BAD.has(b.k)); } },
   skdog: { cd: () => 4, n: '狗狗爆衝！', col: '#e0e0e0', dash: (u, x) => { const r = hit(u, x, 1.35, { melee: true }); if (r && !r.miss && x.alive) addSt(x, 'poison', atkOf(u) * 0.2, 5, u); } },
-  pdrone: { cd: () => 12, n: '巡弋飛彈！', col: '#40c4ff', shot: (u, x) => missile(u, x, 'cruise', 0, y => { hit(u, y, 1.77); if (y.alive) { addSt(y, 'brk', 25, 5, u); float(y, t('破防！'), '#ff8a65'); } }) },
+  pdrone: { cd: () => 5, n: '巡弋飛彈！', col: '#40c4ff', shot: (u, x) => missile(u, x, 'cruise', 0, y => { hit(u, y, 1.77); if (y.alive) { addSt(y, 'brkD', 10, 5, u); float(y, t('破防！'), '#ff8a65'); } }) },
   bear: { cd: () => 10, n: '血荊棘！', col: '#ff5252', buff: u => { for (const x of allies(u)) { addSt(x, 'thornsP', 30, 5); addSt(x, 'refAll', 1, 5); addSt(x, 'aspdP', 20, 5); } fxRing(u, '#d50000'); } },
 };
 function sumSkill(u, dt) {
@@ -808,7 +808,7 @@ function cast(id, manual, c = P) {
       // 第 60 輪：削掉最大體力 3～7%、10 秒防禦減半、手搖飲發作（不能攻擊、受到的傷害擴散）
       face(c, tg); const cut = Math.round(tg.max * v / 100); if (tg.dummy) damage(tg, cut, c); else { tg.max = Math.max(1, tg.max - cut); tg.hp = Math.max(1, Math.min(tg.max, tg.hp - cut)); }
       float(tg, '-' + cut + ' MAX', '#ea80fc', true);
-      addSt(tg, 'brk', 50, d); addSt(tg, 'drink', 1, d); float(tg, t('手搖飲發作！'), '#ea80fc', true);
+      addSt(tg, 'brk', 40, d); addSt(tg, 'drink', 1, d); /* 第 64 輪：50→40% */ float(tg, t('手搖飲發作！'), '#ea80fc', true);
       fxRing(tg, '#aa00ff'); break;
     }
     // 第 38 輪：3D 列印

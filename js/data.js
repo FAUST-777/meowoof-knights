@@ -864,7 +864,7 @@ Object.assign(D.SKILLS, {
   m_para:  { tree: 'mad', row: 2, col: 0, n: '血源詛咒', type: 'passive', ps: 'bloodCurse', ps2: 'bcR', ps3: 'bcBleed', req: ['m_pain'], v: () => 1.1, v2: lp(9, 12, 0), v3: () => 1.1, desc: '被動：你、夥伴、召喚物都不能吸血；原本吸到的血累積起來，每 3 秒在你身邊 {v2} 公尺爆開，造成吸血量 ×{v} 的傷害；被打到的敵人身上的流血立刻結算（剩下的總傷害 ×{v3}），再掛上流血 10 秒' }, // 第 61 輪：×3→×1.1、結算 ×1.1、流血 50→10 秒
   m_rev:   { tree: 'mad', row: 2, col: 1, n: '反轉術式', type: 'passive', ps: 'lifeFlip', ps2: 'flipHeal', req: ['m_heal'], v: () => 30, v2: lp(5, 15, 0), desc: '被動：所有煉成陣（國土、比特幣）效果改成：場上每個陣讓我方全體閃避 +{v}%，放下時回復我方全體 {v2}% 體力；站在陣上的我方閃避最高 99%，超過的部分變成暴擊傷害' },
   m_rage:  { tree: 'mad', row: 2, col: 2, n: '失控暴走', type: 'passive', ps: 'berserk', req: ['m_swap'], v: lp(10, 100, 0), desc: '被動（反轉）：技能要花掉的體力改成給自己護盾，而且護盾 +{v}%；技能讓自己受到的傷害增加時（高槓桿、黑色星期五…），被打到就得到「增加的 %」× 最大體力的護盾（也 +{v}%，每 8 秒一次）' },
-  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(3, 7, 0), d: () => 10, desc: '大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦減半，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）' },
+  m_ult:   { tree: 'mad', row: 3, col: 1, n: '精神妨礙', type: 'active', ai: 'far', cd: 40, req: ['m_para', 'm_rev', 'm_rage'], v: lp(3, 7, 0), d: () => 10, desc: '大招：從遠處直接削掉目標 {v}% 最大體力，{d} 秒內防禦 -40%，並掛上「手搖飲發作」：{d} 秒不能攻擊，受到的傷害會擴散給 12 公尺內的其他敵人（冷卻 {cd} 秒）' },
   k_auto:  { tree: 'msl', row: 0, col: 0, n: '自動飛彈艙', type: 'passive', ps: 'autoMsl', v: l => 30 + 7 * l, desc: '被動：每 3 秒自動發射飛彈，打附近隨機一個敵人，造成攻擊力 {v}% 的傷害' },
   k_tox:   { tree: 'msl', row: 0, col: 1, n: '毒氣飛彈', type: 'active', ai: 'msl', cd: 8, v: l => 70 + 10 * l, d: l => 2 + Math.floor(l / 4), desc: '主動：發射 {d} 枚毒氣飛彈打不同的敵人，每枚 {v}% 傷害並讓牠中毒（冷卻 {cd} 秒）' },
   k_flash: { tree: 'msl', row: 0, col: 2, n: '閃光震撼彈', type: 'active', ai: 'msl', cd: 12, v: l => 20 + 3 * l, d: () => 5, desc: '主動：往 7 公尺內每個敵人丟一枚閃光彈：{d} 秒內致盲 {v}%、緩速 {v}%（冷卻 {cd} 秒）' },
@@ -882,7 +882,7 @@ D.TREES.push({ id: 'print', n: '3D列印', icon: '🖨', desc: '印出無人機�
 // ai：summonAll 還有召喚物沒補滿就放、teamShield 有召喚物或夥伴而且附近有敵人、pets 有召喚物或夥伴而且附近有敵人
 Object.assign(D.SKILLS, {
   p_crazy:  { tree: 'print', row: 0, col: 0, n: '瘋狂列印', type: 'active', ai: 'summonAll', cd: 20, v: lp(50, 90, 0), desc: '主動：開啟的體系裡學過的召喚物全部一次印出來、各自補到上限（技能不用放進技能列，包含 3D 列印的召喚物），能力是原本的 {v}%（冷卻 {cd} 秒）' },
-  p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: l => 25 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 12 秒發射「巡弋飛彈」：傷害 +77%，破防 25% 持續 5 秒' },
+  p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: l => 25 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 5 秒發射「巡弋飛彈」：傷害 +77%，防禦再 -10% 持續 5 秒（可以跟其他破防疊加）' }, // 第 64 輪
   p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: l => 30 + 3 * l, d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%' },
   p_patch:  { tree: 'print', row: 1, col: 0, n: '軟體更新', type: 'passive', ps: 'swHp', ps2: 'swRegen', req: ['p_crazy'], v: lp(10, 50, 0), v2: lp(1, 5, 0), jv: lp(1, 5, 0), desc: '被動：召喚物和夥伴體力 +{v}%，每秒回復 {j} 點體力' },
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
