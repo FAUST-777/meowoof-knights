@@ -161,7 +161,8 @@ function build() {
   buildGuild();
   buildForest();
   if (G.RG) G.RG.build();
-  G.OBS.build();
+  G.SC.capture('observatory', G.OBS.build);
+  G.SC.build();
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -241,12 +242,12 @@ function buildSwamp() {
   const pool = new T.MeshLambertMaterial({ color: 0x2f5650, transparent: true, opacity: 0.85 });
   for (let i = 0, n = 0; i < 200 && n < 26; i++) {
     const x = (R(i, 1) - 0.5) * 76, z = z0 + 3 + R(i, 2) * (z1 - z0 - 6), r = 1.5 + R(i, 3) * 2.5;
-    if (Math.abs(x - F.pathX(z)) < r + 2 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
+    if (Math.hypot(x - 36, z - 127) < r + 3 || Math.abs(x - F.pathX(z)) < r + 2 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
     const m = new T.Mesh(new T.CircleGeometry(r, 16), pool); m.rotation.x = -Math.PI / 2; m.scale.set(1.4, 1, 1); m.position.set(x, 0.016, z); scene.add(m); n++;
   }
   for (let i = 0, n = 0; i < 1200 && n < 120; i++) {
     const x = (R(i, 4) - 0.5) * 82, z = z0 + 1 + R(i, 5) * (z1 - z0 - 3);
-    if (Math.abs(x - F.pathX(z)) < 4.5 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
+    if (Math.hypot(x - 36, z - 127) < 4 || Math.abs(x - F.pathX(z)) < 4.5 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
     if (i % 3) { spr(A.reed(i % 2), 0.9 + R(i, 6) * 0.5, x, z); continue; }
     spr(A.deadTree(i % 2), 4 + R(i, 6) * 1.5, x, z); n++;
     solids.push({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 });
@@ -347,8 +348,8 @@ W.strays = strays;
 // ── 碰撞 ─────────────────────────────────────────────────────────────
 function blocked(x, z) {
   const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
-  const onDeck = G.OBS.contains(x, z);
-  if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!onDeck && !inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
+  const inSecretRoom = G.SC.roomAt(x, z);
+  if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!inSecretRoom && !inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
   else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.ICE.z1 : D.REEF.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
   else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
@@ -424,7 +425,10 @@ function input(cv) {
     const sh = ray.intersectObjects(strays.map(st => st.s), false)[0];
     if (sh) { goStray(strays.find(st => st.s === sh.object)); return; }
     // 2) 點到建築物
-    const bh = ray.intersectObjects(picks.map(p => p.obj), true)[0];
+    const bh = ray.intersectObjects(picks.map(p => p.obj), true).find(hit => {
+      for (let o = hit.object; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    });
     if (bh) { let o = bh.object; while (o && !picks.some(p => p.obj === o)) o = o.parent; const pk = picks.find(p => p.obj === o); if (pk) { goPlace(pk.place); return; } }
     if (!ray.ray.intersectPlane(plane, hit)) return;
     // 3) 點在貓狗旁邊（手機手指比較粗）
@@ -509,7 +513,9 @@ W.tick = function (dt) {
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機
-  const onDeck = G.OBS.contains(p.x, p.z);
+  const currentRoom = G.SC.roomAt(p.x, p.z);
+  G.SC.visibleRoom(currentRoom);
+  const onDeck = currentRoom === 'observatory' || currentRoom === 'crater';
   if (onDeck) {
     camera.position.set(p.x, 16, p.z + 27);
     camera.lookAt(p.x, 2.8, p.z - 12);
@@ -536,18 +542,21 @@ W.tick = function (dt) {
   }
   // 走到目的地 → 自動進商店／收養
   if (pending) {
-    const n = W.nearby();
+    const hidden = pending.type === 'place' && D.PLACES[pending.k]?.hiddenEntry ? D.PLACES[pending.k] : null;
+    const inReach = hidden && Math.hypot(p.x-hidden.door[0],p.z-hidden.door[1]) < 2.4;
+    const n = hidden ? (inReach ? pending : null) : W.nearby();
     if (n && ((pending.type === 'place' && n.type === 'place' && n.k === pending.k) || (pending.type === 'stray' && n.type === 'stray' && n.st === pending.st))) {
       const pd = pending; pending = null; target = null; if (G.UI) G.UI.autoAct(pd);
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  const dk = onDeck ? 0.06 : A.terrainAtmosphere(p.x, p.z);
+  const indoors = currentRoom === 'cargo' || currentRoom === 'lab';
+  const dk = onDeck ? 0.06 : indoors ? 0.16 : A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;
   const tintEl = W._dt || (W._dt = document.getElementById('darkTint')); if (tintEl) tintEl.style.opacity = (dk * 0.55).toFixed(2);
   scene.fog.near = 45 - dk * 25; scene.fog.far = 85 - dk * 35;
-  if (G.WX) G.WX.tick(dt, p);
+  if (G.WX) G.WX.tick(dt, p, indoors);
   renderer.render(scene, camera);
   placeLabels();
 };
@@ -557,7 +566,7 @@ function flipC(c) { if (!flipCache.has(c)) flipCache.set(c, A.flip(c)); return f
 // 離主角最近的互動點
 W.nearby = function () {
   const p = player.userData.pos;
-  for (const [k, pl] of Object.entries(D.PLACES)) if (Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
+  for (const [k, pl] of Object.entries(D.PLACES)) if (!pl.hiddenEntry && Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
   if (pending && pending.type === 'stray' && Math.hypot(p.x - pending.st.x, p.z - pending.st.z) < 1.8) return { type: 'stray', st: pending.st };
   for (const st of strays) if (Math.hypot(p.x - st.x, p.z - st.z) < 1.8) return { type: 'stray', st };
   return null;

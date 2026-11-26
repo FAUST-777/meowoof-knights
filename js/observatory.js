@@ -5,8 +5,6 @@ const { A, D, W } = G, T = window.THREE, O = G.OBS = {};
 const room = D.OBSERVATORY.room, px = A.px, rand = A.hash;
 const middle = (room.z0 + room.z1) / 2;
 
-O.contains = (x, z) => x > room.x0 && x < room.x1 && z > room.z0 && z < room.z1;
-
 function skyline() {
   const c = A.cv(480, 148), g = c.getContext('2d');
   const sky = [[137,158,181],[180,191,195],[229,200,166]];
@@ -73,22 +71,21 @@ function deckFloor(width, depth) {
   return c;
 }
 
-function makeLift(place, entrance) {
+function makeLift(place) {
   const frame = new T.Group(), x = place.x, z = place.z;
   const parts = [[0,0,0,3.6,3.7,.4,0x50656c],[-1.57,0,.25,.28,3.55,.42,0x9aacaa],
     [1.57,0,.25,.28,3.55,.42,0x9aacaa],[0,3.35,.25,3.3,.35,.48,0x9aacaa],
     [0,.16,.26,2.8,2.94,.08,0x6f898f],[0,.18,.34,.07,2.8,.07,0x364e58],
     [0,3.13,.39,.7,.15,.08,0xd7bc7e],[0,0,1.03,3.1,.13,1.22,0xb0a78f]];
   for (const [dx,y,dz,w,h,d,color] of parts) frame.add(W.box(x+dx,y,z+dz,w,h,d,color));
-  frame.name = entrance ? 'observatory-entrance' : 'observatory-exit';
+  frame.name = 'observatory-exit';
   W.scene.add(frame);
-  W.pickable(frame, entrance ? 'observatory' : 'observatoryExit');
+  W.pickable(frame, 'observatoryExit');
   W.solid({x0:x-1.7,x1:x+1.7,z0:z-.34,z1:z+.42});
   return frame;
 }
 
 O.build = function () {
-  makeLift(D.PLACES.observatory, true);
   const width = room.x1 - room.x0, depth = room.z1 - room.z0;
   W.box(0,-2.65,middle,width,2.6,depth,0x647a80);
   W.box(0,-.32,middle,width+.15,.28,depth+.15,0x9ca6a0);
@@ -123,17 +120,7 @@ O.build = function () {
     W.box(x,-13,z,w,h,d,[0x748990,0x8b989b,0x677d87][i%3]);
     W.box(x,-13+h,z,w*.94,.13,d*.94,0xa4aeab);
   }
-  makeLift(D.PLACES.observatoryExit, false);
+  makeLift(D.PLACES.observatoryExit);
 };
 
-O.travel = function (goingUp) {
-  const p = W.pos();
-  const source = D.PLACES[goingUp ? 'observatory' : 'observatoryExit'].door;
-  if (Math.hypot(p.x-source[0],p.z-source[1]) > 2.4) return;
-  const [x,z] = goingUp ? [0,room.z1-10] : D.PLACES.observatory.door;
-  W.teleport(x,z);
-  G.S.pos = {x,z};
-  G.game.save();
-  G.UI.hud();
-};
 })();

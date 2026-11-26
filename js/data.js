@@ -352,9 +352,30 @@ D.TIPS = [
 // ── 村莊 ─────────────────────────────────────────────────────────────
 // 建築位置（x, z）；door 是門口互動點
 D.OBSERVATORY = { room: { x0: -28, x1: 28, z0: -220, z1: -168 }, bossSpawn: [0, -202] };
+D.SECRET_SCENES = {
+  rooms: {
+    observatory: { ...D.OBSERVATORY, spawn: [0, -178], exit: 'observatoryExit' },
+    cargo: { room: { x0: -46, x1: 46, z0: -320, z1: -288 }, spawn: [-39, -304], bossSpawn: [34, -304], exit: 'cargoExit' },
+    crater: { room: { x0: -19, x1: 19, z0: -454, z1: -359 }, spawn: [0, -369], bossSpawn: [0, -441], exit: 'craterExit' },
+    lab: { room: { x0: -29, x1: 29, z0: -550, z1: -499 }, spawn: [0, -509], bossSpawn: [0, -538], exit: 'labExit' },
+  },
+  links: {
+    observatory: { room: 'observatory', entry: true }, observatoryExit: { returnTo: 'observatory' },
+    cargoEntrance: { room: 'cargo', entry: true }, cargoExit: { returnTo: 'cargoEntrance' },
+    craterEntrance: { room: 'crater', entry: true }, craterExit: { returnTo: 'craterEntrance' },
+    labEntrance: { room: 'lab', entry: true }, labExit: { returnTo: 'labEntrance' },
+  },
+  volcanoHit: { x: 99, z: 47, width: 20, height: 11, depth: 14 },
+};
 D.PLACES = {
-  observatory: { n: '台北 101 瞭望台', x: -58, z: -28.7, door: [-58, -26.6], small: true },
-  observatoryExit: { n: '搭電梯回城市遺跡', x: 0, z: -171, door: [0, -173.1], small: true },
+  observatory: { x: -58, z: -30, door: [-58, -26.6], nolabel: true, hiddenEntry: true },
+  cargoEntrance: { x: -70, z: 46, door: [-70, 48.5], nolabel: true, hiddenEntry: true },
+  craterEntrance: { x: 99, z: 47, door: [99, 40.2], nolabel: true, hiddenEntry: true },
+  labEntrance: { x: 36, z: 126, door: [36, 128], nolabel: true, hiddenEntry: true },
+  cargoExit: { n: '出口・返回飛船外', x: -43, z: -306, door: [-43, -304.2], small: true, icon: '🚪' },
+  craterExit: { n: '出口・下山', x: 0, z: -362, door: [0, -363.9], small: true, icon: '🚪' },
+  labExit: { n: '出口・返回沼澤', x: 0, z: -502, door: [0, -503.9], small: true, icon: '🚪' },
+  observatoryExit: { n: '出口・返回城市遺跡', x: 0, z: -171, door: [0, -173.1], small: true, icon: '🚪' },
 // npc＝門口 NPC 站的位置；door＝玩家跟 NPC 交易時站的位置（在 NPC 前面，不會貼著房子）
   smith: { n: '武器盔甲店', x: -12, z: -4, npc: [-12, -0.1], door: [-12, 1.4] },
   stable:{ n: '馬廄', x: 13, z: -4, npc: [9.3, -0.1], door: [9.3, 1.3] },

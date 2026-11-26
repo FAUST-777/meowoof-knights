@@ -46,21 +46,22 @@ WX.set = function (mode) { forced = mode; if (mode) cur = mode; else { cur = pic
 WX.cur = () => cur;
 WX.icon = () => D.WEATHER.icon[cur] || '';
 const col = new T.Color(), tmp = new T.Color(), DARK = new T.Color(0x1c2e22);
-WX.tick = function (dt, p) {
+WX.tick = function (dt, p, sheltered = false) {
   if (!ready) { init(); if (!ready) return; }
   if (!forced) { timer -= dt; if (timer <= 0) { cur = pick(cur); timer = rnd(); if (G.UI) G.UI.hud(); } }
-  const W = G.W, k = Math.min(1, dt * 0.6);
+  const W = G.W, k = Math.min(1, dt * 0.6), sceneWeather = sheltered ? 'clear' : cur;
   // 天空、霧、光線慢慢變
   const dk = W.dark || 0; // 黑暗森林：天空變暗綠、光線變弱
-  tmp.setHex(SKY[cur]).lerp(DARK, dk); W.scene.background.lerp(tmp, k); W.scene.fog.color.copy(W.scene.background);
-  const L = LIGHT[cur]; W.hemi.intensity += (L[0] * (1 - dk * 0.5) - W.hemi.intensity) * k; W.sun.intensity += (L[1] * (1 - dk * 0.6) - W.sun.intensity) * k;
+  tmp.setHex(SKY[sceneWeather]).lerp(DARK, dk); W.scene.background.lerp(tmp, k); W.scene.fog.color.copy(W.scene.background);
+  const L = LIGHT[sceneWeather]; W.hemi.intensity += (L[0] * (1 - dk * 0.5) - W.hemi.intensity) * k; W.sun.intensity += (L[1] * (1 - dk * 0.6) - W.sun.intensity) * k;
   // 積雪：下雪時慢慢變白，停了慢慢融化
   if (!tintEl) tintEl = document.getElementById('wxTint');
-  const tg = TINT[cur]; tint = tint.map((v, i) => v + (tg[i] - v) * k);
-  if (tintEl) tintEl.style.background = `rgba(${tint[0] | 0},${tint[1] | 0},${tint[2] | 0},${tint[3].toFixed(3)})`;
-  const sc = snowCover.material; sc.opacity += ((cur === 'snow' ? 0.5 : 0) - sc.opacity) * dt * (cur === 'snow' ? 0.04 : 0.08); snowCover.visible = sc.opacity > 0.01;
+  const tg = TINT[sceneWeather]; tint = tint.map((v, i) => v + (tg[i] - v) * k);
+  if (tintEl) tintEl.style.background = sheltered ? 'transparent' : `rgba(${tint[0] | 0},${tint[1] | 0},${tint[2] | 0},${tint[3].toFixed(3)})`;
+  const sc = snowCover.material; sc.opacity += ((cur === 'snow' ? 0.5 : 0) - sc.opacity) * dt * (cur === 'snow' ? 0.04 : 0.08); snowCover.visible = !sheltered && sc.opacity > 0.01;
   snowCover.position.x = p.x; snowCover.position.z = p.z;
   for (const [name, s] of Object.entries(sys)) {
+    if (sheltered) { s.pts.visible = false; continue; }
     const want = name === cur ? 1 : 0; s.op += (want - s.op) * Math.min(1, dt * 0.8);
     s.pts.visible = s.op > 0.02; s.pts.material.opacity = s.op * (name === 'rain' ? 0.7 : 0.95);
     if (!s.pts.visible) continue;

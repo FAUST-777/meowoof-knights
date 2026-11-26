@@ -165,7 +165,12 @@ function volcano() {
   const V = D.VOLC;
   ridge(V.z0, V.x0, V.x1, V.pass, A.lavaRock, 71, A.rock);
   // 大火山（遠遠的就看得到）
-  W.spr(A.volcanoBig(), 15, 99, V.z0 + 9); W.solid({ x0: 90, x1: 108, z0: V.z0 + 4, z1: V.z0 + 11 }); // 東北角（放在南邊會擋住鏡頭）
+  const volcano = W.spr(A.volcanoBig(), 15, 99, V.z0 + 9);
+  volcano.name = 'volcano-landmark';
+  const hit = D.SECRET_SCENES.volcanoHit;
+  G.SC.hitVolume('craterEntrance', hit.x, hit.z, hit.width, hit.height, hit.depth);
+  W.pickable(volcano, 'craterEntrance');
+  W.solid({ x0: 90, x1: 108, z0: V.z0 + 4, z1: V.z0 + 11 }); // 東北角（放在南邊會擋住鏡頭）
   const bosses = D.FOREST.bosses.filter(b => b.x > V.x0 && b.z > V.z0 && b.z < V.z1);
   const FE = D.PLACES.felyne, IP = D.ICE.pass;
   const busy = (x, z, r) => Math.abs(x - (V.pass[0] + V.pass[1]) / 2) < 7 && z < V.z0 + 8 || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || z < V.z0 + 14 && x > 86 || x < V.x0 + 2
@@ -267,7 +272,7 @@ function reef() {
   const Rf = D.REEF;
   ridge(Rf.z0, Rf.x0, Rf.x1, Rf.pass, v => A.coral(v * 2 + 1), 91, A.rock);
   // 薇歐拉的飛船（星際貨運最強配件組合）
-  const SH = D.VIOLA_SHIP, sh = W.spr(A.violaShip(), SH.h, SH.x, SH.z, 0.4); sh.userData.k = 'violaShip';
+  const SH = D.VIOLA_SHIP, sh = W.spr(A.violaShip(), SH.h, SH.x, SH.z, 0.4); sh.userData.k = 'violaShip'; W.pickable(sh, 'cargoEntrance');
   W.solid({ x0: SH.x - 6.2, x1: SH.x + 6.2, z0: SH.z - 1.2, z1: SH.z + 0.8 });
   const sw = new T.Mesh(new T.CircleGeometry(5, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })); sw.rotation.x = -Math.PI / 2; sw.scale.set(1.5, 0.5, 1); sw.position.set(SH.x, 0.03, SH.z); W.scene.add(sw);
   const VI = D.PLACES.viola;
@@ -296,7 +301,9 @@ function city() {
   // 地標
   const LM = [['tp101', -58, -30, 22, 1.6], ['cks', -90, 2, 10, 7], ['torii', -66, 8, 6.5, 0], ['colo', -80, -13, 8.5, 9], ['liberty', -102, -6, 15, 1.6]];
   for (const [k, x, z, h, r] of LM) {
-    W.spr(A.landmark(k), h, x, z).name = `landmark-${k}`;
+    const landmark = W.spr(A.landmark(k), h, x, z);
+    landmark.name = `landmark-${k}`;
+    if (k === 'tp101') W.pickable(landmark, 'observatory');
     if (r) W.solid({ x0: x - r, x1: x + r, z0: z - 1.2, z1: z + 0.6 });
     if (k === 'torii') for (const s of [-1, 1]) W.solid({ x0: x + s * 2.5 - 0.35, x1: x + s * 2.5 + 0.35, z0: z - 0.3, z1: z + 0.3 });
   }

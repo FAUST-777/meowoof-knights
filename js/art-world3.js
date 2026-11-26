@@ -84,13 +84,29 @@ A.ash = () => ground('ashg', '#6b625e', ['#5d5552', '#7a716c', '#635a56']);
 A.lavaRock = v => mk('lrock' + v, 22, 16, g => { blob(g, 11, 10, 10, 6, v % 2 ? '#3e322e' : '#4a3a35'); blob(g, 9, 7, 6, 3, v % 2 ? '#5d4b45' : '#66534c'); if (v !== 1) { line(g, 6, 11, 11, 9, 1, '#d84315'); px(g, 10, 9, 1, 1, GLOW); } }, '#140c0a');
 A.vent = () => mk('vent', 16, 12, g => { blob(g, 8, 9, 7, 3, '#2e211f'); px(g, 4, 9, 9, 1, LAVA); px(g, 7, 9, 2, 1, GLOW); blob(g, 6, 4, 2, 2, 'rgba(200,200,200,.55)'); blob(g, 10, 2, 2, 2, 'rgba(220,220,220,.45)'); }, null);
 // 大火山（背景地標）
-A.volcanoBig = () => mk('volcano', 96, 64, g => {
-  for (let y = 10; y < 64; y++) { const w = Math.round(16 + (y - 10) * 1.48); px(g, 48 - (w >> 1), y, w, 1, y < 16 ? '#3a2a26' : '#4e3b34'); }
-  for (let y = 18; y < 64; y += 2) { const w = Math.round(16 + (y - 10) * 1.48); px(g, 48 - (w >> 1) + 2, y, 3, 1, '#5d4840'); px(g, 48 + (w >> 1) - 6, y, 3, 1, '#3a2a26'); }
-  px(g, 40, 9, 16, 3, LAVA); px(g, 43, 8, 10, 2, GLOW);
-  line(g, 44, 11, 38, 30, 2, LAVA); line(g, 38, 30, 34, 50, 2, '#e65100'); line(g, 52, 11, 58, 26, 2, LAVA); line(g, 58, 26, 64, 44, 2, '#e65100'); line(g, 48, 12, 50, 36, 1, GLOW);
-  blob(g, 46, 5, 6, 3, 'rgba(120,110,110,.75)'); blob(g, 52, 1, 5, 2, 'rgba(150,140,140,.6)'); blob(g, 40, 2, 4, 2, 'rgba(150,140,140,.5)');
-}, '#140c0a');
+A.volcanoBig = () => mk('volcano-ridge', 128, 86, g => {
+  for (let y = 13; y < 85; y++) {
+    const span = (y-13)*.73, left = Math.max(1,Math.floor(54-span+Math.sin(y*.24)*2));
+    const right = Math.min(126,Math.floor(78+span+Math.sin(y*.18)*4));
+    for (let x = left; x <= right; x++) {
+      const split = 57+Math.sin(y*.12)*6, facet = Math.sin(x*.29+y*.24)+Math.sin(y*.45-x*.21);
+      const tones = x < split ? ['#62534e','#6b5850','#79655a'] : ['#4c4549','#57494a','#625250'];
+      px(g,x,y,1,1,tones[facet > .59 ? 2 : facet < -.68 ? 0 : 1]);
+    }
+  }
+  blob(g,65,15,16,6,'#403537'); blob(g,65,15,12,3,'#a3604d');
+  blob(g,65,14,10,2,'#e6a575');
+  const flows = [[[61,16],[55,25],[53,34],[45,42],[44,54],[37,64]],[[69,16],[72,26],[79,33],[82,45],[88,52],[87,63],[94,71]],[[66,18],[63,29],[65,39],[61,49]]];
+  for(const chain of flows) for(let i=1;i<chain.length;i++) {
+    const [x0,y0]=chain[i-1],[x1,y1]=chain[i];
+    line(g,x0,y0,x1,y1,i>3?2:3,'#a85746');
+    if(i<4) line(g,x0,y0,x1,y1,1,i===1?'#f6c181':'#df9068');
+  }
+  for(let i=0;i<22;i++) {
+    const x=46+Math.floor(hash(i,21,68)*35),y=3+Math.floor(hash(i,22,68)*14);
+    if(Math.abs(x-65)<17) px(g,x,y,1+i%4,1,i%3?'#93837d':'#c09880');
+  }
+}, '#332b2d');
 
 // ── 新的 NPC（面向玩家）─────────────────────────────────────────────
 const NPCS = {

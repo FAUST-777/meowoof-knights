@@ -42,11 +42,18 @@
 
 四隻各有站立、走路、攻擊的概念稿（`quest-boss-pose-preview.png`，本次交付圖），目前是造型參考，尚未轉為遊戲動畫或對應技能資料。
 
-## 台北 101 瞭望台任務戰場
+## 隱藏任務 Boss 場地
 
-- 城市遺跡的 `D.PLACES.observatory` 是塔底電梯，屋頂的 `D.PLACES.observatoryExit` 是下樓電梯。由 `G.OBS.travel` 切換地圖。
-- `D.OBSERVATORY.room` 是 56 × 52 的獨立高台（約四倍地牢），Boss 可用 `D.OBSERVATORY.bossSpawn`。`G.OBS.contains(x, z)` 可判斷是否位於場地。場地目前空置，待玩家確認劇情再配置任務 Boss 和裝備獎勵。
-- 接入任務 Boss 時，留意野外每格清理會移除距離玩家超過 46 的怪。任務戰應管理自己的 Boss 生命週期及入口／離場條件。
+四個場地由 `D.SECRET_SCENES.rooms`／`links` 管理，`G.SC.roomAt(x,z)` 判斷目前所在場地。入口只由刻意點擊場景物件觸發，請保留 `hiddenEntry` 與 `nolabel`。靠近入口不顯示互動提示，小地圖不揭露入口，只有各場地裡面有出口標記。
+
+| 場地 | 隱藏入口 | 戰場走向 |
+| --- | --- | --- |
+| 台北 101 瞭望台 | 點城市遺跡原有的 101 塔身；塔底沒有新增電梯 | 56 × 52，高台中央任務戰區 |
+| 飛船貨艙 | 點陸生珊瑚礁薇歐拉旁的原有飛船 | 左側登船 → 右側 Boss 區，沿路有異形卵 |
+| 火山口山脊 | 火山貼圖背面；`D.SECRET_SCENES.volcanoHit` 定義 20 × 14 的地面點擊範圍，高 11，刻意放大便於點擊 | 從下往上，山路盡頭是 Boss 區，兩側可見山下森林 |
+| 水晶實驗室 | 迷霧沼澤右上角的無標籤石砌地牢入口 | 穿過水晶與設備，往內側任務區 |
+
+各場地的 `spawn`、`bossSpawn` 和 `exit` 都已設定；場地目前不生成 Boss，待玩家確認劇情後再配對新 Boss 與裝備獎勵。接入時照任務管理 Boss 與獎勵生命週期，特別留意現有野外遠距清理判斷。
 
 ## 架構
 - `js/data.js` 數值文字 → `js/skills.js` 等級／技能點／靈氣（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）＋`js/art-mobs.js`（怪物、召喚物、家具、森林）→ `js/world.js` 3D 村莊＋黑暗森林＋自己的家外觀（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 騎馬衝鋒（G.J，2D 畫面）→ `js/combat.js` 即時戰鬥（G.CB：森林打怪＋競技場劍術比武）→ `js/home.js` 家裡（G.HM：擺家具、貓狗跑來跑去）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
