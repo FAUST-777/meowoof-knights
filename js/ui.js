@@ -609,19 +609,10 @@ function setName() {
   const v = $('#nameIn').value.trim(); if (!v) { UI.toast(t('名字不能空白')); return; }
   G.S.name = v.slice(0, 12); G.game.save(); story(0);
 }
-function storyPic(kind) {
-  const c = A.cv(120, 64), g = c.getContext('2d'), px = A.px;
-  px(g, 0, 0, 120, 64, '#cdeeff'); px(g, 0, 48, 120, 16, '#8fd36a');
-  if (kind === 'castle') { px(g, 40, 18, 40, 30, '#c5c9d3'); px(g, 34, 10, 12, 38, '#b0b6c3'); px(g, 74, 10, 12, 38, '#b0b6c3'); px(g, 55, 34, 10, 14, '#6d4c41'); px(g, 38, 4, 4, 6, '#e53935'); px(g, 78, 4, 4, 6, '#1e88e5'); for (let x = 40; x < 80; x += 6) px(g, x, 15, 4, 3, '#c5c9d3'); }
-  if (kind === 'sign') { g.drawImage(A.board(), 46, 22); g.drawImage(A.stray('calico', 0), 18, 40); g.drawImage(A.stray('shiba', 1), 80, 40); g.drawImage(A.stray('kitten', 0), 96, 42); }
-  if (kind === 'armor') { g.drawImage(A.knight({ body: '#a1887f', trim: '#6d4c41', ears: null, tail: null, plume: '#ff5a6e', tabard: '#4f8de0', human: true }, 0, 'stand'), 46, 14); g.drawImage(A.stray('loaf', 0), 20, 40); g.drawImage(A.stray('dachs', 1), 76, 42); }
-  if (kind === 'knight') { g.drawImage(A.knight(K.look(G.S), 0, 'stand'), 46, 14); for (let i = 0; i < 5; i++) px(g, 20 + i * 18, 6 + (i % 2) * 4, 3, 3, '#ffd54f'); }
-  return img(c, 150);
-}
 function story(i) {
   const s = D.STORY[i];
   if (!s) { closeModal(); G.S.story = 1; G.S.strayT = 15; G.game.save(); UI.hud(); UI.toast(t(D.TIPS[0])); setTimeout(() => UI.toast(t('先點右上角的騎士頭像 → 配置盔甲，把大家塞進去吧！')), 1200); return; }
-  modal(`<div class="story">${storyPic(s.pic)}<p>${t(s.t, { name: esc(G.S.name) })}</p></div><div class="mbtns"><button class="btn sm ghost" data-story="99">${t('跳過')}</button><button class="btn gold" data-story="${i + 1}">${i + 1 < D.STORY.length ? t('下一頁') : t('出發！')}</button></div>`, true);
+  modal(`<div class="story">${img(A.storyArt(s.pic, K.look(G.S)), 150)}<p>${t(s.t, { name: esc(G.S.name) })}</p></div><div class="mbtns"><button class="btn sm ghost" data-story="99">${t('跳過')}</button><button class="btn gold" data-story="${i + 1}">${i + 1 < D.STORY.length ? t('下一頁') : t('出發！')}</button></div>`, true);
 }
 
 // ── 設定 ─────────────────────────────────────────────────────────────
