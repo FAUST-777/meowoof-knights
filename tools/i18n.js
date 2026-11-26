@@ -21,6 +21,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
 }
 const list = [...keys].filter(k => CJK.test(k)).sort();
 require(path.join(ROOT, 'lang/en.js'));
+if (fs.existsSync(path.join(ROOT, 'lang/home-decor.js'))) require(path.join(ROOT, 'lang/home-decor.js')); // 第 65 輪：家園裝潢的翻譯另外放在這個檔
 const en = (G.I18N && G.I18N.en) || {};
 const missing = list.filter(k => en[k] == null);
 console.log('keys', list.length, 'en', Object.keys(en).length, 'missing', missing.length);
