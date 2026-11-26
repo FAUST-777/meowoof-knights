@@ -474,7 +474,7 @@ function reward(u) {
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
     if (G.RG) G.RG.spawnChest(u.mob, u.lv, u.x, u.z);                     // 第 27 輪：王死掉噴出寶箱
     const gd = D.GEAR_DROPS[u.mob] || (B && B.drop);                                         // 第 27 輪：第一次打倒會掉傳說裝備
-    if (gd) { const own = S[gd[0] + 's']; if (!own.includes(gd[1])) { own.push(gd[1]); if (gd[0] === 'horse') G.W.syncStable(); const it = G.J.legendItem(gd); float(u, '🏆 ' + t(it.n), '#ffd54f', true); G.UI.toast('🏆 ' + t('獲得傳說裝備：{n}！', { n: t(it.n) }) + '　' + t('到騎士 → 裝備換上')); G.game.save(); } }
+    if (gd) { const own = S[gd[0] + 's']; if (!own.includes(gd[1])) { own.push(gd[1]); if (gd[0] === 'horse') G.W.syncStable(); const it = G.J.legendItem(gd); float(u, '🏆 ' + t(it.n), '#ffd54f', true); G.UI.rewardToast(...gd); G.game.save(); } }
   }
   if (G.GD) G.GD.onKill(u.mob);
   if (G.RG) G.RG.guideOff();
