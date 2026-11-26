@@ -404,9 +404,11 @@ UI.armorAdds = function (st) {
     ${mech.length ? `<div>✨ ${mech.map(k => t(D.MECH[k])).join('、')}</div>` : ''}</div>`;
 };
 function knightHtml() {
-  const S = G.S, st = K.stats(S), tab = UI.tab.knight || 'look', np = UI.newPets(), seen = S.seen || {};
-  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['load', '📋 ' + t('技能列')]];
-  const body = { look: dollHtml, pets: petsHtml, gear: gearHtml, load: loadHtml }[tab]();
+  const S = G.S, st = K.stats(S), np = UI.newPets(), seen = S.seen || {};
+  // 第 66 輪：「技能列」分頁拿掉（技能樹裡有、自動施放在戰鬥技能列的 🤖），改成「任務道具」
+  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['items', '📦 ' + t('任務道具')]];
+  const views = { look: dollHtml, pets: petsHtml, gear: gearHtml, items: itemsHtml }, tab = views[UI.tab.knight] ? UI.tab.knight : 'look';
+  const body = views[tab]();
   return `<div class="kquick"><button class="btn gold ${seen.pack ? '' : 'blink'} ${np ? 'dot' : ''}" data-kgo="pack">🧩 ${t('配置盔甲')}<small>${np ? t('新貓狗 {n}', { n: np }) : Math.round(st.fill * 100) + '%'}</small></button><button class="btn ${S.sp ? 'gold dot' : ''}" data-kgo="tree">📜 ${t('技能樹')}<small>${S.sp ? t('技能點 {n}', { n: S.sp }) : 'Lv ' + S.lv}</small></button><button class="btn ${S.cardNew ? 'gold dot' : ''}" data-kgo="cards">🃏 ${t('Boss 卡')}<small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small></button></div>
     <div class="kst">${(F => `⚔${F.atk} 🛡${F.def} ❤${F.hp} ⚡+${F.aspd}% 💥${Math.round(F.crit)}%`)(G.CB && G.CB.player() ? G.CB.final(G.CB.player()).f : st)}　<button class="btn sm" data-kstat>📊 ${t('詳細能力值')}</button>　<span class="dim">${t('戰力')} ${K.power(st)}・${t('擊倒')} ${G.S.stats.kill || 0}・${t('救出')} 🐾${G.S.stats.rescue || 0}</span></div>
     <div class="tabs">${tabs.map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="knight:${k}">${n}</button>`).join('')}</div>${body}`;
@@ -486,10 +488,11 @@ function barClick(d) {
   if (d.bclear != null && UI.slotSel != null) { G.SK.clearSlot(S, UI.slotSel); UI.slotSel = null; }
   UI.refreshBar();
 }
-function loadHtml() {
-  const S = G.S;
-  return `<div class="krow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}<button class="btn sm gold" data-kgo="tree">📜 ${t('到技能樹拖技能進來')}</button></div>
-    <div class="krow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
+// 第 66 輪：任務道具（S.qitems＝{ 道具 id: 數量 }，道具資料在 D.QUEST_ITEMS；之後做任務時加進去）
+function itemsHtml() {
+  const own = Object.entries(G.S.qitems || {}).filter(([id, n]) => n > 0 && D.QUEST_ITEMS[id]);
+  if (!own.length) return `<div class="kitems empty"><div class="kiempty">📦</div><b>${t('還沒有任務道具')}</b><small class="dim">${t('接任務、打倒王或探索地圖拿到的特殊道具會放在這裡。')}</small></div>`;
+  return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row"><span class="emo">${it.icon || '📦'}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div></div>`; }).join('')}</div>`;
 }
 function loadSet(spec) {
   const S = G.S, [k] = spec.split(':');

@@ -778,6 +778,8 @@ Object.assign(D.MOBS, {
   rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, rescue: 1, poison: 0.2 },
   angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
 });
+// 第 66 輪：任務道具（騎士 → 📦 任務道具）。格式：id: { n: '名字', icon: '🗝', desc: '說明' }；玩家擁有的數量存在 S.qitems[id]
+D.QUEST_ITEMS = {};
 D.WORLD_BOSS_HP = 1.65;    // 第 63 輪：大世界的王體力 +65%（不含地牢、比武）
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
 Object.assign(D.CARDS, {
