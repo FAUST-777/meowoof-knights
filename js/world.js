@@ -158,6 +158,7 @@ function build() {
   spr(A.board(), 1.8, 2.4, -13.6);
   buildArena();
   buildHouse();
+  G.AIR.build();
   buildGuild();
   buildForest();
   if (G.RG) G.RG.build();
@@ -171,6 +172,7 @@ function build() {
     if (inVillage && !(Math.abs(x) > 18)) continue;
     if (Math.hypot(x, z + 27) < 17) continue;
     if (Math.hypot(x - P.exchange.x, z - P.exchange.z) < 5) continue;
+    if (Math.abs(x-P.airshipStation.x) < 8 && z > P.airshipStation.z-5 && z < P.airshipStation.z+7.5) continue;
     if (Math.hypot(x - D.PLACES.house.x, z - D.PLACES.house.z) < 8 || (x > 12 && Math.abs(z) < 3)) continue; // 自己的家、往家的路
     if (Math.hypot(x - D.PLACES.guild.x, z - D.PLACES.guild.z) < 8.5 || (x < -12 && Math.abs(z) < 3)) continue; // 冒險者公會、往公會的路
     if (z > 16 && Math.abs(x + 2) < 4) continue; // 往森林的路
@@ -312,7 +314,7 @@ W.relabel = function () {
     const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
-    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
+    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4), p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
@@ -522,6 +524,7 @@ W.tick = function (dt) {
     camera.position.set(p.x, 16, p.z + 27);
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
+  G.AIR.tick(dt);
   // 旗子、觀眾
   animT += dt;
   if (animT > 0.25) {
