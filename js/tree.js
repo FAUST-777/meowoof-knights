@@ -49,11 +49,11 @@ function renderTree() {
     <button class="btn sm" data-tclose>✕</button></div>
   <div class="tmain">
     <div class="tboard">
-      <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''} ${SK.on(S, tr.id) ? 'act' : 'off'}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span><small>${SK.on(S, tr.id) ? '✅' + t('開啟') : '💤'} ${SK.treePts(S, tr.id)}</small></button>`).join('')}</div>
+      <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''} ${SK.on(S, tr.id) ? 'act' : 'off'}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span><small>${SK.on(S, tr.id) ? '✅' : '💤'} ${SK.treePts(S, tr.id)}</small></button>`).join('')}</div>
       <div class="tbar"><b>⚔ ${t('技能列')}</b>${G.UI.barHtml()}</div>
       <div class="tdesc">${t(D.TREES.find(x => x.id === tree).desc)}</div>
       <div class="tctl"><button class="btn sm ${SK.on(S, tree) ? 'gold' : ''}" data-ttoggle>${SK.on(S, tree) ? '✅ ' + t('已開啟（點一下關閉）') : '💤 ' + t('開啟這個體系')}</button>
-        <button class="btn sm" data-tresetone ${spent ? '' : 'disabled'}>${t('重置技能')}</button></div>
+        <button class="btn sm" data-tresetone ${spent ? '' : 'disabled'}>${t('重置這棵樹（退回 {n} 點）', { n: spent })}</button></div>
       ${SK.on(S, tree) ? '' : `<div class="toffnote">${t('關閉中：點數會保留，但這棵樹的技能不會生效。最多同時開啟 {n} 個體系。', { n: D.TREE_ON_MAX })}</div>`}
       <div class="tcanvas ${SK.on(S, tree) ? '' : 'off'}" style="width:${OX + CW * 3 + 10}px;height:${OY + RH * 4}px">
         <svg width="${OX + CW * 3 + 10}" height="${OY + RH * 4}"><defs>

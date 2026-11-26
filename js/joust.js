@@ -191,11 +191,13 @@ function drawJoust(dt) {
     guard: Boolean(result?.blk && impact && M.pt < .35),
   });
   const orider = A.flip(A.rider(M.olook, 'black', fr, 'iron', riderMotion(hitO, M.res?.r1)));
+  const opad = orider.height - 59;
   const oo = orider.width - 38; // 翻轉後馬的位置要對齊
-  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -oo, -55); } else g.drawImage(orider, M.ox - oo, 49); g.restore();
+  g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -oo, -55 - opad); } else g.drawImage(orider, M.ox - oo, 49 - opad); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
   const me = A.rider(M.look, G.S.horse, fr, G.S.lance, riderMotion(hitM, M.res?.r2));
-  g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -55); } else g.drawImage(me, M.mx - 38, 89); g.restore();
+  const mpad = me.height - 59;
+  g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -55 - mpad); } else g.drawImage(me, M.mx - 38, 89 - mpad); g.restore();
   // 中毒層數
   if (M.op && M.op.poison > 0) { px(g, M.ox - 6, 50, 8, 8, ST_COL.poison); }
   if (M.me && M.me.poison > 0) { px(g, M.mx - 6, 92, 8, 8, ST_COL.poison); }

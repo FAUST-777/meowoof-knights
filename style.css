@@ -672,15 +672,3 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 /* 第 57 輪：夥伴的費洛蒙靈氣說明、生效中標籤 */
 .auranote { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: #fde7f3; border: 2px solid #f3b2dc; color: #8e3b6b; font-size: 13px; font-weight: 700; }
 .tag.aon { background: #c8f7d4; color: #1b5e20; border-color: #66bb6a; white-space: nowrap; }
-
-/* 第 60 輪：手機版技能樹上方的體系分頁大一點；開啟中的體系明顯一點（綠底＋綠框＋打勾） */
-.ttab.act { background: #24452c; border-color: #7bd389; color: #d9ffd9; box-shadow: inset 0 -3px 0 #7bd389, 0 0 8px rgba(123, 211, 137, .45); opacity: 1; }
-.ttab.act small { color: #a5f0b0; font-weight: 900; }
-.ttab.act.on { border-color: #ffd36b; color: #ffd36b; box-shadow: inset 0 -3px 0 #7bd389, 0 0 0 2px #7bd389, 0 0 10px rgba(255, 211, 107, .5); }
-.ttab.off { opacity: .55; filter: grayscale(.5); }
-.ttab.off.on { opacity: .9; filter: none; }
-@media (max-width: 760px) {
-  .ttabs { width: min(96vw, 520px); gap: 6px; padding-top: 3px; padding-bottom: 5px; }
-  .ttab { padding: 6px 9px; gap: 4px; border-radius: 8px; }
-  .ttab span { font-size: 13px; } .ttab small { font-size: 11px; }
-}

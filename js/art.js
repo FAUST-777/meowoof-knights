@@ -368,8 +368,13 @@ const HAT_PX = {
   // 天使環：橢圓形、離頭高一點（在 A.knight 裁切後才畫，畫布上方多留空間）
   halo:  { pair: false, at: 'halo', col: { a: '#ffe066', b: '#fff6c2' }, px: ['...oooooooo...', '.ooaabbbbaaoo.', 'oab........bao', '.ooaabbbbaaoo.', '...oooooooo...'] },
   lich:  { pair: false, at: 'crown', col: { a: '#4a4458', b: '#7e57c2', g: '#76ff03', c: '#d7ccc8' }, px: ['.o...o...o.', 'oco.ogo.oco', 'oaaoaaaoaao', 'obbbbgbbbbo', 'oaaaaaaaaao', '.ooooooooo.'] },
-  bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['oo.......', 'oco......', 'oaao.....', '.oaao....', '.obaao...', '..obaaoo.', '...obbaao', '....obbbo', '.....oooo'] },
+  bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...obbaaco', '....obbbao', '.....ooooo'] },
   frog:  { pair: true, at: 'frog', col: { a: '#ffffff', k: '#111111', g: '#43a047' }, px: ['.ggg.', 'gaaag', 'gakag', 'gaaag', '.ggg.'] },
+  doubleHalo: { at: 'halo', col: { a: '#ffe184', b: '#fff8d7' }, px: ['...oobbbbbboo...', '..oba......abo..', '...oobaaaaaoo...', '................', '...oobbbbbboo...', '.obba......abbo.', 'oba..........abo', '.oaabaaaaaabbao.', '...oooooooooo...'] },
+  berserker: { at: 'bigside', col: { a: '#d1aa76', b: '#79524c', c: '#fbe7bb', k: '#aa4d3d' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...okbaaco', '....okbbao', '.....ooooo'] },
+  foxHead: { at: 'hood', col: { a: '#e98140', b: '#754f52', c: '#fff1d8', k: '#372938' }, px: ['.oo...........oo.', '.obao.......oabo.', '.obaao.....oaabo.', '.oaaaoooooaaaoo..', 'oaaaaaaaaaaaaaao.', 'oaacaaaaaaaaacaao', 'occcakaaaaakaccco', '.occcccckcccccco.', '..occcccccccco...', '....ooooooooo....'] },
+  dogHead: { at: 'hood', col: { a: '#ce9763', b: '#916043', c: '#ffe5ba', k: '#3b2b30', d: '#eaa0a0' }, px: ['....ooooooooo....', '..ooaaaaaaaaaoo..', '.obaacccccaaaboo.', 'obbaaccccccaaabbo', 'obbaaccccccaaabbo', 'obbaakcccckaaabbo', '.obaaacccccaaabo.', '.ooaccckbcccaoo..', '...oacccdcccao...', '....ooooooooo....'] },
+  catHead: { at: 'hood', col: { a: '#e7d5ce', b: '#ee9ea9', c: '#fff0e7', k: '#40313b' }, px: ['..oo.........oo..', '.oaao.......oaao.', '.obaaaooooaaabao.', '.oaaaaccccaaaaoo.', 'oaaaacccccccaaaao', 'oaaccccccccccaaco', 'oaacckcccckcccaao', 'oaabcccccccccbaao', '.oaaccckbcccaaoo.', '..ooacckkccaooo..', '....ooooooooo....'] },
 };
 function drawSprite(g, rows, col, x, y, flip) {
   const w = rows[0].length;
@@ -378,7 +383,8 @@ function drawSprite(g, rows, col, x, y, flip) {
 function drawHat(g, id, hd) {
   const H = HAT_PX[id]; if (!H || !hd) return;
   const w = H.px[0].length, h = H.px.length;
-  if (H.at === 'halo') return; // 在 A.knight 裡畫
+  if (H.at === 'halo') return; // 飄浮頭飾在有留白的輸出畫布繪製
+  if (H.at === 'hood') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(2, hd.top - 4), false); return; }
   if (H.at === 'crown') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - 1), false); return; }
   if (H.at === 'bigside') { const y = Math.max(0, hd.top - 4); drawSprite(g, H.px, H.col, hd.x0 - w + 3, y, false); drawSprite(g, H.px, H.col, hd.x1 - 2, y, true); return; }
   if (H.at === 'frog') { px(g, hd.x0 + 1, hd.top, hd.x1 - hd.x0 - 1, 2, '#66bb6a'); const y = Math.max(0, hd.top - 4); drawSprite(g, H.px, H.col, hd.x0 + 1, y, false); drawSprite(g, H.px, H.col, hd.x1 - w, y, true); return; }
@@ -394,6 +400,7 @@ function bitmapPose(look, pose, frame, sword) {
   if(cache[key])return cache[key];
   const c=A.cv(48,40), g=c.getContext('2d'), RG=knightRegions(kind);
   const data=Uint8ClampedArray.from(RG.d);
+  const hood = HAT_PX[look.hat]?.at === 'hood';
   const rgb=hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];};
   const armor=rgb(look.body), shield=look.shield?rgb(look.shield):null, blade=sword?rgb(sword):null;
   const want={1:look.armorCol?rgb(look.armorCol):null,2:look.tabard?rgb(look.tabard):null,3:look.logoCol?rgb(look.logoCol):null,4:look.plume?rgb(look.plume):null,5:look.cape?rgb(look.cape):null};
@@ -401,6 +408,7 @@ function bitmapPose(look, pose, frame, sword) {
   for(let i=0;i<data.length;i+=4){
     if(!data[i+3])continue;
     const p=i/4, L=RG.lab[p], x=p%48, y=Math.floor(p/48);
+    if (hood && L === 4 && kind !== 'down') { data[i+3] = 0; continue; }
     const [r,gg,b]=data.subarray(i,i+3);
     const steel=b>=r+4&&Math.abs(gg-b)<26&&gg>65&&Math.max(r,gg,b)-Math.min(r,gg,b)<63;
     const weapon=blade&&steel&&((kind==='attack'&&x>=29&&y>=20&&y<=26)||(kind==='cast'&&x>=28&&y<=18));
@@ -459,13 +467,19 @@ function bitmapPose(look, pose, frame, sword) {
   c.hd=hd&&kind!=='down'?hd:null;
   return cache[key]=c;
 }
-A.HALO_PAD = 8;
+function haloPad(id) {
+  return id === 'doubleHalo' ? 14 : id === 'halo' ? 8 : 0;
+}
+function drawHalo(g, id, hd) {
+  const H = HAT_PX[id];
+  drawSprite(g, H.px, H.col, hd.cx - (H.px[0].length >> 1), Math.max(0, hd.ptop - haloPad(id) - 1), false);
+}
 A.knight = function (look, frame = 0, pose = 'idle') {
   frame = ((frame % 4) + 4) % 4;
   const key = 'kn' + JSON.stringify(look) + frame + pose;
   if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame);
-  const PAD = look.hat === 'halo' ? A.HALO_PAD : 0; // 天使環要飄高一點：畫布上面多留空間
+  const PAD = pose === 'down' ? 0 : haloPad(look.hat);
   const width = bitmap && pose === 'attack' && look.swordId ? 44 : 28;
   const c = A.cv(width, 36 + PAD), g = c.getContext('2d');
   if(bitmap){
@@ -473,7 +487,7 @@ A.knight = function (look, frame = 0, pose = 'idle') {
     g.drawImage(bitmap, x, 2, width, 36, 0, PAD, width, 36);
     const hd = bitmap.hd;
     c.hd = hd ? { x0: hd.x0 - x, x1: hd.x1 - x, top: hd.top - 2 + PAD, ptop: hd.ptop - 2 + PAD, cx: hd.cx - x } : null;
-    if (PAD && c.hd) { const H = HAT_PX.halo; drawSprite(g, H.px, H.col, c.hd.cx - (H.px[0].length >> 1), Math.max(0, c.hd.ptop - 9), false); }
+    if (PAD && c.hd) drawHalo(g, look.hat, c.hd);
     return cache[key]=c;
   }
   const tint=parseInt(look.body.slice(1),16);
@@ -683,7 +697,9 @@ function horseSeat(frame) {
 A.rider = function (look, hid, frame, lanceId, opt = {}) {
   const key = 'rider/' + JSON.stringify([look, hid, frame, lanceId, opt]);
   if (cache[key]) return cache[key];
-  const c = A.cv(90, 59), g = c.getContext('2d');
+  const pad = haloPad(look.hat);
+  const c = A.cv(90, 59 + pad), g = c.getContext('2d');
+  g.translate(0, pad);
   g.imageSmoothingEnabled = false;
   g.drawImage(A.horse(hid, frame), 7, 12);
   const shift = opt.recoil ? -3 : opt.charge ? 1 : 0;
@@ -692,7 +708,7 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
   const kn = A.knight(Object.assign({}, look, { noShield: true }), 0, 'ride');
   const kx = 7 + seat.x - 13 + shift, ky = 12 + seat.y + 3 - 31;
   px(g, kx + 12, ky + 27, 5, 9, sh(look.body, -0.25)); px(g, kx + 12, ky + 35, 7, 2, '#3b2a24'); // 垂在馬側的腿＋馬靴
-  g.drawImage(kn, 0, 0, 28, 31, kx, ky, 28, 31);
+  g.drawImage(kn, 0, 0, 28, 31 + pad, kx, ky - pad, 28, 31 + pad);
   if (lanceId) {
     const lance = A.mountGear('lance', lanceId), x = kx + 14;
     const y = ky + (opt.charge ? 21 : 23) + bob;
@@ -716,7 +732,14 @@ A.rider = function (look, hid, frame, lanceId, opt = {}) {
 A.fighter = function (look, pose, sword, frame = 0) {
   const key = 'ft' + JSON.stringify(look) + pose + sword + frame; if (cache[key]) return cache[key];
   const bitmap=bitmapPose(look,pose,frame,sword);
-  if(bitmap)return (cache[key] = bitmap); // 新盾牌已經在 bitmapPose 裡換上
+  if (bitmap) {
+    const pad = bitmap.hd ? haloPad(look.hat) : 0;
+    if (!pad) return (cache[key] = bitmap);
+    const c = A.cv(bitmap.width, bitmap.height + pad), g = c.getContext('2d');
+    g.drawImage(bitmap, 0, pad);
+    drawHalo(g, look.hat, { cx: bitmap.hd.cx, ptop: bitmap.hd.ptop + pad });
+    return (cache[key] = c);
+  }
   const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);
   const lean = pose === 'attack' ? 3 : pose === 'hurt' ? -3 : 0;
   if(pose==='down'){
