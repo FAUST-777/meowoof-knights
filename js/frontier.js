@@ -93,7 +93,9 @@ function finish(k) {
   if (k === 'vcargo') { if (Q.nautKey) { G.UI.closeModal(); return; } Q.nautKey = 1; giveItem('nautKey', 'viola', t('星際快遞的謝禮')); return; }
   if (k === 'jakt') { // 第 72 輪：送任務道具「貓學派項鏈」＋開傳送點
     if (S.jaktTp) { G.UI.closeModal(); return; }
-    S.jaktTp = 1; const Q = (S.qitems ||= {}); Q.catMedal = Math.max(1, Q.catMedal || 0); done();
+    S.jaktTp = 1; const Q = (S.qitems ||= {}), newItem = !Q.catMedal;
+    Q.catMedal = Math.max(1, Q.catMedal || 0); done();
+    if (newItem) G.UI.rewardToast('quest', 'catMedal');
     const it = D.QUEST_ITEMS.catMedal;
     G.UI.modal(`<h2>⚔ ${t('惡魔獵人的約定')}</h2><div class="story talk">${img(A.npc('jakt', 0), 64)}<p>「${t('以後有機會，我們一起去狩獵妖怪。')}」<br><b>${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${G.UI.qicon('catMedal', 56)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到。')}</small><br>⚔ ${t('開啟傳送點：以後打開地圖點 ⚔ 就能直接回到傑克特這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('一起狩獵吧')}</button></div>`);
@@ -107,7 +109,9 @@ function finish(k) {
 }
 // 第 73 輪：送任務道具
 function giveItem(id, who, title) {
-  const S = G.S, it = D.QUEST_ITEMS[id], Qi = (S.qitems ||= {}); Qi[id] = Math.max(1, Qi[id] || 0); done();
+  const S = G.S, it = D.QUEST_ITEMS[id], Qi = (S.qitems ||= {}), newItem = !Qi[id];
+  Qi[id] = Math.max(1, Qi[id] || 0); done();
+  if (newItem) G.UI.rewardToast('quest', id);
   G.UI.modal(`<h2>${title}</h2><div class="story talk">${who ? img(A.npc(who, 0), 64) : ''}<div class="qgift">${G.UI.qicon(id, 72)}</div><p><b>${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${t(it.desc)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small></p></div>
     <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
 }

@@ -153,6 +153,24 @@ function npcTalk(k, gift) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-npct]'); if (b) npcTalk(b.dataset.npct); });
 // 第 74 輪：任務道具圖示（有 GPT 畫的像素圖就用圖，沒有就用 emoji）
 UI.qicon = (id, px) => { const src = (G.QUEST_ITEM_ART || {})[id], it = D.QUEST_ITEMS[id] || {}; return src ? `<img class="qimg" src="${src}" style="width:${px}px;height:${px}px" alt="">` : (it.icon || '📦'); };
+// 獎勵發放後才呼叫；和一般文字提示分開，避免被同時出現的戰鬥提示擠掉。
+UI.rewardToast = function (type, id) {
+  const quest = type === 'quest';
+  const it = quest ? D.QUEST_ITEMS[id] : G.J.legendItem([type, id]);
+  if (!it) return;
+  const picture = quest ? UI.qicon(id, 46) : {
+    armor: gridPic, lance: lancePic, sword: swordPic,
+    horse: id => img(A.horse(id, 0), 40),
+    shield: id => img(A.mountGear('shield', id), 40),
+  }[type](id);
+  const title = t(quest ? '獲得任務道具「{n}」！' : '獲得傳說裝備：{n}！', { n: t(it.n) });
+  const hint = t(quest ? '在 騎士 → 📦 任務道具 可以看到。' : '到騎士 → 裝備換上');
+  const card = document.createElement('div');
+  card.className = 'reward-toast' + (quest ? ' quest-reward' : '');
+  card.innerHTML = `<span class="reward-picture" aria-hidden="true">${picture}</span><span class="reward-copy"><b>${esc(title)}</b><small>${esc(hint)}</small></span>`;
+  $('#rewardToasts').appendChild(card);
+  setTimeout(() => card.remove(), 4000);
+};
 // 第 73 輪：點任務道具 → 講解視窗
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-qitem]'); if (!b) return;

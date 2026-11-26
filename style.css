@@ -694,3 +694,15 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .qlore { text-align: center; } .qlore .qbig { font-size: 56px; line-height: 1.2; } .qlore p { text-align: left; line-height: 1.7; margin: 8px 0; }
 .kitems.empty { align-items: center; text-align: center; gap: 4px; padding: 26px 12px; border: 2px dashed #e0c9a6; border-radius: 12px; background: #fffaf0; }
 .kiempty { font-size: 40px; opacity: .55; }
+
+/* 獎勵通知在劇情視窗和戰鬥 HUD 之上，滑鼠與觸控可直通。 */
+#rewardToasts { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(66px, calc(env(safe-area-inset-top) + 58px)); z-index: 95; width: min(352px, calc(100vw - 24px)); display: grid; gap: 8px; pointer-events: none; }
+.reward-toast { display: flex; align-items: center; gap: 11px; padding: 9px 11px; background: #fff6e8; color: #49372e; border: 2px solid #ad8051; border-radius: 12px; box-shadow: 0 4px 14px #3223174a; animation: tin .2s ease; }
+.reward-toast.quest-reward { border-color: #78988d; }
+.reward-picture { display: grid; place-items: center; flex: 0 0 70px; min-height: 55px; background: #e9dbbf; border: 1px solid #c6ad82; border-radius: 8px; font-size: 25px; }
+.quest-reward .reward-picture { background: #e2e9d7; border-color: #a8b798; }
+.reward-picture img { max-width: 66px; max-height: 50px; object-fit: contain; image-rendering: pixelated; }
+.reward-copy { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.reward-copy b { font-size: 15px; line-height: 1.28; }
+.reward-copy small { color: #6a5446; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .reward-toast { animation: none; } }

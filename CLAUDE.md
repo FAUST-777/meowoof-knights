@@ -47,6 +47,12 @@
 
 各場地的 `spawn`、`bossSpawn` 和 `exit` 都已設定；任務 Boss 在 `bossSpawn` 生成（玩家進入該場地、距離 30 公尺內）。出口名牌只在所在場地顯示（`world.js` `placeLabels()` 比對 `SC.roomAt`）。
 
+## 任務道具圖示與獎勵通知
+
+- `js/quest-item-pixels.js` 的 `G.QUEST_ITEM_ART` 保存玩家核准的四張 36 × 36 透明像素圖。圖示 ID 是 `dogMedal`（狗學派項鏈）、`catMedal`（貓學派項鏈）、`nautKey`（鸚鵡螺號鑰匙）、`tsmcChip`（TSMC 晶片）。`D.QUEST_ITEMS` 對應說明，`S.qitems[id]` 存數量，`G.UI.qicon(id, px)` 共用於清單、說明與獎勵視窗。
+- 獎勵浮窗用 `G.UI.rewardToast(type, id)`，顯示圖片、名稱和騎士介面的查看位置，約 4 秒消失。Boss 裝備由 `combat.js` 的 `reward()` 在新裝備入庫後通知；任務物品由 `frontier.js` 在玩家實際領取且第一次入袋時通知，沿用既有任務與掉落規則。
+- 後續新增獎勵時，先完成實際發放，確認是新取得才呼叫浮窗。任務道具的 type 是 `quest`；裝備沿用 `armor`、`lance`、`sword`、`horse`、`shield`。
+
 ## 架構
 - `js/data.js` 數值文字 → `js/skills.js` 等級／技能點／靈氣（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）＋`js/art-mobs.js`（怪物、召喚物、家具、森林）→ `js/world.js` 3D 村莊＋黑暗森林＋自己的家外觀（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 騎馬衝鋒（G.J，2D 畫面）→ `js/combat.js` 即時戰鬥（G.CB：森林打怪＋競技場劍術比武）→ `js/home.js` 家裡（G.HM：擺家具、貓狗跑來跑去）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。
