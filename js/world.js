@@ -249,6 +249,7 @@ function buildSwamp() {
   for (let i = 0, n = 0; i < 1200 && n < 120; i++) {
     const x = (R(i, 4) - 0.5) * 82, z = z0 + 1 + R(i, 5) * (z1 - z0 - 3);
     if (Math.hypot(x - 36, z - 127) < 4 || Math.abs(x - F.pathX(z)) < 4.5 || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 9)) continue;
+    if (Math.hypot(x - D.PLACES.kali.x, z - D.PLACES.kali.z) < 4) continue; // 第 73 輪：卡莉站的地方
     if (i % 3) { spr(A.reed(i % 2), 0.9 + R(i, 6) * 0.5, x, z); continue; }
     spr(A.deadTree(i % 2), 4 + R(i, 6) * 1.5, x, z); n++;
     solids.push({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 });
@@ -311,7 +312,7 @@ W.relabel = function () {
     const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
-    W.labels.push({ el, v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) });
+    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, k === 'arena' ? 6 : p.small ? 2.6 : 5.4, p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
@@ -326,10 +327,10 @@ W.toScreen = function (x, y, z) {
   return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, ok: tmpV.z < 1 && Math.abs(tmpV.x) < 1.15 && Math.abs(tmpV.y) < 1.15 };
 };
 function placeLabels() {
-  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+  const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, pp = W.pos(), here = G.SC && G.SC.roomAt(pp.x, pp.z);
   for (const l of W.labels) {
     tmpV.copy(l.v).project(camera);
-    const ok = tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
+    const ok = (!l.room || l.room === here) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
     l.el.style.display = ok ? '' : 'none';
     if (ok) l.el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
   }

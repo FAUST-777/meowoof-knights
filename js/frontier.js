@@ -22,6 +22,7 @@ FR.enter = function (k) {
   if (k === 'felyne' || k === 'hunter') { talk('felyne', 0); return true; }
   if (k === 'viola' || k === 'vgirl') { talk('viola', 0); return true; }
   if (k === 'jakt') { talk('jakt', 0); return true; }
+  if (k === 'kali') { kali(); return true; }
   return false;
 };
 
@@ -59,6 +60,10 @@ function buy(k) {
 const TALK = {
   felyne: { L: () => D.FELYNE_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
   jakt: { L: () => D.JAKT_TALK.map(l => ['惡魔獵人傑克特', l]), who: { '惡魔獵人傑克特': 'jakt' }, icon: { '惡魔獵人傑克特': '⚔' }, flag: 'jaktTp', end: '一起狩獵吧' },
+  pig: { L: () => D.PIG_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: '_pig', end: '包在我身上' },
+  kali: { L: () => [...D.KALI_TALK.map(l => ['卡莉', l]), ...(G.S.jaktTp ? [['卡莉', D.KALI_JAKT]] : [])], who: { '卡莉': 'kali' }, icon: { '卡莉': '🗡' }, flag: '_kali', end: '交給我們' },
+  kaliThx: { L: () => D.KALI_THANKS.map(l => ['卡莉', l]), who: { '卡莉': 'kali' }, icon: { '卡莉': '🗡' }, flag: '_kaliThx', end: '謝謝妳' },
+  vcargo: { L: () => D.VIOLA_CARGO, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: '_vcargo', end: '收下鑰匙' },
   viola: { L: () => D.VIOLA_TALK, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: 'violaTp', end: '簽收！' },
 };
 function talk(k, i, force) {
@@ -80,6 +85,12 @@ function finish(k) {
     G.UI.modal(`<h2>🐱 ${t('愛路貓的禮物')}</h2><div class="story talk">${img(A.pet(sp, 0), 64)}<p>「${t('這隻小傢伙一直跟著我們，可是牠比較想當騎士喵。帶牠走吧喵！')}」<br><b>🐾 ${t('獲得 {n}！', { n: t(D.PETS[sp].n) })}</b><br>✨ ${t(D.MECH[D.PETS[sp].special])}<br>🐱 ${t('開啟傳送點：以後打開地圖點 🐱 就能直接回到愛路貓這裡。')}</p></div>
       <div class="mbtns"><button class="btn gold" data-close>${t('謝謝你們')}</button></div>`);
   }
+  // 第 73 輪：任務劇情
+  const Q = (S.qs ||= {}), K = Q.kill || {};
+  if (k === 'pig') { Q.pig = 1; done(); G.UI.closeModal(); G.UI.toast('🐷 ' + t('委託：從黑龍手上搶回火山豬')); return; }
+  if (k === 'kali') { Q.kali = 1; done(); G.UI.closeModal(); G.UI.toast('🗡 ' + t('委託：找到白龍王的實驗室，打倒牠')); return; }
+  if (k === 'kaliThx') { if (Q.dogMedal) { G.UI.closeModal(); return; } Q.dogMedal = 1; giveItem('dogMedal', 'kali', t('卡莉的謝禮')); return; }
+  if (k === 'vcargo') { if (Q.nautKey) { G.UI.closeModal(); return; } Q.nautKey = 1; giveItem('nautKey', 'viola', t('星際快遞的謝禮')); return; }
   if (k === 'jakt') { // 第 72 輪：送任務道具「貓學派項鏈」＋開傳送點
     if (S.jaktTp) { G.UI.closeModal(); return; }
     S.jaktTp = 1; const Q = (S.qitems ||= {}); Q.catMedal = Math.max(1, Q.catMedal || 0); done();
@@ -94,8 +105,32 @@ function finish(k) {
       <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
   }
 }
+// 第 73 輪：送任務道具
+function giveItem(id, who, title) {
+  const S = G.S, it = D.QUEST_ITEMS[id], Qi = (S.qitems ||= {}); Qi[id] = Math.max(1, Qi[id] || 0); done();
+  G.UI.modal(`<h2>${it.icon} ${title}</h2><div class="story talk">${img(A.npc(who, 0), 64)}<p><b>${it.icon} ${t('獲得任務道具「{n}」！', { n: t(it.n) })}</b><br>${t(it.desc)}<br><small class="dim">${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small></p></div>
+    <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
+}
+// 卡莉：第一次聊→委託；打倒白龍王之後→謝禮；之後隨機一句
+function kali() {
+  const Q = G.S.qs || {}, K = Q.kill || {};
+  if (!Q.kali) { talk('kali', 0, true); return; }
+  if (K.wdragon && !Q.dogMedal) { talk('kaliThx', 0, true); return; }
+  const L = Q.dogMedal ? D.KALI_LINES : D.KALI_WAIT;
+  G.UI.modal(`<div class="story talk">${img(A.npc('kali', 0), 60)}<p><b>🗡 ${t('卡莉')}</b><br>「${t(L[Math.floor(Math.random() * L.length)])}」</p></div>
+    <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-fr="next:kali:0">${t('從頭聽一次')}</button></div>`);
+}
 // 已經聊過：隨機一句
 function again(k) {
+  const Q = G.S.qs || {}, K = Q.kill || {};
+  if (k === 'felyne' && !Q.pig) { talk('pig', 0, true); return; }               // 第 73 輪：火山豬委託
+  if (k === 'viola' && K.tardi && !Q.nautKey) { talk('vcargo', 0, true); return; } // 第 73 輪：清完貨艙
+  if (k === 'felyne' && Math.random() < 0.6) {
+    const L = K.bdragon ? D.PIG_DONE : D.PIG_WAIT;
+    G.UI.modal(`<div class="story talk">${img(A.npc('felyne', 0), 60)}<p><b>🐱 ${t('愛路貓')}</b><br>「${t(L[Math.floor(Math.random() * L.length)])}」</p></div>
+      <div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-fr="next:${K.bdragon ? 'felyne' : 'pig'}:0">${t('從頭聽一次')}</button></div>`);
+    return;
+  }
   if (k === 'felyne') {
     const [who, line] = D.FELYNE_TALK[Math.floor(Math.random() * D.FELYNE_TALK.length)];
     G.UI.modal(`<div class="story talk">${img(A.npc(who === '獵人' ? 'hunter' : 'felyne', 0), 60)}<p><b>${who === '獵人' ? '🗡' : '🐱'} ${t(who)}</b><br>「${t(line)}」</p></div>

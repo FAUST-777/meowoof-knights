@@ -129,7 +129,7 @@ D.LANCES = {
   solar: { n: '黑金太陽矛', price: 950, atk: 12, aspd: 12, color: '#ffd27a', desc: '刻著太陽紋章的黑鋼長矛。' },
   longinus: { n: '傳說・龍基努斯之矛', price: 0, legend: true, from: 'thor', atk: 24, aspd: 22, color: '#c62828', desc: '從機器雷神機甲的核心拔出來的紅色長矛，兩股槍尖像螺旋一樣纏在一起。' },
   // aspd：攻擊速度 +%（平常戰鬥、騎馬衝鋒都有效）；atk 只加騎馬衝鋒
-  f91: { n: 'F-91 帝國軍長矛', price: 0, legend: true, pendingStory: true, atk: 37, aspd: 27, color: '#8798bf', desc: '傘形護盤朝向握柄，金色尖刺環繞護盤外緣。' },
+  f91: { n: 'F-91 帝國軍長矛', price: 0, legend: true, hint: '??????', atk: 37, aspd: 27, color: '#8798bf', desc: '傘形護盤朝向握柄，金色尖刺環繞護盤外緣。' },
 };
 D.SWORDS = {
   wood:  { n: '木劍', price: 0, atk: 1, color: '#c8a26b', desc: '練習用的。' },
@@ -137,7 +137,7 @@ D.SWORDS = {
   steel: { n: '精鋼騎士劍', price: 450, atk: 8, color: '#e3f2fd', desc: '劍身會反光，很帥。' },
   excal: { n: '傳說・石中劍', price: 0, legend: true, atk: 20, color: '#fff59d', desc: '騎馬衝鋒冠軍獎品。拔出來的時候貓狗們都歡呼了。' },
   chain: { n: '傳說・帝國鏈鋸劍', price: 0, legend: true, from: 'mspider', atk: 32, color: '#ff6d00', desc: '從機械大蜘蛛身上拆下來的鏈鋸劍，一按開關就嗡嗡作響。貓狗們都躲得遠遠的。' },
-  moonlight: { n: '月光大劍', price: 0, legend: true, pendingStory: true, atk: 37, color: '#78b8f1', desc: '藍光劍刃配上金色護手，中央鑲著紅寶石。' },
+  moonlight: { n: '月光大劍', price: 0, legend: true, hint: '??????', atk: 37, color: '#78b8f1', desc: '藍光劍刃配上金色護手，中央鑲著紅寶石。' },
 };
 // 盾牌：def 防禦、hp 體力、blk 格擋率%（格擋時傷害只剩 30%）
 D.SHIELDS = {
@@ -147,7 +147,7 @@ D.SHIELDS = {
   royal: { n: '金邊太陽盾', price: 950, def: 9, hp: 20, blk: 20, color: '#c79a2c', desc: '王國冠軍用的同款。' },
   aegis: { n: '傳說・獅心神盾', price: 0, legend: true, def: 16, hp: 40, blk: 25, color: '#ffd54f', desc: '騎馬衝鋒冠軍獎品。盾面上的獅子會對敵人吼。' },
   davinci: { n: '傳說・達文西融合獸之盾', price: 0, legend: true, from: 'lich', def: 24, hp: 70, blk: 30, color: '#8d6e63', desc: '巫妖王收藏的怪盾：齒輪、手稿和好幾種野獸的臉拼在一起，據說是天才發明家的作品。' },
-  blackdragon: { n: '黑龍盾', price: 0, legend: true, pendingStory: true, def: 26, hp: 100, blk: 32, color: '#373040', desc: '金邊黑鋼盾，中央刻著紅眼黑龍。' },
+  blackdragon: { n: '黑龍盾', price: 0, legend: true, hint: '??????', def: 26, hp: 100, blk: 32, color: '#373040', desc: '金邊黑鋼盾，中央刻著紅眼黑龍。' },
 };
 // ── 馬 ──────────────────────────────────────────────────────────────
 // move：走路速度 +%（主角和夥伴都有效；騎馬衝鋒時速度越快傷害越高）
@@ -159,7 +159,7 @@ D.HORSES = {
   pegasus:{ n: '傳說・天馬', price: 0, legend: true, move: 32, color: '#e8f4ff', mane: '#9ad0ff', desc: '騎馬衝鋒冠軍獎品。跑起來好像在飛。' },
   zhuahuang:{ n: '傳說・爪黃飛電', price: 0, legend: true, from: 'cerberus', move: 42, color: '#fafafa', mane: '#ffd54f', desc: '全身雪白、四隻蹄子金黃色的千里馬，據說以前是一位大將軍的愛馬。被機械三頭犬看守著。' },
   sandworm:{ n: '沙蟲', price: 0, legend: true, from: 'paul', move: 8, hp: 50, color: '#c98d5a', mane: '#a86a3e', desc: '沙丘的保羅送的小沙蟲。跑不快，但皮超厚：走路速度 +8%、體力 +50。' },
-  redhare: { n: '赤兔馬', price: 0, legend: true, pendingStory: true, move: 50, hp: 50, color: '#bd5644', mane: '#592e32', desc: '披著馬衣的赤紅駿馬。' },
+  redhare: { n: '赤兔馬', price: 0, legend: true, hint: '??????', move: 50, hp: 50, color: '#bd5644', mane: '#592e32', desc: '披著馬衣的赤紅駿馬。' },
 };
 
 // ── 比武大會 ─────────────────────────────────────────────────────────
@@ -807,8 +807,14 @@ Object.assign(D.MOBS, {
   angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
 });
 // 第 66 輪：任務道具（騎士 → 📦 任務道具）。格式：id: { n: '名字', icon: '🗝', desc: '說明' }；玩家擁有的數量存在 S.qitems[id]
+//   第 73 輪：lore＝點道具跳出的講解
 D.QUEST_ITEMS = {
-  catMedal: { n: '貓學派項鏈', icon: '🐱', desc: '惡魔獵人傑克特送的銀色項鏈，貓頭的眼睛會在妖怪靠近時微微發亮。「以後有機會，一起去狩獵妖怪。」' },
+  catMedal: { n: '貓學派項鏈', icon: '🐱', desc: '惡魔獵人傑克特送的銀色項鏈，貓頭的眼睛會在妖怪靠近時微微發亮。「以後有機會，一起去狩獵妖怪。」',
+    lore: '一隻可愛的貓頭項鍊。傳說是巫妖獵人學院的學派。貓學派注重臨床藥理，發明很多強化藥劑，幫助獵人晚上開 party 很有精神。' },
+  dogMedal: { n: '狗學派項鏈', icon: '🐶', desc: '卡莉送的狗頭項鏈，打倒白龍王的謝禮。',
+    lore: '一隻可愛的狗頭項鍊。傳說是巫妖獵人學院的學派。狗學派注重物理科學，發明很多無人機，提供獵人幫助。' },
+  nautKey: { n: '鸚鵡螺號鑰匙', icon: '🗝', desc: '星際快遞船長送的鑰匙，謝謝你清理了貨艙。',
+    lore: '據說是傳說詩篇《海底兩萬里》的冒險故事：有一艘鸚鵡螺號，以及船長尼莫在深海的冒險故事。不知道有沒有機會遇到鸚鵡螺號？' },
 };
 D.WORLD_BOSS_HP = 1.65;    // 第 63 輪：大世界的王體力 +65%（不含地牢、比武）
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
@@ -855,6 +861,53 @@ D.JAKT_LINES = [
   '銀劍砍妖怪，鋼劍砍人。你問我為什麼揹兩把？因為世界上兩種都很多。',
   '這片森林底下有東西在睡覺。最好別吵醒它。',
   '項鏈有震動的話，先別衝。觀察、準備、再動手。這就是獵人的做法。',
+];
+// ══ 第 73 輪：任務 Boss 劇情 ═══════════════════════════════════════════
+// 四隻任務 Boss：比大世界所有怪都強（大世界最強的巨大安康魚 Lv52 體力約 10 萬、攻擊約 1670）
+//   住在隱藏場地（D.SECRET_SCENES），走近就出現；第一次打倒掉 drop 的裝備，之後 respawn 秒再出現
+Object.assign(D.MOBS, {
+  bdragon: { n: '黑龍',       hp: 3300, atk: 84, def: 55, spd: 3.8, range: 6,   gap: 1.3, h: 3.4, ranged: '#b388ff', boss: true, quest: true, rescue: 1, poison: 0.2 },
+  bknight: { n: '黑騎士',     hp: 3100, atk: 90, def: 70, spd: 4.2, range: 2.8, gap: 1.0, h: 3.4, boss: true, quest: true, rescue: 1, thorns: 12, dodge: 10 },
+  wdragon: { n: '白龍王',     hp: 3800, atk: 86, def: 58, spd: 3.2, range: 5.5, gap: 1.3, h: 3.4, ranged: '#b3e5fc', boss: true, quest: true, rescue: 1, chill: 0.35 },
+  tardi:   { n: '星際水熊蟲', hp: 3500, atk: 82, def: 80, spd: 3.0, range: 6.5, gap: 1.3, h: 3.0, ranged: '#26e0ff', boss: true, quest: true, rescue: 1, blindHit: 20 },
+});
+D.QUEST_BOSSES = [
+  { id: 'bdragon', room: 'crater',      lv: 56, respawn: 360, drop: ['shield', 'blackdragon'] }, // 火山口山脊（點火山貼圖背面）
+  { id: 'bknight', room: 'observatory', lv: 56, respawn: 360, drop: ['lance', 'f91'] },          // 台北 101 瞭望台（點 101 塔身）
+  { id: 'wdragon', room: 'lab',         lv: 60, respawn: 400, drop: ['sword', 'moonlight'] },    // 水晶實驗室（迷霧沼澤右上角的地洞）
+  { id: 'tardi',   room: 'cargo',       lv: 58, respawn: 380, drop: ['horse', 'redhare'] },      // 飛船貨艙（點薇歐拉旁邊的飛船）
+];
+// 愛路貓的委託（跟愛路貓聊完送貓之後，再找她）：火山豬被黑龍抓走了；入口不提示，讓玩家自己找
+D.PIG_TALK = [
+  ['愛路貓', '喵嗚……騎士！你有看到一隻火山豬嗎？屁股會冒煙、跑起來咚咚咚的那種喵！'],
+  ['獵人', '牠是我們今晚的主菜。我已經磨好刀、生好火了。'],
+  ['愛路貓', '我追了牠一整個下午喵，結果天上突然飛下來一條黑龍，一把就把火山豬抓走了喵！'],
+  ['獵人', '那條龍往火山的方向飛了。我們兩個打不過牠。'],
+  ['愛路貓', '拜託你幫我們把火山豬搶回來喵！今晚的火山豬燉肉，分你一大碗喵！'],
+];
+D.PIG_WAIT = ['火山豬還在黑龍那邊喵……牠往火山飛過去了喵。', '火山豬最喜歡吃烤地瓜了喵……希望牠沒事喵。', '獵人已經把鍋子燒熱了喵，就差火山豬了喵！'];
+D.PIG_DONE = ['火山豬回來了喵！今晚有燉肉吃了喵！', '你打倒了黑龍？！……獵人說你比他還像獵人喵。', '燉肉還在燉喵，等等記得來吃喵～'];
+// 卡莉：迷霧沼澤最左下角；在追查異變的白龍王（邪惡實驗、場地就在沼澤裡）
+D.PLACES.kali = { n: '卡莉', x: -37, z: 167, npc: [-37, 167], door: [-37, 168.4], small: true, talk: true, h: 1.65, icon: '🗡' };
+D.KALI_TALK = [
+  '噓——小聲一點。你們是……穿盔甲的貓狗？算了，這片沼澤什麼怪東西都有。',
+  '我叫卡莉。我在追查一隻異變的白龍王。牠本來就很大，現在卻胖得不像話，還長出了六隻蜘蛛腳。',
+  '牠在做一些很邪惡的實驗。沼澤裡的青蛙、鱷魚，都是被牠抓去改造過的。',
+  '我追到這裡就跟丟了。牠的實驗室一定就在這片迷霧沼澤裡，只是入口藏起來了。',
+  '你們可以幫我找嗎？找到的話，替我把牠打倒。',
+];
+D.KALI_JAKT = '……傑克特？你見過他？那個老傢伙還在找我啊。……等這件事結束，我會去找他的。';
+D.KALI_WAIT = ['實驗室的入口一定在沼澤裡。仔細找找每個角落。', '白龍王怕光又怕冷……不，牠自己就是冷的。小心冰霧。', '我在這裡盯著，免得牠又抓走什麼東西。'];
+D.KALI_THANKS = [
+  '你們打倒白龍王了？！……那些被改造的東西，總算可以安息了。',
+  '謝謝你們。這個給你，狗學派的項鏈。是我在路上撿到的，我覺得它比較適合你們。',
+];
+D.KALI_LINES = ['我要去下一個地方了。也許哪天會在路上遇到你們。', '你們的盔甲真的會呼嚕叫耶。', '劍要練，但更重要的是知道什麼時候不要拔劍。'];
+// 星際快遞船長：打倒貨艙裡的星際水熊蟲之後再找她，送鸚鵡螺號鑰匙
+D.VIOLA_CARGO = [
+  ['星際快遞船長', '……等等，貨艙裡那隻東西不見了？你們進去把牠清掉了？！'],
+  ['V', '是水熊蟲。從冷凍貨櫃裡爬出來的，在真空裡也死不了。我們躲了整整三天。'],
+  ['星際快遞船長', '感謝你幫忙清理貨艙！這個收下吧——「鸚鵡螺號鑰匙」。是很久以前一位客人寄放的，說總有一天會有人來取。'],
 ];
 D.VIOLA_SHIP = { x: -70, z: 46, h: 5.2 };   // 薇歐拉身後的飛船（星際貨運最強配件組合的圖）
 // 皮衣老黃的神秘商店（城市遺跡）

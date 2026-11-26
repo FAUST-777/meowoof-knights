@@ -469,10 +469,11 @@ function reward(u) {
   const up = SK.gainXp(S, xp);
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
   if (m.boss && !u.dg) {
-    const B = D.FOREST.bosses.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180; G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
+    const B = D.FOREST.bosses.find(b => b.id === u.mob) || D.QUEST_BOSSES.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180;
+    if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
     if (G.RG) G.RG.spawnChest(u.mob, u.lv, u.x, u.z);                     // 第 27 輪：王死掉噴出寶箱
-    const gd = D.GEAR_DROPS[u.mob];                                         // 第 27 輪：第一次打倒會掉傳說裝備
+    const gd = D.GEAR_DROPS[u.mob] || (B && B.drop);                                         // 第 27 輪：第一次打倒會掉傳說裝備
     if (gd) { const own = S[gd[0] + 's']; if (!own.includes(gd[1])) { own.push(gd[1]); if (gd[0] === 'horse') G.W.syncStable(); const it = G.J.legendItem(gd); float(u, '🏆 ' + t(it.n), '#ffd54f', true); G.UI.toast('🏆 ' + t('獲得傳說裝備：{n}！', { n: t(it.n) }) + '　' + t('到騎士 → 裝備換上')); G.game.save(); } }
   }
   if (G.GD) G.GD.onKill(u.mob);
@@ -1092,7 +1093,14 @@ function forestTick(dt) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
     if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
   }
-  // 巫妖王：打起來之後會一直召喚殭屍和骷髏
+  // 第 73 輪：任務 Boss 住在隱藏場地裡，走近就出現（體力跟大世界王一樣 ×WORLD_BOSS_HP）
+  const room = G.SC && G.SC.roomAt(P.x, P.z);
+  for (const Q of D.QUEST_BOSSES) {
+    bossT[Q.id] = (bossT[Q.id] || 0) - dt; if (room !== Q.room) continue;
+    const [bx, bz] = D.SECRET_SCENES.rooms[Q.room].bossSpawn;
+    if (bossT[Q.id] <= 0 && Math.hypot(P.x - bx, P.z - bz) < 30 && !units.some(u => u.boss && u.mob === Q.id)) { const b = spawnMob(Q.id, Q.lv, bx, bz, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 14; G.UI.toast('⚠ ' + t('「{n}」出現了！', { n: t(D.MOBS[Q.id].n) })); bossT[Q.id] = 1e9; }
+  }
+    // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {
     const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg || has(u, 'silence')) continue; // 第 38 輪：沉默就叫不出來
     const mm = D.MOBS[u.mob], per = mm.sumN || 3, cap = mm.sumMax || 9; // 第 37 輪：死亡騎士一次叫 12 隻骷髏兵

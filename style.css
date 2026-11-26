@@ -687,5 +687,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* 第 66 輪：騎士 → 任務道具 */
 .kitems { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.kitems .qitem { cursor: pointer; } .kitems .qitem:active { transform: scale(.98); }
+.kitems .qmore { margin-left: auto; font-size: 18px; opacity: .7; }
+.qlore { text-align: center; } .qlore .qbig { font-size: 56px; line-height: 1.2; } .qlore p { text-align: left; line-height: 1.7; margin: 8px 0; }
 .kitems.empty { align-items: center; text-align: center; gap: 4px; padding: 26px 12px; border: 2px dashed #e0c9a6; border-radius: 12px; background: #fffaf0; }
 .kiempty { font-size: 40px; opacity: .55; }
