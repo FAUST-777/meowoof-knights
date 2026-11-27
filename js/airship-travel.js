@@ -1,4 +1,4 @@
-// 世界航線與運河城鎮。運河城鎮防守玩法待接入。
+// 世界航線與運河之都。第 90 輪：初始地圖叫「福爾摩沙鬼島」、第一座城叫「運河之都」；市長任務接湖中女神防衛戰（js/tower-defense.js）
 window.G = window.G || {};
 (function () {
 const {A, D, W} = G, T = window.THREE, t = (...args) => G.t(...args);
@@ -19,6 +19,8 @@ Object.assign(D.PLACES, {
 });
 
 const capitalName = '?????';
+const NAMES = { home: '福爾摩沙鬼島', canal: '運河之都' }; // 第 90 輪：飛過的地方才有名字
+const nameOf = id => NAMES[id] ? t(NAMES[id]) : capitalName;
 const destinations = [
   {id:'home', x:86, y:64, route:true},
   {id:'canal', x:25, y:40, route:true},
@@ -35,18 +37,18 @@ function showDestination(id, focus = false) {
   if (!selected) return;
   const thisPort = selected.id === here, available = !thisPort && selected.route;
   const state = thisPort ? '目前位置' : available ? '航線開放' : '目前站台整修，無法過去';
-  G.UI.modal(`<section class="air-atlas"><header><h2>${t('飛空艇世界地圖')}</h2><span>${t('目前位置')} · ${capitalName}</span></header>
+  G.UI.modal(`<section class="air-atlas"><header><h2>${t('飛空艇世界地圖')}</h2><span>${t('目前位置')} · ${nameOf(here)}</span></header>
     <div class="air-atlas-map"><img src="assets/airship-world-map.png" alt="${t('飛空艇世界地圖')}">
-    ${destinations.map(d => `<button type="button" title="${capitalName}" aria-label="${capitalName} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here ? `<small>${capitalName}</small>` : ''}</button>`).join('')}</div>
-    <footer><div aria-live="polite"><strong>${capitalName}</strong><span>${t(state)}</span></div>
-      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button><button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:capitalName})}</button></div></footer></section>`);
+    ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
+    <footer><div aria-live="polite"><strong>${nameOf(id)}</strong><span>${t(state)}</span></div>
+      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button><button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
   if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
 }
 AT.open = () => showDestination(current());
-function fly(id) {
+function fly(id, homeDoor = false) {
   if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel() || G.DG.active() || G.DJ.active()) return;
-  const station = D.PLACES.airshipStation.door;
-  const [x,z] = id === 'canal' ? arrival : [station[0], station[1]+1];
+  const station = D.PLACES.airshipStation.door, house = D.PLACES.house.door;
+  const [x,z] = id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
   G.UI.closeModal();
   G.CB.clearMobs();
   W.teleport(x,z);
@@ -57,7 +59,7 @@ function fly(id) {
   G.S.pos = {x,z};
   G.game.save();
   G.UI.hud();
-  G.UI.toast(t('抵達 {n}', {n: capitalName}));
+  G.UI.toast(t('抵達 {n}', {n: nameOf(id)}));
 }
 const lines = {
   canalBoatman:'沿河走可以找到橋。出門前記得看一眼水位，這裡的運河可比街道忙多了。',
@@ -68,7 +70,7 @@ const citizen = (id, body, buttons) => G.UI.modal(`<h2>${t(D.PLACES[id].n)}</h2>
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 AT.enter = id => {
   if (id === 'airshipStation' || id === 'canalDock') AT.open();
-  else if (id === 'canalMayor') citizen(id, '每年百鬼夜行，大批怪物都會進攻我們的城鎮。今年想請你幫我們安排戰略配置，分派人手守住橋梁和廣場。你願意幫忙嗎？',
+  else if (id === 'canalMayor') citizen(id, '每年百鬼夜行，大批怪物都會進攻我們的城鎮。今年怪物海直接湧向城外的湖──守護運河之都的湖中女神被困住了，她一個人擋不住！請你去湖邊營救她，幫她抵禦怪物海。你願意幫忙嗎？',
     `<button class="btn" data-at-mayor="later">${t('好 下次一定')}</button><button class="btn gold" data-at-mayor="start">${t('來吧 現在開打')}</button>`);
   else if (lines[id]) citizen(id, lines[id], close());
   else return false;
@@ -80,7 +82,8 @@ document.addEventListener('click', event => {
   if (button.dataset.atDest) showDestination(button.dataset.atDest, true);
   if (button.dataset.atFly) fly(button.dataset.atFly);
   if (button.dataset.atMayor === 'later') citizen('canalMayor','那就等你準備好了再來。橋上的守衛會先維持巡邏。', close());
-  if (button.dataset.atMayor === 'start') citizen('canalMayor','很好！我先召集居民到廣場。戰略配置與防守會在後續試玩開放。', close());
+  if (button.dataset.atMayor === 'start') G.TD.enter(); // 第 90 輪：湖中女神防衛戰
+  if (button.dataset.atHome) fly('home', true);
 });
 
 const portraits = {};
@@ -104,8 +107,8 @@ A.npc = (kind, frame = 0) => {
 const water = [], jets = [];
 const bridges = [-12, 1, 15], canals = [-15,15];
 AT.localMap = () => {
-  G.UI.modal(`<h2>${t('運河城鎮')} · ${capitalName}</h2><canvas class="canal-local-map" width="280" height="232" aria-label="${t('運河城鎮小地圖')}"></canvas>
-    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}</div>`);
+  G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="280" height="232" aria-label="${t('運河之都小地圖')}"></canvas>
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}<button class="btn gold" data-at-home="1">✈ ${t('飛回鬼島')}</button></div>`);
   const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d');
   const px = x => (x-room.x0)*4, pz = zz => (zz-room.z0)*4;
   g.fillStyle='#d6c6a9'; g.fillRect(0,0,280,232);
@@ -222,16 +225,19 @@ AT.build = () => {
   W.box(0,0,z(21.25),8.5,.24,3.3,'#967b64');
   W.box(0,2.75,z(22.6),5.6,.2,1.75,'#53717e');
   for(const x of [-2.6,2.6]) W.box(x,.12,z(22.6),.2,2.7,.2,'#705949');
+  // 第 90 輪：碼頭旁邊漂浮的飛空艇（在碼頭左後方，不擋 NPC）
+  dockShip = W.spr(G.AIR.zeppelin(), 3.6, -11, z(25.5), 3.2); dockShip.name = 'canal-zeppelin'; W.pickable(dockShip, 'canalDock');
   for(const [sp,x,zz] of [['kitten',-6,4],['shiba',7,7],['tabby',-23,-4],['husky',22,3],['tabby',-7,-3],['shiba',4,4]]) {
     if (!D.PETS[sp]) continue;
     W.spr(A.stray(sp,0),.88,x,z(zz)); W.shadow(x,z(zz),.3);
   }
 };
-let time=0;
+let time=0, dockShip=null;
 AT.tick = dt => {
   if (!AT.isTown()) return;
   time += dt;
   for(const map of water) map.offset.y = (time*.09)%1;
+  if (dockShip) { dockShip.position.y = 3.2 + Math.sin(time*1.2)*.3; dockShip.position.x = -11 + Math.sin(time*.7)*.25; dockShip.material.rotation = Math.sin(time*.8)*.015; }
   jets.forEach((drop,i)=>{
     const a=i*Math.PI/8,q=(time*1.3+(i%4)*.22)%1,r=.32+q*2;
     drop.position.set(Math.cos(a)*r,1.1+Math.sin(q*Math.PI)*1.35-q*.64,z(Math.sin(a)*r));

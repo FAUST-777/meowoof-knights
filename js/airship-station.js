@@ -38,6 +38,7 @@ function zeppelin() {
   return c;
 }
 
+station.zeppelin = zeppelin; // 第 90 輪：運河之都碼頭也停一台
 station.build = function () {
   const p=D.PLACES.airshipStation, {x,z}=p;
   const platform=A.cv(96,56),g=platform.getContext('2d');

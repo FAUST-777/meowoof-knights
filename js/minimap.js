@@ -17,6 +17,7 @@ const TP = () => [
   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
 ];
 MM.open = function () {
+  if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; } // 第 90 輪
   if (G.AT.isTown()) { G.AT.localMap(); return; }
   root = document.getElementById('minimap'); root.hidden = false;
   const H = Z1() - Z0, W = X1 - X0;

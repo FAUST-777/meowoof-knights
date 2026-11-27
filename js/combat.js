@@ -17,9 +17,10 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 
 // ── 小工具 ───────────────────────────────────────────────────────────
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const rb = () => (G.TD && G.TD.rangeBonus ? G.TD.rangeBonus() : 0); // 第 90 輪：看破之眼齋藤：全體攻擊距離 +4
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink']);   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root']); // 第 90 輪：root 不能移動（駭客石川）   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -309,7 +310,7 @@ const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 const flipZones = () => (P && P.ps && P.ps.lifeFlip ? zones.filter(zn => zn.kind !== 'fire') : []);
 const dodgeRaw = u => ((u.syncRatio ? dodgeOf(P) * u.syncRatio + pp('campaignDodge') + pp('mateDodge') : u.dodge) + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u) + (u.team === 0 ? flipZones().length * ((P.ps && P.ps.lifeFlip) || 0) : 0);
 const onFlipZone = u => u.team === 0 && flipZones().some(zn => dist(u, zn) < zn.r);
-const dodgeOf = u => Math.min(onFlipZone(u) ? 99 : 60, dodgeRaw(u));
+const dodgeOf = u => Math.min(onFlipZone(u) ? 99 : u.capD || 60, dodgeRaw(u)); // 第 90 輪：capD 暗刀帕茲閃避上限 87
 const dodgeOver = u => (onFlipZone(u) ? Math.max(0, dodgeRaw(u) - 99) : 0);
 const thornsOf = u => has(u, 'noThorn') ? 0 : ((u.syncRatio ? thornsOf(P) * u.syncRatio : u.thorns) + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
 const leechOf = u => (u.syncRatio ? leechOf(P) * u.syncRatio : u.leech) + dynLeech(u) + nsv(u, 'leech');
@@ -344,7 +345,7 @@ CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && 
 let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
 function blockOf(u) {
   const bonus = u.team === 0 && u.kind === 'summon' && jacketOn() ? 37 : 0;
-  return Math.min(75, (u.syncRatio ? (blockOf(P) - sqPs('girlBlk')) * u.syncRatio + pp('mateBlk') : u.blk) * x2(u) + (u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0) + bonus);
+  return Math.min(u.capB || 75, (u.syncRatio ? (blockOf(P) - sqPs('girlBlk')) * u.syncRatio + pp('mateBlk') : u.blk) * x2(u) + (u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0) + bonus);
 }
 function removeEffectCompanion(unit) {
   for (const summon of units.filter(u => u.owner === unit)) removeUnit(summon);
@@ -540,6 +541,7 @@ function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
+  if (u.tdKind) { if (G.TD) G.TD.onDie(u); return; } // 第 90 輪：女神、公安99課
   if (u.syncRatio) {
     if (pp('otBoom')) otBoom(u);
     removeEffectCompanion(u);
@@ -602,6 +604,7 @@ function rescue(u, m) {
 function playerDown() {
   if (duel) { P.hp = 0; P.pose = 'down'; duelEnd(false); return; }
   if (G.DG && G.DG.active()) { for (const u of units.slice()) if (u.owner) removeUnit(u); P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.DG.fail(); return; }
+  if (G.TD && G.TD.active()) { P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.TD.playerDown(); return; } // 第 90 輪：防衛戰倒下 → 女神把你救回身邊
   if (G.DJ && G.DJ.active()) { P.hp = P.max; P.st = []; float(P, t('訓練中不會倒下'), '#69f0ae', true); return; } // 第 48 輪
   G.UI.toast(t('你倒下了……貓狗們合力把你拖回家'));
   CB.clearZones();
@@ -1016,7 +1019,7 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
 }
 
 // ── 移動與 AI ────────────────────────────────────────────────────────
-const heavy = u => !!(u.boss || u.kind === 'duelist' || (u.mob && D.MOBS[u.mob] && (D.MOBS[u.mob].boss || D.MOBS[u.mob].spd === 0))); // 第 84 輪：食人花（不會動）也推不動
+const heavy = u => !!(u.fixed || u.boss || u.kind === 'duelist' || (u.mob && D.MOBS[u.mob] && (D.MOBS[u.mob].boss || D.MOBS[u.mob].spd === 0))); // 第 84 輪：食人花（不會動）也推不動
 function shove(u, ex, ez) {
   const nx = u.x + ex, nz = u.z + ez;
   if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return; }
@@ -1106,10 +1109,11 @@ function hunterSkill(u, target) {
 function unitAI(u, dt) {
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
   if (u.stun > 0) { u.stun -= dt; return; }
+  if (u.tdAI) { u.tdAI(u, dt); return; } // 第 90 輪：湖中女神防衛戰（防禦塔、公安99課、女神）
   u.t -= dt;
   let tg = null;
   if (u.kind === 'mob' || u.kind === 'duelist') {
-    if (u.kind === 'mob' && dist(u, u.home) > 22) { u.tg = null; u.leash = true; }
+    if (u.kind === 'mob' && !u.td && dist(u, u.home) > 22) { u.tg = null; u.leash = true; }
     if (u.leash) { if (!stepTo(u, u.home.x, u.home.z, dt * 1.5, 0.5)) { u.leash = false; u.hp = u.max; } else return; }
     const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     const nearbyCompanion = () => companions().find(ally => dist(u, ally) < (u.aggro || 8) + 6);
@@ -1122,7 +1126,7 @@ function unitAI(u, dt) {
     else if (u.kind === 'mob' && awayOn() && (tg = nearestSummon(u, (u.aggro || 8) + 4))) u.tg = tg; // 第 38 輪：我不在家：先打召喚物
     else {
       if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
-      if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; }
+      if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }
     if (!tg) { wander(u, dt); return; }
@@ -1159,7 +1163,7 @@ function unitAI(u, dt) {
     }
   } else return;
   const d = dist(u, tg), rr = u.range + (tg.rad || 0);
-  if (d > rr) { u.moving = stepTo(u, tg.x, tg.z, dt, rr * 0.85); }
+  if (d > rr) { u.moving = has(u, 'root') ? false : stepTo(u, tg.x, tg.z, dt, rr * 0.85); }
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
 }
 // 第 38 輪：救護無人機：每 N 秒治療附近體力比例最低的隊友
@@ -1184,7 +1188,7 @@ function mateAI(u, dt) {
   const dP = dist(u, P);
   if (dP > 30 && !duel) { u.x = P.x - 1.2; u.z = P.z + 0.6; }
   if (!tg || dP > R_) { u.moving = dP > 2.4 ? stepTo(u, P.x - 1.2 * (P.face || 1), P.z + 0.6, dt, 0.4) : false; if (!tg) return; }
-  if (tg && dist(u, tg) > u.range + (tg.rad || 0)) u.moving = stepTo(u, tg.x, tg.z, dt, (u.range + (tg.rad || 0)) * 0.85);
+  if (tg && dist(u, tg) > u.range + rb() + (tg.rad || 0)) u.moving = stepTo(u, tg.x, tg.z, dt, (u.range + rb() + (tg.rad || 0)) * 0.85);
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
   u.castT = (u.castT || 0) - dt;
   if (u.castT <= 0) { u.castT = 0.6; autoCast(u, G.GD.mateBar()); } // 夥伴：只放自選的 3 個主動技能
@@ -1209,14 +1213,14 @@ function playerAI(dt) {
     P.moving = d > P.range + (tg.rad || 0) ? stepTo(P, tg.x, tg.z, dt, (P.range + (tg.rad || 0)) * 0.85) : false;
     G.W.teleport(P.x, P.z);
   }
-  if (tg && canAct && dist(P, tg) <= P.range + 0.3 + (tg.rad || 0) && P.t <= 0) attack(P, tg);
+  if (tg && canAct && dist(P, tg) <= P.range + rb() + 0.3 + (tg.rad || 0) && P.t <= 0) attack(P, tg);
   castT -= dt;
   if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || CB.wild())) { castT = 0.45; autoCast(); }
 }
 CB.wantMove = function (x, z) {
   if (duel || !P || manualT > 0) return null;
   const tg = P.tg; if (!tg || !tg.alive) return null;
-  if (Math.hypot(tg.x - x, tg.z - z) <= P.range + (tg.rad || 0)) return null;
+  if (Math.hypot(tg.x - x, tg.z - z) <= P.range + rb() + (tg.rad || 0)) return null;
   return { x: tg.x, z: tg.z };
 };
 CB.manual = () => { manualT = 0.3; focus = null; };
@@ -1258,7 +1262,7 @@ function forestTick(dt) {
   const F = D.FOREST, zi = zoneAt(P.x, P.z);
   if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast((q.icon || '🌲') + ' ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
-  for (const u of units.slice()) if (u.kind === 'mob' && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
+  for (const u of units.slice()) if (u.kind === 'mob' && !u.td && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
     if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
@@ -1421,6 +1425,10 @@ function duelLeave() {
 CB.leaveDuel = duelLeave;
 // 地牢用：生怪、清掉所有怪
 CB.spawnMob = spawnMob;
+// 第 90 輪：湖中女神防衛戰（js/tower-defense.js）用的戰鬥工具
+function bolt(u, tg, col, onHit, size = 0.45, spd = 16) { const s = G.W.spr(A.orb(col), size, u.x, u.z, 1.1); projs.push({ s, u, tg, x: u.x, z: u.z, y: 1.1, t: 0, dur: Math.max(0.12, dist(u, tg) / spd), onHit }); }
+CB.api = { hit, damage, addSt, applyBad, missile, fxRing, fxSpr, float, foes, allies, dist, nearestFoe, mkUnit, removeUnit, autoCast, stepTo, heal, lob, warnRing, has, sv, atkOf, defOf, interval, face, bolt, giveShield, cast,
+  tag: (id, fn) => { const t0 = dmgTag; dmgTag = id; try { return fn(); } finally { dmgTag = t0; } } };
 // 第 48 輪：武道訓練場的大木頭人（數值套用某一層地牢王；外觀固定、不會死、不會打人）
 CB.spawnDummy = function (mobId, lv, hpMul, x, z) {
   const m = D.MOBS[mobId], sc = D.mobScale(lv), hp = Math.round(m.hp * sc.hp * hpMul);
@@ -1622,12 +1630,12 @@ function draw(dt) {
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）
-  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u)));
+  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u) || u.tdBar));
   for (const u of show) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
       u.bar = document.createElement('div'); u.bar.className = 'ubar ' + (u.team === 0 ? (u === P ? 'me' : 'ally') : u.boss || u.kind === 'duelist' ? 'boss' : '');
-      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u.syncRatio ? `<b>${u.name} · ${t('夥伴')}</b>` : '') + '<i></i><em></em>';
+      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u.syncRatio ? `<b>${u.name} · ${t('夥伴')}</b>` : u.tdBar ? `<b>${u.tdBar}</b>` : '') + '<i></i><em></em>';
       if (u.team === 1) { u.bar.classList.add('tap'); u.bar.addEventListener('pointerdown', e => { if (G.UI.busy() && !duel) return; e.stopPropagation(); e.preventDefault(); focus = u; manualT = 0; G.W.stop(); }); } // 點名字／血條也能選怪
       fxEl.appendChild(u.bar);
     }

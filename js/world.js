@@ -165,6 +165,7 @@ function build() {
   G.SC.capture('observatory', G.OBS.build);
   G.SC.build();
   G.SC.capture('canalTown', G.AT.build);
+  G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -437,6 +438,7 @@ function input(cv) {
     if (G.UI && G.UI.busy()) return;
     const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(v, camera); ray._sx = v.x; ray._sy = v.y;
+    if (G.TD && G.TD.active() && ray.ray.intersectPlane(plane, hit) && G.TD.tap(hit.x, hit.z)) { target = null; pending = null; return; } // 第 90 輪：防衛戰整備：點格子蓋塔
     // 0) 點到怪物 → 打牠
     if (G.CB && G.CB.pick(ray)) { target = null; pending = null; return; }
     // 1) 點到流浪貓狗（sprite 本身）
@@ -543,6 +545,7 @@ W.tick = function (dt) {
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.AIR.tick(dt);
   G.AT.tick(dt);
+  G.TD.tick(dt);
   // 旗子、觀眾
   animT += dt;
   if (animT > 0.25) {
