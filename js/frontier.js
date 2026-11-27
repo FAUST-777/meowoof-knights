@@ -143,7 +143,9 @@ FR.pending = function () {
 };
 // 第 82 輪：比武 8 位都贏過、但沒有獎盃（3366 重置後、或第 79 輪前就全破）→ 直接補發，不用再贏一場
 const CUPS = { duel: 'duelCup', joust: 'joustCup' };
-const cupMissing = () => Object.keys(CUPS).filter(m => { const list = (G.S.wins || {})[m] || []; return !(G.S.qitems || {})[CUPS[m]] && D[m === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i)); });
+const CUP_REWARDS = { duelCup: 'dragonFlute', joustCup: 'redJacket' };
+const cupClaimed = id => !!(G.S.qitems?.[id] || G.S.qitems?.[CUP_REWARDS[id]]);
+const cupMissing = () => Object.keys(CUPS).filter(m => { const list = (G.S.wins || {})[m] || []; return !cupClaimed(CUPS[m]) && D[m === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i)); });
 FR.cupCheck = function () {
   const m = cupMissing()[0]; if (!m) return false;
   giveItem(CUPS[m], null, '🏆 ' + t(m === 'joust' ? '騎馬衝鋒全破！' : '劍術比武全破！'));
@@ -155,7 +157,7 @@ FR.pigThanks = function () { talk('pigThx', 0, true); };
 // 第 79 輪：比武大會 8 位對手全部打贏 → 冠軍獎盃（任務道具）；回傳結果畫面要加的一行
 FR.arenaCup = function (mode) {
   const S = G.S, list = (S.wins || {})[mode] || [], N = (mode === 'joust' ? D.JOUST : D.DUEL).length, id = mode === 'joust' ? 'joustCup' : 'duelCup', Qi = (S.qitems ||= {});
-  if (Qi[id] || !D[mode === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i))) return '';
+  if (cupClaimed(id) || !D[mode === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i))) return '';
   Qi[id] = 1; G.UI.rewardToast('quest', id); G.game.save();
   return `<br>${G.UI.qicon(id, 40)} <b>${t('全部對手都被你打敗了！獲得任務道具「{n}」！', { n: t(D.QUEST_ITEMS[id].n) })}</b><br><small>${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small>`;
 };

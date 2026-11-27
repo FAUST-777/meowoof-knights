@@ -1,0 +1,68 @@
+// 比武獎盃交換與完結道具。
+window.G = window.G || {};
+(function () {
+const { D, A } = G, F = G.FQ = {}, t = (...args) => G.t(...args);
+D.QUEST_ITEMS.dragonFlute = {
+  n: '瓦雷利亞龍笛', final: true,
+  desc: '召喚黑色小飛龍夥伴，以火焰遠攻。能力即時同步主角的 50%。',
+  lore: '據說來自古老的龍之家族，笛身以稀有的瓦雷利亞鋼裝飾，看來原本的持有者出身王室……這條項鍊似乎能召喚小飛龍？'
+};
+D.QUEST_ITEMS.redJacket = {
+  n: '復興商工 紅外套', final: true,
+  desc: '主角最大體力 +77%。召喚物格擋 +37 個百分點、攻擊 +20%。每 7 秒刷新夥伴最大體力 200% 的護盾，持續 777 秒。',
+  lore: '據說復興商工是遠古台灣一所有名的藝術學校。傳說當時美術產業待遇太低，許多畢業生轉行賣雞排，讓一身美術天賦無處施展。留下的紅色外套卻蘊藏著奇妙的力量。'
+};
+const trades = {
+  egg: { cup: 'duelCup', reward: 'dragonFlute', name: '光頭小孩 EGG',
+    line: '七王國的劍術冠軍獎盃！好羨慕啊。我也想成為騎士，靠自己一路打到冠軍。這支瓦雷利亞龍笛是我從家鄉帶來的，你願意跟我交換嗎？',
+    reply: '龍笛靠近時，你感受到一股溫熱的力量在笛身裡跳動。你把獎盃交給 EGG，他雙手接過，笑得像是已經站上了比武場。' },
+  church: { cup: 'joustCup', reward: 'redJacket', name: '修女', floor: 66,
+    line: '你連教堂地牢第 66 層都打贏了。我很欣賞你的實力，也欣賞你一路走到這裡的毅力。我有個女兒，她也想成為騎士。這件「復興商工 紅外套」跟隨我很久了，你願意用騎士風雲錄冠軍獎盃跟我交換嗎？',
+    reply: '你接過紅外套，布料在手中微微發暖。修女小心捧著獎盃，說她要帶回家給女兒看看。' }
+};
+F.on = (id, S = G.S) => !!(S?.qitems?.[id] && S.finalEffects?.[id]);
+function eligible(trade) {
+  return trade && G.S.qitems?.[trade.cup] > 0 && !G.S.qitems[trade.reward] && (G.S.dgMax || 0) >= (trade.floor || 0);
+}
+F.offer = function (npc) {
+  const trade = trades[npc];
+  if (!eligible(trade)) return false;
+  G.UI.modal(`<h2>${t(trade.name)}</h2><div class="story talk"><img class="pxi" style="height:52px" src="${A.npc(npc, 0).toDataURL()}" alt=""><p>「${t(trade.line)}」</p></div>
+    <div class="mbtns"><button class="btn" data-close>${t('改天再說')}</button><button class="btn gold" data-final-trade="${npc}">${t('交換獎盃')}</button></div>`);
+  return true;
+};
+function exchange(npc) {
+  const trade = trades[npc];
+  if (!eligible(trade)) return;
+  const items = G.S.qitems;
+  if (--items[trade.cup] <= 0) delete items[trade.cup];
+  items[trade.reward] = 1;
+  (G.S.finalEffects ||= {})[trade.reward] = true;
+  G.CB.refresh();
+  G.game.save();
+  G.UI.hud();
+  G.UI.rewardToast('quest', trade.reward);
+  G.UI.modal(`<h2>${t(D.QUEST_ITEMS[trade.reward].n)}</h2><div class="story talk">${G.UI.qicon(trade.reward, 72)}<p>${t(trade.reply)}</p></div>
+    <p class="dim small">${t('效果已開啟，可到「騎士 → 任務道具」切換。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
+}
+F.toggle = function (button) {
+  const id = button.dataset.finalEffect;
+  if (!D.QUEST_ITEMS[id]?.final || !G.S.qitems?.[id]) return;
+  const effects = (G.S.finalEffects ||= {});
+  effects[id] = !effects[id];
+  G.CB.refresh();
+  G.game.save();
+  G.UI.hud();
+  button.textContent = t(effects[id] ? '效果開啟' : '效果關閉');
+  button.setAttribute('aria-pressed', String(effects[id]));
+  button.classList.toggle('gold', effects[id]);
+};
+F.button = id => {
+  const on = F.on(id);
+  return `<button class="btn ${on ? 'gold' : ''}" data-final-effect="${id}" aria-pressed="${on}">${t(on ? '效果開啟' : '效果關閉')}</button>`;
+};
+document.addEventListener('click', e => {
+  const trade = e.target.closest('[data-final-trade]');
+  if (trade) exchange(trade.dataset.finalTrade);
+});
+})();
