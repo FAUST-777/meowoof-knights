@@ -1190,6 +1190,7 @@ function duelEnd(win, quit) {
     h = `<b class="big">🏆 ${t('勝利！')}</b><br>💰 +${o.reward}`;
     if (first && o.pet) { G.game.addPet(S, o.pet); h += `<br>🐾 ${t('{n} 被你的英姿感動，加入了隊伍！', { n: t(D.PETS[o.pet].n) })}`; }
     if (first && idx + 1 < D.DUEL.length) h += `<br>${t('解鎖下一位對手！')}`;
+    if (G.FR) h += G.FR.arenaCup('duel');
   } else if (win === null) { xp = D.XP.draw; h = `<b class="big">${t('平手')}</b><br>${t('時間到，裁判宣布平手。')}`; }
   else { xp = quit ? 0 : D.XP.lose; S.gold += quit ? 0 : D.CONSOLATION; S.stats.lose++; h = `<b class="big bad">${quit ? t('棄權了') : t('輸了…')}</b>${quit ? '' : `<br>💰 +${D.CONSOLATION}（${t('安慰獎')}）`}<br>${t('回去把盔甲塞滿、點點技能再來！')}`; }
   if (xp) { const up = SK.gainXp(S, xp); h += `<br>⭐ EXP +${xp}`; if (up) h += `<br><b class="big">${t('升級！Lv {n}', { n: S.lv })}</b> ${t('技能點 +{n}', { n: up * D.SP_PER_LV })}`; }

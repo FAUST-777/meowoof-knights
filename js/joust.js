@@ -229,6 +229,7 @@ function finish(win, quit) {
       h += `<br>🏆 ${t('獲得傳說裝備：{n}！', { n: t(it.n) })}`;
     }
     if (first && M.idx + 1 < (M.mode === 'joust' ? D.JOUST : D.DUEL).length) h += `<br>${t('解鎖下一位對手！')}`;
+    if (G.FR) h += G.FR.arenaCup(M.mode);
   } else if (win === null) { xp = D.XP.draw; h = `<b class="big">${t('平手')}</b><br>${t('三回合下來不分上下，裁判宣布平手。')}`; }
   else { xp = quit ? 0 : D.XP.lose; S.gold += quit ? 0 : D.CONSOLATION; S.stats.lose++; h = `<b class="big bad">${quit ? t('棄權了') : t('輸了…')}</b>${quit ? '' : `<br>💰 +${D.CONSOLATION}（${t('安慰獎')}）`}<br>${t('回去把盔甲塞滿、點點技能再來！')}`; }
   if (xp) { const up = SK.gainXp(S, xp); h += `<br>⭐ EXP +${xp}`; if (up) h += `<br><b class="big">${t('升級！Lv {n}', { n: S.lv })}</b> ${t('技能點 +{n}', { n: up * D.SP_PER_LV })}`; }

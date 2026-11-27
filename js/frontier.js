@@ -125,6 +125,13 @@ FR.questKill = function (id) {
       <div class="mbtns"><button class="btn gold" data-fr="chip">🔧 ${t('把晶片拔下來')}</button></div>`), 900);
   }
 };
+// 第 79 輪：比武大會 8 位對手全部打贏 → 冠軍獎盃（任務道具）；回傳結果畫面要加的一行
+FR.arenaCup = function (mode) {
+  const S = G.S, list = (S.wins || {})[mode] || [], N = (mode === 'joust' ? D.JOUST : D.DUEL).length, id = mode === 'joust' ? 'joustCup' : 'duelCup', Qi = (S.qitems ||= {});
+  if (Qi[id] || !D[mode === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i))) return '';
+  Qi[id] = 1; G.UI.rewardToast('quest', id); G.game.save();
+  return `<br>${G.UI.qicon(id, 40)} <b>${t('全部對手都被你打敗了！獲得任務道具「{n}」！', { n: t(D.QUEST_ITEMS[id].n) })}</b><br><small>${t('在 騎士 → 📦 任務道具 可以看到，點道具看說明。')}</small>`;
+};
 // 卡莉：第一次聊→委託；打倒白龍王之後→謝禮；之後隨機一句
 function kali() {
   const Q = G.S.qs || {}, K = Q.kill || {};

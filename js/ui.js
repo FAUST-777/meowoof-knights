@@ -63,17 +63,7 @@ UI.enter = function (k) {
   if (k === 'well') { wellModal(); return; }
   if (k === 'egg') { eggTalk(); return; }
   if (k === 'tent') { tentStory(); return; }
-  if (k === 'redTent') {
-    const S = G.S, flags = (S.flags ||= {});
-    if (!flags.redTentGold) {
-      flags.redTentGold = 1;
-      S.gold += D.RED_TENT_GOLD;
-      G.game.save();
-      UI.hud();
-      UI.toast('⛺ 💰 +' + D.RED_TENT_GOLD.toLocaleString());
-    }
-    return;
-  }
+  if (k === 'redTent') { redTent(); return; }
   if (k === 'crate') { crateOpen(); return; }
   if (G.SC.travel(k)) return;
   if (k === 'airshipStation') {
@@ -135,6 +125,16 @@ function tentStory() {
     <p>${t('你掀開比武大會最後面的帳篷，裡面躲著一隻戴小丑帽的貓，和一隻叼著金幣的柴犬。牠們是馬戲團跑出來的，看到你的盔甲就跳了進去！')}</p></div>
     <p>🐱 <b>${t(P1.n)}</b>：✨ ${t(D.MECH[P1.special])}<br>🐶 <b>${t(P2.n)}</b>：✨ ${t(D.MECH[P2.special])}</p>
     <div class="mbtns"><button class="btn gold" data-close>${t('歡迎加入！')}</button></div>`);
+}
+// 比武大會左下的紅帳篷：裡面的狗咬出一堆錢給你（一次；第 79 輪加劇情視窗）
+function redTent() {
+  const S = G.S, F = (S.flags ||= {});
+  if (F.redTentGold) { modal(`<h2>⛺ ${t('紅帳篷')}</h2><div class="story talk">${img(A.pet('shiba', 1), 22)}<p>${t('柴犬趴在空空的錢堆上睡午覺，打呼的聲音像小豬。牠好像已經把壓箱寶都給你了。')}</p></div><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`); return; }
+  F.redTentGold = 1; S.gold += D.RED_TENT_GOLD; G.game.save(); UI.hud();
+  modal(`<h2>⛺ ${t('紅帳篷裡有一隻狗……')}</h2><div class="story talk">${img(A.pet('shiba', 1), 24)}
+    <p>${t('你掀開比武大會的紅帳篷，一隻柴犬抬頭看了你一眼，轉身鑽進帳篷底下的地洞，挖呀挖呀挖……')}<br>${t('過了一會兒，牠叼出一袋又一袋的金幣，一袋一袋排在你腳邊，然後得意地搖尾巴。')}<br>${t('「汪！」（好像是比武的騎士們偷藏的私房錢……）')}</p></div>
+    <p class="big">💰 +${D.RED_TENT_GOLD.toLocaleString()}</p>
+    <div class="mbtns"><button class="btn gold" data-close>${t('謝謝狗狗！')}</button></div>`);
 }
 // 鐵匠右邊的小木箱：打開會找到一隻特殊貓狗（一次）
 function crateOpen() {

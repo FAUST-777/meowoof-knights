@@ -168,27 +168,27 @@ D.HORSES = {
 // 騎馬衝鋒：三回合，雙方剩下的體力比例比較低的輸（被撞下馬直接輸）；第一次打贏送「傳說裝備」
 // 對手：atk/def/hp、spd（馬）、skill（瞄準/讀招 0~1）、reward 金幣、legend 第一次打贏送的傳說裝備 [種類, id]、jb＝衝鋒時身上的 buff
 D.JOUST = [
-  { n: '稻草人訓練假人', atk: 25, def: 8, hp: 200, spd: 1, skill: 0.1, reward: 60, pet: 'pug', legend: null, color: '#c8a26b', jb: [] },
-  { n: '鐵罐頭爵士', atk: 60, def: 28, hp: 450, spd: 3, skill: 0.3, reward: 120, pet: null, legend: ['horse', 'pegasus'], color: '#90a4ae', jb: [['atk', 15]] },
-  { n: '胡蘿蔔男爵', atk: 105, def: 55, hp: 800, spd: 5, skill: 0.45, reward: 220, pet: null, legend: ['shield', 'aegis'], color: '#ff8a3d', jb: [['atk', 20], ['dr', 12]] },
-  { n: '三層下巴公爵', atk: 165, def: 90, hp: 1300, spd: 7, skill: 0.6, reward: 360, pet: null, legend: ['sword', 'excal'], color: '#8e44ad', jb: [['atk', 25], ['dr', 15], ['crit', 15], ['poison', 15]] },
-  { n: '王國冠軍・獅心艾德溫', atk: 240, def: 135, hp: 2000, spd: 9, skill: 0.75, reward: 600, pet: null, legend: ['armor', 'lion'], color: '#c0392b', jb: [['atk', 30], ['dr', 20], ['mend', 8], ['blind', 15]] },
+  { n: '「吸貓嚕狗者」威力', atk: 25, def: 8, hp: 200, spd: 1, skill: 0.1, reward: 60, pet: 'pug', legend: null, color: '#c8a26b', jb: [] },
+  { n: '「無法下船的」酷拉皮卡克', atk: 60, def: 28, hp: 450, spd: 3, skill: 0.3, reward: 120, pet: null, legend: ['horse', 'pegasus'], color: '#90a4ae', jb: [['atk', 15]] },
+  { n: '「矮個」鄧肯', atk: 105, def: 55, hp: 800, spd: 5, skill: 0.45, reward: 220, pet: null, legend: ['shield', 'aegis'], color: '#ff8a3d', jb: [['atk', 20], ['dr', 12]] },
+  { n: '「小惡魔」提昂斯', atk: 165, def: 90, hp: 1300, spd: 7, skill: 0.6, reward: 360, pet: null, legend: ['sword', 'excal'], color: '#8e44ad', jb: [['atk', 25], ['dr', 15], ['crit', 15], ['poison', 15]] },
+  { n: '「風暴女王」丹妮斯', atk: 240, def: 135, hp: 2000, spd: 9, skill: 0.75, reward: 600, pet: null, legend: ['armor', 'lion'], color: '#c0392b', jb: [['atk', 30], ['dr', 20], ['mend', 8], ['blind', 15]] },
   // 第 27 輪：冠軍之後還有 3 位更強的
-  { n: '熔岩伯爵・伊格尼斯', atk: 340, def: 190, hp: 3000, spd: 10, skill: 0.8, reward: 900, pet: null, legend: null, color: '#ff5722', jb: [['atk', 35], ['dr', 22], ['thorns', 20], ['poison', 20]] },
-  { n: '沙暴騎兵團長・哈坎', atk: 460, def: 260, hp: 4200, spd: 11, skill: 0.85, reward: 1300, pet: null, legend: null, color: '#d4a24c', jb: [['atk', 40], ['dr', 25], ['dodge', 15], ['blind', 20]] },
-  { n: '天空騎士王・雷光亞瑟', atk: 620, def: 350, hp: 6000, spd: 12, skill: 0.9, reward: 2000, pet: null, legend: null, color: '#42a5f5', jb: [['atk', 50], ['dr', 30], ['mend', 10], ['thunder', 60]] },
+  { n: '「看破之眼」齋藤', atk: 340, def: 190, hp: 3000, spd: 10, skill: 0.8, reward: 900, pet: null, legend: null, color: '#ff5722', jb: [['atk', 35], ['dr', 22], ['thorns', 20], ['poison', 20]] },
+  { n: '「遊騎兵」巴特', atk: 460, def: 260, hp: 4200, spd: 11, skill: 0.85, reward: 1300, pet: null, legend: null, color: '#d4a24c', jb: [['atk', 40], ['dr', 25], ['dodge', 15], ['blind', 20]] },
+  { n: '「公安99課」草薙素子', atk: 620, def: 350, hp: 6000, spd: 12, skill: 0.9, reward: 2000, pet: null, legend: null, color: '#42a5f5', jb: [['atk', 50], ['dr', 30], ['mend', 10], ['thunder', 60]] },
 ];
 // 劍術比武（競技場即時對打）：雙方自動靠近開打；sk＝對手會放的技能（D.ESK）
 D.DUEL = [
-  { n: '見習侍從小湯姆', atk: 28, def: 10, hp: 320, spd: 5, skill: 0.1, reward: 50, pet: 'blackcat', color: '#7cb342', sk: [] },
-  { n: '醉醺醺的傭兵', atk: 62, def: 30, hp: 900, spd: 5.5, skill: 0.25, reward: 100, pet: 'husky', color: '#8d6e63', sk: ['slash'] },
-  { n: '雙刀女騎士羅莎', atk: 105, def: 55, hp: 1700, spd: 6, skill: 0.45, reward: 180, pet: 'tabby', color: '#e91e63', sk: ['slash', 'dance'] },
-  { n: '黑影騎士', atk: 165, def: 90, hp: 3000, spd: 6, skill: 0.6, reward: 300, pet: 'persian', color: '#37474f', sk: ['slash', 'bash', 'roar', 'venom'] },
-  { n: '劍聖・白鬍子老爹', atk: 220, def: 135, hp: 4000, spd: 6.5, skill: 0.75, reward: 500, pet: 'pyr', color: '#eceff1', sk: ['slash', 'bash', 'heal', 'roar', 'flash', 'venom'] },
+  { n: '「見習」威廉·柴契爾', atk: 28, def: 10, hp: 320, spd: 5, skill: 0.1, reward: 50, pet: 'blackcat', color: '#7cb342', sk: [] },
+  { n: '「貓的手」奇牙斯', atk: 62, def: 30, hp: 900, spd: 5.5, skill: 0.25, reward: 100, pet: 'husky', color: '#8d6e63', sk: ['slash'] },
+  { n: '「貴族仕女」喬絲琳', atk: 105, def: 55, hp: 1700, spd: 6, skill: 0.45, reward: 180, pet: 'tabby', color: '#e91e63', sk: ['slash', 'dance'] },
+  { n: '「白手」強尼斯', atk: 165, def: 90, hp: 3000, spd: 6, skill: 0.6, reward: 300, pet: 'persian', color: '#37474f', sk: ['slash', 'bash', 'roar', 'venom'] },
+  { n: '「不夜城」大V', atk: 220, def: 135, hp: 4000, spd: 6.5, skill: 0.75, reward: 500, pet: 'pyr', color: '#eceff1', sk: ['slash', 'bash', 'heal', 'roar', 'flash', 'venom'] },
   // 第 27 輪：再 3 位更強的
-  { n: '沙漠遊俠・烈日', atk: 320, def: 190, hp: 6500, spd: 6.8, skill: 0.8, reward: 800, pet: null, color: '#ffb300', sk: ['slash', 'dance', 'venom', 'flash', 'heal'] },
-  { n: '機甲騎士 X-01', atk: 440, def: 260, hp: 9500, spd: 7, skill: 0.85, reward: 1200, pet: null, color: '#78909c', sk: ['slash', 'bash', 'roar', 'dance', 'heal', 'flash'] },
-  { n: '永恆的騎士王', atk: 600, def: 350, hp: 14000, spd: 7.2, skill: 0.9, reward: 1800, pet: null, color: '#ffd54f', sk: ['slash', 'bash', 'heal', 'roar', 'dance', 'flash', 'venom'] },
+  { n: '「投行經理人」高盛摩根', atk: 320, def: 190, hp: 6500, spd: 6.8, skill: 0.8, reward: 800, pet: null, color: '#ffb300', sk: ['slash', 'dance', 'venom', 'flash', 'heal'] },
+  { n: '「AI」可撈扣', atk: 440, def: 260, hp: 9500, spd: 7, skill: 0.85, reward: 1200, pet: null, color: '#78909c', sk: ['slash', 'bash', 'roar', 'dance', 'heal', 'flash'] },
+  { n: '「騎士風雲榜首」希斯·布萊傑', atk: 600, def: 350, hp: 14000, spd: 7.2, skill: 0.9, reward: 1800, pet: null, color: '#ffd54f', sk: ['slash', 'bash', 'heal', 'roar', 'dance', 'flash', 'venom'] },
 ];
 // 對手的劍術技能
 D.ESK = {
@@ -817,11 +817,23 @@ D.QUEST_ITEMS = {
     lore: '一隻可愛的貓頭項鍊。傳說是巫妖獵人學院的學派。貓學派注重臨床藥理，發明很多強化藥劑，幫助獵人晚上開 party 很有精神。' },
   dogMedal: { n: '狗學派項鏈', icon: '🐶', desc: '卡莉送的狗頭項鏈，打倒白龍王的謝禮。',
     lore: '一隻可愛的狗頭項鍊。傳說是巫妖獵人學院的學派。狗學派注重物理科學，發明很多無人機，提供獵人幫助。' },
+  // 第 79 輪：比武大會全破的冠軍獎盃（劍術 8 位全贏、騎馬衝鋒 8 位全贏）
+  duelCup: { n: '七王國劍術冠軍獎盃', icon: '🏆', desc: '打贏劍術比武全部 8 位對手的證明。',
+    lore: '「冬天即將到來」（Winter is Coming）劍術冠軍獎盃。對貓貓狗狗好像沒卵用，也許某天旅行在七大陸可以拿出來炫耀？' },
+  joustCup: { n: '騎士風雲錄冠軍獎盃', icon: '🏆', desc: '打贏騎馬衝鋒全部 8 位對手的證明。',
+    lore: '「我們要震撼你」（We Will Rock You）騎士風雲錄冠軍獎盃。對貓貓狗狗好像沒卵用，但搞不好哪一天會需要？' },
   tsmcChip: { n: 'TSMC晶片', icon: '💾', desc: '從黑騎士空蕩蕩的盔甲頸部拔下來的晶片。',
     lore: '一顆完整的晶片，上面是上古世紀人類的奈米工藝品。傳說可以提供人體煉成的材料。' },
   nautKey: { n: '鸚鵡螺號鑰匙', icon: '🗝', desc: '星際快遞船長送的鑰匙，謝謝你清理了貨艙。',
     lore: '據說是傳說詩篇《海底兩萬里》的冒險故事：有一艘鸚鵡螺號，以及船長尼莫在深海的冒險故事。不知道有沒有機會遇到鸚鵡螺號？' },
 };
+// 第 79 輪：四隻任務 Boss 也有 Boss 卡（★5 最大值：閃避 30%、格擋 30%、暴擊 25%、體力 77%）
+Object.assign(D.CARDS, {
+  bdragon: { eff: 'dodge', v: 10, step: 5,   skill: '在火山口裡拍著黑色的大翅膀，從遠方吐出紫色毒焰。' },
+  bknight: { eff: 'blk',   v: 10, step: 5,   skill: '空蕩蕩的黑盔甲舉著劍和盾，攻擊牠會被反彈傷害，還很會閃。' },
+  wdragon: { eff: 'crit',  v: 9,  step: 4,   skill: '白色的龍王吐出冰霜吐息，被打中的人會凍得動作變慢。' },
+  tardi:   { eff: 'hpP',   v: 25, step: 13,  skill: '從宇宙漂來的超巨大水熊蟲，皮厚到幾乎打不痛，噴出的光束會讓你看不清楚。' },
+});
 D.WORLD_BOSS_HP = 1.65;    // 第 63 輪：大世界的王體力 +65%（不含地牢、比武）
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
 Object.assign(D.CARDS, {
