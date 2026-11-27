@@ -112,6 +112,7 @@ const SQ_LOOK = { // hair 髮色、coat 外套、skin 膚色、gun 槍色、styl
 };
 const sqCache = {};
 function squadArt(id, f = 0, pose = '') {
+  const sprite = G.TDRosterArt(id, f, pose); if (sprite) return sprite;
   const k = id + (f % 2) + pose; if (sqCache[k]) return sqCache[k];
   const L = SQ_LOOK[id], c = A.cv(22, 30), g = c.getContext('2d'), p = (x, y, w, h, col) => px(g, x, y, w, h, col), b = f % 2, big = L.big ? 1 : 0;
   p(6 - big, 23, 4 + big, 7, L.pants); p(12, 23, 4 + big, 7, L.pants); p(5 - big, 28, 5 + big, 2, '#1a1a1a'); p(12, 28, 5 + big, 2, '#1a1a1a');
@@ -139,6 +140,7 @@ function squadArt(id, f = 0, pose = '') {
 TD.squadArt = squadArt;
 const godCache = {};
 function goddessArt(f = 0, pose = '') {
+  const sprite = G.TDRosterArt('goddess', f, pose); if (sprite) return sprite;
   const k = (f % 2) + pose; if (godCache[k]) return godCache[k];
   const c = A.cv(26, 38), g = c.getContext('2d'), p = (x, y, w, h, col) => px(g, x, y, w, h, col), b = f % 2;
   const HR = '#b3e5fc', HR2 = '#81d4fa', GOWN = '#e3f2fd', GOWN2 = '#90caf9';
@@ -271,7 +273,10 @@ function squadAI(u, dt) {
   let tg = u.tg && u.tg.alive && X.dist(u.spot, u.tg) < LEASH + u.range + 2 ? u.tg : null;
   if (!tg) tg = X.nearestFoe(u, LEASH + u.range + TD.rangeBonus(), u.spot);
   u.tg = tg;
-  if (u.cdT <= 0 && squadSkill(u, tg)) u.cdT = s.cd * (motoko() ? 0.75 : 1);
+  if (u.cdT <= 0 && squadSkill(u, tg)) {
+    u.cdT = s.cd * (motoko() ? 0.75 : 1);
+    if (u.pose !== 'attack') { u.pose = 'cast'; u.poseT = 0.3; }
+  }
   if (!tg) { u.moving = X.dist(u, u.spot) > 0.8 ? X.stepTo(u, u.spot.x, u.spot.z, dt, 0.5) : false; return; }
   const rr = u.range + TD.rangeBonus() + (tg.rad || 0), d = X.dist(u, tg);
   if (d > rr) {
@@ -344,7 +349,10 @@ function godRefresh(w, full) {
 function goddessAI(u, dt) {
   const X = api(); u.t -= dt; u.castT -= dt;
   if (!run || run.state !== 'fight') return;
-  if (u.castT <= 0) { u.castT = 0.6; X.autoCast(u, u.skBar); }
+  if (u.castT <= 0) {
+    u.castT = 0.6;
+    if (X.autoCast(u, u.skBar)) { u.pose = 'cast'; u.poseT = 0.3; }
+  }
   const tg = X.nearestFoe(u, u.range + TD.rangeBonus());
   if (!tg || u.t > 0) return;
   X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; u.t = X.interval(u);

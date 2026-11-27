@@ -505,7 +505,7 @@ function damage(u, dmg, src, info = {}) {
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
   if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
-  if (dmg > 0 && (u.syncRatio || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
+  if (dmg > 0 && (u.syncRatio || u.tdKind || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
@@ -1621,6 +1621,10 @@ function draw(dt) {
       const length = pose === 'attack' ? (bossAttackDuration(u) || 0.22) : pose === 'hurt' ? 0.18 : pose === 'cast' ? 0.45 : 0;
       const remaining = pose === 'cast' ? u.summonPoseT : u.poseT;
       c = u.art(Math.floor(u.ft), pose, length ? remaining / length : undefined);
+    } else if (u.tdKind === 'goddess' || u.tdKind === 'squad') {
+      const pose = u.pose || (u.moving ? 'walk' : 'idle');
+      const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
+      c = u.art(actionFrame, pose);
     } else c = u.art(f, u.pose || (u.hunter && u.moving ? 'walk' : ''));
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     G.W.setSpr(u.s, c);
