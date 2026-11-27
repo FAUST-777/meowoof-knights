@@ -45,17 +45,39 @@ const jacket = canvas(36);
   box('#742232',12,30,12,2);
 }
 Object.assign(G.QUEST_ITEM_ART, { dragonFlute: flute.toDataURL(), redJacket: jacket.toDataURL() });
-const dragon = [0,1,2].map(frame => {
-  const c = canvas(32), {box,shape} = paint(c), wing = frame === 1 ? 8 : 3;
-  shape('#181622', [[2,19],[8,21],[10,18],[10,12],[5,wing],[13,wing+2],[18,12],[21,9],[23,6],[24,10],[27,7],[27,12],[30,15],[30,19],[25,21],[22,25],[18,27],[11,25],[7,24],[3,23]]);
-  shape('#453b57', [[7,wing+3],[13,wing+4],[18,13],[15,17],[11,15]]);
-  shape('#322b42', [[9,21],[14,15],[19,15],[21,11],[26,12],[28,16],[29,18],[24,19],[21,23],[16,25]]);
-  shape('#61516a', [[18,19],[23,17],[28,18],[24,20],[20,24],[15,24]]);
-  box('#ef7848',25,14,2,2);
-  box('#ffc674',26,14,1,1);
-  box('#161320',25,18,4,1);
-  if (frame === 2) { box('#ef6637',29,17,3,3); box('#ffcb54',30,18,2,1); }
+const dragon = ['flightUp','flightDown','attack','hurt'].map((pose, frame) => {
+  const c = canvas(36), {box,shape} = paint(c);
+  const hurt = pose === 'hurt', attack = pose === 'attack', wing = frame === 1 ? 13 : 3;
+  const ink = '#1e1929', wingShade = hurt ? '#a95e71' : '#63537d';
+  shape(ink, [[2,20],[7,23],[13,18],[12,14],[6,wing+2],[13,wing],[20,wing+4],[25,13],[28,10],[29,6],[31,10],[33,8],[33,14],[35,16],[35,21],[30,23],[26,27],[21,29],[15,27],[11,26],[7,27],[2,24]]);
+  shape(wingShade, [[8,wing+2],[13,wing+2],[18,wing+5],[23,14],[19,18],[15,15]]);
+  shape('#3e344e', [[3,23],[8,24],[15,20],[19,16],[24,15],[29,12],[33,16],[34,18],[30,22],[25,25],[21,27],[16,25],[12,24],[8,26]]);
+  shape(hurt ? '#ba788d' : '#756481', [[18,23],[25,19],[32,19],[30,22],[25,25],[21,27],[16,25]]);
+  box('#ad9f9b',29,9,1,3);
+  box('#ffc373',30,15,3,2);
+  box('#932e31',31,16,1,1);
+  box(ink,30,19,5,1);
+  if (attack) {
+    box(ink,29,18,6,4);
+    box('#ff9b52',32,19,3,2);
+    box('#fff0b0',34,19,2,1);
+  }
+  if (hurt) {
+    box('#ffd5a0',4,11,3,2);
+    box('#f27b70',7,8,2,2);
+    box('#f27b70',2,14,2,2);
+  }
   return c;
 });
-G.FQ.dragonArt = (frame, pose) => dragon[pose === 'attack' ? 2 : frame % 2];
+const flame = Array.from({length:3}, (_, frame) => {
+  const c = canvas(24), {box,shape} = paint(c);
+  shape('#ae3643', [[2,10],[8,11],[5,6+frame],[12,9],[16,6],[21,9],[23,12],[21,16],[17,18],[12,16],[5,17],[8,14],[2,14]]);
+  shape('#f36d3c', [[6,12],[13,12],[10,9],[16,9],[20,10],[22,12],[20,15],[15,16],[9,14]]);
+  shape('#ffbb59', [[11,12],[16,10],[20,11],[21,13],[18,15],[14,14]]);
+  box('#fff2b9',17,11,3,3);
+  box('#fd8047',2+frame,7+(frame%2)*9,2,2);
+  return c;
+});
+G.FQ.dragonArt = (frame, pose) => dragon[pose === 'attack' ? 2 : pose === 'hurt' ? 3 : frame % 2];
+G.FQ.flameArt = frame => flame[frame % flame.length];
 })();
