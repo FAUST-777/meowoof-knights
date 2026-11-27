@@ -53,6 +53,12 @@
 - 獎勵浮窗用 `G.UI.rewardToast(type, id)`，顯示圖片、名稱和騎士介面的查看位置，約 4 秒消失。Boss 裝備由 `combat.js` 的 `reward()` 在新裝備入庫後通知；任務物品由 `frontier.js` 在玩家實際領取且第一次入袋時通知，沿用既有任務與掉落規則。
 - 後續新增獎勵時，先完成實際發放，確認是新取得才呼叫浮窗。任務道具的 type 是 `quest`；裝備沿用 `armor`、`lance`、`sword`、`horse`、`shield`。
 
+## 遠古遺跡（第 84 輪）
+- `D.RUINS`（x -110…-46、z 112…170，北邊山口 pass [-68,-56] 接陸生珊瑚礁）；區域 `D.FOREST.zones`「遠古遺跡」Lv 52～60，小怪 rknight 流浪騎士／mosquito 巨大蚊子（飛）／maneater 食人花（spd 0 不會動、遠程，`heavy()` 推不動）。
+- 王：`golem` 巨型石雕魔像（西邊廣場 `D.RUINS.plaza`，`axeSk` 丟飛斧＝`lob()`＋紅色警示圈，落地範圍傷害）、`cwhale` 巨大腐化鯨魚（東邊淺水 `D.RUINS.water`，`summon: ['miniammo']` 一次 35 隻、`sumTxt`）。卡片：golem 技能傷害 40→120%、cwhale 防禦 10→50%。
+- `mslSk`（機械大蜘蛛）：`missile()` 先升空再俯衝。王的特殊攻擊都在 combat.js `bossSkills()`。
+- 王的美術：GPT 的 `~/Documents/Codex/2026-11-25/new-chat/outputs/ancient-ruins-handoff/bosses/` 用 scratchpad `ar/extract.py` 縮 1/8 轉成 `js/ruins-boss-pixels.js`（鯨魚待機／移動翻成朝右）；`art-mobs.js` 的 `bossAttacks` 要有這兩隻。小怪與場景（羅馬柱、拱門、骨骸）在 `js/art-ruins.js`、場景配置 `regions.js ruins()`。
+
 ## 架構
 - `js/data.js` 數值文字 → `js/skills.js` 等級／技能點／靈氣（G.SK）→ `js/knight.js` 盔甲拼圖＋能力計算（G.K）→ `js/art.js` 像素美術（G.A）＋`js/art-mobs.js`（怪物、召喚物、家具、森林）→ `js/world.js` 3D 村莊＋黑暗森林＋自己的家外觀（G.W）→ `js/pack.js` 盔甲配置介面（G.PK）→ `js/joust.js` 騎馬衝鋒（G.J，2D 畫面）→ `js/combat.js` 即時戰鬥（G.CB：森林打怪＋競技場劍術比武）→ `js/home.js` 家裡（G.HM：擺家具、貓狗跑來跑去）→ `js/tree.js` 技能樹介面（G.TR）→ `js/game.js` 存檔／主迴圈 → `js/ui.js` 介面。
 - 貓狗形狀：`D.PETS[id].shape` 每列一個字串，H 頭、B 身體、L 腳、T 尾巴、. 空。可旋轉 0~3（K.rot）。

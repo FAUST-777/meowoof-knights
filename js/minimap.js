@@ -47,6 +47,7 @@ function draw() {
   rect(-42, Z0, 42, F.z0, '#8fd36a'); rect(-42, F.z0, 42, D.SWAMP_Z, '#2f4d2b'); rect(-42, D.SWAMP_Z, 42, D.GRAVE_Z, '#4a4a2c'); rect(-42, D.GRAVE_Z, 42, Z1(), '#3d3741');
   rect(SD.x0 - 4, SD.z0, SD.x1, SD.z1, '#e6c88c'); rect(D.VOLC.x0 - 4, D.VOLC.z0, D.VOLC.x1, D.VOLC.z1, '#5a3a30'); rect(D.VOLC.pass[0], D.VOLC.z0 - 1, D.VOLC.pass[1], D.VOLC.z0 + 1, '#e6c88c');
   rect(D.ICE.x0 - 4, D.ICE.z0, D.ICE.x1, D.ICE.z1, '#dcebf3'); rect(D.ICE.pass[0], D.ICE.z0 - 1, D.ICE.pass[1], D.ICE.z0 + 1, '#5a3a30');
+  rect(D.RUINS.x0, D.RUINS.z0, D.RUINS.x1 + 4, D.RUINS.z1, '#cfc6b2'); rect(D.RUINS.pass[0], D.RUINS.z0 - 1, D.RUINS.pass[1], D.RUINS.z0 + 1, '#e7b9a8'); // 第 84 輪：遠古遺跡
   rect(D.REEF.x0, D.REEF.z0, D.REEF.x1 + 4, D.REEF.z1, '#e7b9a8'); rect(D.REEF.pass[0], D.REEF.z0 - 1, D.REEF.pass[1], D.REEF.z0 + 1, '#62666e'); rect(-SD.x1, SD.z0, -SD.x0 + 4, SD.z1, '#62666e');
   rect(40, -SD.gate, SD.x0, SD.gate, '#e9c98f'); rect(-SD.x0, -SD.gate, -40, SD.gate, '#e9c98f');
   // Fixed terrain detail and fine grid keep the markers readable as the player moves.

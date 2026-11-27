@@ -1899,5 +1899,17 @@ Object.assign(G.I18N["en"], {
   "劍術比武全破！": "Swordsmanship Tournament Cleared!",
   "騎馬衝鋒全破！": "Jousting Cleared!",
   "外觀中": "Shown",
-  "外觀換成「{n}」（能力值不變）": "Appearance changed to \"{n}\" (stats unchanged)"
+  "外觀換成「{n}」（能力值不變）": "Appearance changed to \"{n}\" (stats unchanged)",
+  "召喚小菊石 ×{n}！": "Summons Mini Ammonites ×{n}!",
+  "在淺水遺跡裡游動，一次召喚 35 隻會吐紫色泡泡的小菊石。": "Swims through the flooded ruins and summons 35 mini ammonites that spit purple bubbles.",
+  "小菊石": "Mini Ammonite",
+  "巨型石雕魔像": "Giant Stone Golem",
+  "巨大腐化鯨魚": "Giant Corrupted Whale",
+  "巨大蚊子": "Giant Mosquito",
+  "流浪騎士": "Wandering Knight",
+  "遠古遺跡": "Ancient Ruins",
+  "雙手揮動巨大石斧，還會把石斧丟向遠方，落地的地方一大片都會被砸到。": "Swings two huge stone axes and hurls them far away, smashing a wide area where they land.",
+  "飛彈發射！": "Missiles away!",
+  "飛斧！": "Flying axes!",
+  "食人花": "Man-Eater Flower"
 });

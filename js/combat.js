@@ -577,7 +577,7 @@ function missileTick(dt) {
       G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1);
       for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
       const near = m.sp ? foes(m.c).filter(e => e !== m.tg && Math.hypot(e.x - m.b[0], e.z - m.b[2]) < m.sp + (e.rad || 0)) : [];
-      const mk = teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag;
+      const mk = m.c.team === 0 && teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag; // 第 84 輪：怪物的飛彈不吃玩家的追蹤標記
       if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk) mslMk(m.c, m.tg); }
       if (near.length) { // 第 47 輪：範圍爆炸
         casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = D.MSL_SPLASH.k;
@@ -681,14 +681,14 @@ function bladeTick(dt) {
 }
 // 丟東西到地上（魔法陣、燃燒瓶）：拋物線飛過去，落地才生效
 const lobs = [];
-function lob(c, tg, art, onLand) {
-  const s = G.W.spr(art, 0.5, c.x, c.z, 1.2); s.center.set(0.5, 0.5);
-  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, t: 0, dur: 0.35 + Math.min(0.4, dist(c, tg) / 30), onLand, tag: dmgTag });
+function lob(c, tg, art, onLand, opt = {}) { // 第 84 輪：opt.h 圖的大小、opt.dur 飛多久、opt.arc 拋多高（魔像的飛斧）
+  const s = G.W.spr(art, opt.h || 0.5, c.x, c.z, 1.2); s.center.set(0.5, 0.5);
+  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, t: 0, dur: opt.dur || 0.35 + Math.min(0.4, dist(c, tg) / 30), arc: opt.arc || 2.6, onLand, tag: dmgTag });
 }
 function lobTick(dt) {
   for (const o of lobs.slice()) {
     o.t += dt; const k = Math.min(1, o.t / o.dur);
-    o.s.position.set(o.x0 + (o.x1 - o.x0) * k, 1.2 + Math.sin(k * Math.PI) * 2.6 - k * 1, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
+    o.s.position.set(o.x0 + (o.x1 - o.x0) * k, 1.2 + Math.sin(k * Math.PI) * o.arc - k * 1, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
     if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); const tg0 = dmgTag; dmgTag = o.tag; try { o.onLand(); } finally { dmgTag = tg0; } }
   }
 }
@@ -901,7 +901,7 @@ function autoCast(c = P, bar = SK.bar(G.S)) {
 }
 
 // ── 移動與 AI ────────────────────────────────────────────────────────
-const heavy = u => !!(u.boss || u.kind === 'duelist' || (u.mob && D.MOBS[u.mob] && D.MOBS[u.mob].boss));
+const heavy = u => !!(u.boss || u.kind === 'duelist' || (u.mob && D.MOBS[u.mob] && (D.MOBS[u.mob].boss || D.MOBS[u.mob].spd === 0))); // 第 84 輪：食人花（不會動）也推不動
 function shove(u, ex, ez) {
   const nx = u.x + ex, nz = u.z + ez;
   if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return; }
@@ -1106,12 +1106,13 @@ function forestTick(dt) {
     const mm = D.MOBS[u.mob], per = mm.sumN || 3, cap = mm.sumMax || 9; // 第 37 輪：死亡騎士一次叫 12 隻骷髏兵
     u.sumT = (u.sumT ?? 2) - dt * (has(u, 'cdSlow') ? 0.5 : 1); if (u.sumT > 0) continue; u.sumT = mm.sumCd || 6;
     const n = units.filter(x => x.minionOf === u && x.alive).length;
-    for (let i = 0; i < Math.min(per, cap - n); i++) { const a = per > 6 ? i / per * Math.PI * 2 : R() * Math.PI * 2, rr = per > 6 ? 4.5 : 3, mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * rr, u.z + Math.sin(a) * rr * 0.8, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
+    for (let i = 0; i < Math.min(per, cap - n); i++) { const a = per > 6 ? i / Math.min(per, 12) * Math.PI * 2 + Math.floor(i / 12) * 0.26 : R() * Math.PI * 2, rr = per > 12 ? 4 + Math.floor(i / 12) * 1.8 : per > 6 ? 4.5 : 3, /* 第 84 輪：35 隻排成三圈 */ mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * rr, u.z + Math.sin(a) * rr * 0.8, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
     if (n < cap) {
       if (G.BOSS_ANIMATIONS[u.mob]?.[3].cast) u.summonPoseT = 0.45;
-      float(u, per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
+      float(u, mm.sumTxt ? t(mm.sumTxt, { n: Math.min(per, cap - n) }) : per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
     }
   }
+  bossSkills(dt);
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
   if (units.filter(u => u.kind === 'mob').length >= F.max) return;
@@ -1123,6 +1124,47 @@ function forestTick(dt) {
   }
 }
 
+// 第 84 輪：王的特殊攻擊
+//   axeSk 巨型石雕魔像：把石斧往遠方丟（拋物線、會轉），落地的地方先出現紅圈，落地後範圍內都會被砸到
+//   mslSk 機械大蜘蛛：射飛彈（跟飛彈快遞一樣先升空再俯衝追蹤），落地小範圍爆炸
+function warnRing(x, z, r) {
+  const m = new T.Mesh(new T.RingGeometry(r * 0.82, r, 28), new T.MeshBasicMaterial({ color: 0xff3d00, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); G.W.scene.add(m); return m;
+}
+function bossSkills(dt) {
+  for (const u of units) {
+    if (u.kind !== 'mob' || !u.alive || !u.tg || u.stun > 0 || u.leash || has(u, 'silence')) continue;
+    const mm = D.MOBS[u.mob], slow = has(u, 'cdSlow') ? 0.5 : 1;
+    if (mm.axeSk) {
+      const S = mm.axeSk; u.axeT = (u.axeT ?? 3) - dt * slow;
+      if (u.axeT <= 0) {
+        const es = foes(u).filter(e => dist(u, e) < S.range);
+        u.axeT = es.length ? S.cd : 1;
+        if (es.length) {
+          face(u, es[0]); u.pose = 'attack'; u.poseT = 0.6; float(u, t('飛斧！'), '#ffcc80', true);
+          for (let i = 0; i < S.n; i++) {
+            const e = es[i % es.length], a = R() * Math.PI * 2, off = i < es.length ? R() * 0.6 : 1.5 + R() * 3.5;
+            const x = e.x + Math.cos(a) * off, z = e.z + Math.sin(a) * off * 0.8, ring = warnRing(x, z, S.r);
+            lob(u, { x, z }, A.axe(), () => {
+              G.W.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose();
+              for (let k = 0; k < 5; k++) fxSpr(A.puff(k % 2 ? '#d7ccc8' : '#bcaaa4'), 0.7, [x + (R() - 0.5) * S.r, 0.3 + R() * 0.5, z + (R() - 0.5) * S.r * 0.8], 0.45);
+              if (!u.alive) return;
+              for (const f of foes(u)) if (Math.hypot(f.x - x, f.z - z) < S.r + (f.rad || 0)) hit(u, f, S.mul, {});
+            }, { h: 1.3, dur: 0.9 + i * 0.09, arc: 5 });
+          }
+        }
+      }
+    }
+    if (mm.mslSk) {
+      const S = mm.mslSk; u.mslT = (u.mslT ?? 2) - dt * slow;
+      if (u.mslT <= 0) {
+        const es = foes(u).filter(e => dist(u, e) < 14);
+        u.mslT = es.length ? S.cd : 1;
+        if (es.length) { float(u, t('飛彈發射！'), '#ff8a65', true); for (let i = 0; i < S.n; i++) missile(u, es[i % es.length], 's_fat', i * 0.15, x => hit(u, x, S.mul, {}), S.r); }
+      }
+    }
+  }
+}
 // ── 競技場劍術比武（即時）─────────────────────────────────────────────
 function oppLook(o) { return { body: '#b0b6c3', trim: '#5f6675', ears: null, tail: null, plume: o.color, tabard: o.color, human: true, emblem: '#fff', shield: o.color }; }
 CB.startDuel = function (idx) {

@@ -483,7 +483,7 @@ D.MOBS = {
   robot:   { n: '廢墟機器人',   hp: 420, atk: 38, def: 30, spd: 3.2, range: 1.6, gap: 1.4, h: 1.9 },
   rspider: { n: '機械蜘蛛',     hp: 260, atk: 32, def: 20, spd: 6,   range: 1.4, gap: 0.9, h: 1.0, poison: 0.12, rescue: 0.06 },
   thor:    { n: '機器雷神機甲', hp: 1800, atk: 62, def: 40, spd: 2.6, range: 8, gap: 1.8, h: 4.2, ranged: '#ffd740', boss: true, rescue: 1 },
-  mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, rescue: 1, poison: 0.15 },
+  mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, rescue: 1, poison: 0.15, mslSk: { cd: 6, n: 4, mul: 0.9, r: 1.6 } }, // 第 84 輪：每 6 秒射 4 枚飛彈（先升空再俯衝）
   cerberus:{ n: '機械地獄三頭犬', hp: 1700, atk: 64, def: 36, spd: 5.5, range: 2.4, gap: 0.9, h: 2.8, boss: true, rescue: 1 },
   // 第 27 輪：火山地帶（沙丘南邊）；thorns＝反彈受到的傷害 %、reflectAll＝連遠程和技能都反彈
   magma:   { n: '熔岩史萊姆',   hp: 260, atk: 32, def: 18, spd: 3,   range: 1.4, gap: 1.4, h: 1.0, thorns: 10 },
@@ -507,6 +507,8 @@ D.VOLC = { x0: 46, x1: 110, z0: 38, z1: 112, pass: [64, 76] };
 // 第 37 輪：火山再往南是冰雪遺跡（山口 pass）；城市遺跡往南是陸生珊瑚礁
 D.ICE = { x0: 46, x1: 110, z0: 112, z1: 170, pass: [56, 68] };
 D.REEF = { x0: -110, x1: -46, z0: 38, z1: 112, pass: [-60, -50] };
+// 第 84 輪：珊瑚礁再往南是遠古遺跡（跟冰雪遺跡左右對稱）：西邊圓形石磚廣場住巨型石雕魔像、東邊淺水遺跡住巨大腐化鯨魚
+D.RUINS = { x0: -110, x1: -46, z0: 112, z1: 170, pass: [-68, -56], plaza: { x: -92, z: 146, r: 11 }, water: { x: -63, z: 150, rx: 12, rz: 9 } };
 D.FOREST = {
   z0: 34,                 // 從這裡往南是森林
   zones: [
@@ -521,6 +523,8 @@ D.FOREST = {
     // 第 37 輪：火山南邊的冰雪遺跡、城市遺跡南邊的陸生珊瑚礁
     { n: '冰雪遺跡', icon: '❄️', x0: 46, x1: 110, z0: 112, z1: 170, lv: [42, 50], mobs: ['yukionna', 'pjelly', 'iceturtle', 'puffer', 'puffer'], depthZ: true, gate: [62, 115] },
     { n: '陸生珊瑚礁', icon: '🐚', x0: -110, x1: -46, z0: 38, z1: 112, lv: [44, 52], mobs: ['octo', 'octo', 'ammo', 'urchin', 'crabby'], depthZ: true, gate: [-55, 41] },
+    // 第 84 輪：遠古遺跡（全地圖最後期的區域）
+    { n: '遠古遺跡', icon: '🏛', x0: -110, x1: -46, z0: 112, z1: 170, lv: [52, 60], mobs: ['rknight', 'rknight', 'mosquito', 'mosquito', 'maneater'], depthZ: true, gate: [-62, 115] },
   ],
   // 王：打倒後 respawn 秒重生（沼澤裡有兩隻）
   bosses: [
@@ -541,6 +545,8 @@ D.FOREST = {
     { id: 'nautilus', x: -64, z: 74, lv: 48, respawn: 300 },
     { id: 'rjelly', x: -100, z: 60, lv: 50, respawn: 320 },
     { id: 'angler', x: -86, z: 100, lv: 52, respawn: 340 },
+    { id: 'golem', x: -92, z: 146, lv: 56, respawn: 360 },    // 第 84 輪：遠古遺跡西邊石磚廣場
+    { id: 'cwhale', x: -63, z: 150, lv: 58, respawn: 380 },   // 第 84 輪：遠古遺跡東邊淺水遺跡
   ],
   max: 14,                // 同時最多幾隻怪
   every: 1.2,             // 幾秒補一隻
@@ -810,6 +816,13 @@ Object.assign(D.MOBS, {
   nautilus: { n: '巨大鸚鵡螺',       hp: 2600, atk: 60, def: 55, spd: 2.6, range: 6.5, gap: 1.4, h: 3, ranged: '#4dd0e1', boss: true, rescue: 1 },
   rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, rescue: 1, poison: 0.2 },
   angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
+  // 第 84 輪：遠古遺跡（Lv 52～60）
+  rknight:  { n: '流浪騎士',         hp: 520, atk: 46, def: 36, spd: 3.8, range: 1.7, gap: 1.1, h: 1.9, dodge: 10 },
+  mosquito: { n: '巨大蚊子',         hp: 260, atk: 42, def: 12, spd: 5.4, range: 1.4, gap: 0.9, h: 1.4, fly: true, poison: 0.12, dodge: 15 },
+  maneater: { n: '食人花',           hp: 480, atk: 50, def: 26, spd: 0,   range: 7.5, gap: 1.6, h: 2, ranged: '#9ccc65', poison: 0.12 }, // 長在地上不會動、遠程吐酸液
+  miniammo: { n: '小菊石',           hp: 110, atk: 18, def: 12, spd: 3,   range: 6,   gap: 1.8, h: 0.8, ranged: '#ce93d8' },          // 腐化鯨魚叫出來的
+  golem:    { n: '巨型石雕魔像',     hp: 3400, atk: 80, def: 66, spd: 2.4, range: 3,   gap: 1.5, h: 3.2, boss: true, rescue: 1, thorns: 8, axeSk: { cd: 8, n: 6, mul: 1.5, r: 3, range: 16 } }, // 丟飛斧：一次 6 把、落地範圍 3 公尺
+  cwhale:   { n: '巨大腐化鯨魚',     hp: 3800, atk: 74, def: 58, spd: 2.2, range: 3.2, gap: 1.6, h: 2.4, fly: true, boss: true, rescue: 1, poison: 0.15, summon: ['miniammo'], sumN: 35, sumMax: 35, sumCd: 22, sumTxt: '召喚小菊石 ×{n}！' }, // 一次叫 35 隻小菊石
 });
 // 第 66 輪：任務道具（騎士 → 📦 任務道具）。格式：id: { n: '名字', icon: '🗝', desc: '說明' }；玩家擁有的數量存在 S.qitems[id]
 //   第 73 輪：lore＝點道具跳出的講解
@@ -848,6 +861,8 @@ Object.assign(D.CARDS, {
   nautilus: { eff: 'critDmg', v: 30, skill: '在殼裡轉圈，從遠方噴出水砲。' },
   rjelly:   { eff: 'aspd',    v: 18, skill: '飄在空中，七彩的觸手一碰就中毒。' },
   angler:   { eff: 'atkP',    v: 15, skill: '頭上的燈籠一閃就讓你看不清楚，接著一口咬下來。' },
+  golem:    { eff: 'skillDmg', v: 40, step: 20, skill: '雙手揮動巨大石斧，還會把石斧丟向遠方，落地的地方一大片都會被砸到。' }, // 第 84 輪：技能傷害 +40～120%
+  cwhale:   { eff: 'defP',    v: 10, step: 10, skill: '在淺水遺跡裡游動，一次召喚 35 隻會吐紫色泡泡的小菊石。' },        // 第 84 輪：防禦 +10～50%
 });
 D.BOUNTIES.push(
   { id: 'b_yuki',    mob: 'yukionna', need: 12, gold: 2600, xp: 950 },

@@ -356,7 +356,7 @@ function blocked(x, z) {
   const ax = Math.abs(x), SD = D.SIDE, DR = D.DUNGEON.room;
   const inSecretRoom = G.SC.roomAt(x, z);
   if (z < -46) { const JR = D.DOJO.room, inR = R_ => x > R_.x0 && x < R_.x1 && z > R_.z0 && z < R_.z1; if (!inSecretRoom && !inR(DR) && !inR(JR)) return true; } // 地牢房間、武道訓練場（地圖外面）
-  else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.ICE.z1 : D.REEF.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
+  else if (ax > 42) { if (ax > SD.x1 || z < SD.z0 || z > (x > 0 ? D.ICE.z1 : D.RUINS.z1) || (ax < SD.x0 && Math.abs(z) > SD.gate)) return true; } // 左右兩邊的新地圖，只有小路接過去（右邊沙丘再往南是火山地帶）
   else if (z > D.WORLD_Z || (ax > 40 && Math.abs(z) > SD.gate)) return true;
   for (const s of circles) { const dx = (x - s.x) / s.rx, dz = (z - s.z) / s.rz; if (dx * dx + dz * dz < 1) return true; }
   const b = buckets.get(Math.floor(x / BK) + ',' + Math.floor(z / BK));

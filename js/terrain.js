@@ -29,6 +29,7 @@ const reef = [[164, 167, 142], [183, 168, 146], [193, 138, 123]];
 const sand = [[206, 173, 117], [223, 191, 139], [181, 144, 96]];
 const basalt = [[130, 121, 116], [152, 137, 129], [162, 116, 97]];
 const snow = [[163, 175, 177], [213, 222, 219], [144, 158, 162]];
+const ruin = [[182, 176, 150], [204, 196, 176], [132, 150, 96]]; // 第 84 輪：遠古遺跡（白石＋苔蘚）
 const road = [[165, 143, 111], [183, 164, 135], [124, 113, 94]];
 
 function paint(palette, patch, grain) {
@@ -49,7 +50,7 @@ function biomeWeights(x, z) {
   const dx = (noise(x, z, 9, 5) - 0.5) * 13;
   const dz = (noise(x, z, 7, 11) - 0.5) * 11;
   return {
-    west: smooth(36, 55, -x + dx) * (1 - smooth(D.REEF.z1 - 6, D.REEF.z1 + 7, z + dz)),
+    west: smooth(36, 55, -x + dx) * (1 - smooth(D.RUINS.z1 - 6, D.RUINS.z1 + 7, z + dz)),
     east: smooth(36, 55, x + dx) * (1 - smooth(D.ICE.z1 - 6, D.ICE.z1 + 7, z + dz)),
     forest: smooth(D.FOREST.z0 - 11, D.FOREST.z0 + 13, z + dz),
     marsh: smooth(D.SWAMP_Z - 12, D.SWAMP_Z + 13, z + dz),
@@ -57,10 +58,11 @@ function biomeWeights(x, z) {
     coral: smooth(D.REEF.z0 - 12, D.REEF.z0 + 14, z + dz),
     lava: smooth(D.VOLC.z0 - 11, D.VOLC.z0 + 14, z + dz),
     frost: smooth(D.ICE.z0 - 13, D.ICE.z0 + 17, z + dz),
+    ruin: smooth(D.RUINS.z0 - 13, D.RUINS.z0 + 17, z + dz), // 第 84 輪：遠古遺跡
   };
 }
 
-const passes = [D.VOLC, D.ICE, D.REEF];
+const passes = [D.VOLC, D.ICE, D.REEF, D.RUINS];
 function roadWeight(x, z, edge) {
   const forestX = mix(-2, D.FOREST.pathX(z), smooth(D.FOREST.z0 - 6, D.FOREST.z0 + 4, z));
   const trail = (1 - smooth(0.78, 1.65, Math.abs(x - forestX) + edge)) *
@@ -112,6 +114,7 @@ A.overworldGround = function (x0, z0, width, depth) {
         const joint = (jointX < 0.10 || jointZ < 0.14) ? smooth(0.24, 0.65, flow) * 0.56 : 0;
         const masonry = paint(city, clump, Math.max(detail, joint));
         blend(masonry, paint(reef, flow, detail), b.coral);
+        if (b.ruin) blend(masonry, paint(ruin, clump, Math.max(detail * 0.7, joint)), b.ruin); // 第 84 輪：苔蘚石磚
         blend(color, masonry, b.west);
       }
       if (b.east) {

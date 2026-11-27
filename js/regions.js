@@ -9,7 +9,7 @@ const R = (i, k, s) => A.hash(i, k, s);
 
 RG.build = function () {
   W = G.W;
-  edges(); dunes(); volcano(); ice(); city(); reef(); graveyard(); church(); dojo(); dungeonRoom(); tent();
+  edges(); dunes(); volcano(); ice(); city(); reef(); ruins(); graveyard(); church(); dojo(); dungeonRoom(); tent();
 };
 
 // 村子／森林兩側：樹牆，只留小路接到新地圖
@@ -295,6 +295,57 @@ function reef() {
     else W.spr(A.shell(), 0.45, x, z);
   }
 }
+// ── 第 84 輪：遠古遺跡（珊瑚礁南邊）：羅馬白石柱、拱門、骨骸；西邊圓形石磚廣場（魔像）、東邊淺水遺跡（腐化鯨魚）──
+function plazaTex(r) {
+  const S = 8, n = Math.round(r * 2 * S), c = A.cv(n, n), g = c.getContext('2d');
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (x + 0.5) / S - r, dz = (y + 0.5) / S - r, d = Math.hypot(dx, dz); if (d > r) continue;
+    const ring = Math.floor(d / 1.6), seg = Math.floor((Math.atan2(dz, dx) + Math.PI) / (Math.PI * 2) * (8 + ring * 6));
+    const joint = d % 1.6 < 0.14 || ((Math.atan2(dz, dx) + Math.PI) / (Math.PI * 2) * (8 + ring * 6)) % 1 < 0.06;
+    const h = R(seg, ring, 61), edge = d > r - 0.6;
+    g.fillStyle = joint ? '#9c9384' : edge ? '#b9b0a0' : h < 0.15 ? '#9fb174' : h < 0.55 ? '#d6cebf' : '#cbc2b1';
+    g.fillRect(x, y, 1, 1);
+  }
+  // 中央的圓形浮雕（月桂葉環）
+  g.strokeStyle = '#a89c86'; g.lineWidth = 2; g.beginPath(); g.arc(n / 2, n / 2, S * 2.2, 0, Math.PI * 2); g.stroke();
+  const m = new T.MeshLambertMaterial({ map: W.tex(c), transparent: true, depthWrite: false }); return m;
+}
+function ruins() {
+  const Rn = D.RUINS, PZ = Rn.plaza, WA = Rn.water;
+  ridge(Rn.z0, Rn.x0, Rn.x1, Rn.pass, v => A.coral(v * 2), 101, A.rock);
+  // 西邊圓形石磚廣場
+  const plaza = new T.Mesh(new T.PlaneGeometry(PZ.r * 2, PZ.r * 2), plazaTex(PZ.r)); plaza.name = 'ruins-plaza';
+  plaza.rotation.x = -Math.PI / 2; plaza.position.set(PZ.x, 0.025, PZ.z); W.scene.add(plaza);
+  for (let i = 0; i < 10; i++) { // 廣場外圈的柱子（留北邊的入口）
+    const a = -Math.PI / 2 + 0.55 + i / 10 * (Math.PI * 2 - 1.1), x = PZ.x + Math.cos(a) * (PZ.r + 1.2), z = PZ.z + Math.sin(a) * (PZ.r + 1.2) * 0.9;
+    if (i % 3 === 2) { W.spr(A.smallBones(2), 0.6, x, z); continue; }
+    W.spr(A.romanPillar(i % 3), 4.4, x, z); W.solid({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.35, z1: z + 0.35 });
+  }
+  // 東邊淺水遺跡（可以走進去）
+  addSurfacePool('ruins-water', WA.x, WA.z, WA.rz, WA.rx / WA.rz, 0.02, poolSurface(false, 2));
+  for (const [dx, dz, v] of [[-10, -6, 0], [-11, 2, 2], [9, -7, 1], [11, 3, 0], [3, 9, 1], [-5, 9, 2]]) {
+    const x = WA.x + dx, z = WA.z + dz; W.spr(A.romanPillar(v), 3.8 + (v === 1 ? -0.8 : 0), x, z); W.solid({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.35, z1: z + 0.35 });
+  }
+  const arch = (x, z, v, h) => { W.spr(A.ruinArch(v), h, x, z); for (const s of [-1, 1]) W.solid({ x0: x + s * h * 0.34 - 0.5, x1: x + s * h * 0.34 + 0.5, z0: z - 0.35, z1: z + 0.35 }); };
+  arch(WA.x + 4, WA.z + 12, 1, 5.5); arch(-80, 126, 0, 5.5); arch(-104, 163, 1, 5);
+  // 巨型骨骸：半埋的頭骨、肋骨＋脊椎
+  const skull = W.spr(A.giantSkull(), 4.2, -76, 160); skull.name = 'giant-skull'; W.solid({ x0: -82, x1: -70, z0: 159, z1: 161 });
+  W.spr(A.ribBones(), 3.6, -70, 128); W.solid({ x0: -77, x1: -63, z0: 127.4, z1: 128.6 });
+  const busy = (x, z, r) => (x > Rn.pass[0] - 4 && x < Rn.pass[1] + 4 && z < Rn.z0 + 8) || Math.hypot(x - PZ.x, z - PZ.z) < PZ.r + 2.5 + r
+    || Math.hypot((x - WA.x) / (WA.rx + 3), (z - WA.z) / (WA.rz + 3)) < 1 || x > Rn.x1 - 2 || Math.abs(x + 76) < 8 && Math.abs(z - 160) < 4 || Math.abs(x + 70) < 9 && Math.abs(z - 128) < 3
+    || [[-80, 126], [-104, 163]].some(([ax, az]) => Math.hypot(x - ax, z - az) < 4 + r);
+  for (let i = 0, n = 0; i < 700 && n < 80; i++) {
+    const x = Rn.x1 - 2 - R(i, 1, 102) * (Rn.x1 - Rn.x0 - 3), z = Rn.z0 + 3 + R(i, 2, 102) * (Rn.z1 - Rn.z0 - 5);
+    if (busy(x, z, 0) || W.blocked(x, z)) continue; n++;
+    const k = i % 6;
+    if (k === 0) { W.spr(A.romanPillar(i % 3), 3.4 + R(i, 3, 102) * 1.2, x, z); W.solid({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.35, z1: z + 0.35 }); }
+    else if (k === 1) { W.spr(A.fallenColumn(i), 1.1, x, z); W.solid({ x0: x - 1.3, x1: x + 1.3, z0: z - 0.3, z1: z + 0.3 }); }
+    else if (k === 2 || k === 3) W.spr(A.smallBones(i), 0.5, x, z);
+    else if (k === 4) W.spr(A.mossTile(i), 0.45, x, z);
+    else if (z < Rn.z0 + 14) { W.spr(A.coral(i), 1.2 + R(i, 4, 102), x, z); W.solid({ x0: x - 0.5, x1: x + 0.5, z0: z - 0.3, z1: z + 0.3 }); } // 北邊靠珊瑚礁：稀疏珊瑚過渡
+    else W.spr(A.rock(i % 2), 0.7, x, z);
+  }
+}
 // ── 城市遺跡 ─────────────────────────────────────────────────────────
 function city() {
   const S = D.SIDE;
@@ -407,7 +458,7 @@ function tent() {
 RG.labels = function (box, push, walkTo) {
   const VP = D.VOLC.pass, vx = (VP[0] + VP[1]) / 2;
   const ix = (D.ICE.pass[0] + D.ICE.pass[1]) / 2, rx = (D.REEF.pass[0] + D.REEF.pass[1]) / 2;
-  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['❄️ ' + G.t('冰雪遺跡'), ix, D.ICE.z0 + 1, ix, D.ICE.z0 + 3], ['🐚 ' + G.t('陸生珊瑚礁'), rx, D.REEF.z0 + 1, rx, D.REEF.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['⚰️ ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
+  for (const [txt, x, z, wx, wz] of [['🌋 ' + G.t('火山地帶'), vx, D.VOLC.z0 + 1, vx, D.VOLC.z0 + 3], ['❄️ ' + G.t('冰雪遺跡'), ix, D.ICE.z0 + 1, ix, D.ICE.z0 + 3], ['🐚 ' + G.t('陸生珊瑚礁'), rx, D.REEF.z0 + 1, rx, D.REEF.z0 + 3], ['🏛 ' + G.t('遠古遺跡'), (D.RUINS.pass[0] + D.RUINS.pass[1]) / 2, D.RUINS.z0 + 1, (D.RUINS.pass[0] + D.RUINS.pass[1]) / 2, D.RUINS.z0 + 3], ['🏜 ' + G.t('沙丘'), 47, -1.6, 50, 1.4], ['🏙 ' + G.t('城市遺跡'), -47, -1.6, -50, 1.2], ['⚰️ ' + G.t('亂葬岡'), D.FOREST.pathX(D.GRAVE_Z), D.GRAVE_Z, D.FOREST.pathX(D.GRAVE_Z + 3), D.GRAVE_Z + 3]]) {
     const el = document.createElement('div'); el.className = 'wlabel dark'; el.textContent = txt; box.appendChild(el);
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(wx, wz, 0.6); });
     push(el, x, 3.4, z);

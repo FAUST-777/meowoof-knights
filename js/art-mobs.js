@@ -172,6 +172,8 @@ const bossAttacks = {
   nautilus:   ['claw',    'bubble', .74, .65, 12, '#4fbfc7', '#baf9ed'],
   rjelly:     ['pulse',   'bolt',   .69, .63, 14, '#ba76ee', '#bcfff4'],
   angler:     ['snap',    'glint',  .76, .37, 13, '#ffba4c', '#fff5a8'],
+  golem:      ['swing',   'slash',  .78, .45, 15, '#d7ccc8', '#fff8e1'], // 第 84 輪：遠古遺跡
+  cwhale:     ['pulse',   'bubble', .84, .50, 14, '#ab47bc', '#f3e5f5'],
 };
 const attackMotion = {
   // Forward shift, vertical shift, then movement concentrated in the upper/front section.

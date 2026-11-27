@@ -25,7 +25,7 @@ const context = vm.createContext({
 });
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = Array.from(html.matchAll(/src="(js\/[^"?]+)(?:\?[^"]*)?"/g), m => m[1]);
-const artScripts = /^(js\/)(data|art|boss-pixels|quest-boss-pixels|art-mobs|art-world\d+)\.js$/;
+const artScripts = /^(js\/)(data|art|boss-pixels|quest-boss-pixels|ruins-boss-pixels|art-mobs|art-world\d+)\.js$/;
 for (const file of scripts.filter(f => artScripts.test(f))) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
