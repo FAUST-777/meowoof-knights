@@ -107,6 +107,7 @@
 ## 無雙割草（第 97 輪）
 - 技能 `mw_*`，數值表 `D.MOW`。投射物在 combat.js `mows`（跳跳刀／劍影的劍、圓鋸、無人機子彈），分裂只排除剛打到的那隻；每串上限 `D.MOW.chain`、場上上限 `D.MOW.cap`（效能，不要拿掉）。
 - 冷卻跟等級變的技能用 `cdl`＋`id`，顯示一律 `SK.cdv(id, l)`。衛星雷達射程走 `rbx(u)`／`api.radarB`。圓鋸台是 type `saw` 的召喚物（`sawAI`，不會動）；無人機、劍影只是圖不是 unit。
+- 第 98 輪：`mw_fission`＝寄生子母飛彈（`paraMsl`／`paraBoom`，狀態 `parasite`，die() 觸發），`mw_radar`＝飛彈懷孕衛教（ps `mwParaSlow`／`mwParaDmg`／`mwParaR`）；舊的 `mwRadar`／`mwRange`／`mwMateAspd` 已經沒有技能給，相關程式回傳 0。防衛戰塔 `T_REVIVE` 60 秒，打完一波全修。
 
 ## 確認／輸入視窗（第 96 輪）
 - 不要用瀏覽器 confirm／prompt／alert（要包 Steam 桌機版）。在 click handler 裡寫 `if (!G.UI.confirm(msg, 按鈕元素)) return;`、`const v = G.UI.prompt(msg, 預設, 按鈕元素); if (v == null) return;`：第一次跳遊戲內視窗，按確定後會重新點一次同一顆按鈕。

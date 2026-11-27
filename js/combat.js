@@ -24,7 +24,7 @@ const radarB = u => (u && u.team === 0 && u.range > 2.5 ? Math.max((P && P.ps &&
 const rbx = u => rb() + radarB(u);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root']); // 第 90 輪：root 不能移動（駭客石川）   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root', 'parasite']); // 第 98 輪：飛彈寄生 // 第 90 輪：root 不能移動（駭客石川）   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -557,7 +557,7 @@ function die(u, src) {
   }
   if (u.kind === 'mate') { u.jacketShield = u.jacketShieldT = u.jacketRefresh = 0; if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
-  if (u.kind === 'mob') reward(u);
+  if (u.kind === 'mob') { reward(u); paraBoom(u); } // 第 98 輪：飛彈寄生：死掉時對周圍發射飛彈
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
   if (u.type === 'clone') cloneBoom(u); // 第 40 輪：人體煉成：死掉時大爆炸
   u.dying = 0.45;
@@ -654,7 +654,7 @@ function refreshSummons() { for (const u of units) if (u.kind === 'summon' && u.
 
 // ── 第 37 輪：飛彈（跟星際貨運一樣：先垂直升空，再往下俯衝追蹤目標）──────────
 const missiles = [], puffs = [];
-const MIS_TRAIL = { hunterRocket: '#ff664e', s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
+const MIS_TRAIL = { para: '#40c4ff', hunterRocket: '#ff664e', s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
 // 第 47 輪：sp＝爆炸半徑（飛彈快遞的飛彈都有小範圍；旁邊的敵人吃 D.MSL_SPLASH.k 的傷害＋同樣的效果）
 function missile(c, tg, kind, delay, onHit, sp) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, sp: sp || 0, tag: dmgTag || (kind === 'auto' ? 'k_auto' : null), t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
 const BADS = ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak'];
@@ -677,7 +677,7 @@ function missileTick(dt) {
     if (m.c.hunter && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
     if (m.delay > 0) { m.delay -= dt; continue; }
     if (!m.s) {
-      m.L = [m.c.x, 1.6, m.c.z]; m.A = [m.c.x + (R() - 0.5) * 1.6, 6 + R() * 1.8, m.c.z - 0.3 + (R() - 0.5)];
+      const o = m.from || m.c; m.L = [o.x, 1.6, o.z]; m.A = [o.x + (R() - 0.5) * 1.6, 6 + R() * 1.8, o.z - 0.3 + (R() - 0.5)]; // 第 98 輪：寄生飛彈從屍體的位置升空
       if (m.kind === 'hunterRocket') m.A = [m.c.x, 7, m.c.z];
       m.s = G.W.spr(m.kind === 'hunterRocket' ? G.FQ.hunterProjectile('rocket') : A.missile(m.kind), m.kind === 'hunterRocket' ? 0.75 : m.kind === 's_fat' ? 0.55 : 0.4, m.L[0], m.L[2], m.L[1]); m.s.center.set(0.5, 0.5);
     }
@@ -884,8 +884,24 @@ function droneTick(u, dt) {
 }
 // 減速帶：光環內敵人移動速度變慢（mslow，跟比特幣煉成陣同一種，最多 -85%）
 function slowTick(u) {
+  if (u.ps && u.ps.mwParaSlow) for (const e of foes(u)) if (has(e, 'parasite')) addSt(e, 'mslow', u.ps.mwParaSlow / 100, 0.3, u); // 第 98 輪：飛彈懷孕衛教
   const r = u.alive && u.ps && u.ps.mwSlowR; if (!r) return;
   for (const e of foes(u)) if (dist(u, e) < r + (e.rad || 0)) addSt(e, 'mslow', u.ps.mwSlow / 100, 0.3, u);
+}
+// 第 98 輪：寄生子母飛彈：藍色彈道飛彈，打中掛「飛彈寄生」；寄生的敵人死掉會在原地對周圍每個敵人各發射一顆（一樣會寄生）
+//   傷害 +v%；飛彈懷孕衛教：屍體發射的再 +v2%，主角周圍 v3 公尺內每個被寄生的敵人 +1%
+function paraMsl(c, from, tg, v, delay, boom) {
+  if (!tg || missiles.length > 300) return; // 效能上限
+  missiles.push({ c, from: { x: from.x, z: from.z }, tg, kind: 'para', delay: delay || 0, sp: 0, tag: 'mw_fission', t: 0, dur: 0.75 + Math.min(0.5, dist(from, tg) / 25), onHit: x => {
+    const p = c.ps || {}, cnt = p.mwParaR ? foes(c).filter(e => has(e, 'parasite') && dist(P, e) < p.mwParaR).length : 0;
+    hit(c, x, 1 + (v + (boom ? p.mwParaDmg || 0 : 0) + cnt) / 100);
+    if (x.alive) { if (!has(x, 'parasite')) float(x, t('飛彈寄生！'), '#40c4ff'); addSt(x, 'parasite', v, 60, c); }
+  } });
+}
+function paraBoom(u) {
+  const b = u.st.find(x => x.k === 'parasite'); if (!b || !b.by || !b.by.alive && b.by !== P) return;
+  const c = b.by, l = mowLv(c, 'mw_fission'), r = l ? D.SKILLS.mw_fission.kv(l) : 7;
+  for (const [i, e] of foes(c).filter(e => e !== u && dist(e, u) < r + (e.rad || 0)).entries()) paraMsl(c, u, e, b.v, i * 0.02, true);
 }
 // 死亡空間圓鋸台：放在 3～8 公尺內，不會動
 function sawSpawn(c, tg, n, l) {
@@ -1096,7 +1112,7 @@ function cast(id, manual, c = P) {
     case 'al_fire': lob(c, tg, A.bottle(), () => addZone('fire', tg.x, tg.z, c, d, { dps: v / 100, mul: s.jv(l), def: s.kv(l) })); break;
     // 第 97 輪：無雙割草
     case 'mw_sonic': addSt(c, 'aspdP', v, d); fxRing(c, '#80d8ff'); break;
-    case 'mw_fission': addSt(c, 'mwFis', v, d); addSt(c, 'mwFisJ', s.jv(l), d); addSt(c, 'defP', s.kv(l), d); fxRing(c, '#b2ff59'); break;
+    case 'mw_fission': { const es = around(s.jv(l)); if (!es.length) return no(t('附近沒有敵人')); es.forEach((e, i) => paraMsl(c, c, e, v, i * 0.03)); fxRing(c, '#40c4ff'); break; } // 第 98 輪：寄生子母飛彈
     case 'mw_saw': { const n = summonMax(c, id) - summonCount(c, 'saw'); if (n <= 0) return no(t('{n} 數量已經滿了', { n: t(s.n) })); sawSpawn(c, tg, n, l); break; }
     // 第 37 輪：飛彈快遞
     case 'k_tox': { const es = around(7).sort(() => R() - 0.5).slice(0, d); es.forEach((e, i) => missile(c, e, 's_bio', i * 0.08, x => { hit(c, x, v / 100); addSt(x, 'poison', atkOf(c) * 0.12, 6); }, D.MSL_SPLASH.r)); break; }

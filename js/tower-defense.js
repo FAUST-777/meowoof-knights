@@ -11,7 +11,7 @@ const CELL = 2.5, GN = 11, GOD_R = 5.5, FOOT = 1.5;       // 格子 2.5 公尺�
 const PORTALS = [[-27, CZ - 27], [0, CZ - 29], [27, CZ - 27], [-29, CZ + 2], [29, CZ + 2], [-22, CZ + 28], [22, CZ + 28]];
 const api = () => G.CB.api;
 // 第 92 輪：防禦塔有體力會被打壞；塔和公安99課倒下 15 秒後自動復活；每一種（飛彈台／主炮／副炮）最多蓋 5 座
-const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 2, REVIVE = 15; // 第 94 輪：每一款塔最多 2 座（原本每一種 5 座）
+const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 2, REVIVE = 15, T_REVIVE = 60; // 第 98 輪：塔壞掉 60 秒後修好（打完一波會全部修好） // 第 94 輪：每一款塔最多 2 座（原本每一種 5 座）
 // 單位掛在存檔物件上要藏起來（不可列舉），不然存檔 JSON.stringify 會碰到 three.js 的循環參照而存不進去
 const hide = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false });
 const fxs = new Set(); // 第 92 輪：還在場上的特效（核彈紅圈）；離開／失敗／波次結束時一律收掉
@@ -404,8 +404,8 @@ TD.onDie = u => {
   }
   if (u.tdKind === 'tower') {
     const o = SV().towers.find(o => o.u === u); api().removeUnit(u);
-    if (o) { hide(o, 'u', null); hide(o, 'dead', REVIVE); }
-    api().float({ x: u.x, z: u.z, h: 1.6 }, '💥 ' + t('被打壞了（{s} 秒後修好）', { s: REVIVE }), '#ff8a65', true);
+    if (o) { hide(o, 'u', null); hide(o, 'dead', T_REVIVE); }
+    api().float({ x: u.x, z: u.z, h: 1.6 }, '💥 ' + t('被打壞了（{s} 秒後修好）', { s: T_REVIVE }), '#ff8a65', true);
     return;
   }
   api().removeUnit(u);
@@ -499,6 +499,7 @@ function fightTick(dt) {
 function clear() {
   const S = G.S, w = run.wave, gold = D.TD.gold(w), xp = D.TD.xp(w);
   run.state = 'clear'; SV().max = Math.max(SV().max, w); clearFx();
+  for (const o of SV().towers) if (o.dead > 0) { hide(o, 'dead', 0); mkTower(o); api().float(o.u, '🛠 ' + t('修好了'), '#a5d6a7', true); } // 第 98 輪：打完一波，壞掉的塔全部修好
   S.gold += gold; const up = G.SK.gainXp(S, xp);
   if (up) { G.CB.refresh(); G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); }
   const g = run.god; if (g && g.alive) g.hp = Math.min(g.max, g.hp + g.max * 0.3);
@@ -647,7 +648,7 @@ function showPanel() {
     : tab === 'cards' ? t('打勾的 Boss 卡在防衛戰全程有效（可以全部啟用），整備時隨時開關，開打後不會每波再問。') + ` <button class="btn sm" data-tdcards="all">${t('全部啟用')}</button> <button class="btn sm" data-tdcards="none">${t('全部關閉')}</button>`
     : tab === 'god' ? t('湖中女神會自動放這個體系的全部技能（滿級）；補血、護盾一律先補自己。目前體力 {h}。', { h: run.god ? Math.round(run.god.max) : 0 })
     : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。') + ' ' + t('點已到崗的隊員（這裡或地上）可以換位置或撤回。')
-    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，15 秒後自動修好。', { m: T_LIMIT });
+    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，60 秒後自動修好（打完一波會全部修好）。', { m: T_LIMIT });
   const max = S.max + 1;
   panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}<button class="btn sm tdfold" data-tdfold="1">▼ ${t('收起')}</button></div>
     <div class="tdlist">${list}</div><p class="small tdinfo">${info}</p>
