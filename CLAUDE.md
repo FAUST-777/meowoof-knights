@@ -111,3 +111,7 @@
 
 ## 確認／輸入視窗（第 96 輪）
 - 不要用瀏覽器 confirm／prompt／alert（要包 Steam 桌機版）。在 click handler 裡寫 `if (!G.UI.confirm(msg, 按鈕元素)) return;`、`const v = G.UI.prompt(msg, 預設, 按鈕元素); if (v == null) return;`：第一次跳遊戲內視窗，按確定後會重新點一次同一顆按鈕。
+
+## 待安排的新裝備
+
+[日月裝備紙娃娃素材與交接](assets/pending-gear/sun-moon/README.md) 收錄已核可的黃金太陽盾、白銀月亮盾、金銀螺旋交織騎士矛、金色天馬、銀色天馬和血月魔劍。等玩家安排數值、進度與取得方式後，依交接文件接入。
