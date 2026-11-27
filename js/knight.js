@@ -120,6 +120,9 @@ K.stats = function (S, armorId) {
 // 戰力（排序／顯示用）
 K.power = st => Math.round(st.atk * 2 + st.def * 2 + st.hp / 4);
 
+// 第 83 輪：外觀（幻化）：S.skin[種類]＝要顯示的裝備 id（要有那件）；沒設定就顯示身上裝備的
+K.SKIN_TYPES = ['sword', 'shield', 'lance', 'horse'];
+K.vis = (S, type) => { const id = (S.skin || {})[type]; return id && (S[type + 's'] || []).includes(id) ? id : S[type]; };
 // 騎士外觀：頭盔格裡有貓狗的頭 → 盔甲冒出耳朵；有尾巴的 → 屁股冒出尾巴
 K.look = function (S) {
   const A = D.ARMORS[S.armor], g = K.grid(S.armor);
@@ -132,6 +135,6 @@ K.look = function (S) {
     }
   }
   const dl = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
-  return { body: A.color, trim: A.trim, ears, tail, plume: dl.plume, tabard: dl.tabard, cape: dl.cape, logo: dl.logo, logoCol: dl.logoCol, armorCol: dl.armor || '', hat: dl.hat || '', swordId: S.sword || 'wood', shieldId: S.shield || 'wood', shield: (D.SHIELDS[S.shield] || D.SHIELDS.wood).color };
+  return { body: A.color, trim: A.trim, ears, tail, plume: dl.plume, tabard: dl.tabard, cape: dl.cape, logo: dl.logo, logoCol: dl.logoCol, armorCol: dl.armor || '', hat: dl.hat || '', swordId: K.vis(S, 'sword') || 'wood', shieldId: K.vis(S, 'shield') || 'wood', shield: (D.SHIELDS[K.vis(S, 'shield')] || D.SHIELDS.wood).color };
 };
 })();

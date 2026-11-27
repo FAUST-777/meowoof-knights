@@ -97,12 +97,17 @@ function renderSheet() {
   if (k === 'shelter') { const n = $('#adName'); if (n) n.oninput = e => { UI.ad.name = e.target.value; }; }
   if (k === 'knight') for (const el of document.querySelectorAll('[data-dollpick]')) el.oninput = e => setDoll(e.target.dataset.dollpick, e.target.value);
 }
+// 第 83 輪：「外觀」按鈕（裝備按鈕左邊）：只換看起來的樣子，能力值照穿著的裝備
+function skinBtn(o) {
+  if (!K.SKIN_TYPES.includes(o.type)) return '';
+  return K.vis(G.S, o.type) === o.id ? `<span class="tag skin">👁 ${t('外觀中')}</span>` : `<button class="btn sm" data-skin="${o.type}:${o.id}">👁 ${t('外觀')}</button>`;
+}
 function itemRow(o) {
   const legend = ({ armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[o.type] || {})[o.id];
   if (legend?.pendingStory && !o.owned) return '';
   const isL = legend && legend.legend;
   return `<div class="row ${o.on ? 'on' : ''} ${isL ? 'legend' : ''}">${o.pic || ''}<div class="rmain"><b>${o.name}</b><small>${o.desc}</small><span class="rst">${o.stat}</span></div>
-    <div class="rbtn">${o.owned ? (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
+    <div class="rbtn">${o.owned ? skinBtn(o) + (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
       : isL ? `<span class="tag">🏆 ${legend.hint ? legend.hint : legend.from === 'paul' ? t('保羅送的') : legend.from ? t('打倒「{n}」掉落', { n: t(D.MOBS[legend.from].n) }) : t('衝鋒冠軍獎品')}</span>` : `<button class="btn sm gold" data-buy="${o.type}:${o.id}" ${G.S.gold < o.price ? 'disabled' : ''}>💰${o.price}</button>`}</div></div>`;
 }
 // 離線收入
@@ -733,7 +738,7 @@ UI.init = function () {
   $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-kstat],[data-egg],[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-kstat],[data-egg],[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-skin],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
     if (d.bslot != null || d.bpick || d.bclear != null) { barClick(d); return; }
@@ -757,6 +762,7 @@ UI.init = function () {
     if (d.adopt != null) act();
     if (d.tab) { const [s, k] = d.tab.split(':'); if (UI.tab[s] !== k) UI.petSel.clear(); UI.tab[s] = k; renderSheet(); } // 第 56 輪：換分頁也清空勾選
     if (d.buy) { const [ty, id] = d.buy.split(':'); buy(ty, id); }
+    if (d.skin) { const [ty, id] = d.skin.split(':'), sk = (G.S.skin ||= {}); if (id === G.S[ty]) delete sk[ty]; else sk[ty] = id; G.game.save(); renderSheet(); UI.hud(); if (G.W.refreshLook) G.W.refreshLook(); UI.toast(t('外觀換成「{n}」（能力值不變）', { n: t(({ sword: D.SWORDS, shield: D.SHIELDS, lance: D.LANCES, horse: D.HORSES }[ty][id] || {}).n || id) })); return; }
     if (d.equip) { const [ty, id] = d.equip.split(':'); G.S[ty] = id; G.game.save(); renderSheet(); UI.hud(); if (ty === 'armor' && !K.pack(G.S).length) UI.toast(t('這套盔甲還是空的喔')); }
     if (d.fight) { const [m, i] = d.fight.split(':'); if (m === 'duel') { UI.closeSheet(); UI.duelPrep(+i); } else if (G.J.start(m, +i)) UI.closeSheet(); else renderSheet(); }
     if (d.name != null) setName();

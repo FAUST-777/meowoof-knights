@@ -125,7 +125,7 @@ function resolvePass() {
   if (r1.leech) float(80, 128, '+' + r1.leech, '#69f0ae');
   if (r1.bleed) float(250, 40, t('流血！'), ST_COL.bleed); if (r1.poison) float(250, 40, t('中毒！'), ST_COL.poison);
   if (r2.bleed) float(80, 80, t('流血！'), ST_COL.bleed); if (r2.poison) float(80, 80, t('中毒！'), ST_COL.poison);
-  if (!r1.miss) sparks(170, 100, (D.LANCES[G.S.lance] || D.LANCES.wood).color, 14);
+  if (!r1.miss) sparks(170, 100, (D.LANCES[K.vis(G.S, 'lance')] || D.LANCES.wood).color, 14);
   if (!r2.miss) sparks(150, 110, '#e0e0e0', 8);
   M.res = { r1, r2 };
   // 回合結束：流血（結算一次）、中毒（每回合）、回血
@@ -195,7 +195,7 @@ function drawJoust(dt) {
   const oo = orider.width - 38; // 翻轉後馬的位置要對齊
   g.save(); if (oDown) { g.translate(M.ox, 104); g.rotate(-fall); g.drawImage(orider, -oo, -55 - opad); } else g.drawImage(orider, M.ox - oo, 49 - opad); g.restore();
   px(g, 0, 112, VW, 6, '#c98b52'); px(g, 0, 112, VW, 1, '#e0a970'); for (let x = 4; x < VW; x += 24) px(g, x, 108, 4, 14, '#8a5a3b');
-  const me = A.rider(M.look, G.S.horse, fr, G.S.lance, riderMotion(hitM, M.res?.r2));
+  const me = A.rider(M.look, K.vis(G.S, 'horse'), fr, K.vis(G.S, 'lance'), riderMotion(hitM, M.res?.r2));
   const mpad = me.height - 59;
   g.save(); if (mDown) { g.translate(M.mx, 150); g.rotate(fall); g.drawImage(me, -38, -55 - mpad); } else g.drawImage(me, M.mx - 38, 89 - mpad); g.restore();
   // 中毒層數

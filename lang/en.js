@@ -1897,5 +1897,7 @@ Object.assign(G.I18N["en"], {
   "這是我以前在別的地區狩獵時拿到的東西。我現在用不到了，送給你們。": "I got this back when I hunted in another region. I don't need it anymore—it's yours.",
   "🔮 神秘力量：所有任務、NPC 對話、開場劇情、地點事件都重置了！": "🔮 Mystic power: all quests, NPC talks, the opening story and location events have been reset!",
   "劍術比武全破！": "Swordsmanship Tournament Cleared!",
-  "騎馬衝鋒全破！": "Jousting Cleared!"
+  "騎馬衝鋒全破！": "Jousting Cleared!",
+  "外觀中": "Shown",
+  "外觀換成「{n}」（能力值不變）": "Appearance changed to \"{n}\" (stats unchanged)"
 });

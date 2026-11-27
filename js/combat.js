@@ -661,7 +661,7 @@ function cloneBoom(u) {
 const blades = [];
 function blade(u, tg, from, done, chain) {
   if (chain.n >= 30) return; chain.n++;
-  const s = G.W.spr(A.sword(G.S.sword), 0.6, from.x, from.z, 1.1); s.center.set(0.5, 0.5);
+  const s = G.W.spr(A.sword(G.K.vis(G.S, 'sword')), 0.6, from.x, from.z, 1.1); s.center.set(0.5, 0.5);
   blades.push({ s, u, tg, x: from.x, z: from.z, done, chain });
 }
 function bladeTick(dt) {
