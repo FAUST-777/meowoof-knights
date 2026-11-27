@@ -287,8 +287,9 @@ SC.travel = function (id) {
   if (!link) return false;
   const p = W.pos(), place = D.PLACES[id];
   if (Math.hypot(p.x-place.door[0],p.z-place.door[1]) <= 2.4) {
-    const pig = id === 'craterExit' && G.FR && G.FR.pigReturn(); // 第 80 輪：打完黑龍下山 → 直接到愛路貓身邊
-    const [x,z] = pig ? [D.PLACES.felyne.door[0], D.PLACES.felyne.door[1] + 1.2] : link.entry ? rooms[link.room].spawn : D.PLACES[link.returnTo].door;
+    const out = id === 'craterExit'; // 第 88 輪：每次下山都回到愛路貓身邊，免得在火山口又誤入
+    const pig = out && G.FR && G.FR.pigReturn(); // 第 80 輪：打完黑龍下山 → 愛路貓道謝
+    const [x,z] = out ? [D.PLACES.felyne.door[0], D.PLACES.felyne.door[1] + 1.2] : link.entry ? rooms[link.room].spawn : D.PLACES[link.returnTo].door;
     W.teleport(x,z);
     if (pig) setTimeout(() => G.FR.pigThanks(), 600);
     G.S.pos={x,z};
