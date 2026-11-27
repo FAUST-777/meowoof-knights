@@ -806,3 +806,10 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   #tdbar .btn.sm { padding: 3px 7px; font-size: 12px; }
   #tdbar { gap: 5px; padding: 4px 6px; }
 }
+/* 第 96 輪：遊戲內確認／輸入視窗（取代瀏覽器 confirm／prompt） */
+#askbox { position: fixed; inset: 0; z-index: 300; background: rgba(30, 18, 12, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#askbox[hidden] { display: none; }
+#askbox .askin { width: min(380px, 100%); background: #fdf6e3; border: 3px solid #6b4a39; border-radius: 14px; box-shadow: 0 5px 0 #3d2a20; padding: 16px; color: #3b2a20; }
+#askbox .askin p { margin: 0 0 12px; line-height: 1.5; font-weight: 700; }
+#askbox .askinput { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid #b9a58a; border-radius: 8px; margin-bottom: 10px; }
+#askbox .mbtns { justify-content: flex-end; }

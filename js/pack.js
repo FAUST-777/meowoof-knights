@@ -126,12 +126,12 @@ function presetsHtml() {
     ? `<div class="pslot on"><button class="pload" data-pre="load:${i}"><b>${i + 1}. ${p.name ? p.name.replace(/[<>&"]/g, '') : t('組合 {n}', { n: i + 1 })}</b><small>${t(D.ARMORS[p.armor] ? D.ARMORS[p.armor].n : '?')}・${t('{n} 隻', { n: p.items.length })}</small></button><span><button class="btn sm" data-pre="eye:${i}" title="${t('看這套加了什麼')}">👁</button><button class="btn sm" data-pre="save:${i}" title="${t('用目前這套覆蓋')}">💾</button><button class="btn sm" data-pre="del:${i}" title="${t('刪除')}">✕</button></span></div>`
     : `<div class="pslot"><button class="pload" data-pre="save:${i}"><b>${i + 1}. ＋ ${t('記住這套')}</b><small class="dim">${t('空的')}</small></button></div>`).join('');
 }
-function presetDo(spec) {
+function presetDo(spec, el) {
   const S = G.S, [k, i] = spec.split(':'), list = presets(), n = +i;
   if (k === 'save') {
     const items = K.pack(S, armorId).map(p => ({ u: p.u, x: p.x, y: p.y, r: p.r }));
     if (!items.length) { G.UI.toast(t('這套盔甲是空的，先塞幾隻貓狗再記住')); return; }
-    if (list[n] && !confirm(t('要用目前這套覆蓋「組合 {n}」嗎？', { n: n + 1 }))) return;
+    if (list[n] && !G.UI.confirm(t('要用目前這套覆蓋「組合 {n}」嗎？', { n: n + 1 }), el)) return;
     list[n] = { armor: armorId, items, name: '' }; G.UI.toast(t('記住了！組合 {n}', { n: n + 1 }));
   }
   if (k === 'eye') { // 👁：看這組加了什麼（不用套用）
@@ -141,7 +141,7 @@ function presetDo(spec) {
     G.UI.modal(`<h2>👁 ${t('組合 {n}', { n: n + 1 })}：${t(D.ARMORS[p.armor].n)}</h2><div class="pstats">${G.UI.armorAdds(st)}${G.UI.statsDetail(st)}</div><div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
     return;
   }
-  if (k === 'del') { if (!confirm(t('刪除「組合 {n}」？', { n: n + 1 }))) return; list[n] = null; }
+  if (k === 'del') { if (!G.UI.confirm(t('刪除「組合 {n}」？', { n: n + 1 }), el)) return; list[n] = null; }
   if (k === 'load') {
     const p = list[n]; if (!p) return;
     if (!S.armors.includes(p.armor)) { G.UI.toast(t('還沒有這套盔甲')); return; }
@@ -286,7 +286,7 @@ PK.bind = function () {
       else G.UI.toast(t('先拿起一隻貓狗再旋轉'));
     }
     if (b.dataset.aprev != null || b.dataset.anext != null) { if (hold) cancelHold(); const o = ownedArmors(), i = o.indexOf(armorId); armorId = o[(i + (b.dataset.anext != null ? 1 : o.length - 1)) % o.length]; render(); }
-    if (b.dataset.pre) presetDo(b.dataset.pre);
+    if (b.dataset.pre) presetDo(b.dataset.pre, b);
     if (b.dataset.clear != null) { G.S.packs[armorId] = []; render(); G.game.save(); }
     if (b.dataset.wear != null) { G.S.armor = armorId; render(); G.game.save(); G.UI.toast(t('換上了 {n}', { n: t(D.ARMORS[armorId].n) })); }
   });

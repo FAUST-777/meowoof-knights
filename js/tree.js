@@ -135,16 +135,16 @@ TR.bind = function () {
     }
     if (d.tpsave != null) {
       const L = presets(); if (L.length >= PRESET_MAX) return;
-      const name = prompt(t('幫這組配置取個名字'), t('配置 {n}', { n: L.length + 1 }));
+      const name = G.UI.prompt(t('幫這組配置取個名字'), t('配置 {n}', { n: L.length + 1 }), b);
       if (name == null) return;
       L.push(snap(name.trim().slice(0, 20) || t('配置 {n}', { n: L.length + 1 }))); G.game.save(); render(); G.UI.toast(t('配置存好了'));
     }
     if (d.tpload != null) { const p = presets()[+d.tpload]; if (p && presetLoad(p)) { G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); render(); G.UI.toast(t('套用了「{n}」', { n: p.name })); } }
-    if (d.tpover != null) { const L = presets(), p = L[+d.tpover]; if (p && confirm(t('用現在的配置覆蓋「{n}」？', { n: p.name }))) { L[+d.tpover] = snap(p.name); G.game.save(); render(); G.UI.toast(t('配置存好了')); } }
-    if (d.tpdel != null) { const L = presets(), p = L[+d.tpdel]; if (p && confirm(t('刪除「{n}」？', { n: p.name }))) { L.splice(+d.tpdel, 1); G.game.save(); render(); } }
+    if (d.tpover != null) { const L = presets(), p = L[+d.tpover]; if (p && G.UI.confirm(t('用現在的配置覆蓋「{n}」？', { n: p.name }), b)) { L[+d.tpover] = snap(p.name); G.game.save(); render(); G.UI.toast(t('配置存好了')); } }
+    if (d.tpdel != null) { const L = presets(), p = L[+d.tpdel]; if (p && G.UI.confirm(t('刪除「{n}」？', { n: p.name }), b)) { L.splice(+d.tpdel, 1); G.game.save(); render(); } }
     if (d.tresetone != null) {
       const n = SK.treePts(S, tree); if (!n) return;
-      if (!confirm(t('把「{t}」的 {n} 點全部退回來？', { t: t(D.TREES.find(x => x.id === tree).n), n }))) return;
+      if (!G.UI.confirm(t('把「{t}」的 {n} 點全部退回來？', { t: t(D.TREES.find(x => x.id === tree).n), n }), b)) return;
       SK.resetTree(S, tree); render(); G.game.save(); G.UI.toast(t('退回了 {n} 點', { n }));
     }
   });

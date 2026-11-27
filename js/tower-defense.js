@@ -66,7 +66,7 @@ D.TD = {
   alive: 120, kill: 0.2, // 場上同時最多 120 隻；小怪多 5 倍，每隻的金幣／經驗 ×0.2（一波總收入不變）
   gold: w => Math.round(120 + 100 * w + 4 * w * w),
   xp: w => Math.round(80 + 70 * w),
-  godHp: 5, refund: 0.7, autoT: 2.5, // autoT：「一直打直到輸掉」每波之間的空檔（秒）
+  godHp: 5, refund: 0.7, autoT: 2.5, downT: 4, // downT：主角倒下躺幾秒才被女神救回來（第 96 輪） // autoT：「一直打直到輸掉」每波之間的空檔（秒）
 };
 const TREES_OK = ['fur', 'sun'];
 
@@ -415,9 +415,12 @@ function reviveTick(dt) { // 第 92 輪：壞掉的塔、倒下的隊員 15 秒�
   for (const q of run.squad) if (q.dead > 0) { q.dead -= dt; if (q.dead <= 0) { q.dead = 0; mkSquad(q); if (q.id === 'motoko') resyncSquad(); api().float(q.u, '🚓 ' + t('歸隊！'), '#a5d6a7', true); } }
 }
 TD.playerDown = () => {
-  const g = run.god; G.W.teleport(1.6, CZ + 2.5);
   for (const u of G.CB.units.slice()) if (u.owner) api().removeUnit(u);
-  G.UI.toast(t('你倒下了……湖中女神用湖水把你救回身邊'));
+  G.UI.toast(t('你倒下了……{s} 秒後湖中女神會把你救回來', { s: D.TD.downT }));
+};
+TD.playerUp = () => { // 第 96 輪：躺滿 4 秒才回到女神身邊
+  const g = run.god; G.W.teleport(1.6, CZ + 2.5); G.W.stop();
+  G.UI.toast(t('湖中女神用湖水把你救回身邊'));
   if (g && g.alive) api().float(g, '💧', '#80deea', true);
 };
 
@@ -605,12 +608,21 @@ function stopAuto() { // 停止連戰：這一波打完會照常問要不要整�
 function showBar() {
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'tdbar'; document.getElementById('app').appendChild(bar);
-    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'out' && confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'))) TD.leave(t('回到運河之都了')); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'out' && G.UI.confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'), b)) TD.leave(t('回到運河之都了')); });
   }
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
   const st = run.state === 'prep' ? '🛠 ' + t('整備中') : run.state === 'fight' ? '⚔ ' + t('第 {n} 波', { n: run.wave }) + ` · 👾${left}` : '🌊 ' + t('第 {n} 波', { n: run.wave });
-  bar.innerHTML = `<b>${st}</b><span class="tdhpw"><span class="tdhl">💧${t('女神HP')}</span><span class="tdhp" title="${t('湖中女神')}"><i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small></span><span>💰${G.S.gold}</span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
+  // 第 96 輪：以前每 0.25 秒整條重畫，按鈕在手指按下／放開之間被換掉 → 點「離開」常常沒反應。現在按鈕只在有變化時才重畫，其他只改文字
+  const key = (run.auto ? 1 : 0) + G.lang;
+  if (bar.dataset.k !== key) {
+    bar.dataset.k = key;
+    bar.innerHTML = `<b class="tdst"></b><span class="tdhpw"><span class="tdhl">💧${t('女神HP')}</span><span class="tdhp" title="${t('湖中女神')}"><i></i></span><small></small></span><span class="tdgold"></span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
+  }
+  bar.querySelector('.tdst').textContent = st;
+  bar.querySelector('.tdhp i').style.width = hp + '%';
+  bar.querySelector('.tdhpw small').textContent = g ? Math.round(g.hp) + '/' + Math.round(g.max) : '';
+  bar.querySelector('.tdgold').textContent = '💰' + G.S.gold;
 }
 function showPanel() {
   if (!panel) {

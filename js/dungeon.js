@@ -30,7 +30,7 @@ DG.start = function (f) {
   floor(f >= D.DUNGEON.openingCardFloor);
 };
 function showBar() {
-  if (!bar) { bar = document.createElement('div'); bar.id = 'dgbar'; document.getElementById('app').appendChild(bar); bar.addEventListener('click', e => { if (e.target.closest('[data-dg]')) { e.stopPropagation(); if (confirm(t('要撤退回教堂嗎？'))) DG.leave(); } }); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'dgbar'; document.getElementById('app').appendChild(bar); bar.addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) { e.stopPropagation(); if (G.UI.confirm(t('要撤退回教堂嗎？'), b)) DG.leave(); } }); }
   bar.hidden = !run; if (!run) return;
   const ctx = G.BC.ctx.map(id => `<span title="${t(D.MOBS[id].n)}">🃏${D.CARDS[id] ? BC_icon(id) : ''}</span>`).join('');
   bar.innerHTML = `<b>🕯 ${t('地牢 第 {n} 層', { n: run.floor })}</b>${ctx}<button class="btn sm" data-dg="out">🏃 ${t('撤退')}</button>`;

@@ -103,3 +103,6 @@
 - 數值表：D.TD_TOWERS、D.TD_SQUAD、D.TD。
 - 第 92 輪：塔是 tdKind 'tower'，有體力、會被打壞，怪物優先打塔（combat.js 走 G.TD.nearTower）；塔和隊員倒下 15 秒後復活。塔的 o.u／o.dead 用不可列舉屬性掛在存檔物件上（不然 JSON.stringify 碰到 three.js 循環參照，存檔會默默失敗）。每一款塔最多 2 座（第 94 輪，T_LIMIT）。守女神時 CB.hold＝不要移動。小怪 ×5，每隻獎勵 u.rw=0.2。
 - 第 93 輪：Boss 卡在整備分頁開關（S.td.cardsOff，applyCards() 設 G.BC.ctx），不再每波選；run.auto＝連戰。視窗內 [data-td] 按鈕走 act()，pointerup 觸發＋click 去重。
+
+## 確認／輸入視窗（第 96 輪）
+- 不要用瀏覽器 confirm／prompt／alert（要包 Steam 桌機版）。在 click handler 裡寫 `if (!G.UI.confirm(msg, 按鈕元素)) return;`、`const v = G.UI.prompt(msg, 預設, 按鈕元素); if (v == null) return;`：第一次跳遊戲內視窗，按確定後會重新點一次同一顆按鈕。

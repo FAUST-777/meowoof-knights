@@ -2115,5 +2115,7 @@ Object.assign(G.I18N["en"], {
   "連續打": "Auto waves",
   "開": "On",
   "關": "Off",
-  "顯示傷害數字": "Show damage numbers"
+  "顯示傷害數字": "Show damage numbers",
+  "你倒下了……{s} 秒後湖中女神會把你救回來": "You fell… the Lady of the Lake will bring you back in {s} s",
+  "湖中女神用湖水把你救回身邊": "The Lady of the Lake brought you back with lake water"
 });

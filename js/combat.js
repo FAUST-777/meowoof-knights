@@ -12,6 +12,7 @@ const units = [], projs = [];
 let P = null, uid = 0, mode = 'world', duel = null, ps = {}, st0 = null;
 const bossT = {};
 let casting = null, mate = null, curses = [];
+let downT = 0; // 第 96 輪：防衛戰倒下要躺 4 秒
 let fxEl, barEl, topEl, spawnT = 1, zone = -1, manualT = 0, focus = null, auraT = 0, holyT = 0, castT = 0, hudT = 0, barKey = '';
 const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 
@@ -254,7 +255,8 @@ CB.init = function () {
 };
 CB.player = () => P;
 CB.duel = () => !!duel;
-CB.ctrl = () => !!duel;
+CB.ctrl = () => !!duel || downT > 0;
+CB.down = () => downT;
 CB.units = units;
 
 // ── 數值（含狀態、靈氣）──────────────────────────────────────────────
@@ -606,7 +608,7 @@ function rescue(u, m) {
 function playerDown() {
   if (duel) { P.hp = 0; P.pose = 'down'; duelEnd(false); return; }
   if (G.DG && G.DG.active()) { for (const u of units.slice()) if (u.owner) removeUnit(u); P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.DG.fail(); return; }
-  if (G.TD && G.TD.active()) { P.hp = P.max; P.st = []; P.shield = 0; focus = null; G.TD.playerDown(); return; } // 第 90 輪：防衛戰倒下 → 女神把你救回身邊
+  if (G.TD && G.TD.active()) { if (downT > 0) return; P.hp = 0; P.st = []; P.shield = 0; focus = null; P.peace = true; downT = D.TD.downT; G.W.stop(); G.TD.playerDown(); return; } // 第 90／96 輪：防衛戰倒下 → 躺 4 秒，女神再把你救回身邊
   if (G.DJ && G.DJ.active()) { P.hp = P.max; P.st = []; float(P, t('訓練中不會倒下'), '#69f0ae', true); return; } // 第 48 輪
   G.UI.toast(t('你倒下了……貓狗們合力把你拖回家'));
   CB.clearZones();
@@ -883,9 +885,10 @@ function cast(id, manual, c = P) {
   casting = c; actor = c; const tag0 = dmgTag; dmgTag = id;
   try { switch (id) {
     case 'f_puff': addSt(c, 'dr', v, d); break;
-    case 'f_taunt': for (const e of around(6)) addSt(e, 'taunt', 1, 4); addSt(c, 'thornsP', v, d); break;
+    case 'f_taunt': if (!c.tdKind) for (const e of around(6)) addSt(e, 'taunt', 1, 4); // 第 96 輪：湖中女神放的不嘲諷
+      addSt(c, 'thornsP', v, d); break;
     case 'f_lick': heal(c, c.max * v / 100); break;
-    case 'f_ult': addSt(c, 'dr', v, d); addSt(c, 'fort', 1, d); for (const e of around(8)) addSt(e, 'taunt', 1, d); fxRing(c, '#ffd54f'); break;
+    case 'f_ult': addSt(c, 'dr', v, d); addSt(c, 'fort', 1, d); if (!c.tdKind) for (const e of around(8)) addSt(e, 'taunt', 1, d); fxRing(c, '#ffd54f'); break;
     case 'w_short': addSt(tg, 'mark', v, d); float(tg, t('放空！'), '#ef9a9a'); break;
     case 'w_allin': if (R() < 0.5) { face(c, tg); hit(c, tg, v / 100, { crit: true }); float(c, t('梭哈成功！'), '#ffeb3b', true); } else { selfCost(c, 0.08); float(c, t('賠光了…'), '#ff8a80', true); } break;
     case 'w_pump': addSt(c, 'critP', v, d); addSt(c, 'aspdP', v, d); break;
@@ -1120,7 +1123,9 @@ function unitAI(u, dt) {
     const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     const nearbyCompanion = () => companions().find(ally => dist(u, ally) < (u.aggro || 8) + 6);
     const dec = units.find(x => x.type === 'clone' && x.alive && dist(x, u) < 9); // 第 40 輪：人體煉成的複製體自帶嘲諷
-    if (P.alive && (has(u, 'taunt') || (P.mech && P.mech.taunt && dist(u, P) < (u.aggro || 8) + 4))) tg = P; // 嘲諷／特殊貓狗「自動挑釁」
+    const tw0 = u.kind === 'mob' && u.td && G.TD ? G.TD.nearTower(u) : null; // 第 96 輪：防衛戰的怪一律先打防禦塔，任何嘲諷／挑釁都不管
+    if (tw0) { u.tg = tw0; tg = tw0; }
+    else if (P.alive && (has(u, 'taunt') || (P.mech && P.mech.taunt && dist(u, P) < (u.aggro || 8) + 4))) tg = P; // 嘲諷／特殊貓狗「自動挑釁」
     else if (u.kind === 'mob' && pp('campaign') && (tg = nearbyCompanion())) { u.tg = tg; } // 第 48 輪：競選廣播車：怪物優先打夥伴
     else if (dec) tg = dec;
     else if (gol) tg = gol; // 石魔人嘲諷
@@ -1204,6 +1209,11 @@ function wander(u, dt) {
 }
 // 主角（森林：自動靠近附近的怪；比武：完全自動）
 function playerAI(dt) {
+  if (downT > 0) { // 第 96 輪：倒地中：不能動、不會被打、不會攻擊
+    downT -= dt; P.hp = 0; // 躺著的時候體力條保持 0
+    if (downT <= 0 || !(G.TD && G.TD.active())) { downT = 0; P.peace = false; P.hp = P.max; if (G.TD && G.TD.active()) G.TD.playerUp(); }
+    return;
+  }
   P.t -= dt;
   if (P.stun > 0) { P.stun -= dt; return; }
   const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; }
@@ -1232,6 +1242,7 @@ CB.manual = () => { manualT = 0.3; focus = null; };
 CB.pose = function () {
   if (!P) return null;
   if (duel) return { pose: P.hp <= 0 ? 'down' : P.poseT > 0 ? P.pose : null, moving: P.moving && P.poseT <= 0, faceL: P.face < 0 };
+  if (downT > 0) return { pose: 'down', moving: false, faceL: P.face < 0 };
   if (P.poseT > 0) return { pose: P.pose === 'hurt' ? 'idle' : P.pose, face: P.face };
   return P.tg && dist(P, P.tg) < 3 ? { pose: null, face: P.face } : null;
 };

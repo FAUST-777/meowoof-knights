@@ -119,9 +119,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
   if (k === 'stat') { G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: esc(m.name || t('夥伴')) })}</h2>${G.UI.mateDetail()}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; } // 第 47 輪
-  if (k === 'mpsave') { const i = +a; if (mps_()[i] && !confirm(t('用現在的配置覆蓋「{n}」？', { n: String(i + 1) }))) return; mpSave(i); } // 第 55 輪
+  if (k === 'mpsave') { const i = +a; if (mps_()[i] && !G.UI.confirm(t('用現在的配置覆蓋「{n}」？', { n: String(i + 1) }), b)) return; mpSave(i); } // 第 55 輪
   if (k === 'mpload') mpLoad(+a);
-  if (k === 'mpdel') { const i = +a; if (!confirm(t('刪除「{n}」？', { n: String(i + 1) }))) return; mps_()[i] = null; }
+  if (k === 'mpdel') { const i = +a; if (!G.UI.confirm(t('刪除「{n}」？', { n: String(i + 1) }), b)) return; mps_()[i] = null; }
   if (k === 'tab') tab = a;
   if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) { Q()[a] = 0; const B = D.BOUNTIES.find(x => x.id === a); if (B && G.RG) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); } } }
   if (k === 'drop') delete Q()[a];

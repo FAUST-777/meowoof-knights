@@ -13,10 +13,41 @@ UI.toast = function (m, cls) {
 function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.lock = !!lock; }
 function closeModal() { $('#modal').hidden = true; UI.lock = false; }
 UI.modal = modal; UI.closeModal = closeModal;
+// 第 96 輪：遊戲內的確認／輸入視窗（取代瀏覽器的 confirm／prompt：包成 Steam 桌機版時原生對話框可能不支援或很醜）
+//   用法跟 confirm 一樣寫在 click 裡：if (!UI.confirm(訊息, 按鈕元素)) return; ……
+//   第一次呼叫跳出視窗並回 false；按「確定」後會再點一次同一顆按鈕，這次回 true（不用改原本的流程）
+let askPass = null, askBox = null;
+const askEsc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function sameEl(el) { // 原本的按鈕被重畫掉了 → 用 data-* 屬性找同一顆
+  if (el.isConnected) return el;
+  const sel = [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  return sel ? document.querySelector(sel) : null;
+}
+function ask(msg, el, input) {
+  if (!askBox) {
+    askBox = document.createElement('div'); askBox.id = 'askbox'; askBox.hidden = true; document.body.appendChild(askBox);
+    for (const k of ['pointerdown', 'pointerup', 'click', 'keydown']) askBox.addEventListener(k, e => e.stopPropagation());
+  }
+  askBox.innerHTML = `<div class="askin"><p>${askEsc(msg).replace(/\n/g, '<br>')}</p>${input != null ? `<input class="askinput" maxlength="40" value="${askEsc(input)}">` : ''}
+    <div class="mbtns"><button class="btn" data-ask="0">${t('取消')}</button><button class="btn gold" data-ask="1">${t('確定')}</button></div></div>`;
+  askBox.hidden = false;
+  const inp = askBox.querySelector('.askinput'); if (inp) { inp.focus(); inp.select(); }
+  const done = ok => {
+    const v = inp ? inp.value : true; askBox.hidden = true; askBox.innerHTML = '';
+    if (!ok) return;
+    const b = sameEl(el); if (!b) return;
+    askPass = { el: b, v }; b.click(); askPass = null;
+  };
+  askBox.onclick = e => { const b = e.target.closest('[data-ask]'); if (b) done(b.dataset.ask === '1'); else if (e.target === askBox) done(false); };
+  askBox.onkeydown = e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); };
+}
+UI.confirm = (msg, el) => { if (askPass && askPass.el === el) return true; ask(msg, el); return false; };
+UI.prompt = (msg, def, el) => { if (askPass && askPass.el === el) return askPass.v; ask(msg, el, def || ''); return null; };
+UI.asking = () => !!(askBox && !askBox.hidden);
 const r1 = v => Math.round(v * 10) / 10;
 // 第 26 輪：紅點／閃爍提示
 UI.newPets = () => { const S = G.S; return S.pets.filter(p => p.u > (S.petSeen || 0)).length; };
-UI.busy = () => !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || G.TR.isOpen() || !!G.J.active() || !!(G.HM && G.HM.isOpen()) || !!(G.MM && G.MM.isOpen()) || !!(G.CB && G.CB.duel());
+UI.busy = () => UI.asking() || !$('#modal').hidden || !$('#sheet').hidden || G.PK.isOpen() || G.TR.isOpen() || !!G.J.active() || !!(G.HM && G.HM.isOpen()) || !!(G.MM && G.MM.isOpen()) || !!(G.CB && G.CB.duel());
 const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
 
 // ── 抬頭顯示 ─────────────────────────────────────────────────────────
@@ -342,7 +373,7 @@ document.addEventListener('click', e => {
     if (k === 'del') {
       const ok = list.filter(p => !p.lock); if (!ok.length) return;
       const inA = ok.filter(p => Object.values(S.packs || {}).some(l => l.some(x => x.u === p.u))).length, back = ok.reduce((a, p) => a + D.PET_REFUND(p.sp), 0);
-      if (!confirm(t('確定要刪除 {n} 隻嗎？會退還 🥫{c}。', { n: ok.length, c: back }) + (inA ? '\n' + t('其中 {n} 隻在盔甲裡，會從盔甲拿出來。', { n: inA }) : '') + (list.length > ok.length ? '\n' + t('鎖住的 {n} 隻不會刪除。', { n: list.length - ok.length }) : ''))) return;
+      if (!UI.confirm(t('確定要刪除 {n} 隻嗎？會退還 🥫{c}。', { n: ok.length, c: back }) + (inA ? '\n' + t('其中 {n} 隻在盔甲裡，會從盔甲拿出來。', { n: inA }) : '') + (list.length > ok.length ? '\n' + t('鎖住的 {n} 隻不會刪除。', { n: list.length - ok.length }) : ''), bb)) return;
       delPets(ok); UI.toast(t('刪除了 {n} 隻，🥫+{c}', { n: ok.length, c: back }));
     }
     G.game.save(); renderSheet(); UI.hud(); return;
@@ -354,7 +385,7 @@ document.addEventListener('click', e => {
     if (p.lock) return;
     const n = t(D.PETS[p.sp].n), inA = Object.values(S.packs || {}).some(list => list.some(x => x.u === u));
     const c = D.PET_REFUND(p.sp);
-    if (!confirm((inA ? t('「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？', { n }) : t('確定要刪除「{n}」嗎？刪除後就不見了。', { n })) + '\n' + t('會退還 🥫{c}。', { c }))) return;
+    if (!UI.confirm((inA ? t('「{n}」在盔甲裡，刪除後會從盔甲拿出來。確定要刪除嗎？', { n }) : t('確定要刪除「{n}」嗎？刪除後就不見了。', { n })) + '\n' + t('會退還 🥫{c}。', { c }), b)) return;
     delPets([p]);
     UI.toast(t('刪除了「{n}」', { n }) + ' 🥫+' + c);
   }
@@ -779,7 +810,7 @@ UI.init = function () {
     if (d.export != null) { $('#saveTxt').value = G.game.exportCode(); $('#saveTxt').select(); UI.toast(t('已匯出，複製起來保存')); }
     if (d.import != null) { try { G.game.importCode($('#saveTxt').value); location.reload(); } catch (x) { UI.toast(t('存檔碼不正確')); } }
     if (d.secret != null) secret($('#secret').value.trim());
-    if (d.reset != null) { if (confirm(t('確定要刪除存檔、從頭開始嗎？'))) { G.game.locked = true; localStorage.removeItem(D.SAVE_KEY); location.reload(); } }
+    if (d.reset != null) { if (UI.confirm(t('確定要刪除存檔、從頭開始嗎？'), b)) { G.game.locked = true; localStorage.removeItem(D.SAVE_KEY); location.reload(); } }
     if (d.donate != null) donate();
   });
   $('#pname').onclick = donate;
