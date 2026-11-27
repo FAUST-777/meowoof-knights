@@ -240,6 +240,7 @@ CB.init = function () {
   barEl.addEventListener('pointerdown', e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.dataset.cast) cast(b.dataset.cast, true);
+    if (b.dataset.cbhold != null) { CB.hold = !CB.hold; barKey = ''; G.UI.toast(CB.hold ? '🧍 ' + t('不要移動：原地站著，只打攻擊範圍內的怪') : '🏃 ' + t('恢復自動追怪')); return; } // 第 94 輪
     if (b.dataset.cbauto != null) { G.S.autoCast = !G.S.autoCast; barKey = ''; G.UI.toast(G.S.autoCast ? t('🤖 自動施放：開') : t('🤖 自動施放：關（自己按技能）')); G.game.save(); }
     if (b.dataset.aura) G.UI.toast(t('「{n}」靈氣開著（放在技能列就會一直開著）', { n: t(D.SKILLS[b.dataset.aura].n) }));
   });
@@ -1206,7 +1207,9 @@ function playerAI(dt) {
   if (P.stun > 0) { P.stun -= dt; return; }
   const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; }
   if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16)) focus = null;
-  const tg = (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : 8);
+  const reach = P.range + rb() + 0.3, inReach = u => u && u.alive && dist(P, u) <= reach + (u.rad || 0);
+  const tg = CB.hold && !duel ? (inReach(focus) ? focus : foes(P).filter(inReach).sort((a, b) => dist(P, a) - dist(P, b))[0] || null) // 第 94 輪：不要移動＝只打範圍內的
+    : (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : 8);
   P.tg = tg;
   const canAct = duel ? duel.phase === 'fight' : (manualT <= 0 && !G.W.walking());
   if (duel && duel.phase === 'fight' && tg) {
@@ -1219,7 +1222,7 @@ function playerAI(dt) {
   if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || CB.wild())) { castT = 0.45; autoCast(); }
 }
 CB.wantMove = function (x, z) {
-  if (duel || !P || manualT > 0) return null;
+  if (duel || !P || manualT > 0 || CB.hold) return null;
   const tg = P.tg; if (!tg || !tg.alive) return null;
   if (Math.hypot(tg.x - x, tg.z - z) <= P.range + rb() + (tg.rad || 0)) return null;
   return { x: tg.x, z: tg.z };
@@ -1676,7 +1679,8 @@ function hud(dt) {
   barEl.hidden = !vis || busy;
   if (barEl.hidden) return;
   const slots = SK.slots(S), live = SK.bar(S), on = SK.activeAuras(S);
-  const key = slots.join() + '|' + live.join() + '|' + on.join() + S.autoCast + !!duel;
+  const holdOk = !!(G.TD && G.TD.active()); if (!holdOk) CB.hold = false; // 第 94 輪：「不要移動」只在守女神時出現
+  const key = slots.join() + '|' + live.join() + '|' + on.join() + S.autoCast + !!duel + holdOk + !!CB.hold;
   if (key !== barKey) {
     barKey = key;
     const btns = slots.map((id, i) => {
@@ -1688,7 +1692,7 @@ function hud(dt) {
     const au = '';
     // 上面一排：6 個技能＋右邊自動開關；最下面：HP
     barEl.innerHTML = `<div class="skrow"><div class="sks">${btns || `<span class="dim small">${t('還沒學會主動技能：到 📜 技能樹學，再到「騎士 → 技能列」排順序')}</span>`}</div>
-      ${duel ? '<span class="autotag">🤖 ' + t('自動') + '</span>' : `<button class="autob ${S.autoCast ? 'on' : ''}" data-cbauto>🤖<small>${S.autoCast ? t('自動') : t('手動')}</small></button>`}</div>${au}
+      ${duel ? '<span class="autotag">🤖 ' + t('自動') + '</span>' : `<button class="autob ${S.autoCast ? 'on' : ''}" data-cbauto>🤖<small>${S.autoCast ? t('自動') : t('手動')}</small></button>`}${holdOk ? `<button class="autob hold ${CB.hold ? 'on' : ''}" data-cbhold>🧍<small>${t('不要移動')}</small></button>` : ''}</div>${au}
       <div class="cbme"><div class="hpb me"><i></i><em></em><span></span></div></div>`;
   }
   hudT -= dt;

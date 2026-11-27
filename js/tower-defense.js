@@ -11,7 +11,7 @@ const CELL = 2.5, GN = 11, GOD_R = 5.5, FOOT = 1.5;       // 格子 2.5 公尺�
 const PORTALS = [[-27, CZ - 27], [0, CZ - 29], [27, CZ - 27], [-29, CZ + 2], [29, CZ + 2], [-22, CZ + 28], [22, CZ + 28]];
 const api = () => G.CB.api;
 // 第 92 輪：防禦塔有體力會被打壞；塔和公安99課倒下 15 秒後自動復活；每一種（飛彈台／主炮／副炮）最多蓋 5 座
-const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 5, REVIVE = 15;
+const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 2, REVIVE = 15; // 第 94 輪：每一款塔最多 2 座（原本每一種 5 座）
 // 單位掛在存檔物件上要藏起來（不可列舉），不然存檔 JSON.stringify 會碰到 three.js 的循環參照而存不進去
 const hide = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false });
 const fxs = new Set(); // 第 92 輪：還在場上的特效（核彈紅圈）；離開／失敗／波次結束時一律收掉
@@ -517,7 +517,7 @@ function lose() {
   run.state = 'lost';
 }
 TD.leave = function (msg) {
-  if (!run) return;
+  if (!run) return; G.CB.hold = false;
   for (const u of G.CB.units.slice()) if (u.td) api().removeUnit(u);
   for (const o of SV().towers) dropTower(o);
   for (const q of run.squad) if (q.u) api().removeUnit(q.u);
@@ -551,8 +551,8 @@ TD.tap = function (x, z) {
     showPanel(); return true;
   }
   if (sel.k === 'tower') {
-    const w = D.TD_TOWERS[sel.id], cnt = S.towers.filter(o => D.TD_TOWERS[o.id].k === w.k).length;
-    if (cnt >= T_LIMIT) { G.UI.toast(t('{k}最多只能蓋 {n} 座（拆掉一座才能再蓋）', { k: t(D.TD_KIND[w.k]), n: T_LIMIT })); return true; }
+    const w = D.TD_TOWERS[sel.id], cnt = S.towers.filter(o => o.id === sel.id).length;
+    if (cnt >= T_LIMIT) { G.UI.toast(t('「{k}」最多只能蓋 {n} 座（拆掉一座才能再蓋）', { k: t(w.n), n: T_LIMIT })); return true; }
     if (G_.gold < w.price) { G.UI.toast(t('金幣不夠（需要 💰{n}）', { n: w.price })); return true; }
     G_.gold -= w.price; const o = { i, j, id: sel.id }; S.towers.push(o); mkTower(o);
     G.UI.toast('🛠 ' + t('蓋好了「{n}」', { n: t(w.n) }) + '　💰-' + w.price);
@@ -607,7 +607,7 @@ function showBar() {
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
   const st = run.state === 'prep' ? '🛠 ' + t('整備中') : run.state === 'fight' ? '⚔ ' + t('第 {n} 波', { n: run.wave }) + ` · 👾${left}` : '🌊 ' + t('第 {n} 波', { n: run.wave });
-  bar.innerHTML = `<b>${st}</b><span class="tdhp" title="${t('湖中女神')}">💧<i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
+  bar.innerHTML = `<b>${st}</b><span class="tdhl">💧${t('女神HP')}</span><span class="tdhp" title="${t('湖中女神')}"><i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
 }
 function showPanel() {
   if (!panel) {
@@ -616,7 +616,7 @@ function showPanel() {
   }
   panel.hidden = !run || run.state !== 'prep'; if (panel.hidden) return;
   const S = SV(), n = k => S.towers.filter(o => D.TD_TOWERS[o.id].k === k).length;
-  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}/${T_LIMIT}`], ['main', `💥 ${t('主炮')} ${n('main')}/${T_LIMIT}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}/${T_LIMIT}`], ['squad', '🚓 ' + t('公安99課')], ['cards', `🃏 ${t('Boss 卡')} ${cardsOn().length}/${G.BC.list().length}`], ['god', '💧 ' + t('女神')]];
+  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}`], ['main', `💥 ${t('主炮')} ${n('main')}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}`], ['squad', '🚓 ' + t('公安99課')], ['cards', `🃏 ${t('Boss 卡')} ${cardsOn().length}/${G.BC.list().length}`], ['god', '💧 ' + t('女神')]];
   panel.classList.toggle('fold', fold);
   if (fold) { // 第 92 輪：收起來只剩一條，手機才看得到下面的地圖、走得過去
     const cur = sel ? (sel.k === 'tower' ? t(D.TD_TOWERS[sel.id].n) : t(D.TD_SQUAD[sel.id].n)) : '';
@@ -627,12 +627,12 @@ function showPanel() {
   if (tab === 'squad') list = Object.entries(D.TD_SQUAD).map(([id, s]) => { const on = run.squad.some(q => q.id === id); return `<button class="tditem ${sel && sel.id === id ? 'on' : ''} ${on ? 'have' : ''}" data-tdsel="squad:${id}"><img class="pxi" src="${squadArt(id).toDataURL()}" alt=""><b>${t(s.n)}</b><small>${on ? '✅ ' + t('已到崗') : '💰' + s.price}</small></button>`; }).join('');
   else if (tab === 'cards') list = G.BC.sorted().map(id => { const on = cardsOn().includes(id); return `<button class="tditem ${on ? 'on' : 'have'}" data-tdcard="${id}">${G.BC.mini(id, 40)}<b>${t(D.MOBS[id].n)}</b><small>${on ? '✅ ' : '⬜ '}${G.BC.effText(id, G.S.cards[id].lv)}</small></button>`; }).join('') || `<p class="dim small">${t('你還沒有 Boss 卡。')}</p>`;
   else if (tab === 'god') list = TREES_OK.map(tr => { const T_ = D.TREES.find(x => x.id === tr); return `<button class="tditem ${S.tree === tr ? 'on' : ''}" data-tdtree="${tr}"><span class="big">${T_.icon}</span><b>${t(T_.n)}</b><small>${S.tree === tr ? '✅' : ''}</small></button>`; }).join('');
-  else list = Object.entries(D.TD_TOWERS).filter(([, w]) => w.k === tab).map(([id, w]) => `<button class="tditem ${sel && sel.id === id ? 'on' : ''}" data-tdsel="tower:${id}"><img class="pxi" src="${towerArt(id).toDataURL()}" alt=""><b>${t(w.n)}</b><small>💰${w.price}</small></button>`).join('');
+  else list = Object.entries(D.TD_TOWERS).filter(([, w]) => w.k === tab).map(([id, w]) => `<button class="tditem ${sel && sel.id === id ? 'on' : ''}" data-tdsel="tower:${id}"><img class="pxi" src="${towerArt(id).toDataURL()}" alt=""><b>${t(w.n)}</b><small>💰${w.price}　${S.towers.filter(o => o.id === id).length}/${T_LIMIT}</small></button>`).join('');
   const info = sel ? (sel.k === 'tower' ? towerDesc(sel.id) : sqDesc(sel.id)) + '<br><b>👉 ' + (sel.k === 'move' ? t('點一個空格子，把 {n} 移過去', { n: t(D.TD_SQUAD[sel.id].n) }) : t('點地上的格子放下去')) + '</b>'
     : tab === 'cards' ? t('打勾的 Boss 卡在防衛戰全程有效（可以全部啟用），整備時隨時開關，開打後不會每波再問。') + ` <button class="btn sm" data-tdcards="all">${t('全部啟用')}</button> <button class="btn sm" data-tdcards="none">${t('全部關閉')}</button>`
     : tab === 'god' ? t('湖中女神會自動放這個體系的全部技能（滿級）；補血、護盾一律先補自己。目前體力 {h}。', { h: run.god ? Math.round(run.god.max) : 0 })
     : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。') + ' ' + t('點已到崗的隊員（這裡或地上）可以換位置或撤回。')
-    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一種最多 {m} 座；塔會被怪打壞，15 秒後自動修好。', { m: T_LIMIT });
+    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，15 秒後自動修好。', { m: T_LIMIT });
   const max = S.max + 1;
   panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}<button class="btn sm tdfold" data-tdfold="1">▼ ${t('收起')}</button></div>
     <div class="tdlist">${list}</div><p class="small tdinfo">${info}</p>

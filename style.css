@@ -766,6 +766,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #tdbar .tdhp { position: relative; width: 110px; height: 12px; background: #263238; border-radius: 6px; overflow: hidden; display: inline-block; padding-left: 0; }
 #tdbar .tdhp i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #29b6f6, #80deea); }
 #tdbar small { color: #b3e5fc; font-size: 11px; }
+#tdbar .tdhl { color: #80deea; font-size: 12px; font-weight: 700; }
+.autob.hold.on { border-color: #ffd54f; background: #4a3b12; } /* 第 94 輪：不要移動 */
 #tdpanel { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 24; width: min(720px, 97vw); background: rgba(250, 244, 230, .97); border: 3px solid #4a7a96; border-radius: 14px; padding: 8px 10px; box-shadow: 0 4px 0 #2b4a5c; color: #3b2a20; }
 #tdpanel .tdtabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
 #tdpanel .tdlist { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }

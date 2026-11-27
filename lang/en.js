@@ -2105,5 +2105,11 @@ Object.assign(G.I18N["en"], {
   "這一波打完就停下來": "Stopping after this wave",
   "連戰開始！女神倒下才會停（上面可以按「停止連戰」）": "Auto battle started! It only stops when the goddess falls (tap “Stop auto” at the top)",
   "點一個空格子，把 {n} 移過去": "Tap an empty tile to move {n} there",
-  "點已到崗的隊員（這裡或地上）可以換位置或撤回。": "Tap a posted member (here or on the ground) to move or withdraw them."
+  "點已到崗的隊員（這裡或地上）可以換位置或撤回。": "Tap a posted member (here or on the ground) to move or withdraw them.",
+  "「{k}」最多只能蓋 {n} 座（拆掉一座才能再蓋）": "You can build at most {n} of “{k}” (sell one to build another)",
+  "不要移動": "Hold",
+  "不要移動：原地站著，只打攻擊範圍內的怪": "Hold position: stand still and only attack monsters in range",
+  "女神HP": "Goddess HP",
+  "恢復自動追怪": "Auto-chasing monsters again",
+  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，15 秒後自動修好。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each model; towers can be destroyed by monsters and repair themselves after 15 s."
 });
