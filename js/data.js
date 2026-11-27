@@ -1097,6 +1097,22 @@ Object.assign(D.SKILLS, {
   mt_ult:   { tree: 'mate', row: 3, col: 1, n: '長官加碼獎', type: 'active', ai: 'mate', cd: 20, req: ['mt_leg', 'mt_blame', 'mt_ot'], v: l => l, desc: '大招：夥伴直接放一招隨機體系的主動技能（大招、召喚技能除外），技能等級 = {v}（冷卻 {cd} 秒）' }, // 第 89 輪：大招 → 普通技能
 });
 D.MATE_ULTS = Object.keys(D.SKILLS).filter(id => { const s = D.SKILLS[id]; return s.type === 'active' && s.row !== 3 && s.tree !== 'mate' && !s.sum && s.ai !== 'summonAll' && !D.SUMMON_SKILL[id] && id !== 'al_human' && id !== 'n_boom'; }); // 也不抽召喚技能（人體煉成會造出複製體、屍爆要有骷髏） // 第 89 輪：隨機抽獎／長官加碼獎改抽所有體系的主動普通技能（不含大招、不含重點栽培自己）
+// ── 第 97 輪：無雙割草（丟劍、分裂、彈射、圓鋸台、特價無人機）──
+// cdl＝冷卻會跟著等級變短（SK.cdv）；rg＝自動施放時多遠內有敵人就放
+D.TREES.push({ id: 'mow', n: '無雙割草', icon: '🗡', desc: '普攻變成丟劍：打中就分裂、彈射，敵人越多傷害疊越高；頭上的劍影、圓鋸砲台、特價無人機一起割草' });
+Object.assign(D.SKILLS, {
+  mw_jump:    { tree: 'mow', row: 0, col: 0, n: '跳跳刀', type: 'passive', ps: 'mwSword', v: lp(70, 90, 0), jv: lp(1, 5, 0), kv: lp(13, 16, 0), desc: '被動：普攻改成把劍丟出去（遠程，射程 13 公尺），傷害是原本的 {v}%；劍打中敵人會分裂成 2 把，射向 {k} 公尺內的其他敵人，每分裂一次傷害 +{j}%；分裂出去的劍打中也會再分裂、一直疊加，敵人越多疊越高；只有 2 隻敵人也會在兩隻之間來回彈射疊加' },
+  mw_ghost:   { tree: 'mow', row: 0, col: 1, n: '劍影術', type: 'passive', ps: 'mwGhost', v: lp(10, 50, 0), jv: lp(7, 13, 0), kv: lp(1, 5, 0), desc: '被動：頭上召喚出 5 把劍影（你手上那把劍的分身），各自尋找 {j} 公尺內的敵人，每次發射 {k} 把劍；發射的劍吃得到跳跳刀的效果；劍影的攻速是你的 {v}%' },
+  mw_sonic:   { id: 'mw_sonic', tree: 'mow', row: 0, col: 2, n: '音速投擲', type: 'active', ai: 'buff', rg: 14, cd: 40, cdl: lp(40, 12, 0), v: lp(10, 200, 0), d: lp(3, 7, 0), desc: '主動：{d} 秒內攻速 +{v}%（冷卻 {cd} 秒）' },
+  mw_asex:    { tree: 'mow', row: 1, col: 0, n: '無性生殖', type: 'passive', ps: 'mwSplit', ps2: 'mwSplitDmg', req: ['mw_jump'], v: lp(1, 3, 0), v2: lp(1, 5, 0), desc: '被動：所有會分裂的攻擊（跳跳刀、劍影、圓鋸、遙控煉金劍）每次分裂的數量 +{v}；每分裂一次，傷害再 +{v2}%、暴擊率 +1%（無限疊加）' },
+  mw_saw:     { id: 'mw_saw', tree: 'mow', row: 1, col: 1, n: '死亡空間圓鋸台', type: 'active', ai: 'summon', sum: 'saw', cd: 10, req: ['mw_ghost'], v: lp(50, 100, 0), d: lp(1, 4, 0), jv: lp(10, 35, 0), kv: lp(5, 15, 0), mv: lp(10, 65, 0), v2: lp(1, 5, 0), v3: lp(3, 8, 0), desc: '主動：在 {v3} 公尺內架起圓鋸砲台，補到 {d} 台（永久，直到被打壞），體力是你的 {j}%；自動攻擊 {k} 公尺內的敵人，攻速是你的 {m}%，發射的圓鋸造成你攻擊力 {v}% 的傷害；圓鋸打中敵人會以牠為中心分裂成 3 個，每分裂一次傷害 +{v2}%，分裂出去的也會再分裂（無限疊加），2 隻敵人也能來回彈射（冷卻 {cd} 秒）' },
+  mw_slow:    { tree: 'mow', row: 1, col: 2, n: '減速帶', type: 'passive', ps: 'mwSlowR', ps2: 'mwSlow', req: ['mw_sonic'], v: lp(1, 6, 0), v2: lp(10, 66, 0), desc: '被動：身邊產生一圈 {v} 公尺的光環，光環內的敵人移動速度 -{v2}%' },
+  mw_decay:   { tree: 'mow', row: 2, col: 0, n: '放射衰變', type: 'passive', ps: 'mwDecay', ps2: 'aspdP', req: ['mw_asex'], v: lp(1, 5, 0), v2: lp(1, 25, 0), jv: lp(5, 10, 0), desc: '被動：分裂出去的投射物每分裂一次，暴擊傷害 +{v}%（無限疊加），打中會掛上中毒 {j} 秒、流血 7 秒；你的攻速 +{v2}%' },
+  mw_radar:   { tree: 'mow', row: 2, col: 1, n: '衛星雷達', type: 'passive', ps: 'mwRadar', ps2: 'mwRange', ps3: 'mwMateAspd', req: ['mw_saw'], v: lp(5, 15, 0), v2: lp(1, 7, 0), v3: lp(10, 40, 0), desc: '被動：你的投射物分裂時，尋找敵人的距離 +{v} 公尺；全體（你、防禦塔、夥伴、隊員、召喚物）的遠程攻擊距離 +{v2} 公尺；夥伴攻速 +{v3}%' },
+  mw_fission: { id: 'mw_fission', tree: 'mow', row: 2, col: 2, n: '核子裂變', type: 'active', ai: 'buff', rg: 14, cd: 44, cdl: lp(44, 20, 0), req: ['mw_slow'], v: lp(1, 10, 0), d: lp(5, 8, 0), jv: lp(5, 12, 0), kv: lp(50, 200, 0), desc: '主動：{d} 秒內，分裂過的投射物傷害 +{v}%，而且每分裂一次再 +{j}%；你的防禦 +{k}%（冷卻 {cd} 秒）' },
+  mw_ult:     { tree: 'mow', row: 3, col: 1, n: '特價無人機', type: 'passive', ps: 'mwDrone', ps2: 'mwDroneX', req: ['mw_decay', 'mw_radar', 'mw_fission'], v: lp(10, 50, 0), v2: lp(1.1, 2, 1), jv: lp(1.1, 2.5, 1), kv: lp(5, 10, 0), mv: lp(7, 13, 0), desc: '大招（被動）：召喚一台機槍無人機（無敵）永久飄在你身後，自動攻擊 {k} 公尺內的敵人，攻速是你的 {j} 倍，傷害是你普攻的 {v}%，暴擊率、暴擊傷害跟你一樣；子彈會彈跳 10 次（{m} 公尺內不管哪個敵人），每彈跳一次傷害 ×{v2}、暴擊率 ×{v2}；無人機不算夥伴或召喚物，也不吃任何別人的加成' },
+});
+D.MOW = { range: 13, sawSplit: 3, sawR: 8, chain: 80, cap: 240, ghosts: 5, bounce: 10 }; // 跳跳刀射程、圓鋸分裂數／半徑、每一串最多打幾下、場上最多幾個投射物（效能）、劍影數、無人機彈跳次數
 D.OT_R = 6;  // 責任制加班：爆炸半徑
 D.DRAC_BLEED = 0.87; // 第 89 輪：德古拉伯爵期間，我方流血＝觸發那下傷害的 87%（總量）
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };

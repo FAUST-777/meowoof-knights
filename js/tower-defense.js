@@ -274,7 +274,7 @@ function applyHit(u, e, w, mul) {
 }
 function towerAI(u, dt) {
   u.t -= dt; if (u.t > 0 || !run || run.state !== 'fight') return;
-  const w = u.tw, X = api(), rg = w.rg + TD.rangeBonus(), tg = pickTarget(u, rg);
+  const w = u.tw, X = api(), rg = w.rg + TD.rangeBonus() + X.radarB(u), tg = pickTarget(u, rg); // 第 97 輪：衛星雷達
   if (!tg) { u.t = 0.2; return; }
   u.t = w.cd; u.pose = 'attack'; u.poseT = 0.15;
   if (w.k !== 'msl') X.face(u, tg);
@@ -306,14 +306,14 @@ function squadAI(u, dt) {
   const X = api(), s = D.TD_SQUAD[u.sq];
   u.t -= dt; u.cdT -= dt;
   let tg = u.tg && u.tg.alive && X.dist(u.spot, u.tg) < LEASH + u.range + 2 ? u.tg : null;
-  if (!tg) tg = X.nearestFoe(u, LEASH + u.range + TD.rangeBonus(), u.spot);
+  if (!tg) tg = X.nearestFoe(u, LEASH + u.range + TD.rangeBonus() + X.radarB(u), u.spot);
   u.tg = tg;
   if (u.cdT <= 0 && squadSkill(u, tg)) {
     u.cdT = s.cd * (motoko() ? 0.75 : 1);
     if (u.pose !== 'attack') { u.pose = 'cast'; u.poseT = 0.3; }
   }
   if (!tg) { u.moving = X.dist(u, u.spot) > 0.8 ? X.stepTo(u, u.spot.x, u.spot.z, dt, 0.5) : false; return; }
-  const rr = u.range + TD.rangeBonus() + (tg.rad || 0), d = X.dist(u, tg);
+  const rr = u.range + TD.rangeBonus() + X.radarB(u) + (tg.rad || 0), d = X.dist(u, tg);
   if (d > rr) {
     const want = X.dist(u.spot, tg) - rr; // 不要跑離站點太遠
     u.moving = want < LEASH ? X.stepTo(u, tg.x, tg.z, dt, rr * 0.85) : X.stepTo(u, u.spot.x, u.spot.z, dt, 0.5);
@@ -388,7 +388,7 @@ function goddessAI(u, dt) {
     u.castT = 0.6;
     if (X.autoCast(u, u.skBar)) { u.pose = 'cast'; u.poseT = 0.3; }
   }
-  const tg = X.nearestFoe(u, u.range + TD.rangeBonus());
+  const tg = X.nearestFoe(u, u.range + TD.rangeBonus() + X.radarB(u));
   if (!tg || u.t > 0) return;
   X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; u.t = X.interval(u);
   X.bolt(u, tg, '#80deea', () => { if (tg.alive) X.hit(u, tg, 1, { small: true }); }, 0.55, 14);

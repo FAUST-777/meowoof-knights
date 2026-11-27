@@ -4,6 +4,7 @@ window.G = window.G || {};
 const D = G.D, SK = G.SK = {};
 SK.lv = (S, id) => (S.skills && S.skills[id]) || 0;
 SK.val = (id, l) => D.SKILLS[id].v(l);
+SK.cdv = (id, l) => { const s = D.SKILLS[id]; return s.cdl ? s.cdl(Math.max(1, l || 1)) : s.cd; }; // 第 97 輪：冷卻跟著等級變短
 // 技能說明（l＝等級；0 級顯示 1 級的數值）
 SK.desc = function (id, l) {
   const s = D.SKILLS[id], L = Math.max(1, l);
@@ -11,7 +12,7 @@ SK.desc = function (id, l) {
   // 第 60 輪：召喚獻祭／光環反轉：每種的效果列在後面（數值照這招的等級）
   if (id === 'm_sac') txt += Object.keys(D.SAC).map(k => '<br>・' + G.t(D.SAC_N[k]) + '：' + D.fillTxt(D.SAC_TXT[k], D.SAC[k], L)).join('');
   if (id === 'm_flip') txt += Object.keys(D.FLIP).map(au => { const a = Object.values(D.SKILLS).find(x => x.au === au); return '<br>・' + G.t(a ? a.n : au) + '：' + D.fillTxt(D.FLIP_TXT[au], D.FLIP[au], L); }).join('');
-  return txt.replace(/\{v\}/g, s.v(L)).replace(/\{d\}/g, s.d ? s.d(L) : '').replace(/\{j\}/g, s.jv ? s.jv(L) : '').replace(/\{k\}/g, s.kv ? s.kv(L) : '').replace(/\{m\}/g, s.mv ? s.mv(L) : '').replace(/\{v2\}/g, s.v2 ? s.v2(L) : '').replace(/\{v3\}/g, s.v3 ? s.v3(L) : '').replace(/\{cd\}/g, s.cd || '');
+  return txt.replace(/\{v\}/g, s.v(L)).replace(/\{d\}/g, s.d ? s.d(L) : '').replace(/\{j\}/g, s.jv ? s.jv(L) : '').replace(/\{k\}/g, s.kv ? s.kv(L) : '').replace(/\{m\}/g, s.mv ? s.mv(L) : '').replace(/\{v2\}/g, s.v2 ? s.v2(L) : '').replace(/\{v3\}/g, s.v3 ? s.v3(L) : '').replace(/\{cd\}/g, SK.cdv(id, L) || '');
 };
 // 6 大體系：最多開 3 個，關閉的體系點數保留但不生效
 SK.on = (S, tree) => (S.treesOn || []).includes(tree);
@@ -46,7 +47,7 @@ SK.PS = ['atkP', 'defP', 'hpP', 'crit', 'critDmg', 'dodge', 'aspdP', 'thorns', '
   'critStack', 'critLeech', 'stopLoss', 'healP', 'summonP', 'ooc', 'castHeal', 'frenzy', 'summonLeech', 'summonMax', 'auraP',
   'sacrifice', 'auraFlip', 'pain', 'lifeFlip', 'autoMsl', 'debuffAmp', 'toxBurst', 'salvo', 'mslMark', // 第 37 輪
   'wude', 'toxHeal', 'toxHealT', 'split', 'bloodCurse', 'berserk', 'swHp', 'swRegen', 'firewall', 'away', 'world',
-  'rSword', 'circleR', 'skillDmg', 'cdrP', 'girlRegen', 'girlFire', 'girlBlk', 'truth', 'lowThr', 'blkP', 'armyAspd', 'campaign', 'campaignDodge', 'mateShare', 'mateRev', 'blame', 'mateHp', 'otBoom', 'mateDmg', 'noSleep', 'salvoR', 'salvoCrit', 'hedge', 'mateDefP', 'mateDodge', 'mateBlk', 'toxMul', 'toxR', 'mslMarkCrit', 'mslMarkT', 'bubbleSk', 'wudeT', 'toxHealR', 'splitX', 'bcR', 'bcBleed', 'flipHeal']; // 第 38 輪、第 40 輪、第 45 輪
+  'rSword', 'circleR', 'skillDmg', 'cdrP', 'girlRegen', 'girlFire', 'girlBlk', 'truth', 'lowThr', 'blkP', 'armyAspd', 'campaign', 'campaignDodge', 'mateShare', 'mateRev', 'blame', 'mateHp', 'otBoom', 'mateDmg', 'noSleep', 'salvoR', 'salvoCrit', 'hedge', 'mateDefP', 'mateDodge', 'mateBlk', 'toxMul', 'toxR', 'mslMarkCrit', 'mslMarkT', 'bubbleSk', 'wudeT', 'toxHealR', 'splitX', 'bcR', 'bcBleed', 'flipHeal', 'mwSword', 'mwGhost', 'mwSplit', 'mwSplitDmg', 'mwSlowR', 'mwSlow', 'mwDecay', 'mwRadar', 'mwRange', 'mwMateAspd', 'mwDrone', 'mwDroneX']; // 第 38 輪、第 40 輪、第 45 輪
 SK.passive = function (S) {
   const o = {}; for (const k of SK.PS) o[k] = 0;
   for (const [id, s] of Object.entries(D.SKILLS)) {

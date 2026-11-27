@@ -104,7 +104,7 @@ function info() {
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
   const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${G.skillIcon(D.SKILLS[r])} ${t(D.SKILLS[r].n)}</span>`).join('、');
   return `<div class="tname">${G.skillIcon(s)} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
-    <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${s.cd}s` : ''}</div>
+    <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${SK.cdv(sel, l)}s` : ''}</div>
     ${l ? `<div class="tcur"><small>${t('目前')}</small>${SK.desc(sel, l)}</div>` : ''}
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>

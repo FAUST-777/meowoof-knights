@@ -451,7 +451,7 @@ UI.statsDetail = function (st, F) {
   const S = G.S, SK = G.SK, gap = D.ATK_GAP / Math.max(0.3, 1 + st.aspd / 100);
   const row = (ic, n, v) => `<div>${ic} ${t(n)}<b>${v}</b></div>`;
   const cdr = F ? F.f.cdr : st.cdr;
-  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - cdr / 100))}s</b></span>`; });
+  const cds = SK.bar(S).filter(id => D.SKILLS[id].type === 'active').map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(SK.cdv(id, SK.eff(S, id)) * (1 - cdr / 100))}s</b></span>`; });
   const auras = SK.activeAuras(S).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
   const mechs = Object.keys(st.mech).filter(k => D.MECH[k]).map(k => `<span class="cdchip mech">✨ ${t(D.MECH[k])}</span>`);
   const extra = psChips(st.ps);
@@ -471,7 +471,7 @@ UI.statsDetail = function (st, F) {
 UI.mateDetail = function () {
   const u = G.CB.mate(); if (!u) return '';
   const F = G.CB.final(u), SK = G.SK, M = u.M;
-  const cds = (G.GD ? G.GD.mateBar() : []).map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(s.cd * (1 - F.f.cdr / 100))}s</b></span>`; });
+  const cds = (G.GD ? G.GD.mateBar() : []).map(id => { const s = D.SKILLS[id]; return `<span class="cdchip">${G.skillIcon(s)} ${t(s.n)} <b>${r1(SK.cdv(id, SK.eff(M, id)) * (1 - F.f.cdr / 100))}s</b></span>`; });
   const auras = SK.auras(M).map(id => `<span class="cdchip">${G.skillIcon(D.SKILLS[id])} ${t(D.SKILLS[id].n)}</span>`);
   const extra = psChips(u.ps || {});
   return `${finalGrid(F, null)}
@@ -518,7 +518,7 @@ UI.barHtml = function () {
   const S = G.S, SK = G.SK, slots = SK.slots(S), live = SK.bar(S), sel = UI.slotSel;
   const cell = (id, i) => {
     const s = id && D.SKILLS[id], off = id && !live.includes(id);
-    const tag = s && s.type === 'aura' ? `<em class="on">🌸 ${t('開著')}</em>` : s ? `<em>CD ${s.cd}s</em>` : '';
+    const tag = s && s.type === 'aura' ? `<em class="on">🌸 ${t('開著')}</em>` : s ? `<em>CD ${SK.cdv(id, SK.lv(S, id))}s</em>` : '';
     return `<button class="bslot ${sel === i ? 'sel' : ''} ${off ? 'off' : ''} ${s ? 't-' + s.tree : 'empty'}" data-bslot="${i}"><small>${i + 1}</small>${s ? `<span>${G.skillIcon(s)}</span><b>${t(s.n)}</b>${off ? `<em>💤 ${t('體系關閉中')}</em>` : tag}` : '<span class="plus">＋</span>'}</button>`;
   };
   const selBar = sel != null && slots[sel] ? `<div class="chips"><button class="btn sm" data-bclear>🗑 ${t('清空這格')}</button><button class="btn sm ghost" data-bslot="${sel}">${t('完成')}</button></div>` : '';
