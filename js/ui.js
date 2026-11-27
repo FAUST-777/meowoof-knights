@@ -118,6 +118,7 @@ UI.offlineModal = function (hrs, gold, cans, comfort, care) {
 };
 // EGG：隨機說一句台詞
 function eggTalk() {
+  if (G.FQ.offer('egg')) return;
   const L = D.EGG_LINES, i = Math.floor(Math.random() * L.length);
   modal(`<div class="story talk">${img(A.npc('egg', 0), 52)}<p><b>🥚 ${t('光頭小孩 EGG')}</b><br>「${t(L[i], { name: esc(G.S.name || '???') })}」</p></div><div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button><button class="btn gold" data-egg>${t('再聊一下')}</button></div>`);
 }
@@ -194,10 +195,12 @@ UI.rewardToast = function (type, id) {
 };
 // 第 73 輪：點任務道具 → 講解視窗
 document.addEventListener('click', e => {
+  const toggle = e.target.closest('[data-final-effect]');
+  if (toggle) { G.FQ.toggle(toggle); return; }
   const b = e.target.closest('[data-qitem]'); if (!b) return;
   const it = D.QUEST_ITEMS[b.dataset.qitem]; if (!it || !it.lore) return;
   UI.modal(`<h2>${t(it.n)}</h2><div class="qlore"><div class="qbig">${UI.qicon(b.dataset.qitem, 108)}</div><p>${t(it.lore)}</p><small class="dim">${t(it.desc || '')}</small></div>
-    <div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
+    <div class="mbtns">${it.final ? G.FQ.button(b.dataset.qitem) : ''}<button class="btn gold" data-close>${t('好')}</button></div>`);
 });
 // 許願井：每 D.WELL_CD 秒可以搜一次，搜到特殊貓狗（一小格，有特殊機制）
 function wellModal(found) {
@@ -542,7 +545,7 @@ function barClick(d) {
 function itemsHtml() {
   const own = Object.entries(G.S.qitems || {}).filter(([id, n]) => n > 0 && D.QUEST_ITEMS[id]);
   if (!own.length) return `<div class="kitems empty"><div class="kiempty">📦</div><b>${t('還沒有任務道具')}</b><small class="dim">${t('接任務、打倒王或探索地圖拿到的特殊道具會放在這裡。')}</small></div>`;
-  return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${UI.qicon(id, 40)}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;
+  return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${UI.qicon(id, 40)}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.final ? G.FQ.button(id) : it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;
 }
 // 劍術比武開打前的技能列（第 66 輪拿掉騎士面板分頁時誤刪，第 81 輪補回）
 function loadHtml() {

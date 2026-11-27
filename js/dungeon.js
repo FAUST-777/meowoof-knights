@@ -11,6 +11,7 @@ const nunPic = () => `<img class="pxi" src="${A.npc('church', 0).toDataURL()}" s
 
 DG.menu = function () {
   const S = G.S, max = (S.dgMax || 0) + 1; if (!sel || sel > max) sel = max;
+  if (G.FQ.offer('church')) return;
   const line = t(D.NUN_LINES[Math.floor(Math.random() * D.NUN_LINES.length)]), b = bossOf(sel), DU = D.DUNGEON;
   const floors = Array.from({ length: max }, (_, i) => i + 1).map(f => `<button class="chip2 ${f === sel ? 'on' : ''}" data-dg="sel:${f}">${f}</button>`).join('');
   G.UI.modal(`<div class="story talk">${nunPic()}<p><b>⛪ ${t('修女')}</b><br>「${line}」</p></div>
