@@ -194,13 +194,18 @@ UI.rewardToast = function (type, id) {
   setTimeout(() => card.remove(), 4000);
 };
 // 第 73 輪：點任務道具 → 講解視窗
+UI.questItemDetails = id => {
+  const it = D.QUEST_ITEMS[id]; if (!it?.lore) return;
+  const health = id === 'redJacket' && G.CB.player() ? G.CB.final(G.CB.player()) : null;
+  const hp = health ? `<p class="dim small">${t('最大體力：{base} + {bonus} = {total}', { base: health.base.hp, bonus: health.f.hp - health.base.hp, total: health.f.hp })}</p>` : '';
+  UI.modal(`<h2>${t(it.n)}</h2><div class="qlore"><div class="qbig">${UI.qicon(id, 108)}</div><p>${t(it.lore)}</p><small class="dim">${t(it.desc || '')}</small>${hp}</div>
+    <div class="mbtns">${it.final ? G.FQ.button(id) : ''}<button class="btn gold" data-close>${t('好')}</button></div>`);
+};
 document.addEventListener('click', e => {
   const toggle = e.target.closest('[data-final-effect]');
   if (toggle) { G.FQ.toggle(toggle); return; }
   const b = e.target.closest('[data-qitem]'); if (!b) return;
-  const it = D.QUEST_ITEMS[b.dataset.qitem]; if (!it || !it.lore) return;
-  UI.modal(`<h2>${t(it.n)}</h2><div class="qlore"><div class="qbig">${UI.qicon(b.dataset.qitem, 108)}</div><p>${t(it.lore)}</p><small class="dim">${t(it.desc || '')}</small></div>
-    <div class="mbtns">${it.final ? G.FQ.button(b.dataset.qitem) : ''}<button class="btn gold" data-close>${t('好')}</button></div>`);
+  UI.questItemDetails(b.dataset.qitem);
 });
 // 許願井：每 D.WELL_CD 秒可以搜一次，搜到特殊貓狗（一小格，有特殊機制）
 function wellModal(found) {
@@ -402,7 +407,7 @@ const finalGrid = (F, st) => {
   const f = F.f, b = F.base, row = (ic, n, v, bv) => `<div>${ic} ${t(n)}<b>${v}${bv != null && String(bv) !== String(v) ? ` <small class="sdb">(${bv})</small>` : ''}</b></div>`;
   const pc = (v, plus) => (v ? (plus && v > 0 ? '+' : '') + v + '%' : '—');
   return `<div class="sdet sd3">
-    ${row('⚔', '攻擊', f.atk, b.atk)}${row('🛡', '防禦', f.def, b.def)}${row('❤', '體力', f.hp)}
+    ${row('⚔', '攻擊', f.atk, b.atk)}${row('🛡', '防禦', f.def, b.def)}${row('❤', '體力', f.hp, b.hp)}
     ${row('⚡', '攻速', pc(f.aspd, 1), pc(b.aspd, 1))}${row('⏱', '攻擊間隔', f.gap + 's')}${f.move != null ? row('🏃', '走路速度', pc(f.move, 1)) : row('🛡', '受到傷害減免', pc(f.dr))}
     ${row('💥', '暴擊率', f.crit + '%', b.crit + '%')}${row('🔥', '暴擊傷害', f.critDmg + '%', b.critDmg + '%')}${row('💨', '閃避', f.dodge + '%', b.dodge + '%')}
     ${row('🔰', '格擋率', f.blk + '%', b.blk + '%')}${row('🌵', '反彈', pc(f.thorns), pc(b.thorns))}${row('🩸', '吸血', pc(f.leech), pc(b.leech))}
@@ -712,7 +717,8 @@ function secret(code) {
     UI.toast(t('🔮 神秘力量：技能全滿、💰＋🥫 99999、全部裝備、全部傳送點、Boss 卡全部強化滿！'));
   }
   else if (code === D.SECRET_RESET) { // 第 80 輪：3366 重置任務、NPC 對話、開場劇情、地點事件（裝備、貓狗、金幣、等級都留著）
-    S.qs = {}; S.qitems = {}; S.flags = {};
+    S.qs = {}; S.qitems = {}; S.finalEffects = {}; S.flags = {};
+    G.CB.refresh();
     for (const k of ['felyneGift', 'jaktTp', 'violaTp', 'guildTp', 'wesUp']) delete S[k];
     if (S.huang) S.huang.open = 0;
     S.story = 0; S.seen = {};

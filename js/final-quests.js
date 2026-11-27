@@ -21,6 +21,12 @@ const trades = {
     reply: '你接過紅外套，布料在手中微微發暖。修女小心捧著獎盃，說她要帶回家給女兒看看。' }
 };
 F.on = (id, S = G.S) => !!(S?.qitems?.[id] && S.finalEffects?.[id]);
+F.jacketHp = (base, S = G.S) => F.on('redJacket', S) ? Math.round(base * 77 / 100) : 0;
+function refreshDisplay() {
+  G.CB.refresh();
+  G.UI.hud();
+  G.UI.render();
+}
 function eligible(trade) {
   return trade && G.S.qitems?.[trade.cup] > 0 && !G.S.qitems[trade.reward] && (G.S.dgMax || 0) >= (trade.floor || 0);
 }
@@ -38,9 +44,8 @@ function exchange(npc) {
   if (--items[trade.cup] <= 0) delete items[trade.cup];
   items[trade.reward] = 1;
   (G.S.finalEffects ||= {})[trade.reward] = true;
-  G.CB.refresh();
+  refreshDisplay();
   G.game.save();
-  G.UI.hud();
   G.UI.rewardToast('quest', trade.reward);
   G.UI.modal(`<h2>${t(D.QUEST_ITEMS[trade.reward].n)}</h2><div class="story talk">${G.UI.qicon(trade.reward, 72)}<p>${t(trade.reply)}</p></div>
     <p class="dim small">${t('效果已開啟，可到「騎士 → 任務道具」切換。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
@@ -50,12 +55,12 @@ F.toggle = function (button) {
   if (!D.QUEST_ITEMS[id]?.final || !G.S.qitems?.[id]) return;
   const effects = (G.S.finalEffects ||= {});
   effects[id] = !effects[id];
-  G.CB.refresh();
+  const inModal = !!button.closest('#modalBody');
+  refreshDisplay();
   G.game.save();
-  G.UI.hud();
-  button.textContent = t(effects[id] ? '效果開啟' : '效果關閉');
-  button.setAttribute('aria-pressed', String(effects[id]));
-  button.classList.toggle('gold', effects[id]);
+  if (inModal) G.UI.questItemDetails(id);
+  const selector = `[data-final-effect="${id}"]`;
+  document.querySelector(inModal ? '#modalBody ' + selector : '#sheetBody ' + selector)?.focus({ preventScroll: true });
 };
 F.button = id => {
   const on = F.on(id);
