@@ -225,7 +225,8 @@ function ice() {
   const I = D.ICE;
   ridge(I.z0, I.x0, I.x1, I.pass, A.iceRock, 81, A.lavaRock);
   const bosses = D.FOREST.bosses.filter(b => b.x > I.x0 && b.z > I.z0);
-  const busy = (x, z, r) => (x > I.pass[0] - 4 && x < I.pass[1] + 4 && z < I.z0 + 8) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x < I.x0 + 2;
+  const stop = D.PLACES.shuya.door;
+  const busy = (x, z, r) => Math.hypot(x - stop[0], z - stop[1]) < 4 + r || (x > I.pass[0] - 4 && x < I.pass[1] + 4 && z < I.z0 + 8) || bosses.some(b => Math.hypot(x - b.x, z - b.z) < 10 + r) || x < I.x0 + 2;
   // 結冰的湖（滑滑的、可以走）
   const icePools = Array.from({ length: 3 }, (_, i) => poolSurface(true, i));
   for (let i = 0, n = 0; i < 200 && n < 6; i++) {

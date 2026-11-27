@@ -61,6 +61,7 @@ UI.enter = function (k) {
   if (!D.PLACES[k]) return; // 第 27 輪：寶箱消失了
   if (k === 'house') { if (G.S.house) G.HM.open(); else houseModal(); return; }
   if (k === 'well') { wellModal(); return; }
+  if (k === 'shuya') { G.FQ.shuya(); return; }
   if (k === 'egg') { eggTalk(); return; }
   if (k === 'tent') { tentStory(); return; }
   if (k === 'redTent') { redTent(); return; }

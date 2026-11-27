@@ -12,7 +12,16 @@ D.QUEST_ITEMS.redJacket = {
   desc: '主角最大體力 +77%。召喚物格擋 +37 個百分點、攻擊 +20%。每 7 秒刷新夥伴最大體力 200% 的護盾，持續 777 秒。',
   lore: '據說復興商工是遠古台灣一所有名的藝術學校。傳說當時美術產業待遇太低，許多畢業生轉行賣雞排，讓一身美術天賦無處施展。留下的紅色外套卻蘊藏著奇妙的力量。'
 };
+D.PLACES.shuya = { n: '八原秋也', x: 104, z: 165, npc: [104, 165], door: [104, 163.5], small: true, talk: true, h: 1.9 };
+D.QUEST_ITEMS.hunterWhistle = {
+  n: '獵人貓狗笛', final: true,
+  desc: '召喚奶茶與珍珠作為夥伴，各同步主角基礎能力的 30%。奶茶的紅色火箭彈造成半徑 5 公尺爆炸傷害，恢復大蜜蟲令全體存活隊員回滿 HP（冷卻 20 秒）。珍珠的飛鏢在 9 公尺內尋找最近的下一個敵人，最多彈射 77 次，每跳傷害降低 1%；麻痺陷阱暈眩直徑 5 公尺內的敵人 1.5 秒（冷卻 20 秒）。',
+  lore: '獵人公會的奶茶與珍珠都畢業於美國麻省理工研究所，精通物理、電機、量子、演算法、格鬥和烹飪，是可靠的戰鬥夥伴。'
+};
 const trades = {
+  shuya: { cup: 'hunterProof', reward: 'hunterWhistle', name: '八原秋也',
+    line: '你有獵人之證耶？奶茶、珍珠，你們也認得這個徽記嗎？',
+    reply: '奶茶和珍珠的眼睛一亮，搶著接過證件。原來牠們都是獵人公會的成員，被捲入大逃殺後才被秋也救出。奶茶把獵人貓狗笛放進你手裡，珍珠則甩著尾巴走到你身旁。牠們決定跟你一起冒險。' },
   egg: { cup: 'duelCup', reward: 'dragonFlute', name: '光頭小孩 EGG',
     line: '七王國的劍術冠軍獎盃！好羨慕啊。我也想成為騎士，靠自己一路打到冠軍。這支瓦雷利亞龍笛是我從家鄉帶來的，你願意跟我交換嗎？',
     reply: '龍笛靠近時，你感受到一股溫熱的力量在笛身裡跳動。你把獎盃交給 EGG，他雙手接過，笑得像是已經站上了比武場。' },
@@ -34,8 +43,13 @@ F.offer = function (npc) {
   const trade = trades[npc];
   if (!eligible(trade)) return false;
   G.UI.modal(`<h2>${t(trade.name)}</h2><div class="story talk"><img class="pxi" style="height:52px" src="${A.npc(npc, 0).toDataURL()}" alt=""><p>「${t(trade.line)}」</p></div>
-    <div class="mbtns"><button class="btn" data-close>${t('改天再說')}</button><button class="btn gold" data-final-trade="${npc}">${t('交換獎盃')}</button></div>`);
+    <div class="mbtns"><button class="btn" data-close>${t('改天再說')}</button><button class="btn gold" data-final-trade="${npc}">${t(npc === 'shuya' ? '交出獵人之證' : '交換獎盃')}</button></div>`);
   return true;
+};
+F.shuya = () => {
+  if (F.offer('shuya')) return;
+  const joined = G.S.qitems?.hunterWhistle;
+  G.UI.modal(`<h2>${t('八原秋也')}</h2><div class="story talk"><img class="pxi" style="height:56px" src="${A.npc('shuya').toDataURL()}" alt=""><p>「${t(joined ? '奶茶和珍珠還好嗎？替我向牠們打聲招呼。' : '我從大逃殺逃了出來，還救了一隻暹羅貓和一隻藍色獵狗。牠們叫奶茶和珍珠，我們在這裡歇腳。')}」</p></div><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
 };
 function exchange(npc) {
   const trade = trades[npc];
@@ -64,7 +78,7 @@ F.toggle = function (button) {
 };
 F.button = id => {
   const on = F.on(id);
-  return `<button class="btn ${on ? 'gold' : ''}" data-final-effect="${id}" aria-pressed="${on}">${t(on ? '效果開啟' : '效果關閉')}</button>`;
+  return `<button type="button" class="quest-switch" data-final-effect="${id}" role="switch" aria-checked="${on}" aria-label="${t(D.QUEST_ITEMS[id].n)}｜${t('任務道具效果')}" title="${t(on ? '效果開啟' : '效果關閉')}"><span aria-hidden="true"></span></button>`;
 };
 document.addEventListener('click', e => {
   const trade = e.target.closest('[data-final-trade]');

@@ -63,8 +63,13 @@ const sv2 = (id, l) => (D.SKILLS[id].d ? D.SKILLS[id].d(l) : 0);
 
 // ── 單位 ─────────────────────────────────────────────────────────────
 let dragon = null, dragonRevive = 0;
+const hunters = {
+  milkTea: { name: '愛路貓「奶茶」', side: -1, unit: null, revive: 0, cooldown: 0 },
+  pearl: { name: '大獵狗「珍珠」', side: 1, unit: null, revive: 0, cooldown: 0 }
+};
 const isCompanion = u => !!u?.companion;
-const companions = () => [mate, dragon].filter(u => u?.alive);
+const companions = () => [mate, dragon, ...Object.values(hunters).map(pet => pet.unit)].filter(u => u?.alive);
+const huangHp = () => 1 + ((G.S.huang?.hp || 0) * D.HUANG.hp.v) / 100;
 const companionSpeed = () => 6.2 * (1 + (st0?.move || 0) / 100);
 function mkUnit(o) {
   const u = Object.assign({ id: ++uid, team: 1, x: 0, z: 0, hp: 1, max: 1, atk: 1, def: 0, crit: D.BASE_CRIT, critDmg: 0, dodge: 0, aspd: 0, thorns: 0, leech: 0, regen: 0, blk: 0,
@@ -108,10 +113,10 @@ CB.mateState = () => {
 function mateStats() {
   if (!mate || !st0) return;
   const M = CB.mateState(), mps = SK.passive(M), r = D.MATE_RATIO, mul = k => 1 + (mps[k] || 0) / 100, ratio = mate.max ? mate.hp / mate.max : 1;
-  const MM = D.MATE_MUL, hu = (G.S.huang && G.S.huang.hp) || 0; // 第 37 輪：攻擊 60%、防禦 100%、體力 200%（皮衣老黃可以再加體力）
+  const MM = D.MATE_MUL; // 第 37 輪：攻擊 60%、防禦 100%、體力 200%（皮衣老黃可以再加體力）
   const tb = teamBuf(null, mps);   // 第 38 輪：3D 列印（軟體更新、印出全世界）也加給夥伴
   const sh = 0, R_ = (k, r0) => r0; // 第 51 輪：共享裝備改成只加夥伴的防禦、閃避、格擋（見下面）
-  const base = { atk: st0.atk * R_('atk', MM.atk) * mul('atkP'), def: st0.def * R_('def', MM.def) * mul('defP') * (1 + pp('campaign') / 100) * (1 + pp('mateDefP') / 100), hp: Math.round(st0.baseHp * R_('hp', MM.hp) * (mps.lifeFlip ? 1 : mul('hpP')) * (1 + hu * D.HUANG.hp.v / 100) * (1 + tb.hpP / 100) * (1 + Math.max(mps.truth || 0, (ps && ps.truth) || 0) / 100) * (1 + pp('mateHp') / 100)), cdr: mps.cdrP || 0 }; // 第 40 輪：真理之門；第 48 輪：競選廣播車防禦、推託甩鍋體力
+  const base = { atk: st0.atk * R_('atk', MM.atk) * mul('atkP'), def: st0.def * R_('def', MM.def) * mul('defP') * (1 + pp('campaign') / 100) * (1 + pp('mateDefP') / 100), hp: Math.round(st0.baseHp * R_('hp', MM.hp) * (mps.lifeFlip ? 1 : mul('hpP')) * huangHp() * (1 + tb.hpP / 100) * (1 + Math.max(mps.truth || 0, (ps && ps.truth) || 0) / 100) * (1 + pp('mateHp') / 100)), cdr: mps.cdrP || 0 }; // 第 40 輪：真理之門；第 48 輪：競選廣播車防禦、推託甩鍋體力
   Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: Math.max(D.BASE_CRIT + mps.crit + tb.crit, st0.crit * sh), critDmg: Math.max(mps.critDmg + tb.critDmg, st0.critDmg * sh), dodge: Math.max(D.BASE_DODGE + mps.dodge, st0.dodge * sh) + pp('campaignDodge') + pp('mateDodge'), aspd: Math.max(st0.aspd * r + mps.aspdP, st0.aspd * sh),
     thorns: Math.max(mps.thorns, st0.thorns * sh), leech: Math.max(mps.leech, st0.leech * sh), regen: Math.max(mps.regen, st0.regen * sh), blk: Math.max(5 + (mps.blkP || 0), st0.blk * sh) + pp('mateBlk'), spd: companionSpeed(), lvOf: id => SK.eff(M, id), regenHp: tb.regenHp, noDebuff: tb.noDebuff, hpPs: mps.hpP, range: mps.rSword ? D.SWORD_RANGE : D.MELEE }); // 夥伴也吃馬的走路速度
   madStats(mate, G.GD ? G.GD.mateBar() : []);
@@ -255,7 +260,7 @@ function atkOf(u) {
   if (u.owner) m *= 1 + sv(u.owner, 'sumAtk') / 100;
   if (golemBuf(u)) m *= 1.1; // 第 47 輪：石魔人在場：夥伴＋召喚物攻擊 +10%
   if (u.team === 0 && u.kind === 'summon' && jacketOn()) m *= 1.2;
-  return (u === dragon ? atkOf(P) * 0.5 : u.atk) * m * x2(u) * (1 - Math.min(0.8, sv(u, 'weak')));
+  return (u.syncRatio ? atkOf(P) * u.syncRatio : u.atk) * m * x2(u) * (1 - Math.min(0.8, sv(u, 'weak')));
 }
 const x2 = u => (has(u, 'x2') ? 2 : 1);
 // 第 51 輪：力量／專注費洛蒙照對象分開算：放靈氣的人（自己）、另一位騎士（夥伴或主角）、召喚物
@@ -284,27 +289,27 @@ const golemOf = owner => units.find(x => x.owner === owner && x.type === 'golem'
 const golemBuf = u => u.team === 0 && (u.owner || isCompanion(u)) && units.some(x => x.type === 'golem' && x.alive && x.team === 0);
 // 第 47 輪：亡者大軍：全體（主角＋夥伴＋召喚物）攻速
 const isTeam = u => u.team === 0 && (u === P || isCompanion(u) || !!u.owner);
-const defOf = u => (u === dragon ? defOf(P) * 0.5 * (1 + pp('campaign') / 100) * (1 + pp('mateDefP') / 100) : u.def) * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC') + sv(u, 'brkD')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
+const defOf = u => (u.syncRatio ? defOf(P) * u.syncRatio * (1 + pp('campaign') / 100) * (1 + pp('mateDefP') / 100) : u.def) * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC') + sv(u, 'brkD')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);
 const bc = () => 0; // 第 60 輪：血源詛咒不再把吸血換成攻速／冷卻／暴擊（改成累積爆開，見 bcGain）
 const dragonBreath = u => dragon?.alive && u.team === 0 ? 15 : 0;
-const critRaw = (u, breath = dragonBreath(u)) => ((u === dragon ? critOf(P, 0) * 0.5 + u.crit : u.crit) + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u) + breath;
+const critRaw = (u, breath = dragonBreath(u)) => ((u.syncRatio ? critOf(P, 0) * u.syncRatio + u.crit : u.crit) + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u) + breath;
 const critOf = (u, breath = dragonBreath(u)) => (u.sac && u.sac.critOver ? Math.min(100, critRaw(u, breath)) : critRaw(u, breath)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
-const critDmgOf = u => ((u === dragon ? critDmgOf(P) * 0.5 + u.critDmg : u.critDmg) + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
+const critDmgOf = u => ((u.syncRatio ? critDmgOf(P) * u.syncRatio + u.critDmg : u.critDmg) + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
 function aspdOf(u) {
-  let a = (u === dragon ? aspdOf(P) * 0.5 : u.aspd) + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u) + (golemBuf(u) ? 10 : 0) + (isTeam(u) ? sqPs('armyAspd') : 0) + nsv(u, 'aspd');
+  let a = (u.syncRatio ? aspdOf(P) * u.syncRatio : u.aspd) + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u) + (golemBuf(u) ? 10 : 0) + (isTeam(u) ? sqPs('armyAspd') : 0) + nsv(u, 'aspd');
   if (u.ps && u.ps.frenzy) a += u.ps.frenzy * Math.floor((1 - u.hp / u.max) * 10);
   return a * x2(u) - sv(u, 'slow') * 100;
 }
 const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 // 第 60 輪：反轉術式：場上每個煉成陣我方閃避 +30%；站在陣上閃避最高 99%，超過的變暴擊傷害
 const flipZones = () => (P && P.ps && P.ps.lifeFlip ? zones.filter(zn => zn.kind !== 'fire') : []);
-const dodgeRaw = u => ((u === dragon ? dodgeOf(P) * 0.5 + pp('campaignDodge') + pp('mateDodge') : u.dodge) + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u) + (u.team === 0 ? flipZones().length * ((P.ps && P.ps.lifeFlip) || 0) : 0);
+const dodgeRaw = u => ((u.syncRatio ? dodgeOf(P) * u.syncRatio + pp('campaignDodge') + pp('mateDodge') : u.dodge) + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u) + (u.team === 0 ? flipZones().length * ((P.ps && P.ps.lifeFlip) || 0) : 0);
 const onFlipZone = u => u.team === 0 && flipZones().some(zn => dist(u, zn) < zn.r);
 const dodgeOf = u => Math.min(onFlipZone(u) ? 99 : 60, dodgeRaw(u));
 const dodgeOver = u => (onFlipZone(u) ? Math.max(0, dodgeRaw(u) - 99) : 0);
-const thornsOf = u => has(u, 'noThorn') ? 0 : ((u === dragon ? thornsOf(P) * 0.5 : u.thorns) + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
-const leechOf = u => (u === dragon ? leechOf(P) * 0.5 : u.leech) + dynLeech(u) + nsv(u, 'leech');
+const thornsOf = u => has(u, 'noThorn') ? 0 : ((u.syncRatio ? thornsOf(P) * u.syncRatio : u.thorns) + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
+const leechOf = u => (u.syncRatio ? leechOf(P) * u.syncRatio : u.leech) + dynLeech(u) + nsv(u, 'leech');
 // 第 60 輪：血源詛咒：主角學了 → 主角、夥伴、召喚物都不能吸血，吸到的量累積到 P.bcAcc，每 3 秒爆開
 const bcOn = u => !!(P && P.ps && P.ps.bloodCurse && u && u.team === 0 && (u === P || isCompanion(u) || u.owner === P || u.owner === mate));
 const noLeech = u => bcOn(u);
@@ -336,42 +341,64 @@ CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && 
 let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
 function blockOf(u) {
   const bonus = u.team === 0 && u.kind === 'summon' && jacketOn() ? 37 : 0;
-  return Math.min(75, (u === dragon ? blockOf(P) * 0.5 + pp('mateBlk') - sqPs('girlBlk') * 0.5 : u.blk) * x2(u) + (u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0) + bonus);
+  return Math.min(75, (u.syncRatio ? (blockOf(P) - sqPs('girlBlk')) * u.syncRatio + pp('mateBlk') : u.blk) * x2(u) + (u.team === 0 ? sqPs('girlBlk') + sv(u, 'blkSt') : 0) + bonus);
+}
+function removeEffectCompanion(unit) {
+  for (const summon of units.filter(u => u.owner === unit)) removeUnit(summon);
+  removeUnit(unit);
+}
+function companionHp(ratio, boosts) {
+  return Math.max(1, Math.round(P.max * ratio * huangHp() * (1 + boosts.hpP / 100) * (1 + sqPs('truth') / 100) * (1 + pp('mateHp') / 100)));
+}
+function syncEffectCompanion(unit, max, boosts) {
+  if (unit.max !== max) { unit.hp *= max / unit.max; unit.max = max; }
+  unit.spd = mate?.spd ?? companionSpeed();
+  unit.noDebuff = boosts.noDebuff;
+  unit.crit = boosts.crit;
+  unit.critDmg = boosts.critDmg;
+  unit.base = { atk: atkOf(P) * unit.syncRatio, def: defOf(P) * unit.syncRatio, hp: max };
+  unit.regen = (P.regen + (P.aura.regen || 0)) * unit.syncRatio;
+  unit.regenHp = (P.regenHp || 0) * unit.syncRatio + boosts.regenHp;
 }
 function finalEffects(dt) {
+  const boosts = teamBuf(null, mate?.ps);
+  dragonRevive = Math.max(0, dragonRevive - dt);
   if (!G.FQ.on('dragonFlute') || duel) {
-    if (dragon) {
-      for (const summon of units.filter(u => u.owner === dragon)) removeUnit(summon);
-      removeUnit(dragon);
-    }
+    if (dragon) removeEffectCompanion(dragon);
     dragon = null;
-    dragonRevive = 0;
   } else {
-    dragonRevive -= dt;
-    const stars = teamBuf(null, mate?.ps);
-    const max = Math.max(1, Math.round(P.max * 0.5 * (1 + stars.hpP / 100) * (1 + sqPs('truth') / 100) * (1 + pp('mateHp') / 100)));
+    const max = companionHp(0.5, boosts);
     if (!dragon && dragonRevive <= 0) {
       const {x, z} = G.W.pos();
-      dragon = mkUnit({ team: 0, kind: 'dragonCompanion', companion: true, lvOf: () => 0, ps: {}, name: t('黑色小飛龍'), x: x + 2.2, z: z + 0.9,
+      dragon = mkUnit({ team: 0, kind: 'dragonCompanion', companion: true, syncRatio: 0.5, lvOf: () => 0, ps: {}, name: t('黑色小飛龍'), x: x + 2.2, z: z + 0.9,
         max, hp: max, h: 2.05, range: 10, gap: P.gap, fly: true, ranged: '#ff6d35', art: G.FQ.dragonArt });
       dragon.s.position.y = 1.0;
-      float(dragon, t('黑色小飛龍'), '#ffc98a', true);
+      float(dragon, dragon.name, '#ffc98a', true);
     }
-    if (dragon) {
-      if (dragon.max !== max) { dragon.hp = dragon.hp * max / dragon.max; dragon.max = max; }
-      dragon.spd = mate?.spd ?? companionSpeed();
-      dragon.noDebuff = stars.noDebuff;
-      dragon.crit = stars.crit;
-      dragon.critDmg = stars.critDmg;
-      dragon.base = { atk: atkOf(P) * 0.5, def: defOf(P) * 0.5, hp: max };
-      dragon.regen = (P.regen + (P.aura.regen || 0)) * 0.5;
-      dragon.regenHp = (P.regenHp || 0) * 0.5 + stars.regenHp;
-    }
+    if (dragon) syncEffectCompanion(dragon, max, boosts);
   }
 
-  for (const target of [mate, dragon]) {
-    if (!target) continue;
-    if (!jacketOn() || duel || !target.alive) {
+  const hunterActive = G.FQ.on('hunterWhistle') && !duel;
+  for (const [id, pet] of Object.entries(hunters)) {
+    pet.cooldown = Math.max(0, pet.cooldown - dt);
+    pet.revive = Math.max(0, pet.revive - dt);
+    if (!hunterActive) {
+      if (pet.unit) removeEffectCompanion(pet.unit);
+      pet.unit = null;
+      continue;
+    }
+    const max = companionHp(0.3, boosts);
+    if (!pet.unit && pet.revive <= 0) {
+      const {x,z} = G.W.pos();
+      pet.unit = mkUnit({ team: 0, kind: 'hunterCompanion', companion: true, hunter: id, syncRatio: 0.3, lvOf: () => 0, ps: {}, name: t(pet.name),
+        x: x + pet.side * 2.2, z: z + 1.5, max, hp: max, h: 1.55, range: 8, gap: P.gap, art: G.FQ.hunterArt(id) });
+      float(pet.unit, pet.unit.name, '#ffe5a4', true);
+    }
+    if (pet.unit) syncEffectCompanion(pet.unit, max, boosts);
+  }
+
+  for (const target of companions()) {
+    if (!jacketOn() || duel) {
       target.jacketShield = target.jacketShieldT = target.jacketRefresh = 0;
       continue;
     }
@@ -473,7 +500,7 @@ function damage(u, dmg, src, info = {}) {
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
   if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
-  if (dmg > 0 && (u === dragon || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
+  if (dmg > 0 && (u.syncRatio || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
@@ -509,8 +536,14 @@ function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
-  if (u === dragon) { if (pp('otBoom')) otBoom(u); removeUnit(u); dragon = null; dragonRevive = CB.mateRevive(); return; }
-  if (u.kind === 'mate') { if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
+  if (u.syncRatio) {
+    if (pp('otBoom')) otBoom(u);
+    removeEffectCompanion(u);
+    if (u === dragon) { dragon = null; dragonRevive = CB.mateRevive(); }
+    else { const pet = hunters[u.hunter]; pet.unit = null; pet.revive = CB.mateRevive(); }
+    return;
+  }
+  if (u.kind === 'mate') { u.jacketShield = u.jacketShieldT = u.jacketRefresh = 0; if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
   if (u.kind === 'mob') reward(u);
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
@@ -608,7 +641,7 @@ function refreshSummons() { for (const u of units) if (u.kind === 'summon' && u.
 
 // ── 第 37 輪：飛彈（跟星際貨運一樣：先垂直升空，再往下俯衝追蹤目標）──────────
 const missiles = [], puffs = [];
-const MIS_TRAIL = { s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
+const MIS_TRAIL = { hunterRocket: '#ff664e', s_bio: '#7cff4f', s_swarm: '#dfe6ee', s_tri: '#ffd23f', s_fat: '#ff6b3d', s_drill: '#ff9a3c', auto: '#bfe8ff' };
 // 第 47 輪：sp＝爆炸半徑（飛彈快遞的飛彈都有小範圍；旁邊的敵人吃 D.MSL_SPLASH.k 的傷害＋同樣的效果）
 function missile(c, tg, kind, delay, onHit, sp) { if (tg) missiles.push({ c, tg, kind, delay: delay || 0, onHit, sp: sp || 0, tag: dmgTag || (kind === 'auto' ? 'k_auto' : null), t: 0, dur: 0.75 + Math.min(0.5, dist(c, tg) / 25) }); }
 const BADS = ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak'];
@@ -628,10 +661,12 @@ function misAt(m, q) {
 function fxSpr(c, h, pos, life) { const s = G.W.spr(c, h, pos[0], pos[2], pos[1]); s.center.set(0.5, 0.5); s.material.transparent = true; s.material.alphaTest = 0; s.material.depthWrite = false; puffs.push({ s, t: life, life }); }
 function missileTick(dt) {
   for (const m of missiles.slice()) {
+    if (m.c.hunter && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
     if (m.delay > 0) { m.delay -= dt; continue; }
     if (!m.s) {
       m.L = [m.c.x, 1.6, m.c.z]; m.A = [m.c.x + (R() - 0.5) * 1.6, 6 + R() * 1.8, m.c.z - 0.3 + (R() - 0.5)];
-      m.s = G.W.spr(A.missile(m.kind), m.kind === 's_fat' ? 0.55 : 0.4, m.L[0], m.L[2], m.L[1]); m.s.center.set(0.5, 0.5);
+      if (m.kind === 'hunterRocket') m.A = [m.c.x, 7, m.c.z];
+      m.s = G.W.spr(m.kind === 'hunterRocket' ? G.FQ.hunterProjectile('rocket') : A.missile(m.kind), m.kind === 'hunterRocket' ? 0.75 : m.kind === 's_fat' ? 0.55 : 0.4, m.L[0], m.L[2], m.L[1]); m.s.center.set(0.5, 0.5);
     }
     m.t += dt; const p = Math.min(1, m.t / m.dur);
     if (!m.tg.alive) { const n = nearestFoe(m.c, 5, m.tg); if (n) m.tg = n; }
@@ -649,7 +684,7 @@ function missileTick(dt) {
       const mk = m.c.team === 0 && teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag; // 第 84 輪：怪物的飛彈不吃玩家的追蹤標記
       if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk) mslMk(m.c, m.tg); }
       if (near.length) { // 第 47 輪：範圍爆炸
-        casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = D.MSL_SPLASH.k;
+        casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = m.kind === 'hunterRocket' ? 1 : D.MSL_SPLASH.k;
         try { for (const e of near) if (e.alive) { m.onHit(e); if (mk) mslMk(m.c, e); } } finally { casting = null; actor = null; splashK = 1; }
       }
       dmgTag = tagM;
@@ -1003,6 +1038,8 @@ function attack(u, tg) {
   u.pose = 'attack';
   u.poseT = u === dragon ? 0.4 : bossAttackDuration(u) || 0.22;
   u.t = interval(u);
+  if (u.hunter === 'milkTea') { missile(u, tg, 'hunterRocket', 0, target => hit(u, target, 1), 5); return; }
+  if (u.hunter === 'pearl') { hunterDart(u, tg, 1, 77, new Set([tg])); return; }
   if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1)); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
   if (u.ps && u.ps.rSword) { blade(u, tg, u, new Set([tg.id]), { n: 0 }); return; } // 第 40 輪：遙控煉金劍
   if (u.ranged || (u.range > 2.5)) { shoot(u, tg, u.ranged || '#ffffff'); return; }
@@ -1021,6 +1058,46 @@ function shoot(u, tg, col) {
   const art = frame => left ? flip(G.FQ.flameArt(frame)) : G.FQ.flameArt(frame);
   const s = G.W.spr(flame ? art(0) : A.orb(col), flame ? 0.9 : 0.45, u.x, u.z, y);
   projs.push({ s, u, tg, x: u.x, z: u.z, y, art: flame ? art : null, t: 0, dur: Math.max(0.15, dist(u, tg) / 14) });
+}
+function hunterProjectile(u, target, kind, from, onHit) {
+  const y = kind === 'trap' ? 0.75 : 0.95;
+  const s = G.W.spr(G.FQ.hunterProjectile(kind), 0.65, from.x, from.z, y);
+  s.center.set(0.5, 0.5);
+  projs.push({ s, u, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(0.11, dist(from, target) / 22), onHit, kind });
+}
+function hunterDart(u, target, power, remaining, seen, from = u) {
+  hunterProjectile(u, target, 'dart', from, () => {
+    if (target.alive) hit(u, target, power);
+    if (!remaining) return;
+    const next = foes(u).filter(e => !seen.has(e) && dist(e, target) <= 9).sort((a, b) => dist(a, target) - dist(b, target))[0];
+    if (!next) return;
+    seen.add(next);
+    hunterDart(u, next, power * 0.99, remaining - 1, seen, target);
+  });
+}
+function hunterSkill(u, target) {
+  const pet = hunters[u.hunter];
+  if (pet.cooldown > 0) return;
+  if (u.hunter === 'milkTea') {
+    const team = allies(u);
+    if (!team.some(ally => ally.hp < ally.max)) return;
+    pet.cooldown = 20;
+    for (const ally of team) {
+      const missing = ally.max - ally.hp;
+      if (missing > 0) { ally.hp = ally.max; float(ally, '+' + Math.round(missing), '#69ef95'); }
+    }
+    fxSpr(G.FQ.hunterProjectile('vigor'), 0.9, [u.x, 1.6, u.z], 0.65);
+    float(u, t('恢復大蜜蟲'), '#ffe9a0', true);
+    return;
+  }
+  if (!target || dist(u, target) > u.range) return;
+  pet.cooldown = 20;
+  const spot = {x: target.x, z: target.z, alive: true};
+  hunterProjectile(u, spot, 'trap', u, () => {
+    fxSpr(G.FQ.hunterProjectile('trap'), 0.9, [spot.x, 0.4, spot.z], 1.5);
+    for (const enemy of foes(u)) if (dist(enemy, spot) <= 2.5) enemy.stun = Math.max(enemy.stun, 1.5);
+  });
+  float(u, t('麻痺陷阱'), '#ade0ef', true);
 }
 function unitAI(u, dt) {
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
@@ -1045,11 +1122,12 @@ function unitAI(u, dt) {
       tg = u.tg;
     }
     if (!tg) { wander(u, dt); return; }
-  } else if (u === dragon) {
-    const x = P.x + 2.2, z = P.z + 0.9;
+  } else if (u.syncRatio) {
+    const x = P.x + (u.hunter ? hunters[u.hunter].side * 2.2 : 2.2), z = P.z + (u.hunter ? 1.5 : 0.9);
     if (dist(u, P) > 12) { u.x = x; u.z = z; }
     tg = nearestFoe(u, u.range + 2);
     if (tg && dist(P, tg) > u.range + 3) tg = null;
+    if (u.hunter) hunterSkill(u, tg);
     if (!tg) {
       u.moving = stepTo(u, x, z, dt, 0.5);
       return;
@@ -1451,7 +1529,7 @@ CB.tick = function (dt) {
     const dps = sv(u, 'bleed') + sv(u, 'poison') * pm;
     if (dps > 0 && u.dummy) { if (G.DJ) for (const b of u.st) if (b.k === 'poison' || b.k === 'bleed') G.DJ.onDmg(b.v * (b.k === 'poison' ? pm : 1) * dt, b.by, b.tag || 'dot:' + b.k, true); } // 第 50 輪：木頭人的毒、流血也算進 DPS（不會扣血）
     else if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
-    let rg = u.noRegen ? 0 : u.regen + (u === dragon ? 0 : (u.aura.regen || 0)); // 第 38 輪：生死顛倒：每秒回血失效（村子裡照樣會回）
+    let rg = u.noRegen ? 0 : u.regen + (u.syncRatio ? 0 : (u.aura.regen || 0)); // 第 38 輪：生死顛倒：每秒回血失效（村子裡照樣會回）
     if (u === P && !duel) { if (!CB.wild()) rg += D.TOWN_REGEN; else if (P.hurtT > 3 && !u.noRegen) rg += D.OOC_REGEN + (ps.ooc || 0); }
     if (rg > 0 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * rg / 100 * dt);
     if (u.regenHp && !u.noRegen && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.regenHp * dt); // 軟體更新、印出全世界：每秒回幾點
@@ -1474,9 +1552,10 @@ CB.tick = function (dt) {
   for (const b of projs.slice()) {
     b.t += dt; const k = Math.min(1, b.t / b.dur);
     if (b.tg.alive) { b.tx = b.tg.x; b.tz = b.tg.z; }
+    if (b.kind === 'dart') b.s.material.rotation += dt * 25;
     if (b.art) G.W.setSpr(b.s, b.art(Math.floor(b.t * 22)));
-    b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, b.y - (b.art ? k * 0.55 : 0), b.z + ((b.tz ?? b.z) - b.z) * k);
-    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
+    b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, b.y + (b.kind === 'trap' ? Math.sin(k * Math.PI) - k * 0.6 : b.art ? -k * 0.55 : 0), b.z + ((b.tz ?? b.z) - b.z) * k);
+    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.onHit) { if (b.u.alive) b.onHit(); continue; } if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
   }
   // 互相推開，不要疊在一起
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
@@ -1530,7 +1609,7 @@ function draw(dt) {
       const length = pose === 'attack' ? (bossAttackDuration(u) || 0.22) : pose === 'hurt' ? 0.18 : pose === 'cast' ? 0.45 : 0;
       const remaining = pose === 'cast' ? u.summonPoseT : u.poseT;
       c = u.art(Math.floor(u.ft), pose, length ? remaining / length : undefined);
-    } else c = u.art(f, u.pose);
+    } else c = u.art(f, u.pose || (u.hunter && u.moving ? 'walk' : ''));
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     G.W.setSpr(u.s, c);
     const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
@@ -1539,12 +1618,12 @@ function draw(dt) {
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）
-  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || u === mate || u === dragon));
+  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u)));
   for (const u of show) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
       u.bar = document.createElement('div'); u.bar.className = 'ubar ' + (u.team === 0 ? (u === P ? 'me' : 'ally') : u.boss || u.kind === 'duelist' ? 'boss' : '');
-      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u === dragon ? `<b>🐉 ${t('黑色小飛龍')} · ${t('夥伴')}</b>` : '') + '<i></i><em></em>';
+      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u.syncRatio ? `<b>${u.name} · ${t('夥伴')}</b>` : '') + '<i></i><em></em>';
       if (u.team === 1) { u.bar.classList.add('tap'); u.bar.addEventListener('pointerdown', e => { if (G.UI.busy() && !duel) return; e.stopPropagation(); e.preventDefault(); focus = u; manualT = 0; G.W.stop(); }); } // 點名字／血條也能選怪
       fxEl.appendChild(u.bar);
     }

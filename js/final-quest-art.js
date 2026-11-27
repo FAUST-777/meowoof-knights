@@ -109,4 +109,88 @@ const flame = Array.from({length:3}, (_, frame) => {
 });
 G.FQ.dragonArt = (frame, pose) => dragon[pose === 'attack' ? 2 : pose === 'hurt' ? 3 : frame % 2];
 G.FQ.flameArt = frame => flame[frame % flame.length];
+
+const hunterPets = {};
+for (const cat of [true, false]) {
+  const name = cat ? 'milkTea' : 'pearl';
+  hunterPets[name] = ['idle', 'walk1', 'walk2', 'attack', 'hurt'].map(pose => {
+    const c = canvas(30, 25), {box,shape} = paint(c);
+    const ink = '#292535', fur = cat ? '#dfbc91' : '#659ac9', face = cat ? '#755047' : '#e4eff9', shade = cat ? '#a57b62' : '#435e91';
+    const step = pose === 'walk1' ? 2 : pose === 'walk2' ? -2 : 0;
+    const y = pose === 'attack' ? 2 : 0;
+    shape(ink, [[12,16],[7,11],[3,11],[1,8],[1,5],[3,4],[6,9],[10,9],[15,12],[19,15]]);
+    shape(shade, [[12,14],[8,11],[4,10],[2,7],[3,6],[5,9],[10,10],[16,13]]);
+    if (!cat) {
+      shape(ink, [[9,14],[3,13],[0,9],[1,4],[4,3],[7,5],[6,8],[10,10],[13,11]]);
+      shape(fur, [[9,12],[4,11],[2,8],[3,5],[5,6],[4,8],[8,10],[11,11]]);
+      box(face, 2,5,2,2);
+    }
+    shape(ink, [[7,16],[9,13],[15,12],[21,14],[24,18],[22,22],[10,22],[7,20]]);
+    shape(fur, [[8,17],[11,14],[16,13],[21,15],[22,18],[21,20],[10,20],[8,19]]);
+    box(shade, 9 + step, 19, 5, 5); box(ink, 9 + step, 23, 5, 1);
+    box(shade, 18 - step, 19, 5, 5); box(ink, 18 - step, 23, 5, 1);
+    shape(ink, [[15,13+y],[15,6+y],[16,2+y],[21,6+y],[23,5+y],[26,3+y],[27,8+y],[29,10+y],[29,16+y],[26,19+y],[20,19+y],[16,16+y]]);
+    shape(fur, [[16,12+y],[17,5+y],[21,8+y],[25,6+y],[26,10+y],[28,12+y],[28,15+y],[25,17+y],[20,18+y],[17,15+y]]);
+    shape(face, [[19,13+y],[20,10+y],[22,11+y],[24,10+y],[27,11+y],[28,14+y],[26,17+y],[21,17+y]]);
+    box(cat ? '#93e0f1' : '#365176',21,12+y,2,2);
+    box(cat ? '#93e0f1' : '#365176',26,11+y,1,2);
+    if (!cat) {
+      box(ink,26,13+y,4,4); box(face,25,13+y,4,3); box(ink,28,13+y,2,2);
+    } else {
+      box(ink,26,14+y,2,1); box('#f5bfb5',23,15+y,1,1);
+    }
+    box(cat ? '#a44842' : '#d6a649',17,17+y,4,1);
+    if (pose === 'attack') {
+      if (cat) { box('#8a4b49', 23,19,6,3); box('#f47459',27,19,3,2); }
+      else { box('#56748e',24,19,5,3); box('#d3ebf4',26,18,1,5); box('#d3ebf4',24,20,5,1); }
+    }
+    if (pose === 'hurt') box('#f08569',13,9,2,2);
+    return c;
+  });
+}
+G.FQ.hunterArt = name => (f, pose) => hunterPets[name][pose === 'attack' ? 3 : pose === 'hurt' ? 4 : pose === 'walk' ? 1 + f % 2 : 0];
+const npc0 = G.A.npc;
+const shuya = [0,1].map(frame => {
+  const c = canvas(25), {box,shape} = paint(c);
+  const outline = '#2b2635';
+  box(outline,6,2,13,10); box('#423b43',7,3,11,6);
+  box('#e6b397',8,7,10,6); box(outline,8,6,5,2); box(outline,11,9,1,2); box(outline,16,9,1,2);
+  shape(outline,[[7,13],[18,13],[21,22],[17,23],[16,25],[8,25],[7,23],[4,22]]);
+  shape('#56566c',[[8,14],[17,14],[19,21],[15,21],[14,23],[9,23],[8,21],[6,21]]);
+  box('#ddc9b2',11,14,4,5); box('#ab6b57',12,14,2,4);
+  box('#645348',16,15,2,7); box('#ead1a6',7,20-frame,2,2);
+  return c;
+});
+G.A.npc = (kind, f = 0) => kind === 'shuya' ? shuya[f % 2] : npc0(kind, f);
+const whistle = canvas(36);
+{
+  const {box,shape}=paint(whistle);
+  shape('#38293b',[[4,17],[9,11],[16,13],[25,4],[31,5],[34,9],[32,17],[21,27],[19,31],[13,33],[6,30],[3,25]]);
+  shape('#b17f50',[[6,18],[10,13],[16,15],[25,6],[30,7],[32,10],[30,15],[20,26],[17,30],[12,31],[7,28],[5,25]]);
+  shape('#f4d197',[[9,18],[12,15],[17,17],[26,8],[29,8],[30,10],[19,24],[15,27],[10,26]]);
+  box('#544054',24,13,3,3); box('#644957',19,18,3,3);
+  box('#659ac9',8,23,3,3); box('#ddae87',13,24,3,3);
+}
+G.QUEST_ITEM_ART.hunterWhistle = whistle.toDataURL();
+const projectiles = {};
+for (const kind of ['rocket','dart','trap','vigor']) {
+  const c = canvas(20), {box,shape} = paint(c);
+  if (kind === 'rocket') {
+    shape('#633043',[[0,6],[9,6],[11,3],[16,5],[20,10],[16,15],[11,17],[9,14],[0,14],[3,10]]);
+    shape('#d8484b',[[4,8],[13,7],[16,8],[18,10],[16,12],[13,13],[4,12]]);
+    box('#ffc780',0,9,6,2); box('#f5dcc0',12,8,3,4);
+  } else if (kind === 'dart') {
+    shape('#35415b',[[0,10],[7,7],[10,0],[13,7],[20,10],[13,13],[10,20],[7,13]]);
+    shape('#aacbda',[[3,10],[8,8],[10,3],[12,8],[17,10],[12,12],[10,17],[8,12]]);
+    box('#f8e4a9',9,9,2,2);
+  } else if (kind === 'trap') {
+    shape('#514059',[[1,8],[5,4],[15,4],[19,8],[18,15],[2,15]]);
+    box('#e8b756',3,8,14,5); box('#7fc3d5',8,6,4,5);
+  } else {
+    shape('#8b653d',[[3,7],[8,7],[9,4],[12,4],[13,7],[17,7],[18,11],[14,15],[6,15],[2,11]]);
+    box('#f1ce70',6,8,8,5); box('#f8edac',8,5,4,6);
+  }
+  projectiles[kind] = c;
+}
+G.FQ.hunterProjectile = kind => projectiles[kind];
 })();
