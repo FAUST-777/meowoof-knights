@@ -310,9 +310,11 @@ function squadSkill(u, tg) {
   if (id === 'paz') { if (!tg || X.dist(u, tg) > u.range + (tg.rad || 0) + 0.4) return false; X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; X.hit(u, tg, 5.44, { crit: true, melee: true }); say('背刺！'); return true; }
   if (id === 'boma') {
     if (!tg || X.dist(u, tg) > 14) return false;
-    const spot = { x: tg.x, z: tg.z, alive: true }; X.warnRing(spot.x, spot.z, 6);
+    const ring = X.warnRing(tg.x, tg.z, 6); let gone = false; // 第 91 輪：紅圈落地就收掉（以前忘了收，一直留在地上）
+    const unring = () => { if (gone) return; gone = true; W.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); };
+    setTimeout(unring, 3000);
     X.missile(u, tg, 's_fat', 0, x => {
-      const a = X.atkOf(u);
+      unring(); const a = X.atkOf(u);
       for (const e of X.foes(u)) if (Math.hypot(e.x - x.x, e.z - x.z) <= 6 + (e.rad || 0)) { X.hit(u, e, 3, { small: true }); if (e.alive) { X.addSt(e, 'brk', 30, 6, u); X.addSt(e, 'poison', a * 0.2, 8, u); X.addSt(e, 'bleed', a * 0.2, 8, u); } }
       for (let i = 0; i < 10; i++) X.fxSpr(A.puff(i % 2 ? '#ff6d00' : '#ffd54f'), 1.1, [x.x + (Math.random() - 0.5) * 9, 0.6 + Math.random(), x.z + (Math.random() - 0.5) * 7], 0.7);
     }, 0);
