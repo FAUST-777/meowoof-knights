@@ -70,7 +70,7 @@ function prepUI() {
   ui.innerHTML = `<div class="prep">
     <div class="ptitle">🐎 ${t('騎馬衝鋒：三回合，比誰剩下的體力比例多')}</div>
     <div class="pinfo">${t('你')}：⚔${st.joustAtk}（${t('含長槍、馬速')}） 🛡${st.def} ❤${st.hp} 💥${pct(st.crit)}%　｜　${t('對手 buff')}：${oppB}</div>${prize}
-    ${G.BC.list().length ? `<div class="pinfo">🃏 ${t('帶 Boss 卡上場（最多 3 張）')}：<span class="jcards">${G.BC.list().map(id => `<button class="chip2 ${M.cards.includes(id) ? 'on' : ''}" data-jcard="${id}">${G.BC.mini(id, 22)} ${G.BC.effText(id, G.S.cards[id].lv)}</button>`).join('')}</span></div>` : ''}
+    ${G.BC.list().length ? `<div class="pinfo">🃏 ${t('帶 Boss 卡上場（最多 3 張）')}：<span class="jcards">${G.BC.sorted().map(id => `<button class="chip2 ${M.cards.includes(id) ? 'on' : ''}" data-jcard="${id}">${G.BC.mini(id, 22)} ${G.BC.effText(id, G.S.cards[id].lv)}</button>`).join('')}</span></div>` : ''}
     <div class="pbtn"><button class="btn big gold" data-jgo>🐎 ${t('開始衝鋒！')}</button><button class="btn sm ghost" data-jquit>${t('棄權')}</button></div></div>`;
   ui.onpointerdown = e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault();

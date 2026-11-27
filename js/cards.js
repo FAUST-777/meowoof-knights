@@ -11,6 +11,8 @@ BC.bonus = function (S) {
   for (const id of BC.ctx) { const c = (S.cards || {})[id]; if (!c || !D.CARDS[id]) continue; const k = D.CARDS[id].eff; o[k] = (o[k] || 0) + D.cardVal(id, c.lv); }
   return o;
 };
+// 第 81 輪：同類效果排在一起（同類裡數值高的在前），比武選卡用
+BC.sorted = () => { const O = D.CARD_EFF_ORDER, ord = id => { const i = O.indexOf(D.CARDS[id].eff); return i < 0 ? 99 : i; }; return BC.list().sort((a, b) => ord(a) - ord(b) || D.cardVal(b, G.S.cards[b].lv) - D.cardVal(a, G.S.cards[a].lv)); };
 BC.effText = (id, lv) => t(D.CARD_EFF[D.CARDS[id].eff], { v: D.cardVal(id, lv) });
 BC.drop = function (id) {
   if (own()[id]) return;

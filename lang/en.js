@@ -899,7 +899,7 @@ G.I18N.en = {
 "🤖 自動施放：開": "🤖 Auto-cast: on",
 "🤖 自動施放：關（自己按技能）": "🤖 Auto-cast: off (tap skills yourself)",
 "＋ ": "+ ",
-"村子南邊是黑暗森林：打怪賺金幣和經驗，還有機會救出被抓走的貓狗！": "South of the village lies the Dark Forest: fight monsters for gold and EXP, and you might rescue captured cats and dogs!",
+"村子南邊是黑暗森林：打怪賺金幣和經驗，打倒王還有機會救出被抓走的貓狗！": "South of the village lies the Dark Forest: fight monsters for gold and EXP, and defeating bosses might rescue captured cats and dogs!",
 "村子東邊有一間待售的房子，買下來就能佈置自己的家。": "There's a house for sale east of the village. Buy it and decorate your own home.",
   "<span class=\"plus\">＋</span>": "<span class=\"plus\">+</span>",
   "「{n}」靈氣開著（放在技能列就會一直開著）": "\"{n}\" aura is on (it stays on while it's on the skill bar)",

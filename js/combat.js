@@ -479,7 +479,7 @@ function reward(u) {
   if (G.GD) G.GD.onKill(u.mob);
   if (G.RG) G.RG.guideOff();
   if (u.dg && G.DG) G.DG.onKill(u);
-  if (!u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m);
+  if (m.boss && !u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m); // 第 81 輪：小怪不再救出貓狗，只有王會
   hudT = 0;
 }
 // 救出被抓走的貓狗

@@ -538,6 +538,12 @@ function itemsHtml() {
   if (!own.length) return `<div class="kitems empty"><div class="kiempty">📦</div><b>${t('還沒有任務道具')}</b><small class="dim">${t('接任務、打倒王或探索地圖拿到的特殊道具會放在這裡。')}</small></div>`;
   return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${UI.qicon(id, 40)}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;
 }
+// 劍術比武開打前的技能列（第 66 輪拿掉騎士面板分頁時誤刪，第 81 輪補回）
+function loadHtml() {
+  const S = G.S;
+  return `<div class="krow"><b>⚔ ${t('技能列（6 格）')}</b>${UI.barHtml()}<button class="btn sm gold" data-kgo="tree">📜 ${t('到技能樹拖技能進來')}</button></div>
+    <div class="krow"><label class="chkrow"><input type="checkbox" data-ld="auto:" ${S.autoCast ? 'checked' : ''}> 🤖 ${t('在森林裡自動施放技能')}</label></div>`;
+}
 function loadSet(spec) {
   const S = G.S, [k] = spec.split(':');
   if (k === 'auto') S.autoCast = !S.autoCast;
