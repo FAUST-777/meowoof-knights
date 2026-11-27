@@ -734,3 +734,27 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .quest-switch[aria-checked="true"] span { transform: translateX(22px); }
 .quest-switch:focus-visible { outline: 2px solid #684535; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .quest-switch span { transition: none; } }
+
+#modal .mbox:has(.air-atlas) { width: min(900px, 100%); padding: clamp(9px, 2vw, 18px); max-height: 94vh; }
+.air-atlas header, .air-atlas footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 16px; }
+.air-atlas header { margin-bottom:8px; }
+.air-atlas header h2 { margin:0; }
+.air-atlas header span, .air-atlas footer span { font-size:.86rem; color:#6b4a39; }
+.air-atlas-map { position:relative; background:#183a3c; border:3px solid #684f42; border-radius:8px; }
+.air-atlas-map > img { display:block; width:100%; border-radius:5px; image-rendering:pixelated; }
+.air-atlas-pin {
+  position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center;
+  width:clamp(25px, 4.6vw, 44px); height:clamp(25px, 4.6vw, 44px);
+  border:2px solid #6a5547; border-radius:7px; background:#dfd1ac; color:#382f2b; box-shadow:0 2px #392e28a0; cursor:pointer;
+}
+.air-atlas-pin.open { background:#ffdfa2; border-color:#986248; }
+.air-atlas-pin.here { background:#c0dbb3; border-color:#547558; }
+.air-atlas-pin[aria-pressed="true"], .air-atlas-pin:focus-visible { outline:2px solid #fff2b6; outline-offset:3px; z-index:2; }
+.air-atlas-pin small { position:absolute; top:calc(100% + 3px); background:#43382e; color:#fff0c7; border-radius:3px; padding:1px 4px; font-weight:700; }
+.air-beacon { width:18px; height:20px; display:block; background:linear-gradient(#6f4842 0 24%,#f8d87f 24% 38%,#a76049 38% 52%,#fff0cf 52% 71%,#a76049 71% 85%,#6f4842 85%); clip-path:polygon(50% 0,80% 20%,80% 34%,70% 34%,76% 88%,96% 88%,96% 100%,4% 100%,4% 88%,23% 88%,30% 34%,20% 34%,20% 20%); }
+.air-atlas footer { margin-top:11px; }
+.air-atlas footer div:first-child { display:flex; align-items:center; gap:9px; }
+.air-atlas footer .mbtns { margin:0; }
+.air-atlas footer button:disabled { opacity:.55; cursor:default; }
+.canal-portrait { height:65px; }
+.canal-local-map { width:100%; display:block; image-rendering:pixelated; border:2px solid var(--line); border-radius:8px; }

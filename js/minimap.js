@@ -17,6 +17,7 @@ const TP = () => [
   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
 ];
 MM.open = function () {
+  if (G.AT.isTown()) { G.AT.localMap(); return; }
   root = document.getElementById('minimap'); root.hidden = false;
   const H = Z1() - Z0, W = X1 - X0;
   k = Math.max(1.2, Math.min(3.2, Math.min((innerHeight - 150) / H, (innerWidth - 40) / W)));

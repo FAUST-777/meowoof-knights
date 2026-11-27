@@ -73,6 +73,7 @@ game.saveSettings = () => { try { localStorage.setItem(D.SET_KEY, JSON.stringify
 game.mood = function () {
   if (G.J && G.J.active()) return G.J.active() === 'joust' ? 'joust' : 'duel';
   if (G.CB && G.CB.duel()) return 'duel';
+  if (G.AT?.isTown()) return 'village';
   if (G.S && G.S.pos && (G.S.pos.z > D.FOREST.z0 || Math.abs(G.S.pos.x) > 44 || G.S.pos.z < -60)) return 'duel';
   return G.S && G.S.pos && G.S.pos.z < -14 ? 'arena' : 'village';
 };
