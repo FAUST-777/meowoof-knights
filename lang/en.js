@@ -1885,5 +1885,15 @@ Object.assign(G.I18N["en"], {
   "從宇宙漂來的超巨大水熊蟲，皮厚到幾乎打不痛，噴出的光束會讓你看不清楚。": "A gigantic tardigrade that drifted in from space. Its hide barely feels a hit, and its beam blinds you.",
   "飛空艇停泊站": "Airship Dock",
   "船長站務員": "Captain Stationmaster",
-  "目前飛船站 在整修中 還不能通車 等中和的連城路捷運修好 我們也差不多可以開放了": "The airship station is under renovation and not running yet. Once the Liancheng Road MRT in Zhonghe is fixed, we should be about ready to open too."
+  "目前飛船站 在整修中 還不能通車 等中和的連城路捷運修好 我們也差不多可以開放了": "The airship station is under renovation and not running yet. Once the Liancheng Road MRT in Zhonghe is fixed, we should be about ready to open too.",
+  "……黑龍的味道。你們真的把牠打倒了。": "...That's the smell of the black dragon. You really took it down.",
+  "喵！是你們！你們真的從火山上回來了喵！": "Meow! It's you! You really made it back from the volcano, meow!",
+  "好像是其他地區的狩獵執照，不知道跟另外一個地區的「獵人證照」有什麼差別？": "Looks like a hunting license from another region. I wonder how it differs from the \"Hunter License\" of that other region?",
+  "愛路貓和獵人的謝禮": "A Thank-You from Ailo the Cat and the Hunter",
+  "愛路貓和獵人送的謝禮，謝謝你們打倒黑龍、搶回火山豬。": "A thank-you gift from Ailo the Cat and the Hunter for defeating the black dragon and getting the volcano pig back.",
+  "拿著它，到哪裡都會有獵人認得你們。": "Carry it, and hunters everywhere will recognize you.",
+  "火山豬平安回來了喵！豬肉也搶回來了喵！謝謝你們喵～": "The volcano pig is back safe, meow! And we got the pork back too, meow! Thank you, meow~",
+  "獵人之證": "Hunter's Proof",
+  "這是我以前在別的地區狩獵時拿到的東西。我現在用不到了，送給你們。": "I got this back when I hunted in another region. I don't need it anymore—it's yours.",
+  "🔮 神秘力量：所有任務、NPC 對話、開場劇情、地點事件都重置了！": "🔮 Mystic power: all quests, NPC talks, the opening story and location events have been reset!"
 });

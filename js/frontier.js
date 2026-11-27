@@ -61,6 +61,7 @@ const TALK = {
   felyne: { L: () => D.FELYNE_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: 'felyneGift', end: '謝謝你們' },
   jakt: { L: () => D.JAKT_TALK.map(l => ['惡魔獵人傑克特', l]), who: { '惡魔獵人傑克特': 'jakt' }, icon: { '惡魔獵人傑克特': '⚔' }, flag: 'jaktTp', end: '一起狩獵吧' },
   pig: { L: () => D.PIG_TALK, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: '_pig', end: '包在我身上' },
+  pigThx: { L: () => D.PIG_THANKS, who: { '愛路貓': 'felyne', '獵人': 'hunter' }, icon: { '愛路貓': '🐱', '獵人': '🗡' }, flag: '_pigThx', end: '謝謝你們' },
   kali: { L: () => [...D.KALI_TALK.map(l => ['卡莉', l]), ...(G.S.jaktTp ? [['卡莉', D.KALI_JAKT]] : [])], who: { '卡莉': 'kali' }, icon: { '卡莉': '🗡' }, flag: '_kali', end: '交給我們' },
   kaliThx: { L: () => D.KALI_THANKS.map(l => ['卡莉', l]), who: { '卡莉': 'kali' }, icon: { '卡莉': '🗡' }, flag: '_kaliThx', end: '謝謝妳' },
   vcargo: { L: () => D.VIOLA_CARGO, who: { '星際快遞船長': 'viola', 'V': 'vgirl' }, icon: { '星際快遞船長': '🚀', 'V': '💾' }, flag: '_vcargo', end: '收下鑰匙' },
@@ -89,6 +90,7 @@ function finish(k) {
   const Q = (S.qs ||= {}), K = Q.kill || {};
   if (k === 'pig') { Q.pig = 1; done(); G.UI.closeModal(); G.UI.toast('🐷 ' + t('委託：從黑龍手上搶回火山豬')); return; }
   if (k === 'kali') { Q.kali = 1; done(); G.UI.closeModal(); G.UI.toast('🗡 ' + t('委託：找到白龍王的實驗室，打倒牠')); return; }
+  if (k === 'pigThx') { if (Q.hunterProof) { G.UI.closeModal(); return; } Q.hunterProof = 1; giveItem('hunterProof', 'hunter', t('愛路貓和獵人的謝禮')); return; }
   if (k === 'kaliThx') { if (Q.dogMedal) { G.UI.closeModal(); return; } Q.dogMedal = 1; giveItem('dogMedal', 'kali', t('卡莉的謝禮')); return; }
   if (k === 'vcargo') { if (Q.nautKey) { G.UI.closeModal(); return; } Q.nautKey = 1; giveItem('nautKey', 'viola', t('星際快遞的謝禮')); return; }
   if (k === 'jakt') { // 第 72 輪：送任務道具「貓學派項鏈」＋開傳送點
@@ -125,6 +127,9 @@ FR.questKill = function (id) {
       <div class="mbtns"><button class="btn gold" data-fr="chip">🔧 ${t('把晶片拔下來')}</button></div>`), 900);
   }
 };
+// 第 80 輪：從火山口出來時，打倒過黑龍、還沒拿謝禮 → secret-scenes.js 改成傳送到愛路貓身邊，接著道謝
+FR.pigReturn = function () { const Q = G.S.qs || {}; return !!((Q.kill || {}).bdragon && !Q.hunterProof); };
+FR.pigThanks = function () { talk('pigThx', 0, true); };
 // 第 79 輪：比武大會 8 位對手全部打贏 → 冠軍獎盃（任務道具）；回傳結果畫面要加的一行
 FR.arenaCup = function (mode) {
   const S = G.S, list = (S.wins || {})[mode] || [], N = (mode === 'joust' ? D.JOUST : D.DUEL).length, id = mode === 'joust' ? 'joustCup' : 'duelCup', Qi = (S.qitems ||= {});
@@ -144,6 +149,7 @@ function kali() {
 // 已經聊過：隨機一句
 function again(k) {
   const Q = G.S.qs || {}, K = Q.kill || {};
+  if (k === 'felyne' && K.bdragon && !Q.hunterProof) { talk('pigThx', 0, true); return; } // 第 80 輪：打完黑龍道謝
   if (k === 'felyne' && !Q.pig) { talk('pig', 0, true); return; }               // 第 73 輪：火山豬委託
   if (k === 'viola' && K.tardi && !Q.nautKey) { talk('vcargo', 0, true); return; } // 第 73 輪：清完貨艙
   if (k === 'felyne' && Math.random() < 0.6) {
