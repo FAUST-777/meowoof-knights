@@ -118,14 +118,36 @@ function giveItem(id, who, title) {
     <div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
 }
 // 第 74 輪：任務 Boss 第一次倒下時的劇情（combat.js reward 呼叫）
+// 第 82 輪：有沒有拿到晶片看道具本身（以前先記 Q.chip 再跳視窗，視窗被點外面關掉就永遠拿不到）；視窗鎖住不能點外面關
+const hasChip = () => !!(G.S.qitems || {}).tsmcChip;
+function chipModal() {
+  if (hasChip()) return;
+  const L = D.BKNIGHT_CHIP;
+  G.UI.modal(`<h2>🛡 ${t('黑騎士')}</h2><div class="story"><p>${L.map(l => t(l)).join('<br>')}</p></div>
+    <div class="mbtns"><button class="btn gold" data-fr="chip">🔧 ${t('把晶片拔下來')}</button></div>`, true);
+}
 FR.questKill = function (id) {
-  const Q = (G.S.qs ||= {});
-  if (id === 'bknight' && !Q.chip) {
-    Q.chip = 1;
-    const L = D.BKNIGHT_CHIP;
-    setTimeout(() => G.UI.modal(`<h2>🛡 ${t('黑騎士')}</h2><div class="story"><p>${L.map(l => t(l)).join('<br>')}</p></div>
-      <div class="mbtns"><button class="btn gold" data-fr="chip">🔧 ${t('把晶片拔下來')}</button></div>`), 900);
-  }
+  if (id === 'bknight' && !hasChip()) setTimeout(chipModal, 900);
+};
+// 進遊戲時補發：打倒過黑騎士但沒拿到晶片（舊存檔、視窗被關掉）
+FR.pending = function () {
+  const K = ((G.S.qs || {}).kill) || {}, chip = () => K.bknight && !hasChip(), cup = () => cupMissing().length;
+  if (!chip() && !cup()) return;
+  const tryShow = (n) => {                                        // 等其他視窗關掉再跳
+    if (!chip() && !cup()) return;
+    if (G.UI.busy()) { if (n < 60) setTimeout(() => tryShow(n + 1), 2000); return; }
+    if (chip()) chipModal(); else FR.cupCheck();
+    setTimeout(() => tryShow(n + 1), 2000);                        // 晶片拿完接著補獎盃
+  };
+  tryShow(0);
+};
+// 第 82 輪：比武 8 位都贏過、但沒有獎盃（3366 重置後、或第 79 輪前就全破）→ 直接補發，不用再贏一場
+const CUPS = { duel: 'duelCup', joust: 'joustCup' };
+const cupMissing = () => Object.keys(CUPS).filter(m => { const list = (G.S.wins || {})[m] || []; return !(G.S.qitems || {})[CUPS[m]] && D[m === 'joust' ? 'JOUST' : 'DUEL'].every((_, i) => list.includes(i)); });
+FR.cupCheck = function () {
+  const m = cupMissing()[0]; if (!m) return false;
+  giveItem(CUPS[m], null, '🏆 ' + t(m === 'joust' ? '騎馬衝鋒全破！' : '劍術比武全破！'));
+  return true;
 };
 // 第 80 輪：從火山口出來時，打倒過黑龍、還沒拿謝禮 → secret-scenes.js 改成傳送到愛路貓身邊，接著道謝
 FR.pigReturn = function () { const Q = G.S.qs || {}; return !!((Q.kill || {}).bdragon && !Q.hunterProof); };
@@ -181,6 +203,6 @@ document.addEventListener('click', e => {
   if (a === 'buy') buy(k);
   if (a === 'next') talk(k, +n, true);
   if (a === 'end') finish(k);
-  if (a === 'chip') giveItem('tsmcChip', null, t('空蕩蕩的盔甲'));
+  if (a === 'chip') (G.S.qs ||= {}).chip = 1, giveItem('tsmcChip', null, t('空蕩蕩的盔甲'));
 });
 })();

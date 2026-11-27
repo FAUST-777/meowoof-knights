@@ -77,6 +77,7 @@ UI.enter = function (k) {
   if (NPC_TALK[k]) { npcTalk(k); return; }
   if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、愛路貓與獵人、薇歐拉與 V
   if (k === 'arena' && !(G.S.seen ||= {}).arena) { G.S.seen.arena = 1; G.W.relabel(); }
+  if (k === 'arena' && G.FR && G.FR.cupCheck()) return; // 第 82 輪：補發冠軍獎盃
   if (k === 'guild' && !G.S.guildTp) { G.S.guildTp = 1; G.game.save(); UI.toast(t('開啟傳送點：以後打開地圖點 🏰 就能直接回到冒險者公會。')); } // 第 45 輪
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);
@@ -782,7 +783,7 @@ UI.init = function () {
   });
   UI.hud();
   if (!G.S.name) askName(); else if (!G.S.story) story(0);
-  else setTimeout(() => G.HM.offline(), 600);
+  else { setTimeout(() => G.HM.offline(), 600); if (G.FR && G.FR.pending) setTimeout(G.FR.pending, 1500); } // 第 82 輪：補發沒拿到的任務道具（離線收益視窗先跳）
   if (G.S._refund) { const n = G.S._refund; delete G.S._refund; setTimeout(() => UI.toast(t('六大技能體系全部翻新了！退還了 {n} 點技能點，到 📜 技能樹重新點吧！', { n })), 800); }
 };
 })();
