@@ -17,6 +17,7 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 
 // ── 小工具 ───────────────────────────────────────────────────────────
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const noNum = () => G.settings && G.settings.dmgNum === false; // 第 95 輪：設定可以關掉傷害／補血數字
 const rb = () => (G.TD && G.TD.rangeBonus ? G.TD.rangeBonus() : 0); // 第 90 輪：看破之眼齋藤：全體攻擊距離 +4
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
@@ -502,13 +503,13 @@ function damage(u, dmg, src, info = {}) {
   // 特殊貓狗：生命共享（夥伴幫你分擔 5%）
   if (u === P && P.mech && P.mech.share && mate && mate.alive && dmg > 1) { const s5 = dmg * 0.05; dmg -= s5; mate.hp = Math.max(1, mate.hp - s5); }
   if (dmg > 0 && !info.spread && has(u, 'drink')) { const es = units.filter(o => o !== u && o.alive && o.team === u.team && !o.peace && dist(o, u) < 12); for (const o of es) damage(o, dmg, src, { small: true, spread: true }); } // 第 60 輪：手搖飲發作：受到的傷害擴散給 12 公尺內的隊友
-  if (u.jacketShield > 0) { const a = Math.min(u.jacketShield, dmg); u.jacketShield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#ef9a9a'); }
-  if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
+  if (u.jacketShield > 0) { const a = Math.min(u.jacketShield, dmg); u.jacketShield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#ef9a9a'); }
+  if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
   if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
   if (dmg > 0 && (u.syncRatio || u.tdKind || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
-  if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
+  if (dmg > 0 && !info.small && !noNum()) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
   if (u.ps && u.hp > 0) {
     if (u.ps.stopLoss && u.hp < u.max * 0.3 && !(u.stopT > 0)) { u.stopT = 40; giveShield(u, u.max * u.ps.stopLoss / 100, 8); float(u, t('停損！'), '#80deea', true); }
@@ -527,7 +528,7 @@ function heal(u, v, quiet) {
   // 第 60 輪：有毒治療：受到的治療全部變成傷害（先累積，每 0.5 秒在身邊爆開，見 toxTick）
   if (u.ps && u.ps.toxHeal) { u.toxAcc = (u.toxAcc || 0) + v; return; }
   const before = u.hp; u.hp = Math.min(u.max, u.hp + v);
-  const got = u.hp - before; if (!quiet && got >= 1) float(u, '+' + Math.round(got), '#69f0ae');
+  const got = u.hp - before; if (!quiet && got >= 1 && !noNum()) float(u, '+' + Math.round(got), '#69f0ae');
 }
 function toxTick(u, dt) {
   if (!u || !u.alive || !u.ps || !u.ps.toxHeal) { if (u) u.toxAcc = 0; return; }
@@ -1092,7 +1093,7 @@ function hunterSkill(u, target) {
     pet.cooldown = 20;
     for (const ally of team) {
       const missing = ally.max - ally.hp;
-      if (missing > 0) { ally.hp = ally.max; float(ally, '+' + Math.round(missing), '#69ef95'); }
+      if (missing > 0) { ally.hp = ally.max; if (!noNum()) float(ally, '+' + Math.round(missing), '#69ef95'); }
     }
     fxSpr(G.FQ.hunterProjectile('vigor'), 0.9, [u.x, 1.6, u.z], 0.65);
     float(u, t('恢復大蜜蟲'), '#ffe9a0', true);

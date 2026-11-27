@@ -2111,5 +2111,9 @@ Object.assign(G.I18N["en"], {
   "不要移動：原地站著，只打攻擊範圍內的怪": "Hold position: stand still and only attack monsters in range",
   "女神HP": "Goddess HP",
   "恢復自動追怪": "Auto-chasing monsters again",
-  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，15 秒後自動修好。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each model; towers can be destroyed by monsters and repair themselves after 15 s."
+  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，15 秒後自動修好。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each model; towers can be destroyed by monsters and repair themselves after 15 s.",
+  "連續打": "Auto waves",
+  "開": "On",
+  "關": "Off",
+  "顯示傷害數字": "Show damage numbers"
 });

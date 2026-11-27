@@ -688,6 +688,7 @@ function settings() {
     <label class="srow">🌐 ${t('語言')} <select id="langSel">${G.LANGS.map(l => `<option value="${l.id}" ${l.id === G.lang ? 'selected' : ''}>${l.n}</option>`).join('')}</select></label>
     <label class="srow">🎵 ${t('背景音樂')} <input type="checkbox" id="bgmOn" ${s.bgmOn !== false ? 'checked' : ''}> <input type="range" id="bgmVol" min="0" max="100" value="${s.bgmVol}"></label>
     <label class="srow">🌦 ${t('天氣')} <select id="wxSel">${[['auto', '自動變化'], ['clear', '晴天'], ['rain', '下雨'], ['snow', '下雪'], ['petal', '飄花瓣']].map(([k, n]) => `<option value="${k}" ${k === (s.weather || 'auto') ? 'selected' : ''}>${t(n)}</option>`).join('')}</select></label>
+    <label class="srow">💥 ${t('顯示傷害數字')} <input type="checkbox" id="dmgNum" ${s.dmgNum !== false ? 'checked' : ''}></label>
     <label class="srow">🟫 ${t('像素大小')} <select id="pixSel">${[1, 2, 3, 4].map(p => `<option value="${p}" ${p === (s.pix || 3) ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
     <div class="srow">💾 ${t('存檔')} <button class="btn sm" data-export>${t('匯出')}</button><button class="btn sm" data-import>${t('匯入')}</button></div>
     <textarea id="saveTxt" rows="3" placeholder="${t('匯出的存檔碼會出現在這裡；要匯入就貼上後按「匯入」')}"></textarea>
@@ -697,6 +698,7 @@ function settings() {
   $('#bgmOn').onchange = e => { G.settings.bgmOn = e.target.checked; G.game.saveSettings(); };
   $('#bgmVol').oninput = e => { G.settings.bgmVol = +e.target.value; G.game.saveSettings(); };
   $('#wxSel').onchange = e => { G.settings.weather = e.target.value; G.game.saveSettings(); G.WX.set(e.target.value === 'auto' ? null : e.target.value); UI.hud(); };
+  $('#dmgNum').onchange = e => { G.settings.dmgNum = e.target.checked; G.game.saveSettings(); };
   $('#pixSel').onchange = e => { G.settings.pix = +e.target.value; G.game.saveSettings(); G.W.setPix(G.settings.pix); };
 }
 const releasedGear = table => Object.keys(table).filter(id => !table[id].pendingStory);
