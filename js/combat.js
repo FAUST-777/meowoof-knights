@@ -149,6 +149,7 @@ CB.final = function (u) {
     blk: r(u.blk || 0), thorns: r(u.thorns || 0), leech: r(u.leech || 0), regen: r(u.regen || 0), cdr: r(u.cdr || 0) };
   // 從哪裡來的團隊加成
   const team = [], AU = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', aspdP: '攻速 +{v}%', crit: '暴擊率 +{v}%', dodge: '閃避 +{v}%', thorns: '反彈 +{v}%', regen: '每秒回復 +{v}%', leech: '吸血 +{v}%' };
+  if (dragonBreath(u)) team.push(['🐉', '幼龍氣息：暴擊率 +{v}%', dragonBreath(u)]);
   for (const [k, v] of Object.entries(u.aura || {})) if (AU[k] && v) team.push(['🌸', AU[k], r(v)]);
   if (u.aura && u.aura.spd) team.push(['🍃', '移動速度 +{v}%', r(u.aura.spd)]); // 第 51 輪
   { const ma = roleAu(u, 'might', 60, 5, 8), ca = roleAu(u, 'conc', 17, 2, 5), cd_ = roleAu(u, 'conc', 50, 0, 0); if (ma) team.push(['💪', '攻擊 +{v}%', r(ma)]); if (ca) team.push(['🎯', '暴擊率 +{v}%', r(ca)]); if (cd_) team.push(['🎯', '暴擊傷害 +{v}%', r(cd_)]); }
@@ -281,8 +282,9 @@ const isTeam = u => u.team === 0 && (u === P || u === mate || !!u.owner);
 const defOf = u => u === dragon ? defOf(P) * 0.5 : u.def * (1 + ((u.aura.defP || 0) + sv(u, 'defP')) / 100) * (1 - Math.min(0.99, (sv(u, 'brk') + sv(u, 'brkC') + sv(u, 'brkD')) / 100)) * (golemBuf(u) ? 1.15 : 1) * x2(u);
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);
 const bc = () => 0; // 第 60 輪：血源詛咒不再把吸血換成攻速／冷卻／暴擊（改成累積爆開，見 bcGain）
-const critRaw = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u);
-const critOf = u => u === dragon ? critOf(P) * 0.5 : (u.sac && u.sac.critOver ? Math.min(100, critRaw(u)) : critRaw(u)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
+const dragonBreath = u => dragon?.alive && u.team === 0 ? 15 : 0;
+const critRaw = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u) + dragonBreath(u);
+const critOf = u => u === dragon ? (critOf(P) - dragonBreath(P)) * 0.5 + dragonBreath(u) : (u.sac && u.sac.critOver ? Math.min(100, critRaw(u)) : critRaw(u)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
 const critDmgOf = u => u === dragon ? critDmgOf(P) * 0.5 : (u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
 function aspdOf(u) {
   if (u === dragon) return aspdOf(P) * 0.5;
@@ -342,8 +344,11 @@ function finalEffects(dt) {
     dragonRevive -= dt;
     const max = Math.max(1, Math.round(P.max * 0.5));
     if (!dragon && dragonRevive <= 0) {
-      dragon = mkUnit({ team: 0, kind: 'dragonCompanion', name: t('黑色小飛龍'), x: P.x - 1.5, z: P.z + 1,
-        max, hp: max, h: 1.65, range: 6, gap: P.gap, fly: true, ranged: '#ff6d35', art: G.FQ.dragonArt });
+      const {x, z} = G.W.pos();
+      dragon = mkUnit({ team: 0, kind: 'dragonCompanion', name: t('黑色小飛龍'), x: x + 2.2, z: z + 0.9,
+        max, hp: max, h: 2.05, range: 6, gap: P.gap, fly: true, ranged: '#ff6d35', art: G.FQ.dragonArt });
+      dragon.s.position.y = 1.0;
+      float(dragon, t('黑色小飛龍'), '#ffc98a', true);
     }
     if (dragon) {
       if (dragon.max !== max) { dragon.hp = dragon.hp * max / dragon.max; dragon.max = max; }
@@ -451,7 +456,7 @@ function damage(u, dmg, src, info = {}) {
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
   if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
-  if (dmg > 0 && u.pose !== 'attack' && u.pose !== 'cast') { u.pose = 'hurt'; u.poseT = 0.18; }
+  if (dmg > 0 && (u === dragon || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
     u.team === 0 ? '#ff8a80' : info.thorn ? '#ce93d8' : info.crit ? '#ffeb3b' : '#ffffff', info.crit);
@@ -972,7 +977,7 @@ function attack(u, tg) {
   if (has(u, 'drink')) { u.t = interval(u); return; } // 第 60 輪：手搖飲發作：不能攻擊
   face(u, tg);
   u.pose = 'attack';
-  u.poseT = bossAttackDuration(u) || 0.22;
+  u.poseT = u === dragon ? 0.4 : bossAttackDuration(u) || 0.22;
   u.t = interval(u);
   if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1)); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
   if (u.ps && u.ps.rSword) { blade(u, tg, u, new Set([tg.id]), { n: 0 }); return; } // 第 40 輪：遙控煉金劍
@@ -988,8 +993,10 @@ function mobFx(u, tg) {
   if (u.blindHit) addSt(tg, 'blind', u.blindHit, 3);
 }
 function shoot(u, tg, col) {
-  const s = G.W.spr(A.orb(col), 0.45, u.x, u.z, 1.1);
-  projs.push({ s, u, tg, x: u.x, z: u.z, t: 0, dur: Math.max(0.15, dist(u, tg) / 14) });
+  const flame = u === dragon, left = tg.x < u.x, y = flame ? 1.6 : 1.1;
+  const art = frame => left ? flip(G.FQ.flameArt(frame)) : G.FQ.flameArt(frame);
+  const s = G.W.spr(flame ? art(0) : A.orb(col), flame ? 0.9 : 0.45, u.x, u.z, y);
+  projs.push({ s, u, tg, x: u.x, z: u.z, y, art: flame ? art : null, t: 0, dur: Math.max(0.15, dist(u, tg) / 14) });
 }
 function unitAI(u, dt) {
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
@@ -1014,7 +1021,7 @@ function unitAI(u, dt) {
     }
     if (!tg) { wander(u, dt); return; }
   } else if (u === dragon) {
-    const x = P.x - 1.5, z = P.z + 1;
+    const x = P.x + 2.2, z = P.z + 0.9;
     if (dist(u, P) > 12) { u.x = x; u.z = z; }
     tg = nearestFoe(u, 8, P);
     if (!tg) {
@@ -1441,7 +1448,8 @@ CB.tick = function (dt) {
   for (const b of projs.slice()) {
     b.t += dt; const k = Math.min(1, b.t / b.dur);
     if (b.tg.alive) { b.tx = b.tg.x; b.tz = b.tg.z; }
-    b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, 1.1, b.z + ((b.tz ?? b.z) - b.z) * k);
+    if (b.art) G.W.setSpr(b.s, b.art(Math.floor(b.t * 22)));
+    b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, b.y - (b.art ? k * 0.55 : 0), b.z + ((b.tz ?? b.z) - b.z) * k);
     if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
   }
   // 互相推開，不要疊在一起
@@ -1500,22 +1508,23 @@ function draw(dt) {
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     G.W.setSpr(u.s, c);
     const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
-    u.s.position.set(u.x + lunge, u.fly ? 0.5 + Math.sin(u.ft * 2) * 0.15 : 0, u.z);
+    const lift = u === dragon ? 1.05 : 0.5;
+    u.s.position.set(u.x + lunge, u.fly ? lift + Math.sin(u.ft * 2) * 0.15 : 0, u.z);
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）
   const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || u === mate || u === dragon));
   for (const u of show) {
-    const p = G.W.toScreen(u.x, (u.h || 1.2) + (u.fly ? 0.6 : 0.15), u.z);
+    const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
       u.bar = document.createElement('div'); u.bar.className = 'ubar ' + (u.team === 0 ? (u === P ? 'me' : 'ally') : u.boss || u.kind === 'duelist' ? 'boss' : '');
-      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : '') + '<i></i><em></em>';
+      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u === dragon ? `<b>🐉 ${t('黑色小飛龍')}</b>` : '') + '<i></i><em></em>';
       if (u.team === 1) { u.bar.classList.add('tap'); u.bar.addEventListener('pointerdown', e => { if (G.UI.busy() && !duel) return; e.stopPropagation(); e.preventDefault(); focus = u; manualT = 0; G.W.stop(); }); } // 點名字／血條也能選怪
       fxEl.appendChild(u.bar);
     }
     u.bar.style.display = p.ok ? '' : 'none';
     u.bar.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
-    u.bar.children[u.kind === 'mob' ? 1 : 0].style.width = Math.max(0, u.hp / u.max * 100) + '%';
+    u.bar.querySelector('i').style.width = Math.max(0, u.hp / u.max * 100) + '%';
     u.bar.lastChild.style.width = shieldOf(u) > 0 ? Math.min(100, shieldOf(u) / u.max * 100) + '%' : '0';
     u.bar.classList.toggle('sel', u === focus);
   }

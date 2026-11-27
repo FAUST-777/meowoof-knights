@@ -4,7 +4,7 @@ window.G = window.G || {};
 const { D, A } = G, F = G.FQ = {}, t = (...args) => G.t(...args);
 D.QUEST_ITEMS.dragonFlute = {
   n: '瓦雷利亞龍笛', final: true,
-  desc: '召喚黑色小飛龍夥伴，以火焰遠攻。能力即時同步主角的 50%。',
+  desc: '召喚黑色小飛龍夥伴，以火焰遠攻。能力即時同步主角的 50%。幼龍氣息：小飛龍在場時，全隊暴擊率 +15 個百分點。',
   lore: '據說來自古老的龍之家族，笛身以稀有的瓦雷利亞鋼裝飾，看來原本的持有者出身王室……這條項鍊似乎能召喚小飛龍？'
 };
 D.QUEST_ITEMS.redJacket = {
