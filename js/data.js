@@ -294,14 +294,14 @@ D.SKILLS = {
   // 5. 吸血鬼之牙
   v_fang:   { tree: 'vamp', row: 0, col: 0, n: '尖牙', icon: '🦷', type: 'passive', ps: 'leech', v: l => 2 + l, desc: '被動：吸血 {v}%（造成傷害的 {v}% 回到自己身上）' },
   v_bite:   { tree: 'vamp', row: 0, col: 1, n: '吸血咬', icon: '🩸', type: 'active', ai: 'atk', cd: 8, v: l => 140 + 15 * l, jv: lp(2, 4, 1), kv: lp(1, 10, 0), desc: '主動：造成 {v}% 傷害，回復傷害的 50%；暴擊的話傷害再 ×{j}，並回復 {k}% 體力（冷卻 {cd} 秒）' }, // 第 51 輪
-  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 2 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%；蝙蝠從遠處攻擊，5% 機率讓敵人致盲' },
+  v_bat:    { tree: 'vamp', row: 0, col: 2, n: '召喚蝙蝠', icon: '🦇', type: 'active', ai: 'summon', sum: 'bat', cd: 6, v: l => Math.round(15 + 2.5 * l), d: l => 5 + Math.floor(l / 4), desc: '主動：召喚蝙蝠補到 {d} 隻（永久跟著你，直到被打倒），每隻攻擊力是你的 {v}%；蝙蝠從遠處攻擊，5% 機率讓敵人致盲' },
   v_bear:   { tree: 'vamp', row: 1, col: 0, n: '召喚嗜血熊', icon: '🐻', type: 'active', ai: 'summon', sum: 'bear', cd: 20, req: ['v_fang'], v: l => 40 + 5 * l, d: () => 1, jv: lp(5, 100, 0), desc: '主動：召喚一隻紅眼大黑熊（永久，1 隻，攻擊力是你的 {v}%）：普攻吸血 {j}%，吸到的血平均分給熊、你、夥伴和全部召喚物；每 10 秒放「血荊棘」：全體 5 秒內反彈 30% 受到的傷害（近戰、遠程都反彈）、攻速 +20%' },
   v_price:  { tree: 'vamp', row: 1, col: 1, n: '血之代價', icon: '🍷', type: 'active', ai: 'buff', cd: 14, req: ['v_bite'], v: l => 20 + 5 * l, d: () => 6, desc: '主動：花掉 10% 體力，{d} 秒內攻擊 +{v}%、吸血 +10%（冷卻 {cd} 秒）' },
   v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 8, req: ['v_bat'], v: l => 35 + 4 * l, d: l => 1 + Math.floor(l / 4), desc: '主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%' },
   v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_bear'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
   v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', cd: 12, req: ['v_price'], v: l => 80 + 12 * l, desc: '主動：對身邊所有敵人造成 {v}% 傷害並讓牠們流血；吸血系召喚物（蝙蝠、狼、嗜血熊）體力全滿，接下來 3 下攻擊必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
   v_night:  { tree: 'vamp', row: 2, col: 2, n: '夜之眷屬', icon: '🌙', type: 'passive', ps: 'summonP', ps2: 'summonLeech', req: ['v_wolf'], v: l => 10 + 3 * l, v2: () => 10, desc: '被動：召喚物攻擊和體力 +{v}%，牠們造成傷害的 10% 回到你身上' },
-  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿、再多 3 隻（永久）；持續時間內全體技能冷卻 -15%，而且不管誰放的，主角必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
+  v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿；持續時間內全體技能冷卻 -15%、我方掛上的流血改成該次傷害的 87% 化為流血，而且不管誰放的，主角必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪；第 89 輪：不再多給 3 隻蝙蝠、流血 87%
   // 6. 死靈術式
   n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 3, v: l => 18 + 3 * l, d: l => 1 + Math.floor(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，會一直跟著你直到被打倒）' },
   n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: l => Math.round(12 + 2.5 * l), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒' },
@@ -1083,21 +1083,22 @@ Object.assign(D.SKILLS, {
   al_ult:   { tree: 'alch', row: 3, col: 1, n: '真理之門', type: 'passive', ps: 'truth', req: ['al_fire', 'al_cert', 'al_girl'], v: lp(77, 777, 0), jv: lp(10, 50, 0), kv: lp(5, 10, 0), mv: lp(5, 15, 0), desc: '大招（被動）：夥伴體力 +{v}%；只剩下你和夥伴的時候（沒有召喚物），怪物會先打夥伴；全體受到傷害時，得到自己最大體力 100% 的護盾（每人冷卻 16 秒）；全體負面狀態持續時間 -{j}%、技能冷卻 -{k}%、移動速度 +{m}%' },
 });
 // ── 第 48 輪：重點栽培（全部都是幫夥伴；夥伴自己不能選這個體系）──
-D.TREES.push({ id: 'mate', n: '重點栽培', icon: '🎖', desc: '把資源全部砸在夥伴身上：嘲諷、共享裝備、復活更快、加 buff、上護盾，還能讓夥伴隨機放別的體系的大招' });
+D.TREES.push({ id: 'mate', n: '重點栽培', icon: '🎖', desc: '把資源全部砸在夥伴身上：嘲諷、共享裝備、復活更快、加 buff、上護盾，還能讓夥伴隨機放別的體系的技能' });
 Object.assign(D.SKILLS, {
   mt_car:   { tree: 'mate', row: 0, col: 0, n: '競選廣播車', type: 'passive', ps: 'campaign', ps2: 'campaignDodge', v: lp(20, 40, 0), v2: lp(5, 15, 0), desc: '被動：夥伴永久群體嘲諷，怪物優先打夥伴；夥伴防禦 +{v}%、閃避 +{v2}%' },
   mt_gear:  { tree: 'mate', row: 0, col: 1, n: '共享裝備', type: 'passive', ps: 'mateDefP', ps2: 'mateDodge', ps3: 'mateBlk', v: lp(10, 33, 0), v2: lp(10, 22, 0), v3: lp(20, 45, 0), desc: '被動：夥伴防禦 +{v}%、閃避 +{v2}%、格擋 +{v3}%' }, // 第 51 輪
   mt_ad:    { tree: 'mate', row: 0, col: 2, n: '看廣告復活', type: 'passive', ps: 'mateRev', v: lp(2, 12, 0), desc: '被動：夥伴倒下後復活的時間 -{v} 秒' },
   mt_bonus: { tree: 'mate', row: 1, col: 0, n: '發年終獎金', type: 'active', ai: 'mate', cd: 20, req: ['mt_car'], d: lp(6, 10, 0), v: lp(50, 100, 0), jv: lp(20, 50, 0), kv: lp(50, 70, 0), desc: '主動：{d} 秒內夥伴攻速 +{v}%、暴擊率 +{j}%、防禦 +{k}%（冷卻 {cd} 秒）' },
-  mt_lotto: { tree: 'mate', row: 1, col: 1, n: '隨機抽獎', type: 'active', ai: 'mate', cd: 30, req: ['mt_gear'], v: l => l, desc: '主動：夥伴直接放一招隨機體系的主動大招，大招等級 = {v}（冷卻 {cd} 秒）' },
+  mt_lotto: { tree: 'mate', row: 1, col: 1, n: '隨機抽獎', type: 'active', ai: 'mate', cd: 30, req: ['mt_gear'], v: l => l, desc: '主動：夥伴直接放一招隨機體系的主動技能（大招、召喚技能除外），技能等級 = {v}（冷卻 {cd} 秒）' }, // 第 89 輪：大招 → 普通技能
   mt_quilt: { tree: 'mate', row: 1, col: 2, n: '給夥伴蓋被被', type: 'active', ai: 'mate', cd: 18, req: ['mt_ad'], d: () => 8, v: lp(300, 500, 0), jv: lp(50, 100, 0), desc: '主動：夥伴得到自己體力 {v}% 的護盾，反彈傷害 +{j}%，持續 {d} 秒（冷卻 {cd} 秒）' },
   mt_leg:   { tree: 'mate', row: 2, col: 0, n: '給夥伴加雞腿', type: 'active', ai: 'mate', cd: 15, req: ['mt_bonus'], d: () => 5, v: lp(99, 66, 0), jv: lp(111, 222, 0), kv: lp(77, 100, 0), desc: '主動：花掉 💰{v}，{d} 秒內夥伴必定暴擊、暴擊傷害 +{j}%、攻速 +{k}%；金幣不夠就不會施放（冷卻 {cd} 秒）' },
   mt_blame: { tree: 'mate', row: 2, col: 1, n: '推託甩鍋', type: 'passive', ps: 'blame', ps2: 'mateHp', req: ['mt_lotto'], v: lp(10, 50, 0), v2: lp(5, 25, 0), desc: '被動：你受到的任何傷害有 {v}% 改由夥伴分攤；夥伴體力 +{v2}%' },
   mt_ot:    { tree: 'mate', row: 2, col: 2, n: '責任制加班', type: 'passive', ps: 'otBoom', ps2: 'mateDmg', req: ['mt_quilt'], v: lp(111, 222, 0), v2: lp(50, 177, 0), desc: '被動：夥伴倒下時大爆炸，對 6 公尺內的敵人造成夥伴攻擊力 {v}% 的必定暴擊傷害（無視防禦）；夥伴傷害 +{v2}%' },
-  mt_ult:   { tree: 'mate', row: 3, col: 1, n: '長官加碼獎', type: 'active', ai: 'mate', cd: 20, req: ['mt_leg', 'mt_blame', 'mt_ot'], v: l => l, desc: '大招：夥伴直接放一招隨機體系的主動大招，大招等級 = {v}（冷卻 {cd} 秒）' },
+  mt_ult:   { tree: 'mate', row: 3, col: 1, n: '長官加碼獎', type: 'active', ai: 'mate', cd: 20, req: ['mt_leg', 'mt_blame', 'mt_ot'], v: l => l, desc: '大招：夥伴直接放一招隨機體系的主動技能（大招、召喚技能除外），技能等級 = {v}（冷卻 {cd} 秒）' }, // 第 89 輪：大招 → 普通技能
 });
-D.MATE_ULTS = ['f_ult', 'w_ult', 's_ult', 'v_ult', 'n_ult', 'm_ult', 'k_ult']; // 隨機抽獎／長官加碼獎抽得到的主動大招
+D.MATE_ULTS = Object.keys(D.SKILLS).filter(id => { const s = D.SKILLS[id]; return s.type === 'active' && s.row !== 3 && s.tree !== 'mate' && !s.sum && s.ai !== 'summonAll' && !D.SUMMON_SKILL[id] && id !== 'al_human' && id !== 'n_boom'; }); // 也不抽召喚技能（人體煉成會造出複製體、屍爆要有骷髏） // 第 89 輪：隨機抽獎／長官加碼獎改抽所有體系的主動普通技能（不含大招、不含重點栽培自己）
 D.OT_R = 6;  // 責任制加班：爆炸半徑
+D.DRAC_BLEED = 0.87; // 第 89 輪：德古拉伯爵期間，我方流血＝觸發那下傷害的 87%（總量）
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };
 D.DOJO = { room: { x0: -12, x1: 12, z0: -142, z1: -120 } }; // 第 48 輪：武道訓練場房間（地圖外面，跟地牢一樣傳送過去）
 D.LAND_ALLY = { regen: 1, blk: 15, cdr: 10 }; // 第 47 輪：國土煉成陣：我方站在上面每秒回 1%、格擋 +15%、冷卻 -10%

@@ -29,6 +29,8 @@ function mslMk(c, e) {
   o.n = Math.min(3, o.n + 1); o.t = teamPs(c, 'mslMarkT') || 5; o.dmg = v; o.crit = teamPs(c, 'mslMarkCrit');
 }
 let dmgTag = null; // 第 50 輪：現在這下傷害是哪一招（訓練場的傷害分布用；null＝普攻）
+let lastHit = null; // 第 89 輪：最近一次我方打到誰、打多少（德古拉流血用）
+const dracOn = () => units.some(o => o.alive && o.team === 0 && o.st.some(b => b.k === 'cdrVamp'));
 let actor = null; // 第 38 輪：現在是誰在掛負面狀態（不講武德用）
 function addSt(u, k, v, dur, by) {
   if (BAD.has(k)) {
@@ -37,6 +39,7 @@ function addSt(u, k, v, dur, by) {
     const a = by || actor, o = a && a.team === 0 ? (a.owner || a) : null;
     if (u.team === 1 && o && o.ps && o.ps.wudeT) dur *= 1 + o.ps.wudeT / 100; // 第 60 輪：不講武德：掛給敵人的負面狀態持續更久
   }
+  if (k === 'bleed' && u.team === 1 && lastHit && lastHit.u === u && dracOn()) v = Math.max(v, lastHit.v * D.DRAC_BLEED / Math.max(1, dur)); // 第 89 輪：德古拉伯爵：流血＝該次傷害的 87%
   if (k === 'poison') { const ps_ = u.st.filter(b => b.k === 'poison'); if (ps_.length >= D.POISON_MAX) u.st.splice(u.st.indexOf(ps_[0]), 1); u.st.push({ k, v, t: dur, by: by || actor, tag: dmgTag }); return; }
   const old = u.st.find(b => b.k === k);
   if (old) { if (v >= old.v) { old.by = by || actor; old.tag = dmgTag; } old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else u.st.push({ k, v, t: dur, by: by || actor, tag: dmgTag });
@@ -471,6 +474,7 @@ function toxBurst(a, d) {
 }
 function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
+  if (src && src.team === 0 && u.team === 1 && dmg > 0) lastHit = { u, v: dmg };
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && pp('blame')) {
     const team = companions();
@@ -682,9 +686,9 @@ function missileTick(dt) {
       for (let i = 0; i < 4; i++) fxSpr(A.puff(i % 2 ? '#ffab40' : '#fff59d'), 0.45, [pos[0] + (R() - 0.5) * 0.8, pos[1] + R() * 0.4, pos[2] + (R() - 0.5) * 0.6], 0.35);
       const near = m.sp ? foes(m.c).filter(e => e !== m.tg && Math.hypot(e.x - m.b[0], e.z - m.b[2]) < m.sp + (e.rad || 0)) : [];
       const mk = m.c.team === 0 && teamPs(m.c, 'mslMark'), tagM = dmgTag; dmgTag = m.tag; // 第 84 輪：怪物的飛彈不吃玩家的追蹤標記
-      if (m.tg.alive) { casting = m.kind === 'auto' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk) mslMk(m.c, m.tg); }
+      if (m.tg.alive) { casting = m.kind === 'auto' || m.kind === 'hunterRocket' ? null : m.c; actor = m.c; try { m.onHit(m.tg); } finally { casting = null; actor = null; } if (mk) mslMk(m.c, m.tg); }
       if (near.length) { // 第 47 輪：範圍爆炸
-        casting = m.kind === 'auto' ? null : m.c; actor = m.c; splashK = m.kind === 'hunterRocket' ? 1 : D.MSL_SPLASH.k;
+        casting = m.kind === 'auto' || m.kind === 'hunterRocket' ? null : m.c; actor = m.c; splashK = m.kind === 'hunterRocket' ? 1 : D.MSL_SPLASH.k;
         try { for (const e of near) if (e.alive) { m.onHit(e); if (mk) mslMk(m.c, e); } } finally { casting = null; actor = null; splashK = 1; }
       }
       dmgTag = tagM;
@@ -894,7 +898,7 @@ function cast(id, manual, c = P) {
     case 'v_mist': for (const e of around(4.5)) { hit(c, e, v / 100); addSt(e, 'bleed', atkOf(c) * 0.15, 4); } fxRing(c, '#c62828');
       for (const u of units) if (u.alive && u.team === 0 && u.owner && ['bat', 'wolf', 'bear'].includes(u.type)) { u.hp = u.max; u.critN = 3; float(u, '🩸', '#ff5252'); } break; // 第 51 輪：吸血系召喚物補滿、接下來 3 下必定暴擊
     case 'v_ult': { addSt(c, 'atkP', v, d); addSt(c, 'leechP', 20, d); for (const u of allies(c)) addSt(u, 'cdrVamp', 15, d); if (P && P.alive) { addSt(P, 'allcrit', 1, d); float(P, t('必定暴擊！'), '#ff5252', true); } // 第 51 輪：全體冷卻 -15%、主角必定暴擊
-      const bl = c.lvOf('v_bat'); summon(c, 'bat', Math.max(0, (bl ? summonMax(c, 'v_bat') : 0) + 3 - summonCount(c, 'bat')), bl ? D.SKILLS.v_bat.v(bl) : 20); break; }
+      const bl = c.lvOf('v_bat'); if (bl) summon(c, 'bat', Math.max(0, summonMax(c, 'v_bat') - summonCount(c, 'bat')), D.SKILLS.v_bat.v(bl)); break; } // 第 89 輪：不再多給 3 隻（改成召喚蝙蝠上限 +3）
     case 'n_cat': case 'n_dog': case 'n_mage': {
       const type = { n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage' }[id];
       if (summonCount(c, type) >= summonMax(c, id)) return no(t('{n} 數量已經滿了', { n: t(s.n) }));
