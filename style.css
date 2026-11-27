@@ -708,3 +708,29 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .reward-copy b { font-size: 15px; line-height: 1.28; }
 .reward-copy small { color: #6a5446; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .reward-toast { animation: none; } }
+
+.quest-switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  width: 54px;
+  height: 32px;
+  padding: 3px;
+  border: 2px solid #7e594a;
+  border-radius: 999px;
+  background: #b6a89b;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.quest-switch[aria-checked="true"] { background: #aa6931; border-color: #74452b; }
+.quest-switch span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff0cc;
+  box-shadow: 0 1px 2px #51362766;
+  transition: transform .15s ease;
+}
+.quest-switch[aria-checked="true"] span { transform: translateX(22px); }
+.quest-switch:focus-visible { outline: 2px solid #684535; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .quest-switch span { transition: none; } }
