@@ -84,12 +84,14 @@ CB.refresh = function () {
   st0 = st; ps = st.ps;
   P.ps = ps; P.base = st; P.mech = st.mech; P.lvOf = lvOf;
   P.spd = 6 * (1 + (st.move || 0) / 100);
-  Object.assign(P, { max: st.hp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, aspd: st.aspd, thorns: st.thorns, leech: st.leech, regen: st.regen, blk: st.blk, hpPs: ps.hpP });
+  Object.assign(P, { max: st.baseHp, atk: st.atk, def: st.def, crit: st.crit, critDmg: st.critDmg, dodge: st.dodge, aspd: st.aspd, thorns: st.thorns, leech: st.leech, regen: st.regen, blk: st.blk, hpPs: ps.hpP });
   madStats(P, SK.bar(S));
+  P.jacketHp = G.FQ.jacketHp(P.max, S);
+  P.max += P.jacketHp;
   P.range = ps.rSword ? D.SWORD_RANGE : D.MELEE; // 第 40 輪：遙控煉金劍：普攻變遠程
   if (ps.sacrifice) for (const u of units.slice()) if (u.owner === P) removeUnit(u); // 召喚獻祭：召喚物不會出現
   // 介面刷新也會重算數值，保留逐幀回血累積的小數。
-  P.hp = Math.max(1, Math.min(P.max, P.max === previousMax ? P.hp : Math.round(P.max * ratio)));
+  P.hp = Math.max(1, Math.min(P.max, P.max === previousMax ? P.hp : P.max * ratio));
   mateStats();
   finalEffects(0);
 };
@@ -145,10 +147,11 @@ CB.final = function (u) {
     crit: r(critOf(u)), critDmg: Math.round(D.CRIT_MUL * 100 + critDmgOf(u)), dodge: r(dodgeOf(u)), blk: r(blockOf(u)),
     thorns: r(thornsOf(u)), leech: r(leechOf(u)), regen: r(rg), regenHp: r(u.regenHp || 0), cdr: r(100 - cdOf(u, { cd: 100 })), dr: r(drOf(u)),
     skillDmg: Math.round((skillDmg - 1) * 100), move: u === P ? Math.round((CB.speedMul() - 1) * 100) : null };
-  const base = { atk: Math.round(u.atk), def: Math.round(u.def), hp: Math.round(u.max), aspd: Math.round(u.aspd), crit: r(u.crit), critDmg: Math.round(D.CRIT_MUL * 100 + u.critDmg), dodge: r(u.dodge),
+  const base = { atk: Math.round(u.atk), def: Math.round(u.def), hp: Math.round(u.max - (u.jacketHp || 0)), aspd: Math.round(u.aspd), crit: r(u.crit), critDmg: Math.round(D.CRIT_MUL * 100 + u.critDmg), dodge: r(u.dodge),
     blk: r(u.blk || 0), thorns: r(u.thorns || 0), leech: r(u.leech || 0), regen: r(u.regen || 0), cdr: r(u.cdr || 0) };
   // 從哪裡來的團隊加成
   const team = [], AU = { atkP: '攻擊 +{v}%', defP: '防禦 +{v}%', aspdP: '攻速 +{v}%', crit: '暴擊率 +{v}%', dodge: '閃避 +{v}%', thorns: '反彈 +{v}%', regen: '每秒回復 +{v}%', leech: '吸血 +{v}%' };
+  if (u.jacketHp) team.push(['🧥', '復興商工 紅外套：最大體力 +{v}', u.jacketHp]);
   if (dragonBreath(u)) team.push(['🐉', '幼龍氣息：暴擊率 +{v}%', dragonBreath(u)]);
   for (const [k, v] of Object.entries(u.aura || {})) if (AU[k] && v) team.push(['🌸', AU[k], r(v)]);
   if (u.aura && u.aura.spd) team.push(['🍃', '移動速度 +{v}%', r(u.aura.spd)]); // 第 51 輪
@@ -283,8 +286,8 @@ const defOf = u => u === dragon ? defOf(P) * 0.5 : u.def * (1 + ((u.aura.defP ||
 const dynLeech = u => sv(u, 'leechP') + (u.aura.leech || 0);
 const bc = () => 0; // 第 60 輪：血源詛咒不再把吸血換成攻速／冷卻／暴擊（改成累積爆開，見 bcGain）
 const dragonBreath = u => dragon?.alive && u.team === 0 ? 15 : 0;
-const critRaw = u => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u) + dragonBreath(u);
-const critOf = u => u === dragon ? (critOf(P) - dragonBreath(P)) * 0.5 + dragonBreath(u) : (u.sac && u.sac.critOver ? Math.min(100, critRaw(u)) : critRaw(u)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
+const critRaw = (u, breath = dragonBreath(u)) => (u.crit + sv(u, 'critP') + (u.aura.crit || 0) + roleAu(u, 'conc', 17, 2, 5) + nsv(u, 'crit') + (u.hedgeN || 0) + bc(u)) * x2(u) + breath;
+const critOf = (u, breath = dragonBreath(u)) => u === dragon ? critOf(P, 0) * 0.5 + breath : (u.sac && u.sac.critOver ? Math.min(100, critRaw(u, breath)) : critRaw(u, breath)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
 const critDmgOf = u => u === dragon ? critDmgOf(P) * 0.5 : (u.critDmg + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
 function aspdOf(u) {
   if (u === dragon) return aspdOf(P) * 0.5;
