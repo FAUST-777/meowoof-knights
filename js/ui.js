@@ -131,13 +131,15 @@ function skinBtn(o) {
   if (!K.SKIN_TYPES.includes(o.type)) return '';
   return K.vis(G.S, o.type) === o.id ? `<span class="tag skin">👁 ${t('外觀中')}</span>` : `<button class="btn sm" data-skin="${o.type}:${o.id}">👁 ${t('外觀')}</button>`;
 }
+// 第 99 輪：裝備附帶的額外能力（攻速／暴擊／暴傷／閃避／吸血）
+const gearX = (a, skipAspd) => [['aspd', '⚡', '攻速'], ['crit', '💥', '暴擊率'], ['critDmg', '💢', '暴擊傷害'], ['dodge', '💨', '閃避'], ['leech', '🩸', '吸血']].filter(([k]) => a[k] && !(skipAspd && k === 'aspd')).map(([k, i, n]) => `・${i}${t(n)} +${a[k]}%`).join('');
 function itemRow(o) {
   const legend = ({ armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[o.type] || {})[o.id];
   if (legend?.pendingStory && !o.owned) return '';
   const isL = legend && legend.legend;
   return `<div class="row ${o.on ? 'on' : ''} ${isL ? 'legend' : ''}">${o.pic || ''}<div class="rmain"><b>${o.name}</b><small>${o.desc}</small><span class="rst">${o.stat}</span></div>
     <div class="rbtn">${o.owned ? skinBtn(o) + (o.on ? `<span class="tag">✔ ${t('使用中')}</span>` : `<button class="btn sm" data-equip="${o.type}:${o.id}">${t('裝備')}</button>`)
-      : isL ? `<span class="tag">🏆 ${legend.hint ? legend.hint : legend.from === 'paul' ? t('保羅送的') : legend.from ? t('打倒「{n}」掉落', { n: t(D.MOBS[legend.from].n) }) : t('衝鋒冠軍獎品')}</span>` : `<button class="btn sm gold" data-buy="${o.type}:${o.id}" ${G.S.gold < o.price ? 'disabled' : ''}>💰${o.price}</button>`}</div></div>`;
+      : isL ? `<span class="tag">🏆 ${legend.hint ? t(legend.hint) : legend.from === 'paul' ? t('保羅送的') : legend.from ? t('打倒「{n}」掉落', { n: t(D.MOBS[legend.from].n) }) : t('衝鋒冠軍獎品')}</span>` : `<button class="btn sm gold" data-buy="${o.type}:${o.id}" ${G.S.gold < o.price ? 'disabled' : ''}>💰${o.price}</button>`}</div></div>`;
 }
 // 離線收入
 UI.offlineModal = function (hrs, gold, cans, comfort, care) {
@@ -301,15 +303,15 @@ function smithHtml() {
   const tabs = `<div class="tabs">${[['armor', '🧥 ' + t('盔甲')], ['lance', '🔱 ' + t('長槍')], ['sword', '🗡 ' + t('劍')], ['shield', '🛡 ' + t('盾牌')]].map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="smith:${k}">${n}</button>`).join('')}</div>`;
   let rows = '';
   if (tab === 'armor') rows = D.ARMOR_ORDER.map(id => { const a = D.ARMORS[id], cells = K.grid(id).total; return itemRow({ type: 'armor', id, name: t(a.n), desc: t(a.desc), stat: `${cells} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, price: a.price, owned: S.armors.includes(id), on: S.armor === id, pic: gridPic(id) }); }).join('');
-  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
-  if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `⚔+${a.atk}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: swordPic(id) })).join('');
-  if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: img(A.mountGear('shield', id), 40) })).join('');
+  if (tab === 'lance') rows = Object.entries(D.LANCES).map(([id, a]) => itemRow({ type: 'lance', id, name: t(a.n), desc: t(a.desc), stat: `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%${gearX(a, 1)}`, price: a.price, owned: S.lances.includes(id), on: S.lance === id, pic: lancePic(id) })).join('');
+  if (tab === 'sword') rows = Object.entries(D.SWORDS).map(([id, a]) => itemRow({ type: 'sword', id, name: t(a.n), desc: t(a.desc), stat: `⚔+${a.atk}${gearX(a)}`, price: a.price, owned: S.swords.includes(id), on: S.sword === id, pic: swordPic(id) })).join('');
+  if (tab === 'shield') rows = Object.entries(D.SHIELDS).map(([id, a]) => itemRow({ type: 'shield', id, name: t(a.n), desc: t(a.desc), stat: `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%${gearX(a)}`, price: a.price, owned: S.shields.includes(id), on: S.shield === id, pic: img(A.mountGear('shield', id), 40) })).join('');
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
 function stableHtml() {
   const S = G.S;
   return `<p class="npc">👩‍🌾 ${t('馬廄老闆娘：「馬跑得越快，你平常走得越快，騎馬衝鋒也撞得越大力！」')}</p><div class="list">` +
-    Object.entries(D.HORSES).map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
+    Object.entries(D.HORSES).map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}${gearX(h)}`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
 }
 function ladder(mode) {
   const S = G.S, list = mode === 'joust' ? D.JOUST : D.DUEL, won = S.wins[mode];
@@ -506,10 +508,10 @@ function gearHtml() {
   const own = (type, tbl, list, stat, pic) => (type === 'armor' ? D.ARMOR_ORDER : Object.keys(tbl)).filter(id => list.includes(id)).map(id => itemRow({ type, id, name: t(tbl[id].n), desc: t(tbl[id].desc || ''), stat: stat(tbl[id], id), price: 0, owned: true, on: S[type] === id, pic: pic(id) })).join('');
   return `<p class="dim small">${t('這裡可以換上已經擁有的裝備；想買新的就去村子裡的「武器盔甲店」和「馬廄」。')}</p>` +
     sec('🧥 ' + t('盔甲'), own('armor', D.ARMORS, S.armors, (a, id) => `${K.grid(id).total} ${t('格')}・🛡+${a.def} ❤+${a.hp}`, id => gridPic(id))) +
-    sec('🛡 ' + t('盾牌'), own('shield', D.SHIELDS, S.shields, a => `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%`, id => img(A.mountGear('shield', id), 40))) +
-    sec('🗡 ' + t('劍'), own('sword', D.SWORDS, S.swords, a => `⚔+${a.atk}`, swordPic)) +
-    sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%`, id => lancePic(id))) +
-    sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}`, id => img(A.horse(id, 0), 44)));
+    sec('🛡 ' + t('盾牌'), own('shield', D.SHIELDS, S.shields, a => `🛡+${a.def}${a.hp ? ` ❤+${a.hp}` : ''}・${t('格擋率')} ${a.blk}%${gearX(a)}`, id => img(A.mountGear('shield', id), 40))) +
+    sec('🗡 ' + t('劍'), own('sword', D.SWORDS, S.swords, a => `⚔+${a.atk}${gearX(a)}`, swordPic)) +
+    sec('🔱 ' + t('長槍'), own('lance', D.LANCES, S.lances, a => `${t('騎馬衝鋒')} ⚔+${a.atk}・⚡${t('攻速')} +${a.aspd || 0}%${gearX(a, 1)}`, id => lancePic(id))) +
+    sec('🐴 ' + t('馬'), own('horse', D.HORSES, S.horses, h => `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}${gearX(h)}`, id => img(A.horse(id, 0), 44)));
 }
 // ── 技能列：6 格（點格子 → 挑要放的技能；靈氣放進來就是開著）──────────
 UI.slotSel = null;

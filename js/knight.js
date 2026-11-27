@@ -97,6 +97,7 @@ K.stats = function (S, armorId) {
   const mult = 1 + fb[1];
   const sub = k => pets[k] + slot[k] + syn[k];
   const W = D.SWORDS[S.sword] || D.SWORDS.wood, L = D.LANCES[S.lance] || D.LANCES.wood, Hh = D.HORSES[S.horse], SH = D.SHIELDS[S.shield] || D.SHIELDS.wood;
+  const gx = k => (W[k] || 0) + (SH[k] || 0) + ((Hh && Hh[k]) || 0) + (k === 'aspd' ? 0 : L[k] || 0); // 第 99 輪：裝備附帶的攻速／暴擊／暴傷／閃避／吸血
   const ps = G.SK.passive(S), cb = G.BC ? G.BC.bonus(S) : {}; // cb：Boss 卡（地牢、騎馬衝鋒時選的）
   const atk = Math.round((sub('atk') * mult * (1 + ps.atkP / 100) + W.atk) * (1 + (cb.atkP || 0) / 100));
   const def = Math.round((sub('def') * mult + A.def + SH.def) * (1 + ps.defP / 100) * (1 + (cb.defP || 0) / 100));
@@ -105,9 +106,9 @@ K.stats = function (S, armorId) {
   const st = {
     atk, def, hp, baseHp, pets, slot, syn, synList, filled, total: g.total, fill, fillBonus: fb[1], fillName: fb[2], count: pack.length,
     sword: W.atk, lance: L.atk, shieldDef: SH.def, blk: SH.blk + (mech.blk ? 10 : 0) + (cb.blk || 0) + (ps.blkP || 0),
-    crit: D.BASE_CRIT + syn.crit + ps.crit + (cb.crit || 0), critDmg: ps.critDmg + (mech.critDmg ? 25 : 0) + (cb.critDmg || 0),
-    dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0) + (cb.dodge || 0)), aspd: Math.round(slot.aspd * mult + ps.aspdP + (L.aspd || 0) + (mech.aspd ? 25 : 0) + (cb.aspd || 0)),
-    thorns: ps.thorns + (cb.thorns || 0), leech: ps.leech + (mech.leech ? 5 : 0) + (cb.leech || 0), regen: ps.regen + (cb.regen || 0), ps, mech, cards: cb,
+    crit: D.BASE_CRIT + syn.crit + ps.crit + (cb.crit || 0) + gx('crit'), critDmg: ps.critDmg + (mech.critDmg ? 25 : 0) + (cb.critDmg || 0) + gx('critDmg'),
+    dodge: Math.min(60, D.BASE_DODGE + ps.dodge + (mech.dodge ? 10 : 0) + (cb.dodge || 0) + gx('dodge')), aspd: Math.round(slot.aspd * mult + ps.aspdP + (L.aspd || 0) + (mech.aspd ? 25 : 0) + (cb.aspd || 0) + gx('aspd')),
+    thorns: ps.thorns + (cb.thorns || 0), leech: ps.leech + (mech.leech ? 5 : 0) + (cb.leech || 0) + gx('leech'), regen: ps.regen + (cb.regen || 0), ps, mech, cards: cb,
     cdr: Math.min(60, (mech.cdr ? 20 : 0) + (cb.cdr || 0) + (ps.cdrP || 0)), // 第 40 輪：國家鍊金師證照  // 技能冷卻 -%
     armorDef: A.def, armorHp: A.hp, mult,
     horse: Hh ? { move: Hh.move || 0 } : null, move: Hh ? Hh.move || 0 : 0,

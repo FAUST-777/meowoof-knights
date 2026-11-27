@@ -2145,5 +2145,18 @@ Object.assign(G.I18N["en"], {
   "飛彈懷孕衛教": "Missile Pregnancy Education",
   "被動：被「飛彈寄生」的敵人移動速度 -{v}%；牠死掉時發射的飛彈傷害再 +{v2}%；你周圍 {v3} 公尺內每有 1 個被「飛彈寄生」的敵人，飛彈寄生的傷害就 +1%（例如 77 個 → +77%）": "Passive: enemies with \"Missile Parasite\" move {v}% slower; missiles fired when they die deal another +{v2}% damage. For every enemy with \"Missile Parasite\" within {v3} m of you, Missile Parasite damage +1% (e.g. 77 marked → +77%)",
   "飛彈寄生！": "Missile Parasite!",
-  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，60 秒後自動修好（打完一波會全部修好）。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each model; towers can be destroyed by monsters and repair themselves after 60 s (all are repaired when a wave is cleared)."
+  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一款最多 {m} 座；塔會被怪打壞，60 秒後自動修好（打完一波會全部修好）。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each model; towers can be destroyed by monsters and repair themselves after 60 s (all are repaired when a wave is cleared).",
+  "金銀螺旋交織騎士矛": "Gold-Silver Spiral Knight Lance",
+  "金色和銀色兩股矛身像螺旋一樣纏在一起，尖端閃閃發亮。": "Two shafts of gold and silver twist together in a spiral, the tip gleaming bright.",
+  "血月魔劍": "Blood Moon Demon Sword",
+  "血紅色的劍刃映著一輪紅月，砍到誰就會吸走誰的血。": "A blood-red blade that reflects a red moon. Whoever it cuts, it drinks from.",
+  "黃金太陽盾": "Golden Sun Shield",
+  "金色盾面上刻著燃燒的太陽，拿著它手腳都變快了。": "A burning sun is carved on its golden face. Holding it makes you move faster.",
+  "白銀月亮盾": "Silver Moon Shield",
+  "銀色盾面上刻著一彎新月，月光會照出敵人的弱點。": "A crescent moon is carved on its silver face. Its moonlight reveals enemy weak points.",
+  "金色天馬": "Golden Pegasus",
+  "披著金色羽翼的天馬，跑起來像一道陽光。": "A pegasus with golden wings. It runs like a ray of sunlight.",
+  "銀色天馬": "Silver Pegasus",
+  "披著銀色羽翼的天馬，輕得像月光，很難被打到。": "A pegasus with silver wings, light as moonlight and hard to hit.",
+  "？？？？？": "?????"
 });

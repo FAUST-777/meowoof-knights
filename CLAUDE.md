@@ -114,4 +114,5 @@
 
 ## 待安排的新裝備
 
-[日月裝備紙娃娃素材與交接](assets/pending-gear/sun-moon/README.md) 收錄已核可的黃金太陽盾、白銀月亮盾、金銀螺旋交織騎士矛、金色天馬、銀色天馬和血月魔劍。等玩家安排數值、進度與取得方式後，依交接文件接入。
+[日月裝備紙娃娃素材與交接](assets/pending-gear/sun-moon/README.md)：第 99 輪已接入（`js/gear-paper-doll-pixels.js`＋`gear-paper-doll-adapter.js`，數值在 data.js：sunKite／moonKite／spiralLance／goldenPegasus／silverPegasus／bloodMoon）。目前 `hint: '？？？？？'` 拿不到，**取得方式等玩家說劇情再接**。
+- 裝備可以帶額外能力 `aspd crit critDmg dodge leech`（劍／盾／馬／長槍都算，knight.js 的 `gx()`；長槍的 aspd 原本就算過）；商店顯示用 ui.js `gearX()`。
