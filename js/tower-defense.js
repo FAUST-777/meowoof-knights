@@ -52,7 +52,7 @@ D.TD_SQUAD = {
     sk: '主動「全彈發射」：發射滿級飛彈雨，每發飛彈隨機掛一種負面狀態（冷卻 15 秒）' },
   togusa:   { n: '「左輪」拓樸薩', price: 3000, atk: 1.1,  gap: 0.8, rg: 5,   hp: 0.8, def: 0.7, col: '#eeeeee', cd: 20, gun: '雙左輪手槍', life: '低',
     sk: '主動「要害偵查」：在場全體暴擊率 +50%、每秒回復 2% 體力，持續 8 秒（冷卻 20 秒）' },
-  saito:    { n: '「看破之眼」齋藤', price: 4000, atk: 2.4, gap: 2.4, rg: 30,  hp: 0.8, def: 0.6, col: '#80d8ff', cd: 10, gun: '狙擊槍', life: '低',
+  saito:    { n: '「看破之眼」齋藤', price: 4000, atk: 2.4, gap: 1.2, rg: 30,  hp: 0.8, def: 0.6, col: '#80d8ff', cd: 10, gun: '狙擊槍', life: '低',
     sk: '被動：全體攻擊距離 +4 公尺。主動「跨海爆頭」：打 50 公尺內的一個敵人，傷害 +777%、必定暴擊、無視防禦（冷卻 10 秒）' },
   paz:      { n: '「暗刀」帕茲', price: 3500, atk: 0.75, gap: 0.4, rg: 1.6, hp: 1.4, def: 1.0, cd: 4, gun: '雙小刀（近戰）', life: '中', melee: true,
     sk: '被動：閃避 +87%、格擋 +90%。主動「背刺」：砍一下，傷害 +444%、必定暴擊（冷卻 4 秒）' },
@@ -66,12 +66,15 @@ D.TD = {
   alive: 120, kill: 0.2, // 場上同時最多 120 隻；小怪多 5 倍，每隻的金幣／經驗 ×0.2（一波總收入不變）
   gold: w => Math.round(120 + 100 * w + 4 * w * w),
   xp: w => Math.round(80 + 70 * w),
-  godHp: 5, refund: 0.7, cardFloor: 21, cardMax: 7,
+  godHp: 5, refund: 0.7, autoT: 2.5, // autoT：「一直打直到輸掉」每波之間的空檔（秒）
 };
 const TREES_OK = ['fur', 'sun'];
 
 // ── 存檔 ───────────────────────────────────────────────────────────
 const SV = () => (G.S.td ||= { max: 0, tree: 'fur', towers: [] });
+// 第 93 輪：Boss 卡在整備時攤開來開／關，存「關掉的」清單 → 新拿到的卡預設啟用
+const cardsOn = () => { const off = SV().cardsOff || []; return G.BC.sorted().filter(id => !off.includes(id)); };
+function applyCards() { if (!run) return; G.BC.ctx = cardsOn(); G.CB.refresh(); for (const o of SV().towers) syncTower(o); resyncSquad(); }
 let run = null, sel = null, tab = 'msl', panel = null, bar = null, gridMesh = null, startW = 1, fold = false;
 const phone = () => matchMedia('(max-width: 760px)').matches;
 TD.active = () => !!run;
@@ -224,6 +227,7 @@ TD.tick = dt => {
   if (!run) return;
   if (run.state === 'fight') fightTick(dt);
   if (run.state !== 'prep') reviveTick(dt);
+  if (run.state === 'clear' && run.auto && (run.autoT -= dt) <= 0) { run.wave++; startW = run.wave; fight(); }
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; showBar(); }
 };
 let hudT = 0;
@@ -422,12 +426,12 @@ TD.enter = function () {
   if (run || G.CB.duel() || (G.DG && G.DG.active()) || (G.DJ && G.DJ.active())) return;
   G.UI.closeModal(); G.W.stop(); G.CB.clearMobs();
   const S = SV(); if (!TREES_OK.includes(S.tree)) S.tree = 'fur';
-  run = { state: 'prep', wave: 0, squad: [], used: [], queue: 0, spawnT: 0, boss: 0, bossDone: true, cardsDone: false };
+  run = { state: 'prep', wave: 0, squad: [], queue: 0, spawnT: 0, boss: 0, bossDone: true, auto: false, autoT: 0 };
   startW = Math.min(startW || 1, S.max + 1) || 1;
   G.W.teleport(0, CZ + 9);
   for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = (Math.random() - 0.5) * 3; u.z = CZ + 10; }
   for (const o of S.towers) mkTower(o);
-  mkGoddess(); G.BC.ctx = []; G.CB.refresh();
+  mkGoddess(); applyCards();
   prep();
   if (!S.met) { S.met = 1; G.game.save(); story(); }
 };
@@ -445,42 +449,16 @@ function prep() {
   const pl = P(); pl.hp = pl.max;
   showPanel(); showBar();
 }
-function begin(w) {
+function begin(w) { // 第 93 輪：Boss 卡整備時就決定好，開打不再每波問
   if (!run) return;
   startW = w; run.wave = w; G.UI.closeModal();
-  const seg = run.state === 'prep';
-  if (gridMesh) gridMesh.visible = false; sel = null; showPanel();
-  if (seg) { godRefresh(w, true); run.used = []; G.BC.ctx = []; G.CB.refresh(); }
-  for (const o of SV().towers) syncTower(o);
-  cards(seg && w >= D.TD.cardFloor);
-}
-function cards(opening) {
-  const left = G.BC.sorted().filter(id => !run.used.includes(id));
-  run.state = 'cards'; showPanel();
-  if (!left.length) { fight(); return; }
-  if (opening) {
-    const limit = Math.min(D.TD.cardMax, left.length);
-    run.pick = { limit, chosen: new Set(), options: new Set(left) };
-    G.UI.modal(`<h2>🃏 ${t('第 {n} 波：開場 Boss 卡', { n: run.wave })}</h2><p class="dim small">${t('從持有的 Boss 卡中選最多 {max} 張，效果持續到離開防衛戰。', { max: limit })}</p>
-      <div class="bcards pick opening-pick">${left.map(id => G.BC.cardHtml(id, { attr: `data-tdcard="${id}" role="button" tabindex="0"` })).join('')}</div>
-      <div class="mbtns"><span data-tdpicked>${t('已選 {n}／{max} 張', { n: 0, max: limit })}</span><button class="btn gold" data-td="cards">${t('不選，直接開打')}</button></div>`, true);
-    return;
-  }
-  const pick = left.slice().sort(() => Math.random() - 0.5).slice(0, 3);
-  run.pick = { options: new Set(pick) };
-  G.UI.modal(`<h2>🃏 ${t('第 {n} 波：選一張 Boss 卡', { n: run.wave })}</h2><p class="dim small">${t('選到的卡片效果一直到離開防衛戰都有效；每張只能用一次。')}</p>
-    <div class="bcards pick">${pick.map(id => G.BC.cardHtml(id, { attr: `data-tdcard="${id}" role="button"` })).join('')}</div>
-    <div class="mbtns"><button class="btn sm ghost" data-tdcard="">${t('不選，直接開打')}</button></div>`, true);
-}
-function takeCards(ids) {
-  run.pick = null; run.used.push(...ids); G.BC.ctx.push(...ids);
-  if (ids.length) { G.CB.refresh(); for (const o of SV().towers) syncTower(o); resyncSquad(); }
-  if (ids.length === 1) G.UI.toast('🃏 ' + G.BC.effText(ids[0], G.S.cards[ids[0]].lv));
-  G.UI.closeModal(); fight();
+  if (gridMesh) gridMesh.visible = false; sel = null;
+  applyCards(); godRefresh(w, true);
+  fight(); showPanel();
 }
 function fight() {
   const w = run.wave, W_ = D.TD.wave(w);
-  run.state = 'fight'; run.queue = W_.n; run.spawnT = 1; run.boss = w % 5 === 0 ? 1 : 0; run.bossDone = !run.boss; run.spawned = 0;
+  run.state = 'fight'; run.queue = W_.n; G.UI.closeModal(); run.spawnT = 1; run.boss = w % 5 === 0 ? 1 : 0; run.bossDone = !run.boss; run.spawned = 0;
   G.UI.toast(run.boss ? '⚠ ' + t('第 {n} 波：怪物海和王來了！', { n: w }) : '🌊 ' + t('第 {n} 波：怪物海來了！', { n: w }));
   showBar();
 }
@@ -520,13 +498,17 @@ function clear() {
   if (up) { G.CB.refresh(); G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); }
   const g = run.god; if (g && g.alive) g.hp = Math.min(g.max, g.hp + g.max * 0.3);
   G.game.save(); G.UI.hud(); showBar();
+  if (run.auto) { run.autoT = D.TD.autoT; G.UI.toast('🌊 ' + t('第 {n} 波守住了！', { n: w }) + `　💰+${gold}　⭐+${xp}`); return; } // 一直打：不跳視窗，幾秒後自動下一波
+  clearModal(w, gold, xp);
+}
+function clearModal(w, gold, xp) {
   G.UI.modal(`<h2>🌊 ${t('第 {n} 波守住了！', { n: w })}</h2><p class="big"><b>💰 +${gold}　⭐ +${xp}</b></p>
     <p class="dim small">${t('女神回復了 30% 體力。下一波：Lv {l}，{m} 隻怪物{b}', { l: D.TD.wave(w + 1).lv, m: D.TD.wave(w + 1).n, b: (w + 1) % 5 === 0 ? t('＋王') : '' })}</p>
     <p>${t('要先回去整備嗎？')}</p>
-    <div class="mbtns"><button class="btn" data-td="prep">🛠 ${t('整備')}</button><button class="btn gold big" data-td="next">⚔ ${t('繼續第 {n} 波', { n: w + 1 })}</button></div>`, true);
+    <div class="mbtns"><button class="btn" data-td="prep">🛠 ${t('整備')}</button><button class="btn gold big" data-td="next">⚔ ${t('繼續第 {n} 波', { n: w + 1 })}</button><button class="btn gold" data-td="auto">♾ ${t('一直打直到輸掉')}</button></div>`, true);
 }
 function lose() {
-  const w = run.wave;
+  const w = run.wave; run.auto = false;
   for (const u of G.CB.units.slice()) if (u.td) api().removeUnit(u);
   if (run.god) api().removeUnit(run.god);
   run.god = null; mkGoddess(); clearFx();
@@ -557,12 +539,17 @@ TD.tap = function (x, z) {
   const S = SV(), have = S.towers.find(o => o.i === i && o.j === j), sq = run.squad.find(q => q.i === i && q.j === j);
   if (!sel) {
     if (have) { sellAsk(have); return true; }
-    if (sq) { G.UI.toast(t('{n} 在這裡站崗', { n: t(D.TD_SQUAD[sq.id].n) })); return true; }
+    if (sq) { squadAsk(sq); return true; }
     return false;
   }
   if (!cellOk(i, j)) { G.UI.toast(t('這裡不能蓋（女神的湖邊和傳送門旁邊要留空）')); return true; }
-  if (have || sq) { G.UI.toast(t('這一格已經有東西了')); return true; }
+  if (have || sq) { if (!have && sel.k === 'move' && sq.id === sel.id) { sel = null; showPanel(); return true; } G.UI.toast(t('這一格已經有東西了')); return true; }
   const G_ = G.S;
+  if (sel.k === 'move') { // 第 93 輪：公安隊員換站崗位置
+    const q = run.squad.find(q => q.id === sel.id); sel = null;
+    if (q) { q.i = i; q.j = j; const c = cellXZ(i, j); if (q.u) { q.u.spot = { x: c.x, z: c.z }; q.u.x = c.x; q.u.z = c.z; q.u.tg = null; } G.UI.toast('🚓 ' + t('{n} 換到新的站崗點', { n: t(D.TD_SQUAD[q.id].n) })); }
+    showPanel(); return true;
+  }
   if (sel.k === 'tower') {
     const w = D.TD_TOWERS[sel.id], cnt = S.towers.filter(o => D.TD_TOWERS[o.id].k === w.k).length;
     if (cnt >= T_LIMIT) { G.UI.toast(t('{k}最多只能蓋 {n} 座（拆掉一座才能再蓋）', { k: t(D.TD_KIND[w.k]), n: T_LIMIT })); return true; }
@@ -580,6 +567,11 @@ TD.tap = function (x, z) {
   G.game.save(); G.UI.hud(); showPanel();
   return true;
 };
+function squadAsk(q) { // 第 93 輪：點已派駐的隊員 → 換位置／撤回（退 70%）
+  const s = D.TD_SQUAD[q.id], back = Math.round(s.price * D.TD.refund);
+  G.UI.modal(`<h2>🚓 ${t(s.n)}</h2><div class="story talk"><img class="pxi" style="height:60px" src="${squadArt(q.id).toDataURL()}" alt=""><p>${sqDesc(q.id)}</p></div>
+    <div class="mbtns"><button class="btn" data-close>${t('留著')}</button><button class="btn" data-td="sqmove:${q.id}">↔ ${t('換位置')}</button><button class="btn gold" data-td="sqback:${q.id}">${t('撤回（退 💰{n}）', { n: back })}</button></div>`);
+}
 function sellAsk(o) {
   const w = D.TD_TOWERS[o.id], back = Math.round(w.price * D.TD.refund);
   G.UI.modal(`<h2>🛠 ${t(w.n)}</h2><div class="story talk"><img class="pxi" style="height:60px" src="${towerArt(o.id).toDataURL()}" alt=""><p>${towerDesc(o.id)}</p></div>
@@ -602,15 +594,20 @@ TD.towerDesc = towerDesc;
 const sqDesc = id => { const s = D.TD_SQUAD[id]; return `${t(s.gun)}｜${t('射程 {r} 公尺', { r: s.rg })}｜${t('生存')}：${t(s.life)}<br>✨ ${t(s.sk)}`; };
 
 // ── 介面 ───────────────────────────────────────────────────────────
+function stopAuto() { // 停止連戰：這一波打完會照常問要不要整備
+  if (!run || !run.auto) return; run.auto = false; G.UI.toast('⏸ ' + t('這一波打完就停下來'));
+  if (run.state === 'clear') clearModal(run.wave, D.TD.gold(run.wave), D.TD.xp(run.wave));
+  showBar();
+}
 function showBar() {
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'tdbar'; document.getElementById('app').appendChild(bar);
-    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'out' && confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'))) TD.leave(t('回到運河之都了')); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'out' && confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'))) TD.leave(t('回到運河之都了')); });
   }
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
   const st = run.state === 'prep' ? '🛠 ' + t('整備中') : run.state === 'fight' ? '⚔ ' + t('第 {n} 波', { n: run.wave }) + ` · 👾${left}` : '🌊 ' + t('第 {n} 波', { n: run.wave });
-  bar.innerHTML = `<b>${st}</b><span class="tdhp" title="${t('湖中女神')}">💧<i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span><button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
+  bar.innerHTML = `<b>${st}</b><span class="tdhp" title="${t('湖中女神')}">💧<i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
 }
 function showPanel() {
   if (!panel) {
@@ -619,7 +616,7 @@ function showPanel() {
   }
   panel.hidden = !run || run.state !== 'prep'; if (panel.hidden) return;
   const S = SV(), n = k => S.towers.filter(o => D.TD_TOWERS[o.id].k === k).length;
-  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}/${T_LIMIT}`], ['main', `💥 ${t('主炮')} ${n('main')}/${T_LIMIT}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}/${T_LIMIT}`], ['squad', '🚓 ' + t('公安99課')], ['god', '💧 ' + t('女神')]];
+  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}/${T_LIMIT}`], ['main', `💥 ${t('主炮')} ${n('main')}/${T_LIMIT}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}/${T_LIMIT}`], ['squad', '🚓 ' + t('公安99課')], ['cards', `🃏 ${t('Boss 卡')} ${cardsOn().length}/${G.BC.list().length}`], ['god', '💧 ' + t('女神')]];
   panel.classList.toggle('fold', fold);
   if (fold) { // 第 92 輪：收起來只剩一條，手機才看得到下面的地圖、走得過去
     const cur = sel ? (sel.k === 'tower' ? t(D.TD_TOWERS[sel.id].n) : t(D.TD_SQUAD[sel.id].n)) : '';
@@ -628,11 +625,13 @@ function showPanel() {
   }
   let list = '';
   if (tab === 'squad') list = Object.entries(D.TD_SQUAD).map(([id, s]) => { const on = run.squad.some(q => q.id === id); return `<button class="tditem ${sel && sel.id === id ? 'on' : ''} ${on ? 'have' : ''}" data-tdsel="squad:${id}"><img class="pxi" src="${squadArt(id).toDataURL()}" alt=""><b>${t(s.n)}</b><small>${on ? '✅ ' + t('已到崗') : '💰' + s.price}</small></button>`; }).join('');
+  else if (tab === 'cards') list = G.BC.sorted().map(id => { const on = cardsOn().includes(id); return `<button class="tditem ${on ? 'on' : 'have'}" data-tdcard="${id}">${G.BC.mini(id, 40)}<b>${t(D.MOBS[id].n)}</b><small>${on ? '✅ ' : '⬜ '}${G.BC.effText(id, G.S.cards[id].lv)}</small></button>`; }).join('') || `<p class="dim small">${t('你還沒有 Boss 卡。')}</p>`;
   else if (tab === 'god') list = TREES_OK.map(tr => { const T_ = D.TREES.find(x => x.id === tr); return `<button class="tditem ${S.tree === tr ? 'on' : ''}" data-tdtree="${tr}"><span class="big">${T_.icon}</span><b>${t(T_.n)}</b><small>${S.tree === tr ? '✅' : ''}</small></button>`; }).join('');
   else list = Object.entries(D.TD_TOWERS).filter(([, w]) => w.k === tab).map(([id, w]) => `<button class="tditem ${sel && sel.id === id ? 'on' : ''}" data-tdsel="tower:${id}"><img class="pxi" src="${towerArt(id).toDataURL()}" alt=""><b>${t(w.n)}</b><small>💰${w.price}</small></button>`).join('');
-  const info = sel ? (sel.k === 'tower' ? towerDesc(sel.id) : sqDesc(sel.id)) + '<br><b>👉 ' + t('點地上的格子放下去') + '</b>'
+  const info = sel ? (sel.k === 'tower' ? towerDesc(sel.id) : sqDesc(sel.id)) + '<br><b>👉 ' + (sel.k === 'move' ? t('點一個空格子，把 {n} 移過去', { n: t(D.TD_SQUAD[sel.id].n) }) : t('點地上的格子放下去')) + '</b>'
+    : tab === 'cards' ? t('打勾的 Boss 卡在防衛戰全程有效（可以全部啟用），整備時隨時開關，開打後不會每波再問。') + ` <button class="btn sm" data-tdcards="all">${t('全部啟用')}</button> <button class="btn sm" data-tdcards="none">${t('全部關閉')}</button>`
     : tab === 'god' ? t('湖中女神會自動放這個體系的全部技能（滿級）；補血、護盾一律先補自己。目前體力 {h}。', { h: run.god ? Math.round(run.god.max) : 0 })
-    : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。')
+    : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。') + ' ' + t('點已到崗的隊員（這裡或地上）可以換位置或撤回。')
     : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一種最多 {m} 座；塔會被怪打壞，15 秒後自動修好。', { m: T_LIMIT });
   const max = S.max + 1;
   panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}<button class="btn sm tdfold" data-tdfold="1">▼ ${t('收起')}</button></div>
@@ -645,36 +644,39 @@ function onPanel(e) {
   const b = e.target.closest('button'); if (!b || !run) return;
   if (b.dataset.tdtab) { tab = b.dataset.tdtab; sel = null; showPanel(); return; }
   if (b.dataset.tdfold) { fold = b.dataset.tdfold === '1'; showPanel(); return; }
+  if (b.dataset.tdcard) { const S = SV(), off = (S.cardsOff ||= []), id = b.dataset.tdcard; if (off.includes(id)) off.splice(off.indexOf(id), 1); else off.push(id); applyCards(); godRefresh(startW, true); G.game.save(); showPanel(); return; }
+  if (b.dataset.tdcards) { SV().cardsOff = b.dataset.tdcards === 'all' ? [] : G.BC.list().slice(); applyCards(); godRefresh(startW, true); G.game.save(); showPanel(); return; }
+  if (b.dataset.tdsel && b.dataset.tdsel.startsWith('squad:')) { const q = run.squad.find(q => 'squad:' + q.id === b.dataset.tdsel); if (q) { squadAsk(q); return; } }
   if (b.dataset.tdsel) { const [k, id] = b.dataset.tdsel.split(':'); sel = sel && sel.id === id ? null : { k, id }; if (sel && phone()) fold = true; showPanel(); return; } // 手機：選好就自動收起來，直接點地上
   if (b.dataset.tdtree) { SV().tree = b.dataset.tdtree; godRefresh(startW, true); G.game.save(); showPanel(); return; }
   if (b.dataset.td === 'go') { begin(startW); return; }
   if (b.dataset.tdw) { startW = Math.max(1, Math.min(SV().max + 1, startW + +b.dataset.tdw)); godRefresh(startW, true); showPanel(); return; }
 }
-document.addEventListener('click', e => {
-  const c = e.target.closest('[data-tdcard]');
-  if (c && run && run.pick) {
-    const pick = run.pick, id = c.dataset.tdcard;
-    if (id && !pick.options.has(id)) return;
-    if (!pick.chosen) { takeCards(id ? [id] : []); return; }
-    if (!id) return;
-    if (pick.chosen.has(id)) pick.chosen.delete(id); else if (pick.chosen.size < pick.limit) pick.chosen.add(id);
-    c.classList.toggle('on', pick.chosen.has(id));
-    document.querySelector('[data-tdpicked]').textContent = t('已選 {n}／{max} 張', { n: pick.chosen.size, max: pick.limit });
-    document.querySelector('[data-td="cards"]').textContent = t(pick.chosen.size ? '確認選卡並開打' : '不選，直接開打');
-    return;
-  }
-  const b = e.target.closest('[data-td]'); if (!b || !run) return;
+// 第 93 輪：手機上手指稍微滑一下 click 就不會觸發（要按好幾下）→ pointerup 也算，之後 0.6 秒內的 click 不重複
+let lastAct = 0;
+function act(b) {
+  if (!run) return;
   const [k, v] = b.dataset.td.split(':');
   if (k === 'go') begin(startW);
-  if (k === 'cards' && run.pick && run.pick.chosen) takeCards([...run.pick.chosen]);
-  if (k === 'next') { run.wave++; G.UI.closeModal(); startW = run.wave; cards(false); }
-  if (k === 'prep') { G.UI.closeModal(); startW = Math.min(SV().max + 1, run.wave + (run.state === 'clear' ? 1 : 0)) || 1; prep(); }
+  if (k === 'next' && run.state === 'clear') { run.wave++; startW = run.wave; fight(); }
+  if (k === 'auto' && run.state === 'clear') { run.auto = true; run.wave++; startW = run.wave; fight(); G.UI.toast('♾ ' + t('連戰開始！女神倒下才會停（上面可以按「停止連戰」）')); }
+  if (k === 'prep') { G.UI.closeModal(); run.auto = false; startW = Math.min(SV().max + 1, run.wave + (run.state === 'clear' ? 1 : 0)) || 1; prep(); }
   if (k === 'sell') {
     const [i, j] = v.split(',').map(Number), S = SV(), o = S.towers.find(x => x.i === i && x.j === j); if (!o) return;
     const back = Math.round(D.TD_TOWERS[o.id].price * D.TD.refund); dropTower(o); S.towers.splice(S.towers.indexOf(o), 1); G.S.gold += back;
     G.UI.closeModal(); G.UI.toast(t('拆掉了，退回 💰{n}', { n: back })); G.game.save(); G.UI.hud(); showPanel();
   }
-});
+  if (k === 'sqmove' || k === 'sqback') {
+    const q = run.squad.find(q => q.id === v); G.UI.closeModal(); if (!q || run.state !== 'prep') return;
+    if (k === 'sqmove') { sel = { k: 'move', id: q.id }; tab = 'squad'; if (phone()) fold = true; G.UI.toast('👉 ' + t('點一個空格子，把 {n} 移過去', { n: t(D.TD_SQUAD[q.id].n) })); showPanel(); return; }
+    const back = Math.round(D.TD_SQUAD[q.id].price * D.TD.refund);
+    if (q.u) api().removeUnit(q.u); run.squad.splice(run.squad.indexOf(q), 1); G.S.gold += back;
+    if (q.id === 'motoko') resyncSquad();
+    G.UI.toast('🚓 ' + t('{n} 撤回了，退回 💰{b}', { n: t(D.TD_SQUAD[q.id].n), b: back })); G.game.save(); G.UI.hud(); showPanel();
+  }
+}
+document.addEventListener('pointerup', e => { const b = e.target.closest('#modal [data-td]'); if (!b || b.disabled) return; lastAct = Date.now(); act(b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b || b.closest('#tdpanel')) return; if (b.closest('#modal') && Date.now() - lastAct < 600) return; act(b); });
 // 讀檔時人在防衛戰場地裡（重新整理）→ 送回運河之都
 addEventListener('load', () => setTimeout(() => TD.onLoad(), 2500));
 TD.onLoad = () => { const p = W.pos(); if (!run && G.SC.roomAt(p.x, p.z) === 'lakeTD') { const d = D.PLACES.canalMayor.door; W.teleport(d[0], d[1] + 1); } };

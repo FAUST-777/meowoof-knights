@@ -2092,5 +2092,18 @@ Object.assign(G.I18N["en"], {
   "被打壞了（{s} 秒後修好）": "Destroyed (repaired in {s} s)",
   "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一種最多 {m} 座；塔會被怪打壞，15 秒後自動修好。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each kind; towers can be destroyed by monsters and repair themselves after 15 s.",
   "隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。": "Squad members move and fight on their own within 6 m of their post; when knocked down they return after 15 s. Hire them again each time you enter the defense.",
-  "點格子放「{n}」": "Tap a tile to place “{n}”"
+  "點格子放「{n}」": "Tap a tile to place “{n}”",
+  "{n} 換到新的站崗點": "{n} moved to a new post",
+  "{n} 撤回了，退回 💰{b}": "{n} withdrawn, refunded 💰{b}",
+  "一直打直到輸掉": "Keep fighting until I lose",
+  "停止連戰": "Stop auto",
+  "全部啟用": "Enable all",
+  "全部關閉": "Disable all",
+  "打勾的 Boss 卡在防衛戰全程有效（可以全部啟用），整備時隨時開關，開打後不會每波再問。": "Checked Boss cards stay active for the whole defense (you can enable all). Toggle them any time during prep; you won't be asked every wave.",
+  "換位置": "Move",
+  "撤回（退 💰{n}）": "Withdraw (refund 💰{n})",
+  "這一波打完就停下來": "Stopping after this wave",
+  "連戰開始！女神倒下才會停（上面可以按「停止連戰」）": "Auto battle started! It only stops when the goddess falls (tap “Stop auto” at the top)",
+  "點一個空格子，把 {n} 移過去": "Tap an empty tile to move {n} there",
+  "點已到崗的隊員（這裡或地上）可以換位置或撤回。": "Tap a posted member (here or on the ground) to move or withdraw them."
 });

@@ -786,7 +786,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #tdpanel.fold .tdgo span.small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 760px) { /* 第 92 輪：手機版整備面板縮小，不要蓋住地圖 */
   #tdpanel { bottom: 4px; padding: 6px; border-width: 2px; }
-  #tdpanel .tdtabs { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 4px; }
+  #tdpanel .tdtabs { flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
   #tdpanel .tdtabs .chip2 { flex: none; font-size: 11px; padding: 3px 8px; white-space: nowrap; min-height: 0; min-width: 0; height: auto; border-radius: 999px; }
   #tdpanel .tdtabs .tdfold, #tdpanel .tdgo .btn { white-space: nowrap; min-width: 0; }
   #tdpanel .tdtabs .tdfold { order: -1; margin-left: 0; flex: none; }
@@ -796,5 +796,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   #tdpanel .tditem b { font-size: 10px; }
   #tdpanel .tdinfo { font-size: 11px; margin: 3px 0; min-height: 0; max-height: 3.6em; overflow-y: auto; }
   #tdbar { font-size: 12px; gap: 6px; padding: 4px 8px; }
-  #tdbar .tdhp { width: 70px; }
+  #tdbar .tdhp { width: 54px; }
+  #tdbar small { display: none; }
+  #tdbar .btn.sm { padding: 3px 7px; font-size: 12px; }
+  #tdbar { gap: 5px; padding: 4px 6px; }
 }
