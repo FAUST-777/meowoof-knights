@@ -164,6 +164,7 @@ function build() {
   if (G.RG) G.RG.build();
   G.SC.capture('observatory', G.OBS.build);
   G.SC.build();
+  G.SC.capture('canalTown', G.AT.build);
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
   for (let i = 0, n = 0; i < 400 && n < 85; i++) {
@@ -383,31 +384,42 @@ function walkTo(x, z, reach) {
 }
 // ── 找路（0.5 格的格子，BFS 八方向，不切角；再用視線檢查把路徑拉直）──
 const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1) * 2 / 0.5), GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
-let grid = null;
-function buildGrid() { grid = new Uint8Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = blocked(GX0 + (i + 0.5) * GR, GZ0 + (j + 0.5) * GR) ? 1 : 0; }
-W.rebuildGrid = () => { grid = null; };
+const grids = new Map();
+function navigationGrid(sx, sz) {
+  const canal = G.SC.roomAt(sx, sz) === 'canalTown', key = canal ? 'canalTown' : 'world';
+  if (grids.has(key)) return grids.get(key);
+  const room = D.SECRET_SCENES.rooms.canalTown.room;
+  const x0 = canal ? room.x0 : GX0, z0 = canal ? room.z0 : GZ0;
+  const w = canal ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = canal ? Math.ceil((room.z1 - room.z0) / GR) : GH;
+  const cells = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cells[j * w + i] = blocked(x0 + (i + 0.5) * GR, z0 + (j + 0.5) * GR) ? 1 : 0;
+  const result = { x0, z0, w, h, cells };
+  grids.set(key, result);
+  return result;
+}
+W.rebuildGrid = () => { grids.clear(); };
 function lineFree(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let k = 1; k <= n; k++) if (blocked(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; }
 W.findPath = function (sx, sz, tx, tz, reach = 0.35) {
   if (lineFree(sx, sz, tx, tz)) return [{ x: tx, z: tz }];
-  if (!grid) buildGrid();
-  const ci = x => Math.floor((x - GX0) / GR), cj = z => Math.floor((z - GZ0) / GR);
-  const si = ci(sx), sj = cj(sz); if (si < 0 || sj < 0 || si >= GW || sj >= GH) return null;
-  const prev = new Int32Array(GW * GH).fill(-1), q = new Int32Array(GW * GH); let qh = 0, qt = 0, goal = -1;
-  const start = sj * GW + si; prev[start] = start; q[qt++] = start;
-  const cx = i => GX0 + (i + 0.5) * GR, cz = j => GZ0 + (j + 0.5) * GR;
+  const { x0, z0, w, h, cells } = navigationGrid(sx, sz);
+  const ci = x => Math.floor((x - x0) / GR), cj = z => Math.floor((z - z0) / GR);
+  const si = ci(sx), sj = cj(sz); if (si < 0 || sj < 0 || si >= w || sj >= h) return null;
+  const prev = new Int32Array(w * h).fill(-1), q = new Int32Array(w * h); let qh = 0, qt = 0, goal = -1;
+  const start = sj * w + si; prev[start] = start; q[qt++] = start;
+  const cx = i => x0 + (i + 0.5) * GR, cz = j => z0 + (j + 0.5) * GR;
   const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   while (qh < qt) {
-    const c = q[qh++], i = c % GW, j = (c / GW) | 0;
+    const c = q[qh++], i = c % w, j = (c / w) | 0;
     if (Math.hypot(cx(i) - tx, cz(j) - tz) <= Math.max(reach, GR * 0.75)) { goal = c; break; }
     for (const [di, dj] of DIR) {
-      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
-      const n = nj * GW + ni; if (prev[n] >= 0 || grid[n]) continue;
-      if (di && dj && (grid[j * GW + ni] || grid[nj * GW + i])) continue;
+      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= w || nj >= h) continue;
+      const n = nj * w + ni; if (prev[n] >= 0 || cells[n]) continue;
+      if (di && dj && (cells[j * w + ni] || cells[nj * w + i])) continue;
       prev[n] = c; q[qt++] = n;
     }
   }
   if (goal < 0) return null;
-  const pts = []; for (let c = goal; c !== start; c = prev[c]) pts.push({ x: cx(c % GW), z: cz((c / GW) | 0) });
+  const pts = []; for (let c = goal; c !== start; c = prev[c]) pts.push({ x: cx(c % w), z: cz((c / w) | 0) });
   pts.reverse();
   if (!blocked(tx, tz) && pts.length && lineFree(pts[pts.length - 1].x, pts[pts.length - 1].z, tx, tz)) pts.push({ x: tx, z: tz });
   // 拉直：從目前點直接看得到的最遠點
@@ -530,6 +542,7 @@ W.tick = function (dt) {
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.AIR.tick(dt);
+  G.AT.tick(dt);
   // 旗子、觀眾
   animT += dt;
   if (animT > 0.25) {

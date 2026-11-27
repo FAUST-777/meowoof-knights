@@ -67,10 +67,7 @@ UI.enter = function (k) {
   if (k === 'redTent') { redTent(); return; }
   if (k === 'crate') { crateOpen(); return; }
   if (G.SC.travel(k)) return;
-  if (k === 'airshipStation') {
-    modal(`<h2>⚓ ${t(D.PLACES.airshipStation.n)}</h2><div class="story talk">${img(A.npc(k), 62)}<p><b>${t('船長站務員')}</b><br>「${t(D.AIRSHIP_STATION_LINE)}」</p></div><div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
-    return;
-  }
+  if (G.AT.enter(k)) return;
   if (k === 'church') { G.DG.menu(); return; }
   if (k === 'dojo') { G.DJ.menu(); return; } // 第 48 輪
   if (k === 'cabin') { G.BC.wes(); return; }

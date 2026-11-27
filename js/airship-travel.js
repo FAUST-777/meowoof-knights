@@ -1,0 +1,240 @@
+// 世界航線與運河城鎮。運河城鎮防守玩法待接入。
+window.G = window.G || {};
+(function () {
+const {A, D, W} = G, T = window.THREE, t = (...args) => G.t(...args);
+const AT = G.AT = {};
+const centerZ = -645;
+const room = {x0:-35, x1:35, z0:centerZ-29, z1:centerZ+29};
+const arrival = [0, centerZ+18];
+D.SECRET_SCENES.rooms.canalTown = {room, spawn: arrival};
+const place = (n, x, z, icon, h = 1.8) => ({
+  n, x, z: centerZ+z, npc:[x, centerZ+z], door:[x,centerZ+z+1.3], small:true, talk:true, icon, h
+});
+Object.assign(D.PLACES, {
+  canalDock: place('飛空艇碼頭', 0, 20, '⚓'),
+  canalMayor: place('市長', 5.8, -1, '⛲', 2),
+  canalBoatman: place('船伕', -24, 2, '🛶'),
+  canalFlorist: place('花店老闆', 24, -9, '🌷'),
+  canalGuard: place('守橋衛兵', 9, -16, '🛡')
+});
+
+const capitalName = '?????';
+const destinations = [
+  {id:'home', x:86, y:64, route:true},
+  {id:'canal', x:25, y:40, route:true},
+  {id:'north', x:49, y:26},
+  {id:'south', x:66, y:78},
+  {id:'east', x:73, y:39},
+  {id:'west', x:18, y:64}
+];
+const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
+const current = () => G.SC.roomAt(W.pos().x, W.pos().z) === 'canalTown' ? 'canal' : 'home';
+AT.isTown = () => current() === 'canal';
+function showDestination(id, focus = false) {
+  const here = current(), selected = destinations.find(d => d.id === id);
+  if (!selected) return;
+  const thisPort = selected.id === here, available = !thisPort && selected.route;
+  const state = thisPort ? '目前位置' : available ? '航線開放' : '目前站台整修，無法過去';
+  G.UI.modal(`<section class="air-atlas"><header><h2>${t('飛空艇世界地圖')}</h2><span>${t('目前位置')} · ${capitalName}</span></header>
+    <div class="air-atlas-map"><img src="assets/airship-world-map.png" alt="${t('飛空艇世界地圖')}">
+    ${destinations.map(d => `<button type="button" title="${capitalName}" aria-label="${capitalName} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here ? `<small>${capitalName}</small>` : ''}</button>`).join('')}</div>
+    <footer><div aria-live="polite"><strong>${capitalName}</strong><span>${t(state)}</span></div>
+      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button><button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:capitalName})}</button></div></footer></section>`);
+  if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
+}
+AT.open = () => showDestination(current());
+function fly(id) {
+  if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel() || G.DG.active() || G.DJ.active()) return;
+  const station = D.PLACES.airshipStation.door;
+  const [x,z] = id === 'canal' ? arrival : [station[0], station[1]+1];
+  G.UI.closeModal();
+  G.CB.clearMobs();
+  W.teleport(x,z);
+  for (const [i,u] of G.CB.units.filter(u => u.companion || u.owner).entries()) {
+    const near = W.freeNear(x + (i%2 ? 1 : -1) * (1.4 + (i%4)*0.4), z+1.2, 3);
+    if (near) { u.x = near.x; u.z = near.z; u.tg = null; }
+  }
+  G.S.pos = {x,z};
+  G.game.save();
+  G.UI.hud();
+  G.UI.toast(t('抵達 {n}', {n: capitalName}));
+}
+const lines = {
+  canalBoatman:'沿河走可以找到橋。出門前記得看一眼水位，這裡的運河可比街道忙多了。',
+  canalFlorist:'河岸的鬱金香開得正好。貓喜歡在花箱旁曬太陽，狗狗每天都要跑過兩座橋。',
+  canalGuard:'百鬼夜行要是從水路進來，我們就得守住這幾座橋。市長在廣場等你。'
+};
+const citizen = (id, body, buttons) => G.UI.modal(`<h2>${t(D.PLACES[id].n)}</h2><div class="story talk"><img class="pxi canal-portrait" src="${A.npc(id).toDataURL()}" alt=""><p>${t(body)}</p></div><div class="mbtns">${buttons}</div>`);
+const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
+AT.enter = id => {
+  if (id === 'airshipStation' || id === 'canalDock') AT.open();
+  else if (id === 'canalMayor') citizen(id, '每年百鬼夜行，大批怪物都會進攻我們的城鎮。今年想請你幫我們安排戰略配置，分派人手守住橋梁和廣場。你願意幫忙嗎？',
+    `<button class="btn" data-at-mayor="later">${t('好 下次一定')}</button><button class="btn gold" data-at-mayor="start">${t('來吧 現在開打')}</button>`);
+  else if (lines[id]) citizen(id, lines[id], close());
+  else return false;
+  return true;
+};
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.atDest) showDestination(button.dataset.atDest, true);
+  if (button.dataset.atFly) fly(button.dataset.atFly);
+  if (button.dataset.atMayor === 'later') citizen('canalMayor','那就等你準備好了再來。橋上的守衛會先維持巡邏。', close());
+  if (button.dataset.atMayor === 'start') citizen('canalMayor','很好！我先召集居民到廣場。戰略配置與防守會在後續試玩開放。', close());
+});
+
+const portraits = {};
+const npc0 = A.npc;
+const wardrobe = {canalDock:['#354f68','#9cb8b1'], canalMayor:['#633c49','#e7bc74'], canalBoatman:['#446b69','#b5a06f'], canalFlorist:['#7d5c79','#e2ac8d'], canalGuard:['#565d6e','#b6bbaf']};
+A.npc = (kind, frame = 0) => {
+  if (!wardrobe[kind]) return npc0(kind, frame);
+  const key = kind + frame%2;
+  if (portraits[key]) return portraits[key];
+  const c = A.cv(20, 28), g = c.getContext('2d'), [coat, trim] = wardrobe[kind], px = (color,x,y,w,h) => { g.fillStyle=color; g.fillRect(x,y,w,h); };
+  px('#292538',5,4,10,22); px('#292538',3,14,14,9); px('#292538',4,6,12,7);
+  px(coat,6,14,8,10); px(coat,4,15,3,6); px(coat,13,15,3,6);
+  px('#ecbd9d',6,7,8,7); px('#654453',7,10,1,2); px('#654453',12,10,1,2);
+  px(coat,5,3,10,5); px(trim,4,7,12,2); px(trim,8,15,4,2); px(trim,9,18,2,4);
+  px('#f3c7a9',4,20-(frame%2),2,2); px('#f3c7a9',14,20,2,2);
+  px('#3d3647',6,25,3,2); px('#3d3647',11,25,3,2);
+  portraits[key]=c;
+  return c;
+};
+
+const water = [], jets = [];
+const bridges = [-12, 1, 15], canals = [-15,15];
+AT.localMap = () => {
+  G.UI.modal(`<h2>${t('運河城鎮')} · ${capitalName}</h2><canvas class="canal-local-map" width="280" height="232" aria-label="${t('運河城鎮小地圖')}"></canvas>
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}</div>`);
+  const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d');
+  const px = x => (x-room.x0)*4, pz = zz => (zz-room.z0)*4;
+  g.fillStyle='#d6c6a9'; g.fillRect(0,0,280,232);
+  for(const x of canals) {
+    g.fillStyle='#67949a'; g.fillRect(px(x-3.4),0,27,232);
+    g.fillStyle='#967662';
+    for(const bridge of bridges) g.fillRect(px(x-3.7),pz(centerZ+bridge-2),30,16);
+  }
+  g.font='16px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('⛲',px(0),pz(centerZ)); g.fillText('⚓',px(0),pz(centerZ+22));
+  const p=W.pos();
+  g.beginPath(); g.fillStyle='#b94f31'; g.arc(px(p.x),pz(p.z),4,0,Math.PI*2); g.fill();
+};
+const z = local => centerZ + local;
+function texture(w,h,base,detail) {
+  const c = A.cv(w,h), g = c.getContext('2d');
+  g.fillStyle=base; g.fillRect(0,0,w,h); detail(g);
+  return c;
+}
+function facade(x, sz, color, variant) {
+  const width=3.6, height=5.3+(variant%3)*.5, depth=4.2;
+  W.box(x,0,z(sz),width,height-1.1,depth,color,true);
+  const art=texture(28,48,'rgba(0,0,0,0)', g=>{
+    const ink='#483940', fill=color, box=(c,a,b,w,h)=>{g.fillStyle=c;g.fillRect(a,b,w,h);};
+    for(let i=0;i<4;i++) { const m=i*3; box(ink,2+m,i===3?3:13-m,24-m*2,48-(i===3?3:13-m)); }
+    box(fill,3,14,22,34);
+    for(let i=0;i<3;i++) box(fill,6+i*3,12-i*3,16-i*6,5);
+    for(let j=15;j<47;j+=3) box('#4e3c402a',4+(j%2),j,20,1);
+    for(const yy of [17,25,33]) for(const xx of [6,17]) {
+      box('#493f49',xx,yy,5,6); box('#e8d9b2',xx+1,yy+1,3,4);
+      box('#8da2a4',xx+1,yy+2,3,2); box('#fbe6b0',xx,yy+5,5,1);
+    }
+    box(ink,11,39,6,9); box('#9a795d',12,40,4,8);
+    box('#d5a67b',12,11,4,4);
+  });
+  const front = new T.Mesh(new T.PlaneGeometry(width+0.15,height), new T.MeshLambertMaterial({map:W.tex(art), alphaTest:.5, side:T.DoubleSide}));
+  front.position.set(x,height/2,z(sz)+depth/2+.025); W.scene.add(front);
+  W.box(x,height-1.12,z(sz)-.2,width+.2,.22,depth+.15,'#3a3d49');
+}
+function cylinder(x, y, zz, r, h, color) {
+  const mesh=new T.Mesh(new T.CylinderGeometry(r,r,h,12),new T.MeshLambertMaterial({color}));
+  mesh.position.set(x,y,z(zz)); W.scene.add(mesh); return mesh;
+}
+AT.build = () => {
+  const pavers=texture(128,128,'#aea28f',g=>{
+    for(let y=0;y<128;y+=6) for(let x=-6;x<128;x+=12) {
+      const u=x+(y%12?6:0);
+      g.fillStyle=['#c1b6a2','#b3aa9b','#c8baa4','#a89e91'][(x+y+Math.floor(A.hash(x,y,7)*11)+20)%4];
+      g.fillRect(u,y,11,5);
+      g.fillStyle='#ded1b53d'; g.fillRect(u,y,8,1);
+    }
+  });
+  const river=texture(64,64,'#426f79',g=>{
+    for(let i=0;i<42;i++) {
+      g.fillStyle=i%4?'#548690':'#78a5a2';
+      g.fillRect(Math.floor(A.hash(i,4,3)*64),Math.floor(A.hash(i,5,3)*64),3+i%8,1);
+    }
+  });
+  W.patch(pavers,0,centerZ,70,58,[7,6],0);
+  for(const x of canals) {
+    const surface = W.patch(river,x,centerZ,6.8,58,[1,6],.026);
+    // 各河段共用水面圖，但持有自己的 UV 位移。
+    surface.material.map = surface.material.map.clone(); surface.material.map.needsUpdate = true; water.push(surface.material.map);
+    for (const side of [-1,1]) W.box(x+side*3.45,.01,centerZ,.22,.13,58,'#e0cbaa');
+    let from = -29;
+    for(const bridge of [...bridges,31]) {
+      W.solid({x0:x-3.35,x1:x+3.35,z0:z(from),z1:z(bridge-2)});
+      from=bridge+2;
+      if(bridge>29) continue;
+      W.box(x,.03,z(bridge),7.5,.15,4.1,'#b9977a');
+      for(const side of [-1,1]) {
+        W.box(x,.18,z(bridge+side*1.9),7.5,.26,.18,'#7b645a');
+        for(let i=-3;i<=3;i++) W.box(x+i,.27,z(bridge+side*1.9),.12,.55,.16,'#8c7566');
+      }
+    }
+    for(const bz of [-21,8,23]) {
+      W.box(x,.05,z(bz),1.2,.28,3.9,'#785f52');
+      W.box(x,.3,z(bz+.35),.85,.18,2.65,'#b29065');
+    }
+  }
+  const colors=['#a76b58','#9e7865','#74666c','#b48d6a','#886158','#81928b'];
+  for(const [row, sz] of [-22, -10, 8, 24].entries()) {
+    const xs=row===0 ? [-30,-26,-22,-8,-4,4,8,22,26,30] : row===2 ? [-30,-26,-22,22,26,30] : [-30,-26,26,30];
+    xs.forEach((x,i)=>facade(x,sz,colors[(row+i)%colors.length],i+row));
+  }
+  facade(-10.4,-5.5,colors[0],1);
+  facade(10.4,-5.5,colors[2],2);
+  // 中央廣場噴泉、花圃、河邊路燈。
+  const plaza=texture(64,64,'#bbaa94',g=>{
+    for(let r=5;r<45;r+=5) { g.strokeStyle=r%10?'#d0c0a5':'#ac9a88'; g.lineWidth=1; g.beginPath(); g.arc(32,32,r,0,Math.PI*2); g.stroke(); }
+    for(let i=0;i<36;i++) {
+      const a=i*Math.PI/18; g.fillStyle=i%2?'#d3c2a3':'#a59180';
+      g.fillRect(31+25*Math.cos(a),31+25*Math.sin(a),2,2);
+    }
+  });
+  W.patch(plaza,0,z(1),20,20,[1,1],.014);
+  cylinder(0,.23,0,3.15,.46,'#ad9887'); cylinder(0,.49,0,2.72,.14,'#699c9b');
+  cylinder(0,.79,0,.62,.65,'#c0ac9a'); cylinder(0,1.12,0,1.05,.19,'#d3c0a5');
+  W.solid({x0:-2.65,x1:2.65,z0:z(-2.65),z1:z(2.65)});
+  const dropMat = new T.MeshBasicMaterial({color:0xbce6df});
+  for(let i=0;i<16;i++) {
+    const drop=new T.Mesh(new T.BoxGeometry(.11,.15,.1), dropMat); W.scene.add(drop); jets.push(drop);
+  }
+  const flower=texture(28,22,'rgba(0,0,0,0)',g=>{
+    g.fillStyle='#795b51';g.fillRect(1,15,26,6);
+    for(let i=0;i<6;i++){ const x=4+i*4,y=6+(i%3)*2; g.fillStyle='#667950';g.fillRect(x,y+3,2,10);g.fillStyle=i%2?'#d36977':'#e5ad66';g.fillRect(x-1,y,4,5); }
+  });
+  for(const [x,zz] of [[-6,3],[7,5],[9,-6],[-10,-7],[-25,6],[25,5],[-5,16],[4,16]]) W.spr(flower,.92,x,z(zz));
+  for(const x of [-20,-10,10,20]) for(const zz of [-15,4,18]) {
+    W.box(x,0,z(zz),.15,2.45,.15,'#5d5559');
+    W.box(x,2.29,z(zz),.37,.39,.37,'#e5be7c');
+    W.box(x,2.64,z(zz),.46,.12,.46,'#5d5559');
+  }
+  W.box(0,0,z(21.25),8.5,.24,3.3,'#967b64');
+  W.box(0,2.75,z(22.6),5.6,.2,1.75,'#53717e');
+  for(const x of [-2.6,2.6]) W.box(x,.12,z(22.6),.2,2.7,.2,'#705949');
+  for(const [sp,x,zz] of [['kitten',-6,4],['shiba',7,7],['tabby',-23,-4],['husky',22,3],['tabby',-7,-3],['shiba',4,4]]) {
+    if (!D.PETS[sp]) continue;
+    W.spr(A.stray(sp,0),.88,x,z(zz)); W.shadow(x,z(zz),.3);
+  }
+};
+let time=0;
+AT.tick = dt => {
+  if (!AT.isTown()) return;
+  time += dt;
+  for(const map of water) map.offset.y = (time*.09)%1;
+  jets.forEach((drop,i)=>{
+    const a=i*Math.PI/8,q=(time*1.3+(i%4)*.22)%1,r=.32+q*2;
+    drop.position.set(Math.cos(a)*r,1.1+Math.sin(q*Math.PI)*1.35-q*.64,z(Math.sin(a)*r));
+  });
+};
+})();
