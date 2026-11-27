@@ -751,6 +751,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .air-atlas-pin.here { background:#c0dbb3; border-color:#547558; }
 .air-atlas-pin[aria-pressed="true"], .air-atlas-pin:focus-visible { outline:2px solid #fff2b6; outline-offset:3px; z-index:2; }
 .air-atlas-pin small { position:absolute; top:calc(100% + 3px); background:#43382e; color:#fff0c7; border-radius:3px; padding:1px 4px; font-weight:700; }
+.air-atlas-pin small { left:50%; transform:translateX(-50%); white-space:nowrap; writing-mode:horizontal-tb; font-size:clamp(10px, 2.8vw, 13px); line-height:1.25; } /* 第 92 輪：手機版地名不再擠成直的 */
+@media (max-width: 760px) { .air-atlas header h2 { font-size:18px; } .air-atlas footer { flex-direction:column; align-items:stretch; } .air-atlas footer div:first-child { justify-content:space-between; } .air-atlas footer .mbtns { justify-content:flex-end; } .air-atlas-pin .air-beacon { width:13px; height:15px; } }
 .air-beacon { width:18px; height:20px; display:block; background:linear-gradient(#6f4842 0 24%,#f8d87f 24% 38%,#a76049 38% 52%,#fff0cf 52% 71%,#a76049 71% 85%,#6f4842 85%); clip-path:polygon(50% 0,80% 20%,80% 34%,70% 34%,76% 88%,96% 88%,96% 100%,4% 100%,4% 88%,23% 88%,30% 34%,20% 34%,20% 20%); }
 .air-atlas footer { margin-top:11px; }
 .air-atlas footer div:first-child { display:flex; align-items:center; gap:9px; }
@@ -776,3 +778,23 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #tdpanel .tdinfo { margin: 6px 0; min-height: 2.4em; }
 #tdpanel .tdgo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 #tdpanel .tdgo b { font-size: 14px; }
+#tdpanel .tdfold { margin-left: auto; }
+#tdpanel .tdgo .sp { flex: 1; }
+#tdpanel.fold { padding: 6px 8px; }
+#tdpanel.fold .tdgo { justify-content: flex-start; flex-wrap: nowrap; }
+#tdpanel.fold .tdgo .btn, #tdpanel.fold .tdgo b { white-space: nowrap; flex: none; }
+#tdpanel.fold .tdgo span.small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 760px) { /* 第 92 輪：手機版整備面板縮小，不要蓋住地圖 */
+  #tdpanel { bottom: 4px; padding: 6px; border-width: 2px; }
+  #tdpanel .tdtabs { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 4px; }
+  #tdpanel .tdtabs .chip2 { flex: none; font-size: 11px; padding: 3px 8px; white-space: nowrap; min-height: 0; min-width: 0; height: auto; border-radius: 999px; }
+  #tdpanel .tdtabs .tdfold, #tdpanel .tdgo .btn { white-space: nowrap; min-width: 0; }
+  #tdpanel .tdtabs .tdfold { order: -1; margin-left: 0; flex: none; }
+  #tdpanel .tdgo b { font-size: 12px; white-space: nowrap; }
+  #tdpanel .tditem { width: 66px; padding: 3px 2px; font-size: 10px; }
+  #tdpanel .tditem img { height: 28px; max-width: 58px; }
+  #tdpanel .tditem b { font-size: 10px; }
+  #tdpanel .tdinfo { font-size: 11px; margin: 3px 0; min-height: 0; max-height: 3.6em; overflow-y: auto; }
+  #tdbar { font-size: 12px; gap: 6px; padding: 4px 8px; }
+  #tdbar .tdhp { width: 70px; }
+}

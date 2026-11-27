@@ -101,3 +101,4 @@
 - 塔／隊員／女神都是 combat.js 的 unit，AI 走 u.tdAI；戰鬥函式從 G.CB.api 拿。怪物 u.td=true、u.dg=true（不觸發大世界王的掉落）。
 - 存檔 S.td = { max, tree, towers:[{i,j,id}], met }。塔圖 assets/td/*.webp（星際快遞武器零件縮圖）。
 - 數值表：D.TD_TOWERS、D.TD_SQUAD、D.TD。
+- 第 92 輪：塔是 tdKind 'tower'，有體力、會被打壞，怪物優先打塔（combat.js 走 G.TD.nearTower）；塔和隊員倒下 15 秒後復活。塔的 o.u／o.dead 用不可列舉屬性掛在存檔物件上（不然 JSON.stringify 碰到 three.js 循環參照，存檔會默默失敗）。每一種塔最多 5 座。小怪 ×5，每隻獎勵 u.rw=0.2。

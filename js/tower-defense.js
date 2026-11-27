@@ -10,6 +10,13 @@ D.SECRET_SCENES.rooms.lakeTD = { room: ROOM, spawn: [0, CZ + 9] };
 const CELL = 2.5, GN = 11, GOD_R = 5.5, FOOT = 1.5;       // 格子 2.5 公尺，塔只佔 1.5 公尺 → 塔和塔之間一定有 1 公尺的走道
 const PORTALS = [[-27, CZ - 27], [0, CZ - 29], [27, CZ - 27], [-29, CZ + 2], [29, CZ + 2], [-22, CZ + 28], [22, CZ + 28]];
 const api = () => G.CB.api;
+// 第 92 輪：防禦塔有體力會被打壞；塔和公安99課倒下 15 秒後自動復活；每一種（飛彈台／主炮／副炮）最多蓋 5 座
+const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 5, REVIVE = 15;
+// 單位掛在存檔物件上要藏起來（不可列舉），不然存檔 JSON.stringify 會碰到 three.js 的循環參照而存不進去
+const hide = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false });
+const fxs = new Set(); // 第 92 輪：還在場上的特效（核彈紅圈）；離開／失敗／波次結束時一律收掉
+const dropFx = m => { if (!fxs.delete(m)) return; W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); };
+const clearFx = () => { for (const m of [...fxs]) dropFx(m); };
 const P = () => G.CB.player();
 
 // ── 防禦塔（數值都是「你的攻擊力」的倍率；price 金幣）─────────────────────
@@ -55,7 +62,8 @@ D.TD_SQUAD = {
     sk: '主動「駭入你各位」：自己周圍 20 公尺的敵人 10 秒不能移動，並暈眩 3 秒（冷卻 27 秒）' },
 };
 D.TD = {
-  wave: w => ({ lv: Math.round(3 + 2.5 * w), n: Math.min(48, 10 + 2 * w), hp: w > 30 ? 1 + (w - 30) * 0.1 : 1 }),
+  wave: w => ({ lv: Math.round(3 + 2.5 * w), n: 5 * Math.min(48, 10 + 2 * w), hp: w > 30 ? 1 + (w - 30) * 0.1 : 1 }), // 第 92 輪：小怪數量 ×5
+  alive: 120, kill: 0.2, // 場上同時最多 120 隻；小怪多 5 倍，每隻的金幣／經驗 ×0.2（一波總收入不變）
   gold: w => Math.round(120 + 100 * w + 4 * w * w),
   xp: w => Math.round(80 + 70 * w),
   godHp: 5, refund: 0.7, cardFloor: 21, cardMax: 7,
@@ -64,8 +72,10 @@ const TREES_OK = ['fur', 'sun'];
 
 // ── 存檔 ───────────────────────────────────────────────────────────
 const SV = () => (G.S.td ||= { max: 0, tree: 'fur', towers: [] });
-let run = null, sel = null, tab = 'msl', panel = null, bar = null, gridMesh = null, startW = 1;
+let run = null, sel = null, tab = 'msl', panel = null, bar = null, gridMesh = null, startW = 1, fold = false;
+const phone = () => matchMedia('(max-width: 760px)').matches;
 TD.active = () => !!run;
+TD._run = () => run;
 TD._grid = () => gridMesh;
 TD.goddess = () => run && run.god && run.god.alive ? run.god : null;
 TD.rangeBonus = () => (run && run.squad.some(q => q.u?.alive && q.id === 'saito') ? 4 : 0);
@@ -80,7 +90,7 @@ function cellOk(i, j) {
   return !PORTALS.some(([px_, pz]) => Math.hypot(x - px_, z - pz) < 4.5);
 }
 const nearestCell = (x, z) => ({ i: Math.round(x / CELL), j: Math.round((z - CZ) / CELL) });
-const taken = (i, j) => SV().towers.some(o => o.i === i && o.j === j) || (run && run.squad.some(q => q.u?.alive && q.i === i && q.j === j));
+const taken = (i, j) => SV().towers.some(o => o.i === i && o.j === j) || (run && run.squad.some(q => q.i === i && q.j === j));
 
 // ── 美術 ───────────────────────────────────────────────────────────
 const IMG = {};
@@ -90,14 +100,22 @@ function towerArt(id) {
   if (towerCache[id]) return towerCache[id];
   const im = IMG[id], w = D.TD_TOWERS[id];
   if (!im.complete || !im.naturalWidth) { const c = A.cv(24, 24); px(c.getContext('2d'), 6, 10, 12, 14, '#555b66'); return c; }
-  const sc = w.k === 'msl' ? 40 / im.naturalHeight : 48 / im.naturalWidth, iw = Math.round(im.naturalWidth * sc), ih = Math.round(im.naturalHeight * sc);
-  const base = w.k === 'gun' ? 12 : w.k === 'msl' ? 5 : 0, cw = Math.max(iw, 30), c = A.cv(cw, ih + base), g = c.getContext('2d');
-  if (w.k === 'gun') { // 副炮加底座：石台＋轉盤
-    px(g, cw / 2 - 11, ih + 4, 22, 8, '#5d5f6b'); px(g, cw / 2 - 12, ih + 10, 24, 2, '#3a3b44'); px(g, cw / 2 - 10, ih + 5, 20, 1, '#8a8d99');
-    px(g, cw / 2 - 4, ih - 2, 8, 7, '#454753'); px(g, cw / 2 - 3, ih - 1, 6, 1, '#7c7f8c'); px(g, cw / 2 - 7, ih + 6, 2, 2, '#ffd23f'); px(g, cw / 2 + 5, ih + 6, 2, 2, '#ffd23f');
+  const nw = im.naturalWidth, nh = im.naturalHeight;
+  if (w.k === 'msl') { // 第 92 輪：飛彈台下面 20% 沈進地底，不用架子，只留一圈翻起來的土
+    const sc = 40 / nh, iw = Math.round(nw * sc), ih = Math.round(nh * sc * 0.8), cw = iw + 6, c = A.cv(cw, ih + 2), g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, nw, nh * 0.8, 3, 0, iw, ih);
+    px(g, 0, ih - 1, cw, 3, '#4e3b2a'); px(g, 1, ih - 2, cw - 2, 1, '#6d5440'); px(g, 2, ih + 1, cw - 4, 1, '#3a2c1f');
+    return (towerCache[id] = c);
   }
-  if (w.k === 'msl') { px(g, cw / 2 - iw / 2 - 2, ih, iw + 4, 5, '#4a4c57'); px(g, cw / 2 - iw / 2 - 2, ih, iw + 4, 1, '#7c7f8c'); }
-  g.imageSmoothingEnabled = true; g.drawImage(im, Math.round((cw - iw) / 2), 0, iw, ih);
+  const sc = 48 / nw, iw = 48, ih = Math.round(nh * sc);
+  if (w.k === 'gun') { // 第 92 輪：副炮底座往左挪到砲身底下，炮管拉長 1.6 倍
+    const cut = 0.55, L = Math.round(iw * cut), Rw = Math.round(iw * (1 - cut) * 1.6), cw = L + Rw, bx = Math.round(iw * 0.36), c = A.cv(cw, ih + 12), g = c.getContext('2d');
+    px(g, bx - 11, ih + 4, 22, 8, '#5d5f6b'); px(g, bx - 12, ih + 10, 24, 2, '#3a3b44'); px(g, bx - 10, ih + 5, 20, 1, '#8a8d99');
+    px(g, bx - 4, ih - 2, 8, 7, '#454753'); px(g, bx - 3, ih - 1, 6, 1, '#7c7f8c'); px(g, bx - 7, ih + 6, 2, 2, '#ffd23f'); px(g, bx + 5, ih + 6, 2, 2, '#ffd23f');
+    g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, nw * cut, nh, 0, 0, L, ih); g.drawImage(im, nw * cut, 0, nw * (1 - cut), nh, L, 0, Rw, ih);
+    return (towerCache[id] = c);
+  }
+  const c = A.cv(iw, ih), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, iw, ih);
   return (towerCache[id] = c);
 }
 TD.towerArt = towerArt;
@@ -205,6 +223,7 @@ TD.tick = dt => {
   }
   if (!run) return;
   if (run.state === 'fight') fightTick(dt);
+  if (run.state !== 'prep') reviveTick(dt);
   hudT -= dt; if (hudT <= 0) { hudT = 0.25; showBar(); }
 };
 let hudT = 0;
@@ -213,12 +232,24 @@ const portalArtF = f => portalFrames[f] || (portalFrames[f] = portalArt(f));
 
 // ── 單位：防禦塔 ────────────────────────────────────────────────────
 function towerAtk() { return Math.max(5, P().atk); }
+function towerStats(w) { const pl = P(); return { atk: towerAtk(), max: Math.round(Math.max(300, pl.max) * T_HP[w.k]), def: pl.def }; } // 體力跟著主角的體力（飛彈台 ×1.2、主炮 ×1.6、副炮 ×1.0）
 function mkTower(o) {
-  const w = D.TD_TOWERS[o.id], { x, z } = cellXZ(o.i, o.j);
-  o.u = api().mkUnit({ team: 0, kind: 'tower', peace: true, fixed: true, ps: {}, x, z, max: 1, hp: 1, atk: towerAtk(), range: w.rg, gap: w.cd, spd: 0, crit: 5 + (w.crit || 0),
-    h: w.k === 'gun' ? 1.7 : w.k === 'msl' ? 2.1 : 1.9, art: () => towerArt(o.id), tdAI: towerAI, tw: w, t: Math.random() });
+  const w = D.TD_TOWERS[o.id], { x, z } = cellXZ(o.i, o.j), st = towerStats(w);
+  hide(o, 'dead', 0);
+  hide(o, 'u', api().mkUnit({ team: 0, kind: 'tower', tdKind: 'tower', fixed: true, ps: {}, x, z, max: st.max, hp: st.max, atk: st.atk, def: st.def, range: w.rg, gap: w.cd, spd: 0, crit: 5 + (w.crit || 0),
+    h: w.k === 'gun' ? 1.7 : w.k === 'msl' ? 1.75 : 1.9, rad: 0.6, tdBar: T_ICON[w.k], art: () => towerArt(o.id), tdAI: towerAI, tw: w, t: Math.random() }));
 }
-function dropTower(o) { if (o.u) api().removeUnit(o.u); o.u = null; }
+function syncTower(o, full) { // 主角變強／換卡 → 塔的攻擊、體力、防禦跟著重算（保留體力比例）
+  if (!o.u?.alive) return;
+  const st = towerStats(D.TD_TOWERS[o.id]), r = full ? 1 : o.u.hp / o.u.max;
+  Object.assign(o.u, { atk: st.atk, def: st.def, max: st.max, hp: Math.max(1, st.max * r) });
+}
+function dropTower(o) { if (o.u) api().removeUnit(o.u); hide(o, 'u', null); hide(o, 'dead', 0); }
+TD.nearTower = u => { // 怪物優先打防禦塔
+  if (!run) return null; let best = null, bd = 1e9;
+  for (const o of SV().towers) if (o.u?.alive) { const d = Math.hypot(o.u.x - u.x, o.u.z - u.z); if (d < bd) { bd = d; best = o.u; } }
+  return best;
+};
 function pickTarget(u, r) { // 射程內離女神最近的敵人
   const g = run.god, list = api().foes(u).filter(e => api().dist(u, e) - (e.rad || 0) <= r);
   if (!list.length) return null;
@@ -315,9 +346,9 @@ function squadSkill(u, tg) {
   if (id === 'paz') { if (!tg || X.dist(u, tg) > u.range + (tg.rad || 0) + 0.4) return false; X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; X.hit(u, tg, 5.44, { crit: true, melee: true }); say('背刺！'); return true; }
   if (id === 'boma') {
     if (!tg || X.dist(u, tg) > 14) return false;
-    const ring = X.warnRing(tg.x, tg.z, 6); let gone = false; // 第 91 輪：紅圈落地就收掉（以前忘了收，一直留在地上）
-    const unring = () => { if (gone) return; gone = true; W.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); };
-    setTimeout(unring, 3000);
+    const ring = X.warnRing(tg.x, tg.z, 6); fxs.add(ring); // 第 91／92 輪：紅圈落地就收掉；飛彈沒落地（目標先死）2.5 秒後也收掉；離開／失敗／波次結束全部收掉
+    const unring = () => dropFx(ring);
+    setTimeout(unring, 2500);
     X.missile(u, tg, 's_fat', 0, x => {
       unring(); const a = X.atkOf(u);
       for (const e of X.foes(u)) if (Math.hypot(e.x - x.x, e.z - x.z) <= 6 + (e.rad || 0)) { X.hit(u, e, 3, { small: true }); if (e.alive) { X.addSt(e, 'brk', 30, 6, u); X.addSt(e, 'poison', a * 0.2, 8, u); X.addSt(e, 'bleed', a * 0.2, 8, u); } }
@@ -362,11 +393,23 @@ TD.onDie = u => {
   if (!run) { api().removeUnit(u); return; }
   if (u.tdKind === 'goddess') { lose(); return; }
   if (u.tdKind === 'squad') {
-    G.UI.toast('🚓 ' + t('{n} 倒下了', { n: t(D.TD_SQUAD[u.sq].n) }));
-    api().removeUnit(u); run.squad = run.squad.filter(q => q.u !== u);
+    G.UI.toast('🚓 ' + t('{n} 倒下了，{s} 秒後歸隊', { n: t(D.TD_SQUAD[u.sq].n), s: REVIVE }));
+    api().removeUnit(u); const q = run.squad.find(q => q.u === u); if (q) { q.u = null; q.dead = REVIVE; }
     if (u.sq === 'motoko') resyncSquad();
+    return;
   }
+  if (u.tdKind === 'tower') {
+    const o = SV().towers.find(o => o.u === u); api().removeUnit(u);
+    if (o) { hide(o, 'u', null); hide(o, 'dead', REVIVE); }
+    api().float({ x: u.x, z: u.z, h: 1.6 }, '💥 ' + t('被打壞了（{s} 秒後修好）', { s: REVIVE }), '#ff8a65', true);
+    return;
+  }
+  api().removeUnit(u);
 };
+function reviveTick(dt) { // 第 92 輪：壞掉的塔、倒下的隊員 15 秒後自動復活
+  for (const o of SV().towers) if (o.dead > 0) { o.dead -= dt; if (o.dead <= 0) { mkTower(o); api().float(o.u, '🛠 ' + t('修好了'), '#a5d6a7', true); } }
+  for (const q of run.squad) if (q.dead > 0) { q.dead -= dt; if (q.dead <= 0) { q.dead = 0; mkSquad(q); if (q.id === 'motoko') resyncSquad(); api().float(q.u, '🚓 ' + t('歸隊！'), '#a5d6a7', true); } }
+}
 TD.playerDown = () => {
   const g = run.god; G.W.teleport(1.6, CZ + 2.5);
   for (const u of G.CB.units.slice()) if (u.owner) api().removeUnit(u);
@@ -395,9 +438,10 @@ function story() {
 function prep() {
   run.state = 'prep'; sel = null;
   if (gridMesh) gridMesh.visible = true;
-  for (const o of SV().towers) if (o.u) o.u.atk = towerAtk();
+  for (const o of SV().towers) { if (!o.u?.alive) { if (o.u) api().removeUnit(o.u); mkTower(o); } syncTower(o, true); } // 整備：壞掉的塔、倒下的隊員馬上修好歸隊
   godRefresh(startW, true);
-  for (const q of run.squad) if (q.u?.alive) q.u.hp = q.u.max;
+  for (const q of run.squad) if (!q.u?.alive) { q.dead = 0; mkSquad(q); }
+  resyncSquad(); for (const q of run.squad) if (q.u?.alive) q.u.hp = q.u.max;
   const pl = P(); pl.hp = pl.max;
   showPanel(); showBar();
 }
@@ -407,7 +451,7 @@ function begin(w) {
   const seg = run.state === 'prep';
   if (gridMesh) gridMesh.visible = false; sel = null; showPanel();
   if (seg) { godRefresh(w, true); run.used = []; G.BC.ctx = []; G.CB.refresh(); }
-  for (const o of SV().towers) if (o.u) o.u.atk = towerAtk();
+  for (const o of SV().towers) syncTower(o);
   cards(seg && w >= D.TD.cardFloor);
 }
 function cards(opening) {
@@ -430,7 +474,7 @@ function cards(opening) {
 }
 function takeCards(ids) {
   run.pick = null; run.used.push(...ids); G.BC.ctx.push(...ids);
-  if (ids.length) { G.CB.refresh(); for (const o of SV().towers) if (o.u) o.u.atk = towerAtk(); resyncSquad(); }
+  if (ids.length) { G.CB.refresh(); for (const o of SV().towers) syncTower(o); resyncSquad(); }
   if (ids.length === 1) G.UI.toast('🃏 ' + G.BC.effText(ids[0], G.S.cards[ids[0]].lv));
   G.UI.closeModal(); fight();
 }
@@ -448,7 +492,7 @@ function mobPool(lv) {
 function spawnOne(id, lv, boss, hpMul) {
   const [x, z] = PORTALS[Math.floor(Math.random() * PORTALS.length)];
   const u = G.CB.spawnMob(id, lv, x + (Math.random() - 0.5) * 2, z + (Math.random() - 0.5) * 2, boss);
-  u.td = true; u.dg = true; u.aggro = boss ? 6 : 4.5; u.home = { x: u.x, z: u.z };
+  u.td = true; u.dg = true; u.aggro = boss ? 6 : 4.5; u.home = { x: u.x, z: u.z }; if (!boss) u.rw = D.TD.kill;
   u.max = u.hp = Math.round(u.max * hpMul * (boss ? D.WORLD_BOSS_HP * (1 + run.wave * 0.05) : 1));
   return u;
 }
@@ -456,9 +500,9 @@ function fightTick(dt) {
   const w = run.wave, W_ = D.TD.wave(w);
   for (const u of G.CB.units) if (u.minionOf && u.minionOf.td && !u.td) { u.td = true; u.dg = true; } // 王叫出來的小怪也算這一波
   run.spawnT -= dt;
-  if (run.queue > 0 && run.spawnT <= 0) {
+  if (run.queue > 0 && run.spawnT <= 0 && G.CB.units.filter(u => u.td && u.alive && u.team === 1).length < D.TD.alive) {
     run.spawnT = Math.max(0.25, 0.9 - w * 0.015);
-    const pool = mobPool(W_.lv), n = Math.min(run.queue, 1 + Math.floor(w / 8));
+    const pool = mobPool(W_.lv), n = Math.min(run.queue, 5 * (1 + Math.floor(w / 8)));
     for (let i = 0; i < n; i++) spawnOne(pool[Math.floor(Math.random() * pool.length)], W_.lv + Math.floor(Math.random() * 3) - 1, false, W_.hp);
     run.queue -= n; run.spawned += n;
   }
@@ -471,7 +515,7 @@ function fightTick(dt) {
 }
 function clear() {
   const S = G.S, w = run.wave, gold = D.TD.gold(w), xp = D.TD.xp(w);
-  run.state = 'clear'; SV().max = Math.max(SV().max, w);
+  run.state = 'clear'; SV().max = Math.max(SV().max, w); clearFx();
   S.gold += gold; const up = G.SK.gainXp(S, xp);
   if (up) { G.CB.refresh(); G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); }
   const g = run.god; if (g && g.alive) g.hp = Math.min(g.max, g.hp + g.max * 0.3);
@@ -485,7 +529,7 @@ function lose() {
   const w = run.wave;
   for (const u of G.CB.units.slice()) if (u.td) api().removeUnit(u);
   if (run.god) api().removeUnit(run.god);
-  run.god = null; mkGoddess();
+  run.god = null; mkGoddess(); clearFx();
   G.UI.modal(`<h2>💧 ${t('湖中女神倒下了……')}</h2><p>${t('怪物海淹沒了湖邊。女神用最後的力量把怪物趕回傳送門，第 {n} 波失敗。', { n: w })}</p>
     <p class="dim small">${t('回去整備一下：多蓋幾座塔、雇公安99課，或換一個女神的技能體系。')}</p><div class="mbtns"><button class="btn gold" data-td="prep">🛠 ${t('回去整備')}</button></div>`, true);
   run.state = 'lost';
@@ -494,9 +538,9 @@ TD.leave = function (msg) {
   if (!run) return;
   for (const u of G.CB.units.slice()) if (u.td) api().removeUnit(u);
   for (const o of SV().towers) dropTower(o);
-  for (const q of run.squad) api().removeUnit(q.u);
+  for (const q of run.squad) if (q.u) api().removeUnit(q.u);
   if (run.god) api().removeUnit(run.god);
-  run = null; sel = null; G.BC.ctx = []; G.CB.refresh();
+  clearFx(); run = null; sel = null; G.BC.ctx = []; G.CB.refresh();
   if (gridMesh) gridMesh.visible = false;
   showPanel(); showBar(); G.UI.closeModal();
   const d = D.PLACES.canalMayor.door; G.W.teleport(d[0], d[1] + 1);
@@ -510,7 +554,7 @@ TD.tap = function (x, z) {
   if (!run || run.state !== 'prep' || G.SC.roomAt(x, z) !== 'lakeTD') return false;
   const { i, j } = nearestCell(x, z), c = cellXZ(i, j), inCell = Math.abs(x - c.x) < CELL / 2 && Math.abs(z - c.z) < CELL / 2;
   if (!inCell) return false;
-  const S = SV(), have = S.towers.find(o => o.i === i && o.j === j), sq = run.squad.find(q => q.u?.alive && q.i === i && q.j === j);
+  const S = SV(), have = S.towers.find(o => o.i === i && o.j === j), sq = run.squad.find(q => q.i === i && q.j === j);
   if (!sel) {
     if (have) { sellAsk(have); return true; }
     if (sq) { G.UI.toast(t('{n} 在這裡站崗', { n: t(D.TD_SQUAD[sq.id].n) })); return true; }
@@ -520,12 +564,14 @@ TD.tap = function (x, z) {
   if (have || sq) { G.UI.toast(t('這一格已經有東西了')); return true; }
   const G_ = G.S;
   if (sel.k === 'tower') {
-    const w = D.TD_TOWERS[sel.id]; if (G_.gold < w.price) { G.UI.toast(t('金幣不夠（需要 💰{n}）', { n: w.price })); return true; }
+    const w = D.TD_TOWERS[sel.id], cnt = S.towers.filter(o => D.TD_TOWERS[o.id].k === w.k).length;
+    if (cnt >= T_LIMIT) { G.UI.toast(t('{k}最多只能蓋 {n} 座（拆掉一座才能再蓋）', { k: t(D.TD_KIND[w.k]), n: T_LIMIT })); return true; }
+    if (G_.gold < w.price) { G.UI.toast(t('金幣不夠（需要 💰{n}）', { n: w.price })); return true; }
     G_.gold -= w.price; const o = { i, j, id: sel.id }; S.towers.push(o); mkTower(o);
     G.UI.toast('🛠 ' + t('蓋好了「{n}」', { n: t(w.n) }) + '　💰-' + w.price);
   } else {
     const s = D.TD_SQUAD[sel.id];
-    if (run.squad.some(q => q.id === sel.id && q.u?.alive)) { G.UI.toast(t('{n} 已經在隊上了', { n: t(s.n) })); return true; }
+    if (run.squad.some(q => q.id === sel.id)) { G.UI.toast(t('{n} 已經在隊上了', { n: t(s.n) })); return true; }
     if (G_.gold < s.price) { G.UI.toast(t('金幣不夠（需要 💰{n}）', { n: s.price })); return true; }
     G_.gold -= s.price; const q = { id: sel.id, i, j }; run.squad.push(q); mkSquad(q);
     if (sel.id === 'motoko') resyncSquad();
@@ -564,7 +610,7 @@ function showBar() {
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
   const st = run.state === 'prep' ? '🛠 ' + t('整備中') : run.state === 'fight' ? '⚔ ' + t('第 {n} 波', { n: run.wave }) + ` · 👾${left}` : '🌊 ' + t('第 {n} 波', { n: run.wave });
-  bar.innerHTML = `<b>${st}</b><span class="tdhp" title="${t('湖中女神')}">💧<i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span><button class="btn sm" data-tdbar="out">🏃</button>`;
+  bar.innerHTML = `<b>${st}</b><span class="tdhp" title="${t('湖中女神')}">💧<i style="width:${hp}%"></i></span><small>${g ? Math.round(g.hp) + '/' + Math.round(g.max) : ''}</small><span>💰${G.S.gold}</span><button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
 }
 function showPanel() {
   if (!panel) {
@@ -572,17 +618,24 @@ function showPanel() {
     panel.addEventListener('click', onPanel); panel.addEventListener('pointerdown', e => e.stopPropagation());
   }
   panel.hidden = !run || run.state !== 'prep'; if (panel.hidden) return;
-  const S = SV(), tabs = [['msl', '🚀 ' + t('飛彈台')], ['main', '💥 ' + t('主炮')], ['gun', '🔫 ' + t('副炮')], ['squad', '🚓 ' + t('公安99課')], ['god', '💧 ' + t('女神')]];
+  const S = SV(), n = k => S.towers.filter(o => D.TD_TOWERS[o.id].k === k).length;
+  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}/${T_LIMIT}`], ['main', `💥 ${t('主炮')} ${n('main')}/${T_LIMIT}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}/${T_LIMIT}`], ['squad', '🚓 ' + t('公安99課')], ['god', '💧 ' + t('女神')]];
+  panel.classList.toggle('fold', fold);
+  if (fold) { // 第 92 輪：收起來只剩一條，手機才看得到下面的地圖、走得過去
+    const cur = sel ? (sel.k === 'tower' ? t(D.TD_TOWERS[sel.id].n) : t(D.TD_SQUAD[sel.id].n)) : '';
+    panel.innerHTML = `<div class="tdgo"><button class="btn sm" data-tdfold="0">▲ ${t('建造')}</button>${cur ? `<span class="small">👉 ${t('點格子放「{n}」', { n: cur })}</span>` : ''}<span class="sp"></span><b>${t('第 {n} 波', { n: startW })}</b><button class="btn gold" data-td="go">⚔ ${t('開打')}</button></div>`;
+    return;
+  }
   let list = '';
-  if (tab === 'squad') list = Object.entries(D.TD_SQUAD).map(([id, s]) => { const on = run.squad.some(q => q.id === id && q.u?.alive); return `<button class="tditem ${sel && sel.id === id ? 'on' : ''} ${on ? 'have' : ''}" data-tdsel="squad:${id}"><img class="pxi" src="${squadArt(id).toDataURL()}" alt=""><b>${t(s.n)}</b><small>${on ? '✅ ' + t('已到崗') : '💰' + s.price}</small></button>`; }).join('');
+  if (tab === 'squad') list = Object.entries(D.TD_SQUAD).map(([id, s]) => { const on = run.squad.some(q => q.id === id); return `<button class="tditem ${sel && sel.id === id ? 'on' : ''} ${on ? 'have' : ''}" data-tdsel="squad:${id}"><img class="pxi" src="${squadArt(id).toDataURL()}" alt=""><b>${t(s.n)}</b><small>${on ? '✅ ' + t('已到崗') : '💰' + s.price}</small></button>`; }).join('');
   else if (tab === 'god') list = TREES_OK.map(tr => { const T_ = D.TREES.find(x => x.id === tr); return `<button class="tditem ${S.tree === tr ? 'on' : ''}" data-tdtree="${tr}"><span class="big">${T_.icon}</span><b>${t(T_.n)}</b><small>${S.tree === tr ? '✅' : ''}</small></button>`; }).join('');
   else list = Object.entries(D.TD_TOWERS).filter(([, w]) => w.k === tab).map(([id, w]) => `<button class="tditem ${sel && sel.id === id ? 'on' : ''}" data-tdsel="tower:${id}"><img class="pxi" src="${towerArt(id).toDataURL()}" alt=""><b>${t(w.n)}</b><small>💰${w.price}</small></button>`).join('');
   const info = sel ? (sel.k === 'tower' ? towerDesc(sel.id) : sqDesc(sel.id)) + '<br><b>👉 ' + t('點地上的格子放下去') + '</b>'
     : tab === 'god' ? t('湖中女神會自動放這個體系的全部技能（滿級）；補血、護盾一律先補自己。目前體力 {h}。', { h: run.god ? Math.round(run.god.max) : 0 })
-    : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；會被打倒。每次進防衛戰要重新雇用。')
-    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。已經蓋了 {n} 座。', { n: S.towers.length });
+    : tab === 'squad' ? t('隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。')
+    : t('選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一種最多 {m} 座；塔會被怪打壞，15 秒後自動修好。', { m: T_LIMIT });
   const max = S.max + 1;
-  panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}</div>
+  panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}<button class="btn sm tdfold" data-tdfold="1">▼ ${t('收起')}</button></div>
     <div class="tdlist">${list}</div><p class="small tdinfo">${info}</p>
     <div class="tdgo"><button class="btn sm" data-tdw="-1" ${startW <= 1 ? 'disabled' : ''}>◀</button><b>${t('從第 {n} 波開始', { n: startW })}</b><small>（${t('最高 {n}', { n: S.max })}）</small><button class="btn sm" data-tdw="1" ${startW >= max ? 'disabled' : ''}>▶</button>
     <button class="btn gold" data-td="go">⚔ ${t('開打')}</button></div>`;
@@ -591,7 +644,8 @@ function onPanel(e) {
   e.stopPropagation();
   const b = e.target.closest('button'); if (!b || !run) return;
   if (b.dataset.tdtab) { tab = b.dataset.tdtab; sel = null; showPanel(); return; }
-  if (b.dataset.tdsel) { const [k, id] = b.dataset.tdsel.split(':'); sel = sel && sel.id === id ? null : { k, id }; showPanel(); return; }
+  if (b.dataset.tdfold) { fold = b.dataset.tdfold === '1'; showPanel(); return; }
+  if (b.dataset.tdsel) { const [k, id] = b.dataset.tdsel.split(':'); sel = sel && sel.id === id ? null : { k, id }; if (sel && phone()) fold = true; showPanel(); return; } // 手機：選好就自動收起來，直接點地上
   if (b.dataset.tdtree) { SV().tree = b.dataset.tdtree; godRefresh(startW, true); G.game.save(); showPanel(); return; }
   if (b.dataset.td === 'go') { begin(startW); return; }
   if (b.dataset.tdw) { startW = Math.max(1, Math.min(SV().max + 1, startW + +b.dataset.tdw)); godRefresh(startW, true); showPanel(); return; }

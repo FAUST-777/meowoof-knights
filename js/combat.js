@@ -570,7 +570,7 @@ function otBoom(u) {
   float(u, t('加班爆炸！'), '#ff6d00', true);
 }
 function reward(u) {
-  const S = G.S, m = D.MOBS[u.mob], mm = u.minion ? 0.3 : 1; // 王召喚出來的小怪：獎勵少一點
+  const S = G.S, m = D.MOBS[u.mob], mm = (u.minion ? 0.3 : 1) * (u.rw || 1); // 第 92 輪：rw＝防衛戰小怪變 5 倍，每隻獎勵 ×0.2 // 王召喚出來的小怪：獎勵少一點
   const xp = Math.round(D.mobXp(u.lv, m) * mm * (P.mech && P.mech.xp ? 1.25 : 1)), gold = Math.round(D.mobGold(u.lv, m) * mm * (P.mech && P.mech.gold ? 1.25 : 1));
   S.gold += gold; S.stats.kill++;
   float(u, '💰+' + gold + '  ⭐+' + xp, '#ffe082');
@@ -1126,6 +1126,7 @@ function unitAI(u, dt) {
     else if (u.kind === 'mob' && awayOn() && (tg = nearestSummon(u, (u.aggro || 8) + 4))) u.tg = tg; // 第 38 輪：我不在家：先打召喚物
     else {
       if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
+      if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u); if (tw) u.tg = tw; } // 第 92 輪：防衛戰的怪優先打防禦塔
       if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }

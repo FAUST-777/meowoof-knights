@@ -2082,5 +2082,15 @@ Object.assign(G.I18N["en"], {
   "高": "High",
   "點地上的格子放下去": "Tap a grid cell on the ground to place it",
   "＋王": " + boss",
-  "｜": "|"
+  "｜": "|",
+  "{k}最多只能蓋 {n} 座（拆掉一座才能再蓋）": "You can build at most {n} {k} (sell one to build another)",
+  "{n} 倒下了，{s} 秒後歸隊": "{n} is down, back in {s} s",
+  "修好了": "Repaired",
+  "建造": "Build",
+  "收起": "Hide",
+  "歸隊！": "Back on duty!",
+  "被打壞了（{s} 秒後修好）": "Destroyed (repaired in {s} s)",
+  "選一座塔，再點地上的格子蓋下去；點已經蓋好的塔可以拆掉（退 70%）。每一種最多 {m} 座；塔會被怪打壞，15 秒後自動修好。": "Pick a tower, then tap a ground tile to build it; tap a built tower to sell it (70% refund). Max {m} of each kind; towers can be destroyed by monsters and repair themselves after 15 s.",
+  "隊員在站崗點附近 6 公尺內自己移動、自己打；被打倒 15 秒後自動歸隊。每次進防衛戰要重新雇用。": "Squad members move and fight on their own within 6 m of their post; when knocked down they return after 15 s. Hire them again each time you enter the defense.",
+  "點格子放「{n}」": "Tap a tile to place “{n}”"
 });
