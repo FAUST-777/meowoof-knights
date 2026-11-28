@@ -2286,5 +2286,22 @@ Object.assign(G.I18N["en"], {
   "（新的冒險玩法準備中……）": "(A new adventure mode is in preparation...)",
   "（漢斯推了推眼鏡。）不過吊臂的軌道我已經上好油了，保證順順的。": "(Hans pushes up his glasses.) But I've oiled the crane rails, so they're running smooth.",
   "（草刈肉子按了按耳邊的通訊器。）": "(Nikuko Kusakari taps the comm unit at her ear.)",
-  "（黃昏卿說道。頭盔上的紅色 X 一閃一閃的。）": "(says Lord Dusk, the red X on his helmet blinking.)"
+  "（黃昏卿說道。頭盔上的紅色 X 一閃一閃的。）": "(says Lord Dusk, the red X on his helmet blinking.)",
+  "WASD／方向鍵移動　空白鍵發射魚雷　手機：在畫面上拖曳": "WASD / arrows to move · Space to fire torpedoes · Mobile: drag on screen",
+  "修理氣泡：船體 +25": "Repair bubble: hull +25",
+  "再下潛一次": "Dive again",
+  "回到鸚鵡螺號": "Back to the Nautilus",
+  "擊敗深淵之眼！船體修復 +40": "Abyssal Eye defeated! Hull repaired +40",
+  "新紀錄！": "New record!",
+  "最佳紀錄": "Best",
+  "深度": "Depth",
+  "深淵之眼出現了！": "The Abyssal Eye appears!",
+  "準備好了就說一聲，鸚鵡螺號 II 隨時可以下潛。": "Say the word when you're ready. Nautilus II can dive any time.",
+  "結束下潛": "End dive",
+  "船體損毀": "Hull destroyed",
+  "這次下潛了 {d} 公尺": "You dove {d} m this time",
+  "開始下潛": "Start the dive",
+  "魚雷": "Torpedo",
+  "鸚鵡螺號 II・深淵下潛（實驗版）": "Nautilus II · Abyss Dive (experimental)",
+  "鸚鵡螺號 II，開始下潛！": "Nautilus II, begin the dive!"
 });

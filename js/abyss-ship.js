@@ -137,7 +137,7 @@ function duskCanal() {
   say('canalDusk', '🌒 ' + t('黃昏卿'), ['新的鸚鵡螺號隨時可以出發。要一起下潛嗎？反正免費。'], close() + diveBtn());
 }
 const TALK = {
-  abDusk: ['🌒 黃昏卿', ['歡迎登艦。本次下潛的目標：探索未知的神秘克蘇魯深淵。', '導航資料已經從舊船繼承完畢……深淵底下有什麼，誰也不知道。這才有趣，不是嗎？', '（新的冒險玩法準備中……）']],
+  abDusk: ['🌒 黃昏卿', ['歡迎登艦。本次下潛的目標：探索未知的神秘克蘇魯深淵。', '導航資料已經從舊船繼承完畢……深淵底下有什麼，誰也不知道。這才有趣，不是嗎？', '準備好了就說一聲，鸚鵡螺號 II 隨時可以下潛。']],
   abKatya: ['💎 卡蒂雅', ['……你是誰？', '（她把胸前的藍色墜子握得緊緊的。）', '小黃說你不是壞人，那我就相信你一次。深海裡的聲音……我好像聽得見。']],
   abKing: ['🦁 小黃', ['嗷嗚！', '（小獅子蹭了蹭你的腿，尾巴搖個不停。）']],
   abJohns: ['🔧 約翰斯', ['嗨！我是約翰斯，這艘船的引擎是我跟大家一起修好的！', '你看那個大齒輪，每分鐘轉 77 圈！哪裡壞了交給我就對了。']],
@@ -152,12 +152,12 @@ NA.enter = id => {
   if (id === 'canalDusk') { if (NA.unlocked()) duskCanal(); return true; }
   if (id === 'abExit') { NA.leave(); return true; }
   if (id === 'abSquad' || id.startsWith('abSq_')) { squadTalk(id); return true; }
-  if (TALK[id]) { const [title, lines] = TALK[id], [icon, ...n] = title.split(' '); say(id, icon + ' ' + t(n.join(' ')), lines); return true; }
+  if (TALK[id]) { const [title, lines] = TALK[id], [icon, ...n] = title.split(' '); say(id, icon + ' ' + t(n.join(' ')), lines, id === 'abDusk' && G.AD ? close() + `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button>` : close()); return true; }
   return false;
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;
