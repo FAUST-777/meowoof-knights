@@ -209,6 +209,34 @@ NT.interior = () => {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; px(g, Math.round(32 + Math.cos(a) * 28), Math.round(32 + Math.sin(a) * 28), 2, 2, '#ff8a65'); }
   const mesh = new T.Mesh(new T.PlaneGeometry(14, 14), new T.MeshLambertMaterial({ map: W.tex(ring), transparent: true, alphaTest: 0.5, depthWrite: false }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(26, 0.02, -906); W.scene.add(mesh);
+  buildShades();
+};
+// 第 106 輪：隔板擋視線。艙室＝被三道隔板切成的四段；站在閥門通道口（離隔板 1.8 內、在缺口裡）算兩邊都看得到
+const inCabin = (x, z) => x > cabin.x0 && x < cabin.x1 && z > cabin.z0 && z < cabin.z1;
+const lines = bulkheads.map(([l, gaps]) => [l, gaps]).sort((a, b) => b[0] - a[0]); // -861, -879, -897（由門口往深處）
+function cellMask(x, z) {
+  if (!inCabin(x, z)) return -1;
+  let band = 0, m = 0;
+  for (const [l] of lines) if (z < l) band++;
+  m = 1 << band;
+  lines.forEach(([l, gaps], j) => { if (Math.abs(z - l) < 1.8 && gaps.some(([a, b]) => x > a - 0.3 && x < b + 0.3)) m |= (1 << j) | (1 << (j + 1)); });
+  return m;
+}
+NT.see = (a, b) => { const ma = cellMask(a.x, a.z), mb = cellMask(b.x, b.z); return ma < 0 || mb < 0 || (ma & mb) !== 0; };
+const shades = [];
+function buildShades() {
+  shades.length = 0;
+  const edges = [cabin.z1, ...lines.map(([l]) => l), cabin.z0];
+  for (let i = 0; i < 4; i++) {
+    const z1 = edges[i], z0 = edges[i + 1], m = new T.Mesh(new T.PlaneGeometry(cabin.x1 - cabin.x0 + 2, z1 - z0), new T.MeshBasicMaterial({ color: '#05070c', transparent: true, opacity: 0, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 3.6, (z0 + z1) / 2); m.renderOrder = 5; W.scene.add(m); shades.push(m);
+  }
+}
+NT.fog = (P, units, dt) => {
+  if (!shades.length) return;
+  const pm = cellMask(P.x, P.z), on = pm >= 0;
+  shades.forEach((m, i) => { const want = on && !(pm & (1 << i)) ? 0.86 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 6); m.visible = m.material.opacity > 0.01; });
+  for (const u of units) if (u.team === 1 && u.s) { const v = !on || NT.see(P, u); if (u.s.visible !== v && u.alive) { u.s.visible = v; if (u.sh) u.sh.visible = v; } }
 };
 NT.cabinMap = () => {
   G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>

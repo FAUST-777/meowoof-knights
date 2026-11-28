@@ -49,7 +49,8 @@ function addSt(u, k, v, dur, by) {
   const old = u.st.find(b => b.k === k);
   if (old) { if (v >= old.v) { old.by = by || actor; old.tag = dmgTag; } old.v = Math.max(old.v, v); old.t = Math.max(old.t, dur); } else u.st.push({ k, v, t: dur, by: by || actor, tag: dmgTag });
 }
-const foes = u => units.filter(o => o.alive && o.team !== u.team && !o.peace); // 第 50 輪：peace＝訓練場還沒開始的木頭人，誰都不打
+const see = (a, b) => !G.NT || !G.NT.see || G.NT.see(a, b); // 第 106 輪：鸚鵡螺號的隔板擋住視線：牆兩邊互相打不到
+const foes = u => units.filter(o => o.alive && o.team !== u.team && !o.peace && see(u, o)); // 第 50 輪：peace＝訓練場還沒開始的木頭人，誰都不打
 const allies = u => units.filter(o => o.alive && o.team === u.team);
 function nearestFoe(u, r, from) { from = from || u; let best = null, bd = r; for (const o of foes(u)) { const d = dist(from, o); if (d < bd) { bd = d; best = o; } } return best; }
 const lvOf = id => SK.eff(G.S, id);
@@ -481,6 +482,7 @@ function toxBurst(a, d) {
 }
 function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
+  if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
   if (src && src.team === 0 && u.team === 1 && dmg > 0) lastHit = { u, v: dmg };
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && pp('blame')) {
@@ -1365,7 +1367,7 @@ function playerAI(dt) {
   P.t -= dt;
   if (P.stun > 0) { P.stun -= dt; return; }
   const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; }
-  if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16)) focus = null;
+  if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16 || !see(P, focus))) focus = null;
   const reach = P.range + rbx(P) + 0.3, inReach = u => u && u.alive && dist(P, u) <= reach + (u.rad || 0);
   const tg = CB.hold && !duel ? (inReach(focus) ? focus : foes(P).filter(inReach).sort((a, b) => dist(P, a) - dist(P, b))[0] || null) // 第 94 輪：不要移動＝只打範圍內的
     : (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : Math.max(8, P.range + rbx(P))); // 第 97 輪：跳跳刀射程 13
@@ -1396,7 +1398,7 @@ CB.pose = function () {
 };
 // 點怪物
 CB.pick = function (ray) {
-  const list = units.filter(u => u.team === 1 && u.alive && u.s && !u.peace);
+  const list = units.filter(u => u.team === 1 && u.alive && u.s && !u.peace && see(P, u));
   const h = ray.intersectObjects(list.map(u => u.s), false)[0];
   if (h) { focus = h.object.userData.unit; manualT = 0; G.W.stop(); return true; }
   // 點在怪物附近（螢幕距離）也算
@@ -1408,7 +1410,7 @@ CB.pick = function (ray) {
 };
 CB.pickAt = function (x, z) {
   let best = null, bd = matchMedia('(pointer: coarse)').matches ? 3 : 1.8; // 手機手指比較粗：範圍大一點
-  for (const u of units) if (u.team === 1 && u.alive && !u.peace) { const d = Math.hypot(u.x - x, u.z - z); if (d < bd) { bd = d; best = u; } }
+  for (const u of units) if (u.team === 1 && u.alive && !u.peace && see(P, u)) { const d = Math.hypot(u.x - x, u.z - z); if (d < bd) { bd = d; best = u; } }
   if (!best) return false; focus = best; manualT = 0; G.W.stop(); return true;
 };
 
@@ -1820,7 +1822,8 @@ function draw(dt) {
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）
-  const show = units.filter(u => u.alive && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u) || u.tdBar));
+  if (G.NT && G.NT.fog) G.NT.fog(P, units, dt); // 第 106 輪：鸚鵡螺號：其他艙室變暗、裡面的怪藏起來
+  const show = units.filter(u => u.alive && see(P, u) && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u) || u.tdBar));
   for (const u of show) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
