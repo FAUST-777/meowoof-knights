@@ -333,7 +333,9 @@ W.relabel = function () {
       el.replaceChildren(icon, name);
     }
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
-    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4), p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
+    // 第 104 輪：名牌就在 NPC 頭上的（NPC 跟地點同一個位置），名牌至少要比頭高 1.6 公尺，不要擋到 NPC 的臉
+    const onNpc = p.npc && Math.hypot(p.npc[0] - p.x, p.npc[1] - p.z) < 0.8, lh = p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4);
+    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, onNpc ? Math.max(lh, (p.h || 1.55) + 1.6) : lh, p.z + (k === 'arena' ? 9 : onNpc ? 0 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
