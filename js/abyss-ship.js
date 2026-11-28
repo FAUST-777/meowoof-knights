@@ -20,7 +20,7 @@ Object.assign(D.PLACES, {
   abDusk: P('黃昏卿', 0, -1027.4, 2.3, { labelH: 3.4 }),
   abKatya: P('卡蒂雅', -21, -1018.4, 1.6),
   abKing: P('小黃', -19.2, -1017.9, 0.8, { labelH: 1.7 }),
-  abJohns: P('約翰斯', 15, -1006.6, 1.55),
+  abJohns: P('約翰斯', -16.9, -1018.4, 1.55), // 第 112 輪：跟卡蒂雅、小黃站在一起（武器商店）
   abGordis: P('歌迪斯', -8, -989, 1.7),
   abSam: P('山姆', -11.6, -988.4, 1.8),
   abHans: P('漢斯', -4.4, -988.4, 1.35),
@@ -138,10 +138,10 @@ function duskCanal() {
 }
 const TALK = {
   abDusk: ['🌒 黃昏卿', ['歡迎登艦。本次下潛的目標：探索未知的神秘克蘇魯深淵。', '導航資料已經從舊船繼承完畢……深淵底下有什麼，誰也不知道。這才有趣，不是嗎？', '準備好了就說一聲，鸚鵡螺號 II 隨時可以下潛。']],
-  abKatya: ['💎 卡蒂雅', ['……你是誰？', '（她把胸前的藍色墜子握得緊緊的。）', '小黃說你不是壞人，那我就相信你一次。深海裡的聲音……我好像聽得見。']],
+  abKatya: ['💎 卡蒂雅', ['……你是誰？', '（她把胸前的藍色墜子握得緊緊的。）', '小黃說你不是壞人，那我就相信你一次。船體、船頭、駕駛台、貨倉、引擎，需要什麼就跟我說。']],
   abKing: ['🦁 小黃', ['嗷嗚！', '（小獅子蹭了蹭你的腿，尾巴搖個不停。）']],
-  abJohns: ['🔧 約翰斯', ['嗨！我是約翰斯，這艘船的引擎是我跟大家一起修好的！', '你看那個大齒輪，每分鐘轉 77 圈！哪裡壞了交給我就對了。']],
-  abGordis: ['⚓ 歌迪斯', ['哈！你就是清空舊船的騎士？不錯嘛！我是這艘船的大副歌迪斯。', '在船上就要守船上的規矩──第一條：不准偷吃廚房的布丁！', '山姆、漢斯！還愣著幹嘛，去把魚雷擦亮！']],
+  abJohns: ['🔧 約翰斯', ['嗨！我是約翰斯，這艘船的引擎是我跟大家一起修好的！', '主炮、副炮、飛彈盒，我的武器工坊什麼都有。要不要看看？']],
+  abGordis: ['⚓ 歌迪斯', ['哈！你就是清空舊船的騎士？不錯嘛！我是這艘船的大副歌迪斯。', '想讓鸚鵡螺號變得更強？船的技能交給我來教。', '山姆、漢斯！還愣著幹嘛，去把魚雷擦亮！']],
   abSam: ['🕶 山姆', ['大副說什麼就是什麼。', '（山姆撥了撥頭髮，對著魚雷的倒影擺了個帥氣的姿勢。）']],
   abHans: ['🔩 漢斯', ['呼……這些魚雷好重喔。', '（漢斯推了推眼鏡。）不過吊臂的軌道我已經上好油了，保證順順的。']],
 };
@@ -152,12 +152,19 @@ NA.enter = id => {
   if (id === 'canalDusk') { if (NA.unlocked()) duskCanal(); return true; }
   if (id === 'abExit') { NA.leave(); return true; }
   if (id === 'abSquad' || id.startsWith('abSq_')) { squadTalk(id); return true; }
-  if (TALK[id]) { const [title, lines] = TALK[id], [icon, ...n] = title.split(' '); say(id, icon + ' ' + t(n.join(' ')), lines, id === 'abDusk' && G.AD ? close() + `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button>` : close()); return true; }
+  if (TALK[id]) { const [title, lines] = TALK[id], [icon, ...n] = title.split(' '); say(id, icon + ' ' + t(n.join(' ')), lines, close() + (G.AD && EXTRA[id] ? EXTRA[id]() : '')); return true; }
   return false;
+};
+// 第 112 輪：黃昏卿開始下潛、卡蒂雅賣船體與配件、約翰斯賣武器、歌迪斯打開鸚鵡螺技能
+const EXTRA = {
+  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button>`,
+  abKatya: () => `<button class="btn gold" data-na="shopParts">🛠 ${t('購買船體與配件')}</button>`,
+  abJohns: () => `<button class="btn gold" data-na="shopWpn">🔫 ${t('購買武器')}</button>`,
+  abGordis: () => `<button class="btn gold" data-na="skills">⚓ ${t('鸚鵡螺技能')}</button>`,
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;

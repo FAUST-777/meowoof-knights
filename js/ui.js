@@ -716,6 +716,7 @@ function story(i) {
 }
 
 // ── 設定 ─────────────────────────────────────────────────────────────
+UI.settings = () => settings(); // 第 112 輪：深淵下潛的 ⚙ 也打開同一個設定
 function settings() {
   const s = G.settings;
   modal(`<h2>⚙ ${t('設定')}</h2>

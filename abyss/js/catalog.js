@@ -994,3 +994,12 @@ export const parts = {
     "d": "把 Boss 核心的外殼磨成衝角。"
   }
 };
+
+// 貓狗騎士・深淵下潛新增：潛行者駕駛台兩款變化型、吊掛式貨倉（地球、海錨、NANS 燃料火箭）
+Object.assign(parts,{
+  b_stalker2:{slot:'bridge',n:'◆潛行者・夜梟駕駛台',sz:2,w:5,eva:4,acc:8,armor:1,cost:0,gift:1,craft:1,d:''},
+  b_stalker3:{slot:'bridge',n:'◆潛行者・鐵壁駕駛台',sz:2,w:6,eva:2,armor:3,repr:2,cost:0,gift:1,craft:1,d:''},
+  c_anchor:{slot:'cargo',n:'雙錨吊掛貨倉',w:14,cap:60,armor:2,cost:9800,d:''},
+  c_shuttle:{slot:'cargo',n:'NANS 太空梭燃料火箭',w:20,cap:80,thrust:60,cost:24000,d:''},
+  c_earth:{slot:'cargo',n:'★吊著地球的貨倉',w:30,cap:160,cost:0,gift:1,d:''},
+});

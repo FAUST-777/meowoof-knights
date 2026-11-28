@@ -13,11 +13,12 @@ const keys = new Set();
   if (Array.isArray(o)) { o.forEach(walk); return; }
   if (o && typeof o === 'object') Object.values(o).forEach(walk);
 })(G.D);
-for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
+for (const dir of ['js', 'abyss/js']) for (const f of fs.readdirSync(path.join(ROOT, dir))) { // 第 112 輪：深淵下潛（abyss/js）也掃
   if (!f.endsWith('.js') || f === 'bgm.js') continue;
-  const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+  const src = fs.readFileSync(path.join(ROOT, dir, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) { const s = m[1].replace(/\\n/g, '\n').replace(/\\'/g, "'"); if (CJK.test(s) && !s.includes('${')) keys.add(s); }
   for (const m of src.matchAll(/t\(\s*'((?:[^'\\\n]|\\.)*)'/g)) keys.add(m[1]);
+  if (dir !== 'js') for (const m of src.matchAll(/"n":\s*"([^"]*)"/g)) if (CJK.test(m[1])) keys.add(m[1]); // 零件名稱（JSON 雙引號）
 }
 const list = [...keys].filter(k => CJK.test(k)).sort();
 require(path.join(ROOT, 'lang/en.js'));

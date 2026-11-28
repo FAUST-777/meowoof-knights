@@ -6,10 +6,14 @@
 import { parts } from './catalog.js';
 const T = THREE;
 export const sample = {
-  hull:['h_haul','h_dart','h_old'], bow:['w_blunt','w_spike','w_drill'],
-  bridge:['b_cab','b_tac','b_cat'], cargo:['c_small','c_std','c_cold'],
-  engine:['e_ion','e_twin','e_sail'], main:['m_rail','m_gold','m_beam'],
-  gun:['g_pulse','g_laser','g_mini','g_cat','g_fab','g_hose'], missile:['s_swarm','s_spiral'],
+  hull:['h_haul','h_dart','h_old','h_std','h_eco','h_gold','h_mine','h_mech','h_scrap','h_judge','h_blade','h_wraith','h_bastion'],
+  bow:['w_blunt','w_spike','w_drill','w_reef','w_field','w_mutant','w_icebreak','w_shield','w_athena','w_core'],
+  bridge:['b_cab','b_tac','b_cat','b_chip','b_ai','b_octo','b_stalker','b_stalker2','b_stalker3'],
+  cargo:['c_small','c_std','c_cold','c_kitchen','c_mega','c_worm','c_xeno','c_anchor','c_shuttle','c_earth'],
+  engine:['e_ion','e_twin','e_sail','e_super','e_fusion','e_bone','e_tri','e_twin2','e_plasma'],
+  main:['m_rail','m_gold','m_beam','m_cat','m_neon','m_rail2','m_v','m_plasma','m_steam','m_snipe'],
+  gun:['g_pulse','g_laser','g_mini','g_cat','g_fab','g_hose','g_storm','g_huang','g_scrap','g_rail','g_twin','g_ghost'],
+  missile:['s_swarm','s_spiral','s_bio','s_drill','s_chick','s_nova','s_hive','s_xeno','s_fat','s_tri'],
 };
 export const starters = Object.fromEntries(Object.entries(sample).map(([slot,ids])=>[slot,ids[0]]));
 // 星際快遞的配色：槍鐵灰、深灰、近黑、鏽紅箍環、亮鉚釘；霓虹：青、紅、洋紅、琥珀
@@ -112,10 +116,19 @@ function mergeStatic(g){
 }
 
 // ── 船體 ─────────────────────────────────────────────────────────────
-function hull(g,i){
-  const width=[4.85,3.82,4.34][i], length=[13.4,14.65,13][i], radius=width/2;
+
+// ── 船體（13 款）：共用潛艇殼＋各款的特徵 ────────────────────────────────
+const HULLS={
+  h_haul:{w:4.85,l:13.4,c:'#4c5964'}, h_dart:{w:3.82,l:14.65,c:'#43535c'}, h_old:{w:4.34,l:13,c:'#535a5a',rust:1},
+  h_std:{w:4.4,l:13.6,c:'#505c66'}, h_gold:{w:4.5,l:13.8,c:'#4a4740',gold:1}, h_mine:{w:5.35,l:12.9,c:'#55504a',mine:1},
+  h_mech:{w:4.9,l:13.4,c:'#454c54',mech:1}, h_eco:{w:3.95,l:14.4,c:'#3c4a4e',eco:1}, h_judge:{w:5.1,l:14.2,c:'#4b5655',judge:1},
+  h_scrap:{w:4.5,l:13.4,c:'#5a5650',scrap:1}, h_blade:{w:4.05,l:15,c:'#4f5357',blade:1}, h_wraith:{w:4.2,l:14.8,c:'#3f3d4a',wraith:1},
+  h_bastion:{w:5.5,l:13.2,c:'#4d5258',bastion:1},
+};
+function hull(g,id){
+  const H=HULLS[id]||HULLS.h_haul, width=H.w, length=H.l, radius=width/2, i=Object.keys(HULLS).indexOf(id);
   const profile=[[-.5,.17],[-.48,.42],[-.44,.66],[-.38,.84],[-.30,.95],[-.20,.99],[-.08,1],[.08,1],[.2,.98],[.3,.92],[.38,.8],[.44,.64],[.48,.5],[.5,.37]];
-  const shell=geometry('submarine'+i,()=>{
+  const shell=geometry('submarine'+id,()=>{
     const vertices=[],triangles=[],facets=20;
     for(const [axial,section] of profile)for(let n=0;n<facets;n++){
       const angle=2*Math.PI*n/facets+(Math.round(axial*20)%2?Math.PI/facets*.35:0);
@@ -124,50 +137,44 @@ function hull(g,i){
     for(let row=0;row<profile.length-1;row++)for(let n=0;n<facets;n++){const a=row*facets+n,b=row*facets+(n+1)%facets;triangles.push(a,a+facets,b,b,a+facets,b+facets);}
     const shape=new T.BufferGeometry();shape.setAttribute('position',new T.Float32BufferAttribute(vertices,3));shape.setIndex(triangles);shape.computeVertexNormals();return shape;
   });
-  draw(g,shell,['#4c5964','#43535c','#535a5a'][i],0,0,0);
+  draw(g,shell,H.c,0,0,0);
+  const accentA=H.gold?brass:H.eco?'#7cff6a':H.wraith?magenta:H.blade||H.judge?red:cyan, accentB=H.gold?magenta:H.eco?cyan:red;
   tube(g,0,-0.32,-length*0.5,0.27,0.40,0.14,dark);
   tube(g,0,-0.32,length*0.5,0.68,0.52,0.16,dark);
-  // 環形接縫：粗的深色箍＋細的鏽紅箍
   for(const [z,section] of [[-.38,.86],[-.27,.985],[-.1,1],[.11,1],[.27,.94],[.41,.69]]){
-    const seam=torus(g,0,-0.32,z*length,1,0.035,dark);seam.scale.set(radius*section+.02,1.62*section+.02,1);
-    const s2=torus(g,0,-0.32,z*length+.14,1,0.014,warm);s2.scale.set(radius*section+.015,1.62*section+.015,1);
+    const seam=torus(g,0,-0.32,z*length,1,0.035,H.gold?brass:dark);seam.scale.set(radius*section+.02,1.62*section+.02,1);
+    const s2=torus(g,0,-0.32,z*length+.14,1,0.014,H.gold?'#e0c070':warm);s2.scale.set(radius*section+.015,1.62*section+.015,1);
   }
-  // 背部甲板：分段的甲板塊＋艙口＋兩側欄杆
   const deck=solid(g,0,1.03,-0.68,width*0.50,0.34,length*0.80,0.69,'#2e363e');deck.name='dorsal deck';
   for(let n=0;n<7;n++){
     const z=-length*.36+n*length*.1, w=width*.42*(n<2?.82+n*.08:1);
-    plate(g,0,1.18,z,w,.1,length*.085,metal,'#4a535c');
+    plate(g,0,1.18,z,w,.1,length*.085,H.scrap&&n%2?'#6a4a3a':metal,H.gold?'#8a7444':'#4a535c');
     if(n%3===1){tube(g,0,1.27,z,.22,.24,.06,dark,'y',8);tube(g,0,1.3,z,.15,.15,.03,steel,'y',8);}
   }
   for(const side of [-1,1]){
     for(let n=0;n<9;n++)box(g,side*width*.24,1.36,-length*.34+n*length*.085,.035,.22,.035,bolt);
-    box(g,side*width*.24,1.47,-length*.0,.03,.03,length*.7,bolt);
+    box(g,side*width*.24,1.47,0,.03,.03,length*.7,bolt);
   }
-  // 兩舷：上排厚裝甲板（內嵌面板、霓虹縫）、下排壓載艙鼓包、管線、舷窗
   for(const side of [-1,1]){
     const edge=side*radius;
     for(let n=0;n<6;n++){
       const z=-3.78+n*1.39;
-      const pl=solid(g,edge*0.91,0.08,z,.46,.66,1.22,0.82,metal);pl.rotation.z=side*-0.31;
-      const inset=solid(g,edge*0.965,0.1,z,.08,.5,.9,0.85,steel);inset.rotation.z=side*-0.31;
-      neon(g,edge*0.985,0.36,z-.39,0.035,0.1,0.2,n%2?cyan:red);
+      const pl=solid(g,edge*0.91,0.08,z,.46,.66,1.22,0.82,H.scrap?['#5c6670','#6a4a3a','#4a5a4a'][n%3]:metal);pl.rotation.z=side*-0.31;
+      const inset=solid(g,edge*0.965,0.1,z,.08,.5,.9,0.85,H.gold?'#9a8048':steel);inset.rotation.z=side*-0.31;
+      neon(g,edge*0.985,0.36,z-.39,0.035,0.1,0.2,n%2?accentA:accentB);
       box(g,edge*0.91,-0.34,z+.14,0.12,0.07,0.48,'#1b2a30');
       vents(g,edge*.86,.52,z+.3,.18,.36,4,steel,'z');
-      box(g,edge*.99,-.05,z-.1,.04,.12,.12,amber,true); // 舷窗
+      box(g,edge*.99,-.05,z-.1,.04,.12,.12,H.gold?magenta:amber,true);
     }
-    // 壓載艙鼓包
-    const ball=tube(g,edge*.86,-.75,-.2,.32,.32,length*.62,'#2a3238','z',8);ball.userData.keep=false;
+    tube(g,edge*.86,-.75,-.2,.32,.32,length*.62,'#2a3238','z',8);
     for(let n=0;n<5;n++)tube(g,edge*.86,-.75,-length*.26+n*length*.13,.36,.36,.12,dark,'z',8);
-    tube(g,edge*.86,-.75,-.2-length*.31,.0,.32,.4,'#2a3238','z',8).rotation.x=Math.PI/2;
-    // 外露管線（兩條，有管夾）
-    pipe(g,[[edge*.97,.28,-length*.36],[edge*1.0,.22,-length*.1],[edge*1.0,.22,length*.15],[edge*.93,.3,length*.36]],.055,warm,5);
+    pipe(g,[[edge*.97,.28,-length*.36],[edge*1.0,.22,-length*.1],[edge*1.0,.22,length*.15],[edge*.93,.3,length*.36]],.055,H.judge?red:warm,5);
     pipe(g,[[edge*.95,.0,-length*.3],[edge*.99,-.08,0],[edge*.93,.02,length*.33]],.04,'#4a535c',4);
     const fin=solid(g,side*(radius+0.47),-0.52,length*0.325,1.86,0.22,2.86,0.21,'#33424a');fin.rotation.y=side*0.48;
-    neon(g,side*(radius+0.95),-0.44,length*0.36,.3,.05,.6,side<0?red:cyan);
+    neon(g,side*(radius+0.95),-0.44,length*0.36,.3,.05,.6,side<0?accentB:accentA);
     const forePlane=solid(g,side*(radius*0.8),-0.65,-length*0.31,1.92,0.18,1.30,0.47,'#33424a');forePlane.rotation.y=side*-0.29;
-    box(g,side*(radius*.8+.55),-0.62,-length*.31,.5,.03,.08,side<0?red:cyan,true);
+    box(g,side*(radius*.8+.55),-0.62,-length*.31,.5,.03,.08,side<0?accentB:accentA,true);
   }
-  // 沿船殼曲面鋪滿多排斜切裝甲板（避開兩舷副炮那一帶），每塊長短不一，有的帶霓虹縫或格柵
   const secAt=z=>{for(let k=1;k<profile.length;k++){const [a0,s0]=profile[k-1],[a1,s1]=profile[k];if(z>=a0&&z<=a1)return s0+(s1-s0)*(z-a0)/(a1-a0);}return .4;};
   let seed=7+i*13;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
   for(const side of [-1,1])for(const a of [0.42,0.78,2.12,2.48]){
@@ -176,36 +183,67 @@ function hull(g,i){
       const len=.55+rnd()*.7, zc=z+len/2, sec=secAt(zc/length)*1.015;
       const nx=Math.sin(a)/radius, ny=Math.cos(a)/1.62, nl=Math.hypot(nx,ny);
       const px=side*Math.sin(a)*radius*sec, py=Math.cos(a)*1.62*sec-.32;
-      const pl=chamfer(g,px+side*nx/nl*.03,py+ny/nl*.03,zc,.62,.07,len-.06,rnd()<.25?steel:'#3e4751',.3);
+      const col=H.scrap?['#4a4f55','#6a4a3a','#5a5a48','#3e4751'][Math.floor(rnd()*4)]:H.gold&&rnd()<.3?'#8a7444':rnd()<.25?steel:'#3e4751';
+      const pl=chamfer(g,px+side*nx/nl*.03,py+ny/nl*.03,zc,.62,.07,len-.06,col,.3);
       pl.rotation.z=Math.atan2(-side*nx,ny);
       const r2=rnd();
-      if(r2<.18)neon(g,px+side*nx/nl*.08,py+ny/nl*.08,zc,.04,.03,len*.5,a<1?cyan:red).rotation.z=pl.rotation.z;
+      if(r2<.18)neon(g,px+side*nx/nl*.08,py+ny/nl*.08,zc,.04,.03,len*.5,a<1?accentA:accentB).rotation.z=pl.rotation.z;
       else if(r2<.32){const v=box(g,px+side*nx/nl*.075,py+ny/nl*.075,zc,.36,.02,len*.5,black);v.rotation.z=pl.rotation.z;}
       z+=len;
     }
   }
-  // 下半部的肋板（一圈一圈凸起的框）
   for(let n=0;n<9;n++){const z=-length*.36+n*length*.09, sec=secAt(z/length);for(const side of [-1,1]){const rib=chamfer(g,side*radius*sec*.98,-.95*sec-.1,z,.12,.5,.1,dark,.3);rib.rotation.z=side*.55;}}
-  // 龍骨：長條斜切塊＋燈＋聲納罩
   chamfer(g,0,-1.98,-.3,.55,.32,length*.62,dark,.3);
-  for(let n=0;n<6;n++)box(g,0,-2.15,-length*.26+n*length*.1,.12,.05,.25,n%2?cyan:amber,true);
+  for(let n=0;n<6;n++)box(g,0,-2.15,-length*.26+n*length*.1,.12,.05,.25,n%2?accentA:amber,true);
   const sonar=draw(g,geometry('dome',()=>new T.SphereGeometry(.42,10,6,0,Math.PI*2,0,Math.PI/2)),steel,0,-1.85,-length*.36);sonar.rotation.x=Math.PI;
-  // 警示斑馬紋（船頭、船尾）
   for(const z of [-length*.43,length*.4]){const h=box(g,0,.95,z,width*.36,.05,.35,hazard());h.userData.keep=true;}
-  // 艦尾垂直舵
   const tail=solid(g,0,0.68,length*0.423,0.29,2.17,1.38,0.45,dark);tail.rotation.x=-0.24;
-  neon(g,0,1.78,length*0.459,0.16,0.068,.50,red);
+  neon(g,0,1.78,length*0.459,0.16,0.068,.50,accentB);
   for(const y of [.4,.8,1.2])box(g,0,y,length*.43,.33,.04,.6,steel);
   bolts(g,radius*0.36,1.22,[-3.3,-1.7,-0.1,1.5,3.0]);
-  // 船頭感測器群
   for(const [x,h] of [[-.5,.5],[.45,.8],[.1,.35]]){tube(g,x,1.5+h/2,-length*.3,.03,.04,h,bolt,'y',6);box(g,x,1.5+h,-length*.3,.09,.09,.09,x>0?red:cyan,true);}
+  // ── 各款特徵 ──
+  if(H.gold){ // 鍍金：金色拱窗、金色飾帶、背部金尖頂
+    for(const side of [-1,1])for(let n=0;n<5;n++){const z=-length*.28+n*length*.12;chamfer(g,side*radius*.98,.55,z,.08,.5,.32,brass,.4);box(g,side*radius*1.0,.5,z,.05,.34,.18,magenta,true);}
+    for(const z of [-length*.2,length*.05,length*.28])tube(g,0,1.55,z,0,.18,.6,brass,'y',6);
+  }
+  if(H.mine){ // 礦工：兩側礦石斗、厚夾板、警示條
+    for(const side of [-1,1]){
+      for(const z of [-length*.18,length*.12]){chamfer(g,side*(radius+.35),-.2,z,.7,1.0,2.2,'#3c3a36',.25);box(g,side*(radius+.72),-.2,z,.04,.7,1.6,hazard()).userData.keep=true;for(let k=0;k<3;k++)draw(g,geometry('ore',()=>new T.DodecahedronGeometry(.22,0)),k%2?'#8a6a3a':'#4dffd2',side*(radius+.35),.38,z-.5+k*.5,k===1);}
+    }
+  }
+  if(H.mech||H.bastion){ // 裝甲：一層又一層的厚裝甲塊
+    for(const side of [-1,1])for(let n=0;n<4;n++){const z=-length*.27+n*length*.17;chamfer(g,side*(radius*.97),.25,z,.3,.9,length*.13,H.bastion?'#5a5e64':'#4a525a',.25);neon(g,side*(radius*1.08),.4,z,.03,.06,.5,red);}
+  }
+  if(H.bastion){ // 堡壘：背上城垛
+    for(let n=0;n<5;n++){const z=-length*.3+n*length*.15;for(const side of [-1,1])chamfer(g,side*width*.26,1.42,z,.36,.36,.5,'#5a5e64',.3);}
+  }
+  if(H.eco){ // 碳纖維：背上兩道綠色導流鰭
+    for(const side of [-1,1]){const f=solid(g,side*width*.18,1.5,length*.05,.08,.5,length*.5,.3,'#2a3438');neon(g,side*width*.18,1.76,length*.05,.03,.03,length*.4,'#7cff6a');}
+  }
+  if(H.judge){ // 審判者：纏繞全身的紅色粗管線
+    for(const side of [-1,1]){pipe(g,[[side*radius*.8,.9,-length*.4],[side*radius*1.05,.3,-length*.2],[side*radius*.95,.9,0],[side*radius*1.05,.2,length*.2],[side*radius*.8,.8,length*.38]],.11,'#8a2a3a',6);}
+  }
+  if(H.blade||H.wraith){ // 赤刃／幽翼：兩側往後掠的刀翼
+    for(const side of [-1,1]){
+      const wing=solid(g,side*(radius+1.1),.1,length*.05,H.wraith?2.6:1.6,.12,length*.45,.15,H.wraith?'#3a3646':'#5a5e62');wing.rotation.y=side*(H.wraith?.35:.18);
+      neon(g,side*(radius+1.5),.18,length*.05,.04,.04,length*.32,H.wraith?magenta:red).rotation.y=side*(H.wraith?.35:.18);
+    }
+  }
+  if(H.rust)for(let n=0;n<8;n++)box(g,(n%2?1:-1)*radius*.7,.6+n%3*.15,-length*.35+n*length*.09,.3,.02,.3,'#6a3a2a');
   return {width,length};
 }
-// ── 船頭 ─────────────────────────────────────────────────────────────
-function bow(g,i){
-  solid(g,0,-0.01,0.22,1.93,0.62,1.05,0.67,dark);
-  for(const s of [-1,1])vents(g,s*.62,.25,.3,.2,.5,3,metal,'z');
-  if(i===0){ // 重型撞角：層疊斜切裝甲、液壓桿、牛角、紅燈
+// ── 船頭（10 款）：前三款是機械衝角，後面幾款是星際快遞的雕像船首 ──────────────
+const stone='#8d8a84', stoneD='#5e5b57', bone='#d8d2c0';
+function chevron(g){ // 雕像船首後面的「＞」形接座＋霓虹
+  for(const s of [-1,1]){const arm=chamfer(g,s*.5,.0,.15,.32,.5,1.1,dark,.25);arm.rotation.y=s*.5;neon(g,s*.62,.2,.05,.03,.05,.4,red);}
+  chamfer(g,0,0,.45,1.3,.55,.4,metal,.2);vents(g,0,.3,.45,.6,.3,3,steel,'z');
+}
+function bow(g,id){
+  const k=['w_blunt','w_spike','w_drill'].indexOf(id);
+  if(k>=0||id==='w_core')solid(g,0,-0.01,0.22,1.93,0.62,1.05,0.67,dark);
+  if(k>=0||id==='w_core')for(const s of [-1,1])vents(g,s*.62,.25,.3,.2,.5,3,metal,'z');
+  if(k===0){
     chamfer(g,0,0.29,-0.5,1.35,0.83,1.56,'#4b4a46',.25);
     plate(g,0,.72,-.45,1.05,.08,1.2,metal,'#5a5852');
     chamfer(g,0,-0.1,-1.18,0.78,0.47,0.87,steel,.3);
@@ -216,205 +254,363 @@ function bow(g,i){
       tube(g,s*.48,0,-.6,.05,.05,.9,bolt,'z',6);tube(g,s*.48,0,-.2,.09,.09,.3,dark,'z',6);
       box(g,s*.69,.3,-.5,.05,.4,1.1,hazard()).userData.keep=true;
     }
-  }else if(i===1){ // 長矛衝角：多片刀刃＋青色凹槽
+  }else if(k===1||id==='w_core'){
     solid(g,0,0.06,-0.93,1.57,0.53,2.47,0.035,steel);
     solid(g,0,0.06,-1.25,.5,.25,2.2,.02,'#7d868f');
     for(const s of [-1,1]){
       const pl=solid(g,s*0.45,0.27,-0.92,0.39,0.17,1.83,0.05,metal);pl.rotation.y=s*0.24;
-      neon(g,s*0.35,0.33,-0.55,0.06,0.04,0.72,cyan);
+      neon(g,s*0.35,0.33,-0.55,0.06,0.04,0.72,id==='w_core'?magenta:cyan);
       const blade=solid(g,s*.55,-.12,-.75,.28,.1,1.3,.05,'#6d7680');blade.rotation.y=s*.4;
     }
     for(let n=0;n<4;n++)box(g,0,.36,-.2-n*.3,.3-n*.05,.04,.08,bolt);
-  }else{ // 鑽頭：分段錐體＋螺旋刃＋霓虹環
-    for(let k=0;k<5;k++){
-      const r=0.74-k*0.126;
-      tube(g,0,0.15,-k*0.27-0.26,r*0.92,r,0.32,k%2?warm:steel,'z',8);
-      tube(g,0,0.15,-k*0.27-0.37,r*0.91,r*0.91,0.043,red,'z',8,k%2===0);
+    if(id==='w_core'){ // 核心衝角：中間一顆發光核心＋護籠
+      draw(g,geometry('core',()=>new T.IcosahedronGeometry(.36,1)),magenta,0,.35,-.35,true);
+      for(let n=0;n<6;n++){const a=n/6*Math.PI*2;tube(g,Math.cos(a)*.42,.35+Math.sin(a)*.42,-.35,.03,.03,.7,steel,'z',5);}
     }
+  }else if(k===2){
+    for(let j=0;j<5;j++){const r=0.74-j*0.126;tube(g,0,0.15,-j*0.27-0.26,r*0.92,r,0.32,j%2?warm:steel,'z',8);tube(g,0,0.15,-j*0.27-0.37,r*0.91,r*0.91,0.043,red,'z',8,j%2===0);}
     tube(g,0,0.15,-1.76,0,0.22,0.55,steel,'z',8);
     const pts=[];for(let a=0;a<=28;a++){const t=a/28,r=.78-.62*t;pts.push([Math.cos(t*Math.PI*7)*r,.15+Math.sin(t*Math.PI*7)*r,-.2-t*1.55]);}
     pipe(g,pts,.035,'#9aa1a8',0);
     for(const s of [-1,1])tube(g,s*.85,.15,.1,.12,.12,.5,dark,'z',8);
+  }else if(id==='w_icebreak'){ // 骷髏船首：頭蓋骨、紅色眼窩、牙齒
+    chevron(g);
+    const sk=draw(g,geometry('skull',()=>new T.IcosahedronGeometry(.75,1)),bone,0,.25,-.55);sk.scale.set(1,.95,1.1);
+    chamfer(g,0,-.3,-.75,.9,.35,.7,bone,.3);
+    for(const s of [-1,1]){draw(g,geometry('eye',()=>new T.SphereGeometry(.17,8,6)),black,s*.28,.32,-1.12);draw(g,geometry('eyeG',()=>new T.SphereGeometry(.08,6,4)),red,s*.28,.32,-1.2,true);}
+    tube(g,0,.05,-1.25,.0,.1,.18,black,'z',4);
+    for(let n=0;n<6;n++)box(g,-.3+n*.12,-.32,-1.12,.08,.16,.08,'#efe9d8');
+    for(const s of [-1,1])draw(g,geometry('crack',()=>new T.BoxGeometry(.03,.4,.03)),black,s*.15,.7,-.95).rotation.z=s*.5;
+  }else if(id==='w_mutant'){ // 龍頭船首：長吻、角、紅色喉嚨
+    chevron(g);
+    const head=solid(g,0,.15,-.7,.95,.75,1.3,.55,'#4a4c50');
+    const snout=solid(g,0,.05,-1.5,.6,.45,.9,.3,'#55585c');
+    solid(g,0,-.2,-1.25,.6,.18,1.0,.35,'#3c3e42');
+    neon(g,0,-.12,-1.2,.45,.06,.8,red);
+    for(const s of [-1,1]){
+      draw(g,geometry('deye',()=>new T.OctahedronGeometry(.1,0)),red,s*.32,.45,-.95,true);
+      for(let n=0;n<3;n++){const h=tube(g,s*(.3+n*.08),.6+n*.05,-.4+n*.3,.0,.1,.7-n*.15,bone,'y',5);h.rotation.x=-.9;h.rotation.z=-s*.4;}
+      for(let n=0;n<4;n++)tube(g,s*.24,-.08,-1.15-n*.18,.0,.04,.16,'#efe9d8','y',4).rotation.x=Math.PI;
+    }
+  }else if(id==='w_reef'){ // 鷹頭船首：彎喙、羽毛、青色眼睛
+    chevron(g);
+    const head=draw(g,geometry('eagle',()=>new T.IcosahedronGeometry(.6,1)),stone,0,.25,-.6);head.scale.set(.9,.9,1.2);
+    const beak=tube(g,0,.15,-1.25,.0,.2,.6,'#c8a868','z',6);beak.rotation.x=Math.PI/2+.4;
+    tube(g,0,0,-1.3,.0,.1,.25,'#a88848','z',5).rotation.x=Math.PI/2+1.2;
+    for(const s of [-1,1]){draw(g,geometry('reye',()=>new T.SphereGeometry(.08,6,4)),cyan,s*.3,.38,-.95,true);for(let n=0;n<5;n++){const f=solid(g,s*(.35+n*.05),.3+n*.08,-.2+n*.12,.12,.08,.7,.2,n%2?stone:stoneD);f.rotation.y=s*(.5+n*.08);f.rotation.x=-.3;}}
+  }else if(id==='w_field'){ // 女神胸像：頭、桂冠、兩片翅膀
+    chevron(g);
+    draw(g,geometry('head',()=>new T.SphereGeometry(.42,10,8)),stone,0,.5,-.95);
+    solid(g,0,.0,-.8,.7,.6,.6,.6,stone);
+    torus(g,0,.72,-.95,.38,.05,'#c8a868').rotation.x=Math.PI/2;
+    for(let n=0;n<6;n++){const a=n/6*Math.PI*2;draw(g,geometry('leaf',()=>new T.OctahedronGeometry(.07,0)),'#d8b878',Math.cos(a)*.38,.72,-.95+Math.sin(a)*.38);}
+    for(const s of [-1,1])for(let n=0;n<4;n++){const f=solid(g,s*(.45+n*.18),.35+n*.12,-.35+n*.1,.16,.06,1.1-n*.15,.3,n%2?stone:stoneD);f.rotation.y=s*(.9+n*.1);f.rotation.z=s*.4;}
+  }else if(id==='w_athena'){ // 雅典娜：有翅膀的女神像、往前伸的劍
+    chevron(g);
+    solid(g,0,.1,-.6,.45,.9,.4,.6,'#c9c6c0');draw(g,geometry('ahead',()=>new T.SphereGeometry(.18,8,6)),'#d6d3cd',0,.7,-.65);
+    for(const s of [-1,1])for(let n=0;n<4;n++){const f=solid(g,s*(.3+n*.2),.5+n*.15,-.3+n*.08,.14,.05,1.0-n*.1,.25,'#d6d3cd');f.rotation.y=s*(1.1+n*.1);f.rotation.z=s*.6;}
+    const arm=tube(g,.15,.55,-1.0,.04,.05,.6,'#c9c6c0','z',5);
+    tube(g,.15,.55,-1.75,.0,.04,1.0,'#dfe6ee','z',4);box(g,.15,.55,-1.28,.22,.04,.04,brass);
+    neon(g,0,-.1,-.45,.3,.04,.04,red);
+  }else if(id==='w_shield'){ // 紋章盾：紅底、交叉雙劍、金屬框
+    chevron(g);
+    const sh=chamfer(g,0,.2,-.85,1.35,1.55,.16,'#8a1f22',.35);
+    chamfer(g,0,.2,-.78,1.5,1.7,.08,'#6d7680',.35);
+    for(const s of [-1,1]){const sw=box(g,0,.2,-.95,.08,1.3,.04,'#dfe6ee');sw.rotation.z=s*.6;box(g,s*.38,-.28,-.95,.25,.06,.05,brass).rotation.z=s*.6;}
+    for(const [x,y] of [[-.55,.85],[.55,.85],[-.55,-.4],[.55,-.4],[0,1.0]])box(g,x,y,-.95,.08,.08,.04,bolt);
   }
 }
-// ── 駕駛台 ───────────────────────────────────────────────────────────
-function bridge(g,i){
-  const width=[1.73,2.06,2.07][i], tint=[red,'#86e8ff',cyan][i];
+// ── 駕駛台（9 款）────────────────────────────────────────────────────
+function stalker(g,v){ // 潛行者：上窄下寬的梯形塔、鉚釘鐵板、紅色斜縫、頂上天線鰭
+  const w=v===2?1.9:1.6, d=v===2?1.7:1.5, tint=v===1?cyan:red;
+  solid(g,0,.45,.05,w,.95,d,.62,'#2e3238');
+  for(const s of [-1,1]){
+    const side=solid(g,s*w*.36,.45,.05,.14,.92,d*.92,.6,'#3a3f46');side.rotation.z=s*.22;
+    for(let n=0;n<3;n++){const sl=box(g,s*w*.43-s*n*.03,.38+n*.17,-.05-n*.08,.03,.06,.5,tint,true);sl.rotation.z=s*.22;sl.rotation.x=.35;sl.userData.paintRole='glass';}
+    for(let n=0;n<4;n++)box(g,s*w*.44,.12+n*.22,.5,.04,.04,.04,bolt);
+  }
+  plate(g,0,.94,.05,w*.55,.06,d*.55,'#3a3f46','#4a5058');
+  for(const z of [-.5,0,.5])box(g,0,.45,z,w*.98,.03,.03,black);
+  const fin=solid(g,.12,1.5,.1,.12,1.1,.32,.4,'#3a3f46');fin.rotation.z=-.15;
+  tube(g,-.3,1.12,.2,.05,.06,.35,dark,'y',6);box(g,-.3,1.32,.2,.16,.1,.1,dark);
+  box(g,.12,2.06,.1,.05,.05,.05,red,true);
+  if(v===1){for(const s of [-1,1]){const f=solid(g,s*.35,1.35,.25,.08,.7,.25,.4,'#3a3f46');f.rotation.z=s*.25;}neon(g,0,.75,-.72,w*.6,.05,.03,cyan);}
+  if(v===2){chamfer(g,0,.6,-.78,w*.8,.3,.12,'#22262c',.3);for(let n=0;n<4;n++)box(g,-.45+n*.3,.62,-.85,.2,.05,.02,red,true);for(const s of [-1,1])tube(g,s*.75,.95,-.2,.06,.08,.5,dark,'z',6);}
+  for(const s of [-1,1])pipe(g,[[s*w*.42,.05,.55],[s*w*.5,.4,.65],[s*w*.4,.8,.55]],.03,warm,1);
+}
+function bridge(g,id){
+  const k=['b_cab','b_tac','b_cat'].indexOf(id);
+  if(id==='b_stalker')return stalker(g,0);
+  if(id==='b_stalker2')return stalker(g,1);
+  if(id==='b_stalker3')return stalker(g,2);
+  if(id==='b_chip'){ // 晶片中控：方塊塔＋洋紅燈、斜面紫色玻璃、晶片針腳
+    chamfer(g,-.3,.55,.25,.9,1.1,1.1,'#3a3e44',.2);chamfer(g,.25,.35,-.25,1.3,.7,1.0,'#33373d',.2);
+    const gl=box(g,.25,.62,-.78,1.1,.3,.05,'#b57bff',true);gl.rotation.x=-.5;gl.userData.paintRole='glass';
+    for(let n=0;n<3;n++)box(g,-.76,.45+n*.2,.25,.04,.1,.3,magenta,true);
+    for(let n=0;n<7;n++)for(const s of [-1,1])box(g,.25+s*.68,.05,-.65+n*.2,.08,.1,.05,brass);
+    neon(g,.25,.18,-.78,.6,.05,.03,magenta);tube(g,-.3,1.35,.3,.02,.03,.5,bolt,'y',5);
+    return;
+  }
+  if(id==='b_ai'){ // AI 中控：低矮流線殼、中間一顆紅色眼睛
+    solid(g,0,.4,0,1.9,.8,1.6,.75,'#33373d');solid(g,0,.86,.15,1.3,.3,1.1,.7,'#3e434a');
+    tube(g,0,.45,-.82,.28,.28,.1,dark,'z',12);draw(g,geometry('aieye',()=>new T.SphereGeometry(.2,10,8)),red,0,.45,-.85,true);
+    for(const s of [-1,1]){neon(g,s*.6,.45,-.8,.3,.04,.03,red);for(let n=0;n<3;n++)box(g,s*.55,.15,-.4+n*.15,.25,.18,.04,black);}
+    pipe(g,[[-.5,.7,.3],[0,.95,.4],[.5,.7,.3]],.04,'#6a3a3a',2);return;
+  }
+  if(id==='b_octo'){ // 八爪全景：大片青色弧形玻璃
+    solid(g,0,.25,0,2.1,.5,1.7,.85,'#33373d');
+    const dome=draw(g,geometry('odome',()=>new T.SphereGeometry(.85,12,6,0,Math.PI*2,0,Math.PI/2)),'#2fd6e8',0,.5,-.1,true);dome.scale.set(1.1,.6,1);dome.userData.paintRole='glass';
+    for(let n=0;n<8;n++){const a=n/8*Math.PI*2;box(g,Math.cos(a)*.93,.55,-.1+Math.sin(a)*.85,.06,.5,.06,dark).rotation.y=-a;}
+    chamfer(g,0,.95,.6,.8,.25,.4,'#3e434a',.3);neon(g,0,.12,-.85,.6,.04,.03,cyan);
+    for(const s of [-1,1])chamfer(g,s*.95,.4,.6,.25,.5,.5,'#3e434a',.3);return;
+  }
+  const width=[1.73,2.06,2.07][k], tint=[red,'#86e8ff',cyan][k];
   solid(g,0,0.22,0,width,0.52,1.58,0.82,dark);
-  solid(g,0,0.61,0.03,width*0.87,0.58,1.38,i===2?0.65:0.82,metal);
+  solid(g,0,0.61,0.03,width*0.87,0.58,1.38,k===2?0.65:0.82,metal);
   solid(g,0,0.92,0.2,width*0.8,0.18,0.97,0.75,steel);
   plate(g,0,1.03,.24,width*.62,.06,.7,metal,'#58626b');
-  for(const col of [-1,0,1]){
-    const w=box(g,col*0.46,0.69,-0.64,0.35,i===2?0.34:0.15,0.055,tint,true);w.userData.paintRole='glass';w.rotation.x=i===2?-0.42:-0.26;
-    box(g,col*.46,.69+(i===2?.19:.1),-.66,.39,.035,.07,dark);
-  }
+  for(const col of [-1,0,1]){const w=box(g,col*0.46,0.69,-0.64,0.35,k===2?0.34:0.15,0.055,tint,true);w.userData.paintRole='glass';w.rotation.x=k===2?-0.42:-0.26;box(g,col*.46,.69+(k===2?.19:.1),-.66,.39,.035,.07,dark);}
   for(const s of [-1,1]){
-    const pane=box(g,s*width*0.437,0.7,-0.09,0.045,i===2?0.32:0.105,0.72,tint,true);pane.userData.paintRole='glass';pane.rotation.y=s*0.11;
-    chamfer(g,s*0.61,0.26,0.54,0.49,0.25,0.42,black,.25);
-    vents(g,s*width*.42,.42,.45,.14,.4,4,steel,'z');
-    neon(g,s*width*.46,.18,-.2,.03,.04,.9,i===0?red:cyan);
-    pipe(g,[[s*width*.42,.2,.75],[s*width*.48,.5,.6],[s*width*.44,.85,.45]],.03,warm,1);
+    const pane=box(g,s*width*0.437,0.7,-0.09,0.045,k===2?0.32:0.105,0.72,tint,true);pane.userData.paintRole='glass';pane.rotation.y=s*0.11;
+    chamfer(g,s*0.61,0.26,0.54,0.49,0.25,0.42,black,.25);vents(g,s*width*.42,.42,.45,.14,.4,4,steel,'z');
+    neon(g,s*width*.46,.18,-.2,.03,.04,.9,k===0?red:cyan);pipe(g,[[s*width*.42,.2,.75],[s*width*.48,.5,.6],[s*width*.44,.85,.45]],.03,warm,1);
   }
-  for(const x of [-0.23,0.23])box(g,x,.70,-.68,.042,i===2?.40:.21,.045,steel);
-  // 天線群、雷達、探照燈
+  for(const x of [-0.23,0.23])box(g,x,.70,-.68,.042,k===2?.40:.21,.045,steel);
   tube(g,-.55,1.25,.35,.025,.035,.5,bolt,'y',6);box(g,-.55,1.52,.35,.07,.07,.07,red,true);
   const dish=draw(g,geometry('dish',()=>new T.SphereGeometry(.22,10,5,0,Math.PI*2,0,Math.PI/2.3)),steel,.42,1.2,.32);dish.rotation.x=-1.1;
   tube(g,.42,1.08,.36,.03,.03,.2,bolt,'y',6);
   for(const s of [-1,1]){tube(g,s*.35,1.05,-.3,.08,.1,.16,dark,'z',8);box(g,s*.35,1.05,-.39,.1,.1,.02,'#fff3cf',true);}
-  if(i===1){tube(g,-0.61,1.08,0.29,0.027,0.04,0.57,bolt,'y');chamfer(g,0.39,1.08,0.21,0.49,0.16,0.28,dark,.3);for(const x of [-.19,.19])box(g,x,1.11,-.06,.23,.16,.11,'#2f5a66');neon(g,0,1.18,.05,.5,.03,.05,cyan);}
-  if(i===2)for(const s of [-1,1]){tube(g,s*0.58,1.02,0.28,0.06,0.23,0.27,dark,'y',6);box(g,s*.58,1.16,.28,.3,.02,.3,magenta,true);}
-  if(i===0)for(const x of [-.32,.32])chamfer(g,x,.95,.31,.23,.075,.33,dark,.3);
+  if(k===1){tube(g,-0.61,1.08,0.29,0.027,0.04,0.57,bolt,'y');chamfer(g,0.39,1.08,0.21,0.49,0.16,0.28,dark,.3);for(const x of [-.19,.19])box(g,x,1.11,-.06,.23,.16,.11,'#2f5a66');neon(g,0,1.18,.05,.5,.03,.05,cyan);}
+  if(k===2)for(const s of [-1,1]){tube(g,s*0.58,1.02,0.28,0.06,0.23,0.27,dark,'y',6);box(g,s*.58,1.16,.28,.3,.02,.3,magenta,true);}
+  if(k===0)for(const x of [-.32,.32])chamfer(g,x,.95,.31,.23,.075,.33,dark,.3);
 }
-// ── 貨倉 ─────────────────────────────────────────────────────────────
-function cargo(g,i){
-  const color=[magenta,cyan,cyan][i], width=[1.83,2.27,2.12][i];
-  chamfer(g,0,0.28,0,width,0.83,1.83,i===2?'#2f4446':dark,.16);
+// ── 貨倉（10 款）：箱型貨倉＋吊掛式（地球、海錨、NANS 燃料火箭）───────────────
+function earthTex(){
+  const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');
+  x.fillStyle='#1d4f8a';x.fillRect(0,0,128,64);
+  let s=11;const r=()=>((s=(s*16807)%2147483647)/2147483647);
+  for(let n=0;n<14;n++){x.fillStyle=n%3?'#3f7a3a':'#8a7a4a';x.beginPath();x.ellipse(r()*128,10+r()*44,6+r()*16,4+r()*10,r()*3,0,Math.PI*2);x.fill();}
+  x.fillStyle='rgba(255,255,255,.55)';for(let n=0;n<18;n++){x.beginPath();x.ellipse(r()*128,r()*64,4+r()*12,1.5+r()*3,0,0,Math.PI*2);x.fill();}
+  x.fillStyle='#e8f2ff';x.fillRect(0,0,128,4);x.fillRect(0,60,128,4);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
+let earthMat=null;
+function chain(g,a,b,links=10){ // 鎖鏈：一節一節交錯的環
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),n=Math.max(4,Math.round(d.length()/.22));
+  for(let i=0;i<n;i++){
+    const p=A.clone().lerp(B,(i+.5)/n), l=draw(g,geometry('link',()=>new T.TorusGeometry(.09,.025,5,10)),'#8a9096',p.x,p.y,p.z);
+    l.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());l.rotateY(i%2?Math.PI/2:0);l.scale.set(1,1.6,1);
+  }
+}
+function anchor(g,x,y,z){ // 海錨：環、柄、橫桿、彎臂、錨爪
+  torus(g,x,y+1.05,z,.16,.04,'#5a6068').rotation.x=0;
+  tube(g,x,y+.4,z,.07,.07,1.3,'#4a5058','y',8);
+  tube(g,x,y+.85,z,.04,.04,.9,'#5a6068','x',6);
+  const arm=draw(g,geometry('aarm',()=>new T.TorusGeometry(.55,.07,6,14,Math.PI)),'#4a5058',x,y-.2,z);arm.rotation.z=Math.PI;
+  for(const s of [-1,1]){const f=tube(g,x+s*.55,y-.12,z,.0,.15,.35,'#5a6068','y',4);f.rotation.z=-s*.6;}
+}
+function cargo(g,id){
+  const k=['c_small','c_std','c_cold'].indexOf(id);
+  const hang=['c_earth','c_anchor','c_shuttle'].includes(id);
+  if(hang){ // 吊掛式：抵銷貨倉掛點的拉伸，用真實比例做
+    const sub=new T.Group();sub.scale.set(1/1.45,1/1.95,1/2.58);g.add(sub);
+    chamfer(sub,0,1.0,0,1.6,.3,2.4,dark,.2);neon(sub,0,.85,0,1.2,.04,.04,id==='c_earth'?cyan:amber);
+    for(const s of [-1,1])for(const t of [-1,1])tube(sub,s*.65,.8,t*.95,.08,.08,.2,steel,'y',6);
+    if(id==='c_earth'){
+      if(!earthMat)earthMat=new T.MeshStandardMaterial({map:earthTex(),roughness:.7,metalness:.05});
+      const e=new T.Mesh(geometry('earth',()=>new T.SphereGeometry(1.5,24,16)),earthMat);e.position.set(0,-1.6,0);e.userData.keep=true;sub.add(e);
+      torus(sub,0,-1.6,0,1.62,.03,'#9ad8ff').rotation.x=Math.PI/2+.3;
+      for(const [s,t] of [[-1,-1],[1,-1],[-1,1],[1,1]])chain(sub,[s*.65,.72,t*.95],[s*.6,-.4,t*.6]);
+    }else if(id==='c_anchor'){
+      for(const s of [-1,1]){chain(sub,[s*.65,.72,0],[s*.7,-.6,0]);anchor(sub,s*.7,-1.8,0);}
+    }else{ // NANS 太空梭外掛燃料箱＋兩支白色固體火箭
+      const tank=tube(sub,0,-.9,0,.75,.75,3.2,'#c8762f','z',16);
+      tube(sub,0,-.9,-1.85,.0,.75,.55,'#c8762f','z',16).rotation.x=Math.PI/2;
+      for(let n=0;n<4;n++)tube(sub,0,-.9,-1.2+n*.8,.77,.77,.05,'#9a5a20','z',16);
+      for(const s of [-1,1]){
+        tube(sub,s*1.0,-1.1,0,.32,.32,3.0,'#eef0f2','z',12);tube(sub,s*1.0,-1.1,-1.75,.0,.32,.5,'#eef0f2','z',12).rotation.x=Math.PI/2;
+        tube(sub,s*1.0,-1.1,1.6,.36,.42,.35,'#2b2f36','z',12);
+        for(const z of [-.9,.3,1.0])tube(sub,s*1.0,-1.1,z,.335,.335,.08,black,'z',12);
+        const fl=tube(sub,s*1.0,-1.1,2.15,.28,0,.8,'#ffd27a','z',8,true);fl.userData.paintRole='flame';
+        tube(sub,s*.5,-1.0,0,.05,.05,.5,steel,'x',5);
+        box(sub,s*1.33,-1.0,-.3,.02,.18,.7,'#1d3f8a');
+      }
+      for(const z of [-.9,.9])tube(sub,0,-.15,z,.06,.06,.6,steel,'y',6);
+    }
+    return;
+  }
+  if(id==='c_kitchen'){ // 中央廚房：黃銅箍、齒輪、管線、煙囪
+    chamfer(g,0,.28,0,2.0,.85,1.85,'#3a3530',.18);
+    for(const z of [-.5,.5]){box(g,0,.28,z,2.06,.9,.12,brass);}
+    for(const s of [-1,1]){const gear=torus(g,s*1.02,.3,-.15,.18,.05,brass);gear.rotation.y=Math.PI/2;for(let n=0;n<8;n++){const a=n/8*Math.PI*2;box(g,s*1.03,.3+Math.cos(a)*.22,-.15+Math.sin(a)*.22,.04,.07,.07,brass);}}
+    pipe(g,[[-.9,.5,-.8],[-.95,.75,-.3],[-.9,.75,.2],[-.6,.72,.5]],.06,'#b87a3a',2);
+    tube(g,.5,.95,.3,.12,.14,.5,'#4a4540','y',8);neon(g,.6,.4,-.94,.4,.06,.03,magenta);
+    vents(g,-.3,.71,.3,.5,.4,4,steel,'z');return;
+  }
+  if(id==='c_mega'){ // 巨型礦艙：三格大艙門、X 補強、青色燈
+    chamfer(g,0,.28,0,2.2,.9,2.1,dark,.15);
+    for(let n=0;n<3;n++){const z=-.68+n*.68;for(const s of [-1,1]){chamfer(g,s*1.1,.28,z,.06,.62,.55,'#3e474f',.2);const x1=box(g,s*1.13,.28,z,.03,.7,.05,steel);x1.rotation.x=.85;const x2=box(g,s*1.13,.28,z,.03,.7,.05,steel);x2.rotation.x=-.85;neon(g,s*1.13,.62,z,.03,.04,.2,cyan);}}
+    plate(g,0,.72,0,2.0,.06,2.0,metal,'#4f5961');return;
+  }
+  if(id==='c_worm'){ // 晶噬巨蠕蟲礦艙：十字徽記、紅燈、分節
+    chamfer(g,0,.28,0,2.0,.85,1.9,'#2f3634',.18);
+    for(const z of [-.65,0,.65])chamfer(g,0,.28,z,2.08,.9,.12,'#3a4240',.25);
+    for(const s of [-1,1]){box(g,s*1.03,.3,0,.03,.5,.08,'#7a8a80');box(g,s*1.03,.3,0,.03,.08,.5,'#7a8a80');torus(g,s*1.03,.3,0,.15,.03,'#7a8a80').rotation.y=Math.PI/2;neon(g,s*1.03,.3,-.85,.03,.15,.05,red);}
+    for(let n=0;n<4;n++)draw(g,geometry('crys',()=>new T.OctahedronGeometry(.16,0)),'#b57bff',-.6+n*.4,.78,(n%2-.5)*.6,true);return;
+  }
+  if(id==='c_xeno'){ // 異形晶體冷凍艙：玻璃槽裡的綠色晶體
+    chamfer(g,0,.05,0,2.0,.3,1.9,dark,.2);chamfer(g,0,.75,0,2.0,.2,1.9,dark,.2);
+    const glass=box(g,0,.4,0,1.8,.5,1.7,'#2fe6a0',true);glass.userData.paintRole='glass';glass.material=new T.MeshStandardMaterial({color:'#3fffb0',transparent:true,opacity:.35,emissive:'#1fae70',emissiveIntensity:.6});
+    for(let n=0;n<5;n++)draw(g,geometry('xc'+n,()=>new T.OctahedronGeometry(.14+n*.03,0)),'#7cff6a',-.6+n*.3,.35+(n%2)*.1,(n%3-1)*.4,true);
+    for(const s of [-1,1])for(const t of [-1,1])tube(g,s*.92,.4,t*.88,.05,.05,.5,steel,'y',6);return;
+  }
+  const color=[magenta,cyan,cyan][k], width=[1.83,2.27,2.12][k];
+  chamfer(g,0,0.28,0,width,0.83,1.83,k===2?'#2f4446':dark,.16);
   plate(g,0,0.66,0,width*.92,.08,1.72,metal,'#4f5961');
   for(const side of [-1,1]){
     for(const z of [-0.68,0.61])chamfer(g,side*width*0.395,0.33,z,0.25,0.76,0.24,steel,.3);
-    for(const z of [-0.54,0,0.54]){
-      box(g,side*width*0.504,0.37,z,0.035,i===2?0.43:0.20,0.424,i===2?'#347c86':metal,i===2);
-      neon(g,side*width*0.53,0.55,z+0.05,0.03,0.08,0.11,color);
-      box(g,side*width*.505,.12,z,.04,.12,.38,hazard()).userData.keep=true;
-    }
+    for(const z of [-0.54,0,0.54]){box(g,side*width*0.504,0.37,z,0.035,k===2?0.43:0.20,0.424,k===2?'#347c86':metal,k===2);neon(g,side*width*0.53,0.55,z+0.05,0.03,0.08,0.11,color);box(g,side*width*.505,.12,z,.04,.12,.38,hazard()).userData.keep=true;}
     box(g,side*width*.33,.72,0,.10,.092,1.74,steel);
-    if(i===0)for(const angle of [-.55,.55]){const b=box(g,side*width*.51,.38,.01,.043,.066,.53,steel);b.rotation.x=angle;}
-    if(i===2)for(const z of [-.54,0,.54])neon(g,side*width*.525,.2,z,.03,.05,.3,cyan);
-    for(let n=0;n<4;n++)box(g,side*width*.52,.1+n*.17,.8,.04,.03,.18,bolt); // 爬梯
+    if(k===0)for(const angle of [-.55,.55]){const b=box(g,side*width*.51,.38,.01,.043,.066,.53,steel);b.rotation.x=angle;}
+    if(k===2)for(const z of [-.54,0,.54])neon(g,side*width*.525,.2,z,.03,.05,.3,cyan);
+    for(let n=0;n<4;n++)box(g,side*width*.52,.1+n*.17,.8,.04,.03,.18,bolt);
   }
   for(const x of [-0.31,0.31]){chamfer(g,x,0.37,0.93,0.55,0.55,0.065,metal,.2);box(g,x,.37,.97,.05,.4,.02,dark);}
-  vents(g,0,.71,-.5,.6,.4,4,steel,'z');
-  bolts(g,width*0.381,0.71,[-0.6,0,0.6]);
+  vents(g,0,.71,-.5,.6,.4,4,steel,'z');bolts(g,width*0.381,0.71,[-0.6,0,0.6]);
 }
-// ── 引擎（像星際快遞的 e_fusion：疊在一起的圓筒噴口、鏽紅箍環、側面機箱）────────
-function engine(g,i){
-  const count=i===0?1:i===1?2:3;
-  chamfer(g,0,0,0.12,count===1?1.5:2.45,1.0,0.7,dark,.2);
-  plate(g,0,.52,.12,count===1?1.2:2.1,.06,.55,metal,'#4f5961');
-  box(g,0,-.18,-.24,count===1?1.2:2.1,.1,.05,hazard()).userData.keep=true;
+// ── 引擎（9 款）：噴口配置表＋各款特徵 ────────────────────────────────────
+const ENG={
+  e_ion:{n:[[0,0,.64]],fire:cyan}, e_twin:{n:[[-.385,0,.37],[.385,0,.37]],fire:cyan}, e_sail:{n:[[-.77,0,.37],[0,.34,.37],[.77,0,.37]],fire:'#68ffeb',acc:magenta},
+  e_super:{n:[[0,0,.78]],fire:'#5fb8ff',super:1}, e_fusion:{n:[[0,.62,.3],[0,0,.3],[0,-.62,.3]],fire:'#2fe6ff',fusion:1},
+  e_bone:{n:[[0,.3,.36],[0,-.32,.36]],fire:'#ff5a3a',fire2:cyan,ring:1}, e_tri:{n:[[0,.62,.32],[0,0,.32],[0,-.62,.32]],fire:'#3f8cff'},
+  e_twin2:{n:[[0,.3,.38],[0,-.32,.38]],fire:'#3f8cff',repair:1}, e_plasma:{n:[[0,0,.55]],fire:magenta,plasma:1},
+};
+function engine(g,id){
+  const E=ENG[id]||ENG.e_ion, count=E.n.length, wide=Math.max(...E.n.map(([x,,r])=>Math.abs(x)+r))*2+.3, tall=Math.max(...E.n.map(([,y,r])=>Math.abs(y)+r))*2+.2;
+  chamfer(g,0,0,0.12,Math.max(1.5,wide),Math.max(1.0,tall),0.7,dark,.2);
+  plate(g,0,Math.max(1,tall)/2+.02,.12,Math.max(1.2,wide-.3),.06,.55,metal,'#4f5961');
+  box(g,0,-Math.max(1,tall)/2+.3,-.24,Math.max(1.2,wide-.3),.1,.05,hazard()).userData.keep=true;
   const jets=[];
-  for(let k=0;k<count;k++){
-    const x=(k-(count-1)/2)*0.77, y=count===3&&k===1?0.34:0;
-    const r=count===1?0.64:0.37, fire=i===2?'#68ffeb':cyan;
+  for(const [x,y,r] of E.n){
     tube(g,x,y,0.43,r,r*0.87,0.89,metal,'z',8);
     for(const z of [.25,.52])tube(g,x,y,z,r*1.04,r*1.04,.06,dark,'z',8);
     tube(g,x,y,0.83,r*1.12,r*1.05,0.17,warm,'z',8);
     tube(g,x,y,0.93,r*0.74,r*0.74,0.06,black,'z',8);
-    for(let p=0;p<8;p++){const a=p/8*Math.PI*2,pt=box(g,x+Math.cos(a)*r*.98,y+Math.sin(a)*r*.98,.98,r*.22,r*.22,.12,steel);pt.rotation.z=a;} // 噴口外緣的瓣片
+    for(let p=0;p<8;p++){const a=p/8*Math.PI*2,pt=box(g,x+Math.cos(a)*r*.98,y+Math.sin(a)*r*.98,.98,r*.22,r*.22,.12,steel);pt.rotation.z=a;}
+    const fire=E.fire2&&y<0?E.fire2:E.fire;
     const glow=tube(g,x,y,0.975,r*0.51,r*0.51,0.05,fire,'z',10,true);glow.userData.paintRole='glow';
-    const jet=tube(g,x,y,1.23,r*0.31,0,0.62,fire,'z',8,true);jet.userData.paintRole='flame';jets.push(jet);
+    const jet=tube(g,x,y,1.23+(E.super?.3:0),r*0.31,0,0.62*(E.super?2:1),fire,'z',8,true);jet.userData.paintRole='flame';jets.push(jet);
   }
   for(const side of [-1,1]){
-    const sx=side*(count===1?.6:1.1);
+    const sx=side*(Math.max(1.5,wide)/2-.15);
     solid(g,sx,.18,.31,.22,.62,.95,.7,steel);
-    for(const z of [.22,.44,.66])neon(g,sx+side*.11,.20,z,.03,.1,.08,i===2?magenta:cyan);
+    for(const z of [.22,.44,.66])neon(g,sx+side*.11,.20,z,.03,.1,.08,E.acc||(E.ring?cyan:E.plasma?magenta:cyan));
     vents(g,sx,.52,.3,.16,.5,4,metal,'z');
     pipe(g,[[sx,.5,-.15],[sx+side*.15,.65,.2],[sx,.5,.6]],.04,warm,1);
   }
-  rails(g,-0.68,0.55,-0.03,3,i===2?magenta:cyan);
-  box(g,.55,.45,-.1,.25,.12,.05,red,true);
+  rails(g,-0.68,Math.max(1,tall)/2+.05,-0.03,3,E.acc||cyan);
+  if(E.super){for(const s of [-1,1])box(g,s*.6,.75,.6,.08,.4,.08,'#c8a040');box(g,0,.98,.6,1.6,.06,.35,'#d4af37');neon(g,0,.6,-.3,.8,.05,.03,red);}
+  if(E.fusion||E.repair){chamfer(g,0,0,-.35,1.0,Math.max(1,tall)*.8,.35,'#5a5f66',.2);box(g,0,-.2,-.53,.6,.3,.03,hazard()).userData.keep=true;}
+  if(E.ring){const r=torus(g,0,0,.55,.62,.06,cyan);r.material=material(cyan,true);for(let n=0;n<8;n++){const a=n/8*Math.PI*2;box(g,Math.cos(a)*.62,Math.sin(a)*.62,.55,.1,.1,.1,cyan,true);}}
+  if(E.repair){box(g,0,.85,0,.4,.12,.12,'#7cff6a',true);box(g,0,.85,0,.12,.4,.12,'#7cff6a',true);for(const s of [-1,1]){tube(g,s*.75,.3,.3,.04,.04,.6,steel,'x',5);tube(g,s*1.0,.15,.3,.06,.06,.1,'#7cff6a','z',6,true);}}
+  if(E.plasma)for(const z of [.35,.65,.95]){const r=torus(g,0,0,z,.72,.05,magenta);r.material=material(magenta,true);}
   return jets;
 }
-// ── 武器（像星際快遞的 g_pulse：斜切砲塔殼、紅色三條 LED、制退器、散熱鰭）────────
-function weapon(g,type,i){
-  const small=type==='gun', color=small?[red,cyan,magenta,'#ee4ccc','#ff9a3c','#5eeaff'][i]:[red,'#f7c266','#ae8aff'][i];
-  const size=small?0.64:1;
-  const armor=i===1&&!small?'#8a6e46':small?plateG:metal;
+// ── 武器：主炮 11 款、副炮 11 款 ─────────────────────────────────────────
+const WPN={
+  g_pulse:{b:1,l:.76,r:.082,c:red}, g_laser:{b:2,l:.85,r:.082,c:cyan}, g_mini:{b:6,l:.86,c:magenta}, g_cat:{b:1,l:.83,r:.082,c:'#ee4ccc',side:1},
+  g_fab:{b:4,l:.97,c:'#ff9a3c'}, g_hose:{b:1,l:.88,r:.14,c:'#5eeaff',rings:1}, g_storm:{b:1,l:1.0,r:.09,c:'#b57bff',coil:1}, g_huang:{b:1,l:1.05,r:.08,c:'#76ff03',fan:1},
+  g_scrap:{b:2,l:.8,r:.09,c:'#ff9a3c',scrap:1}, g_rail:{b:1,l:1.1,r:.06,c:'#7fe8ff',rail:1}, g_twin:{b:2,l:.9,r:.1,c:'#ff3b8a',rings:1}, g_ghost:{b:4,l:.95,c:'#9dffcf',ghost:1},
+  m_rail:{b:1,l:1.67,r:.135,c:red}, m_gold:{b:1,l:1.53,r:.202,c:'#f7c266',armor:'#8a6e46',brassM:1}, m_beam:{b:2,l:1.84,r:.135,c:'#ae8aff',sideRail:1},
+  m_cat:{b:1,l:1.5,r:.2,c:'#7cff4f',paw:1}, m_neon:{b:1,l:1.7,r:.16,c:cyan,rings:1}, m_rail2:{b:2,l:1.8,r:.12,c:cyan}, m_v:{b:6,l:1.7,c:magenta},
+  m_plasma:{b:1,l:1.6,r:.22,c:cyan,coil:1}, m_steam:{b:2,l:1.6,r:.16,c:'#ffb347',steam:1,armor:'#6a5a44'}, m_snipe:{b:6,l:1.9,c:'#5fd0ff',scope:1},
+};
+function weapon(g,type,id){
+  const W=WPN[id]||WPN.g_pulse, small=type==='gun', color=W.c, size=small?0.64:1;
+  const armor=W.armor||(W.scrap?'#6a4a3a':small?plateG:metal);
   tube(g,0,0.12,0,0.47*size,0.55*size,0.19,dark,'y',10);
   torus(g,0,.22,0,.5*size,.03,warm).rotation.x=Math.PI/2;
   solid(g,0,0.36,0.11,0.88*size,0.46,0.93*size,0.76,armor);
-  solid(g,0,0.56,0.2,0.62*size,0.13,0.56*size,0.63,steel);
+  solid(g,0,0.56,0.2,0.62*size,0.13,0.56*size,0.63,W.ghost?'#7a9a90':steel);
   chamfer(g,0,.45,.5*size,.5*size,.3,.18*size,dark,.3);
-  for(const s of [-1,1]){
-    const side=solid(g,s*.4*size,.38,.12,.12,.36,.8*size,.7,dark);
-    for(let n=0;n<3;n++)box(g,s*.47*size,.4,.0+n*.09*size,.02,.18,.04,red,true); // 紅色三條 LED
-  }
+  for(const s of [-1,1]){solid(g,s*.4*size,.38,.12,.12,.36,.8*size,.7,dark);for(let n=0;n<3;n++)box(g,s*.47*size,.4,n*.09*size,.02,.18,.04,W.ghost||W.fan?color:red,true);}
   const rotor=new T.Group();rotor.position.set(0,0.46,-0.19);g.add(rotor);
-  const barrels=small?[1,2,6,1,4,1][i]:[1,1,2][i], length=small?[0.76,0.85,0.86,0.83,0.97,0.88][i]:[1.67,1.53,1.84][i];
-  tube(rotor,0,0,-.05,.2*size+.06,.24*size+.06,.3,dark,'z',8); // 砲盾
+  const barrels=W.b, length=W.l, circular=barrels>=4;
+  tube(rotor,0,0,-.05,.2*size+.06,.24*size+.06,.3,dark,'z',8);
   for(let b=0;b<barrels;b++){
-    const circular=barrels>=4, angle=b*2*Math.PI/barrels;
-    const x=circular?Math.cos(angle)*0.125:(b-(barrels-1)/2)*(small?0.23:0.3);
-    const y=circular?Math.sin(angle)*0.125:0;
-    const radius=circular?0.042:small?(i===5?0.14:0.082):i===1?0.202:0.135;
-    tube(rotor,x,y,-length/2,radius,radius*1.3,length,'#2b3036','z',8);
-    for(const p of [0.22,0.45,0.7])tube(rotor,x,y,-length*p,radius*1.3,radius*1.3,0.07,dark,'z',8);
-    if(!circular){ // 制退器
-      const mb=chamfer(rotor,x,y,-length-.02,radius*2.6,radius*2.4,.22,dark,.3);
-      for(const dz of [-.05,.05])box(rotor,x,y,-length-.02+dz,radius*2.8,radius*.5,.03,black);
-    }
+    const angle=b*2*Math.PI/barrels;
+    const x=circular?Math.cos(angle)*(small?.125:.16):(b-(barrels-1)/2)*(small?0.23:0.34);
+    const y=circular?Math.sin(angle)*(small?.125:.16):0;
+    const radius=circular?(small?0.042:.06):W.r;
+    tube(rotor,x,y,-length/2,radius,radius*1.3,length,W.ghost?'#5a7a70':'#2b3036','z',8);
+    for(const p of [0.22,0.45,0.7])tube(rotor,x,y,-length*p,radius*1.3,radius*1.3,0.07,W.brassM||W.steam?brass:dark,'z',8);
+    if(!circular&&!W.paw){const mb=chamfer(rotor,x,y,-length-.02,radius*2.6,radius*2.4,.22,dark,.3);for(const dz of [-.05,.05])box(rotor,x,y,-length-.02+dz,radius*2.8,radius*.5,.03,black);}
     tube(rotor,x,y,-length+0.013,radius*0.6,radius*0.6,0.027,black,'z',8);
-    if(!circular)neon(rotor,x,y+radius*1.37,-length*0.33,0.05,0.022,length*0.43,color);
+    if(!circular&&!W.rail)neon(rotor,x,y+radius*1.37,-length*0.33,0.05,0.022,length*0.43,color);
+    if(W.rings)for(const p of [.55,.85])tube(rotor,x,y,-length*p,radius*1.45,radius*1.45,.05,color,'z',10,true);
   }
+  if(circular){tube(rotor,0,0,-length*0.19,small?.23:.3,small?.24:.32,0.20,dark,'z',8);tube(rotor,0,0,-length*0.83,small?.19:.26,small?.2:.27,0.12,steel,'z',8);tube(rotor,0,0,-length*0.32,small?.24:.31,small?.24:.31,0.052,color,'z',12,true);}
+  if(W.rail){for(const s of [-1,1])box(rotor,s*.11,0,-length*.5,.04,.12,length,'#5a6470');for(let n=0;n<6;n++)box(rotor,0,0,-length*.2-n*length*.13,.14,.03,.05,color,true);}
+  if(W.coil)for(let n=0;n<5;n++){const r=torus(rotor,0,0,-length*.25-n*length*.12,(W.r||.1)*1.8,.025,color);r.material=material(color,true);}
+  if(W.paw){draw(rotor,geometry('paw',()=>new T.SphereGeometry(.32,10,8)),'#4a5a48',0,0,-length-.1);for(let n=0;n<4;n++)draw(rotor,geometry('toe',()=>new T.SphereGeometry(.11,8,6)),'#7cff4f',-.24+n*.16,.2,-length-.3,true);}
+  if(W.scope){tube(g,.28,.82,-.1,.08,.08,.9,dark,'z',8);tube(g,.28,.82,-.56,.1,.1,.06,'#5fd0ff','z',10,true);tube(g,.28,.68,-.1,.03,.03,.15,steel,'y',5);}
+  if(W.steam){for(const s of [-1,1]){const gear=torus(g,s*.48,.5,.1,.16,.04,brass);gear.rotation.y=Math.PI/2;}tube(g,-.3,.8,.35,.07,.08,.4,brass,'y',8);draw(g,geometry('gauge',()=>new T.CylinderGeometry(.12,.12,.04,12)),'#e8dcc0',.42,.55,-.1).rotation.z=Math.PI/2;pipe(g,[[-.4,.3,.4],[-.5,.6,.1],[-.35,.75,-.2]],.04,'#b87a3a',1);}
+  if(W.fan){chamfer(g,0,.7,.25,.5,.18,.4,'#2b3036',.3);torus(g,0,.8,.25,.13,.03,'#76ff03').rotation.x=Math.PI/2;}
+  if(W.sideRail)for(const x of [-.28,.28])box(rotor,x,.16,-length*.40,.105,.055,length*.61,'#6f6e78');
   for(const s of [-1,1])rails(g,s*0.31*size,0.615,0.04,3,color);
   if(small){
-    if(barrels>=4){
-      tube(rotor,0,0,-length*0.19,0.23,0.24,0.20,i===2?dark:steel,'z',8);
-      tube(rotor,0,0,-length*0.83,0.19,0.20,0.12,steel,'z',8);
-      tube(rotor,0,0,-length*0.32,0.24,0.24,0.052,color,'z',12,true);
-    }
-    for(const side of [-1,1]){
-      const pl=solid(g,side*0.28,0.40,0.15,i===5?0.22:0.14,0.34,0.51,0.71,i===5?'#8d8a76':'#405b5d');pl.rotation.z=side*0.26;
-      if(i===3)tube(g,side*0.30,0.43,-0.22,0.047,0.047,0.40,color,'z',8,true);
-    }
-    if(i===5)for(const z of [-.42,-.56,-.73])tube(rotor,0,0,z,.172,.172,.035,steel,'z',8);
-    box(g,.32,.28,.32,.14,.16,.24,dark); // 彈藥箱
+    for(const side of [-1,1]){const pl=solid(g,side*0.28,0.40,0.15,W.r>.12?0.22:0.14,0.34,0.51,0.71,W.scrap?'#5a4a3a':'#405b5d');pl.rotation.z=side*0.26;if(W.side)tube(g,side*0.30,0.43,-0.22,0.047,0.047,0.40,color,'z',8,true);}
+    box(g,.32,.28,.32,.14,.16,.24,dark);
   }else{
-    for(const side of [-1,1]){
-      solid(g,side*.26,0.39,.04,.18,.39,.69,.67,i===1?'#a07a4c':steel);
-      tube(g,side*.38,.36,.18,.086,.086,.069,dark,'x',8);
-      for(let n=0;n<4;n++)box(g,side*.36,.62,-.05+n*.1,.1,.02,.06,steel); // 散熱鰭
-    }
-    if(i===1)tube(rotor,0,0,-length*.79,.243,.22,.31,'#a07a4c','z',8);
-    if(i===2)for(const x of [-.28,.28])box(rotor,x,.16,-length*.40,.105,.055,length*.61,'#6f6e78');
+    for(const side of [-1,1]){solid(g,side*.26,0.39,.04,.18,.39,.69,.67,W.brassM?'#a07a4c':steel);tube(g,side*.38,.36,.18,.086,.086,.069,dark,'x',8);for(let n=0;n<4;n++)box(g,side*.36,.62,-.05+n*.1,.1,.02,.06,steel);}
+    if(W.brassM)tube(rotor,0,0,-length*.79,.243,.22,.31,'#a07a4c','z',8);
     pipe(g,[[-.3,.3,.45],[-.4,.5,.2],[-.25,.62,-.05]],.03,warm,1);
   }
-  g.userData.rotor=barrels>=4?rotor:null;
+  g.userData.rotor=circular?rotor:null;
   g.userData.muzzle=new T.Vector3(0,0.46,-length-0.2);
   mergeStatic(rotor);
 }
-// ── 飛彈盒 ───────────────────────────────────────────────────────────
-function missile(t,i){
-  const colors={metal:steel,hull:dark,accent:metal,trim:bolt,glow:cyan};
+// ── 飛彈盒（10 款）：蜂群是前射的箱子，其他是直立發射莢（上面露出紅色彈頭）──────────
+const MSL={ s_swarm:{salvo:1}, s_spiral:{spiral:1}, s_bio:{w:2,c:'#7cff4f'}, s_drill:{w:1,c:'#ff9a3c',drill:1}, s_chick:{w:0,c:'#ffb347',chick:1},
+  s_nova:{w:2,c:red,skull:1}, s_hive:{w:3,c:'#ffd23f',hive:1}, s_xeno:{w:2,c:'#3fffb0',acid:1}, s_fat:{w:3,c:red,fat:1}, s_tri:{w:3,c:'#ffd23f'} };
+function missile(t,id){
+  const M=MSL[id]||MSL.s_swarm, colors={metal:steel,hull:dark,accent:metal,trim:bolt,glow:cyan};
   const meshBox=(g,w,h,d,c,x,y,z,e)=>box(g,x,y,z,w,h,d,c,e);
   const meshCylinder=(g,rt,rb,h,c,x,y,z,n)=>tube(g,x,y,z,rt,rb,h,c,'y',n);
-  if(!i){
-    const columns=[-0.28,0.28],ports=[];
+  if(M.salvo){
+    const ports=[];
     meshCylinder(t,0.38,0.48,0.11,colors.metal,0,0.055,0.06,12);
-    chamfer(t,0,0.34,0,1.21,0.55,0.94,colors.hull,.2);
-    plate(t,0,.62,0,1.15,.06,.9,metal,'#4f5961');
+    chamfer(t,0,0.34,0,1.21,0.55,0.94,colors.hull,.2);plate(t,0,.62,0,1.15,.06,.9,metal,'#4f5961');
     meshBox(t,1.15,0.45,0.05,'#1a2228',0,0.34,-0.49);
-    for(const side of [-1,1]){
-      meshBox(t,0.09,0.13,0.91,colors.accent,side*0.58,0.55,0);
-      for(const z of [-0.17,-0.04,0.09,0.22])meshBox(t,0.025,0.17,0.056,'#1b252b',side*0.612,0.32,z).rotation.x=-0.32;
-      box(t,side*.61,.12,0,.03,.1,.85,hazard()).userData.keep=true;
-    }
-    for(const y of [0.225,0.466])for(const x of columns){
-      meshCylinder(t,0.106,0.115,0.06,colors.metal,x,y,-0.534,10).rotation.x=-Math.PI/2;
-      meshCylinder(t,0.075,0.075,0.013,'#0b1116',x,y,-0.569,10).rotation.x=Math.PI/2;
-      box(t,x,y,-.575,.05,.05,.01,red,true);
-      ports.push(new T.Vector3(x,y,-0.58));
-    }
+    for(const side of [-1,1]){meshBox(t,0.09,0.13,0.91,colors.accent,side*0.58,0.55,0);for(const z of [-0.17,-0.04,0.09,0.22])meshBox(t,0.025,0.17,0.056,'#1b252b',side*0.612,0.32,z).rotation.x=-0.32;box(t,side*.61,.12,0,.03,.1,.85,hazard()).userData.keep=true;}
+    for(const y of [0.225,0.466])for(const x of [-0.28,0.28]){meshCylinder(t,0.106,0.115,0.06,colors.metal,x,y,-0.534,10).rotation.x=-Math.PI/2;meshCylinder(t,0.075,0.075,0.013,'#0b1116',x,y,-0.569,10).rotation.x=Math.PI/2;box(t,x,y,-.575,.05,.05,.01,red,true);ports.push(new T.Vector3(x,y,-0.58));}
     for(const x of [-0.13,0,0.13])neon(t,x,0.706,0.28,0.06,0.03,0.08,colors.glow);
-    t.userData.salvoPorts=ports;
-  }else{
-    meshBox(t,0.99,0.13,1.25,colors.metal,0,0.09,0);
-    chamfer(t,0,0.26,0,0.91,0.28,1.12,colors.hull,.25);
-    for(const side of [-1,1]){
-      meshBox(t,0.07,0.09,1.2,colors.accent,side*0.43,0.4,0);
-      for(const z of [-0.53,0.53]){meshBox(t,0.12,0.47,0.11,colors.metal,side*0.4,0.36,z);meshCylinder(t,0.034,0.034,0.04,colors.trim,side*0.4,0.61,z,6);}
-      box(t,side*.47,.2,0,.02,.12,1.0,hazard()).userData.keep=true;
-    }
-    for(const x of [-0.245,0.245])for(const z of [-0.30,0.30]){
-      const active=x<0&&z<0;
-      meshCylinder(t,0.166,0.182,0.49,colors.metal,x,0.585,z,10);
-      meshCylinder(t,0.184,0.173,0.10,warm,x,0.84,z,10);
-      meshCylinder(t,0.125,0.125,0.018,'#0f1a20',x,0.898,z,10);
-      if(!active)meshBox(t,0.18,0.023,0.075,colors.accent,x,0.912,z);
-      meshBox(t,0.05,0.09,0.035,active?colors.glow:red,x,0.62,z-0.17,true);
-    }
-    t.userData.muzzle=new T.Vector3(-0.245,0.925,-0.30);
+    t.userData.salvoPorts=ports;return;
   }
+  if(M.spiral){
+    meshBox(t,0.99,0.13,1.25,colors.metal,0,0.09,0);chamfer(t,0,0.26,0,0.91,0.28,1.12,colors.hull,.25);
+    for(const side of [-1,1]){meshBox(t,0.07,0.09,1.2,colors.accent,side*0.43,0.4,0);for(const z of [-0.53,0.53]){meshBox(t,0.12,0.47,0.11,colors.metal,side*0.4,0.36,z);meshCylinder(t,0.034,0.034,0.04,colors.trim,side*0.4,0.61,z,6);}box(t,side*.47,.2,0,.02,.12,1.0,hazard()).userData.keep=true;}
+    for(const x of [-0.245,0.245])for(const z of [-0.30,0.30]){const active=x<0&&z<0;meshCylinder(t,0.166,0.182,0.49,colors.metal,x,0.585,z,10);meshCylinder(t,0.184,0.173,0.10,warm,x,0.84,z,10);meshCylinder(t,0.125,0.125,0.018,'#0f1a20',x,0.898,z,10);if(!active)meshBox(t,0.18,0.023,0.075,colors.accent,x,0.912,z);meshBox(t,0.05,0.09,0.035,active?colors.glow:red,x,0.62,z-0.17,true);}
+    t.userData.muzzle=new T.Vector3(-0.245,0.925,-0.30);return;
+  }
+  // 直立發射莢
+  const W=M.fat?1.15:M.hive||M.w===3?1.0:.85, D=.8;
+  meshCylinder(t,0.38,0.48,0.11,colors.metal,0,0.055,0.06,12);
+  chamfer(t,0,.5,0,W,.9,D,M.skull?'#2a2024':'#2b3038',.2);
+  for(const s of [-1,1]){chamfer(t,s*W*.48,.5,0,.1,.86,D*.9,'#3a4048',.3);neon(t,s*W*.53,.5,-.1,.02,.5,.05,M.c);}
+  plate(t,0,.97,0,W*.9,.05,D*.85,metal,'#4f5961');
+  vents(t,0,.25,-.41,W*.5,.06,3,steel,'x');box(t,0,.7,-.41,W*.6,.08,.02,hazard()).userData.keep=true;
+  for(let n=0;n<3;n++)box(t,-.2+n*.2,.85,-.41,.1,.04,.02,M.c,true);
+  const tops=M.w===0?[]:M.w===1?[[0,0]]:M.w===2?[[-.18,0],[.18,0]]:[[-.28,0],[0,0],[.28,0]];
+  for(const [x,z] of tops){
+    tube(t,x,1.06,z,.13,.13,.14,dark,'y',10);
+    if(M.hive)tube(t,x,1.12,z,.1,.1,.03,black,'y',6);
+    else{const h=tube(t,x,1.22,z,0,.11,M.drill?.42:.3,M.acid?'#3fffb0':M.drill?'#c9d2db':'#b8222e','y',M.drill?6:10);if(M.acid)h.material=material('#3fffb0',true);}
+  }
+  if(M.chick){chamfer(t,0,1.08,0,W*.8,.12,D*.7,'#3a3f46',.3);box(t,0,1.15,0,.3,.04,.3,'#ffb347',true);}
+  if(M.skull){draw(t,geometry('nskull',()=>new T.SphereGeometry(.14,8,6)),bone,0,.55,-.45);for(const s of [-1,1])box(t,s*.05,.57,-.58,.04,.04,.02,red,true);}
+  if(M.hive)for(let n=0;n<6;n++){const a=n/6*Math.PI*2;box(t,Math.cos(a)*.3,.5,-.41,.08,.08,.02,'#ffd23f',true);}
+  t.userData.muzzle=new T.Vector3(tops[0]?tops[0][0]:0,1.3,0);
 }
 export const mountCounts={ main:4, gun:6, missile:5 };
 export function weaponLoadout(equipment,slot){
@@ -422,44 +618,53 @@ export function weaponLoadout(equipment,slot){
   if(slot==='main'&&Array.isArray(value)&&value.length===3)return [...value,starters.main];
   return Array.isArray(value)?value:Array(mountCounts[slot]).fill(value);
 }
+// 單一零件的模型（機庫／商店的縮圖用）
+export function buildPart(slot,id){
+  merged.length=0;const g=new T.Group(), inner=new T.Group();g.add(inner);
+  if(slot==='hull')hull(inner,id);
+  else if(slot==='bow')bow(inner,id);
+  else if(slot==='bridge')bridge(inner,id);
+  else if(slot==='cargo'){cargo(inner,id);inner.scale.set(1.45,1.95,2.58);}
+  else if(slot==='engine')engine(inner,id);
+  else if(slot==='missile')missile(inner,id);
+  else weapon(inner,slot,id);
+  mergeStatic(inner);
+  const geos=[...merged];g.userData.dispose=()=>geos.forEach(x=>x.dispose());
+  return g;
+}
 export function buildShip(equipment,look={}){
   merged.length=0;
   const model=new T.Group(),mounts={main:[],gun:[],missile:[]};
-  const variant=(slot,id=equipment[slot])=>Math.max(0,sample[slot].indexOf(id));
   const hullGroup=new T.Group();model.add(hullGroup);
-  const {width,length}=hull(hullGroup,variant('hull'));
+  const {width,length}=hull(hullGroup,equipment.hull);
   const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);model.add(g);return g;};
-  const fit=(slot,x,y,z,build)=>{const g=group(x,y,z);mounts[slot]=g;build(g,variant(slot));return g;};
+  const fit=(slot,x,y,z,build)=>{const g=group(x,y,z);mounts[slot]=g;build(g,equipment[slot]);return g;};
   fit('bow',0,-0.27,-length/2+0.02,bow);
   const bridgeMount=fit('bridge',0,1.21,0.64,bridge);
   bridgeMount.scale.set(1.16,1.3,1.25);
-  tube(bridgeMount,0,1.55,0.29,0.033,0.051,1.22,steel,'y');
-  neon(bridgeMount,0,2.19,0.29,0.087,0.088,0.087,red);
+  if(!/stalker/.test(equipment.bridge)){tube(bridgeMount,0,1.55,0.29,0.033,0.051,1.22,steel,'y');neon(bridgeMount,0,2.19,0.29,0.087,0.088,0.087,red);}
   tube(bridgeMount,-0.43,1.12,0.38,0.065,0.09,0.52,bolt,'y');
   const cargoMount=fit('cargo',0,-3.06,0.45,cargo);
   cargoMount.scale.set(1.45,1.95,2.58);
-  const engines=fit('engine',0,-0.29,length/2-0.06,(g,i)=>{g.userData.jets=engine(g,i);});
+  const engines=fit('engine',0,-0.29,length/2-0.06,(g,id)=>{g.userData.jets=engine(g,id);});
   engines.scale.setScalar(1.19);
   const main=weaponLoadout(equipment,'main'),guns=weaponLoadout(equipment,'gun'),missiles=weaponLoadout(equipment,'missile');
   for(const [index,[x,y,z]] of [[0,0.80,-5.66],[0,1.03,-4.45],[0,1.22,-3.24],[0,1.45,-2.0]].entries()){
     if(index>0){tube(hullGroup,x,y-0.14,z,0.43,0.53,index===2?0.53:0.25,dark,'y');torus(hullGroup,x,y-.02,z,.5,.03,warm).rotation.x=Math.PI/2;}
-    const g=group(x,y,z);g.scale.setScalar(0.66);
-    weapon(g,'main',variant('main',main[index]));mounts.main.push(g);
+    const g=group(x,y,z);g.scale.setScalar(0.66);weapon(g,'main',main[index]);mounts.main.push(g);
   }
   for(const side of [-1,1])for(let index=0;index<6;index++){
     const z=-3.78+index*1.39, rim=width*(index===0?0.46:index===5?0.465:0.493);
     tube(hullGroup,side*rim,0.19,z,0.24,0.27,0.35,dark,'x',8);
     const g=group(side*(rim+0.20),0.11,z);g.scale.setScalar(0.70);
     g.rotation.y=-side*Math.PI/2;g.userData.side=side;g.userData.mountIndex=index;
-    weapon(g,'gun',variant('gun',guns[index]));mounts.gun.push(g);
+    weapon(g,'gun',guns[index]);mounts.gun.push(g);
   }
   for(const [index,z] of [1.97,2.69,3.41,4.13,4.85].entries()){
     const y=1.18-Math.max(0,index-2)*0.10;
     solid(hullGroup,0,y-0.02,z,1.33,0.17,0.67,0.89,dark);
-    const g=group(0,y,z);g.scale.set(0.78,0.76,0.57);
-    missile(g,variant('missile',missiles[index]));mounts.missile.push(g);
+    const g=group(0,y,z);g.scale.set(0.78,0.76,0.57);missile(g,missiles[index]);g.userData.mountIndex=index;mounts.missile.push(g);
   }
-  // 合併每個零件裡不會動的網格
   for(const g of model.children)mergeStatic(g);
   const geos=[...merged];
   const paintMaterials=new Map();
@@ -467,7 +672,7 @@ export function buildShip(equipment,look={}){
   for(const root of model.children){
     const slot=slotByMount.get(root)||'hull';
     root.traverse(node=>{
-      if(!node.isMesh||node.material===hazardMat)return;
+      if(!node.isMesh||node.material===hazardMat||node.material===earthMat||node.material.transparent)return;
       const base=node.material,emissive=base.emissiveIntensity>0&&base.emissive.getHex()!==0;
       const role=node.userData.paintRole||(emissive?'lights':'body');
       const body=look[slot]||(['main','gun','missile'].includes(slot)?look.wpn:'')||look.hull;
@@ -483,5 +688,5 @@ export function buildShip(equipment,look={}){
       node.material=paintMaterials.get(key);
     });
   }
-  return {model,mounts,jets:engines.userData.jets,hp:parts[equipment.hull].hp,disposePaint:()=>{for(const m of paintMaterials.values())m.dispose();for(const g of geos)g.dispose();}};
+  return {model,mounts,jets:engines.userData.jets,disposePaint:()=>{for(const m of paintMaterials.values())m.dispose();for(const g of geos)g.dispose();}};
 }

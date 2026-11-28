@@ -1,11 +1,17 @@
 const T=THREE;
 export function createMissiles(scene,camera){
+  // 貓狗騎士版：飛彈本體用騎士遊戲裡的飛彈像素圖（G.A.missile），煙和爆炸沿用原本的圖
   const loader=new T.TextureLoader(), textures={};
-  for(const id of ['missile','carrier','submissile','smoke','missileBurst']){
-    const texture=loader.load('assets/'+id+'.png');
+  for(const id of ['smoke','missileBurst']){
+    const texture=loader.load('abyss/assets/'+id+'.png');
     texture.colorSpace=T.SRGBColorSpace;texture.minFilter=texture.magFilter=T.NearestFilter;
     textures[id]=texture;
   }
+  const tex=kind=>{
+    const key='m:'+kind; if(textures[key])return key;
+    const t=new T.CanvasTexture(G.A.missile(kind));t.colorSpace=T.SRGBColorSpace;t.minFilter=t.magFilter=T.NearestFilter;
+    textures[key]=t;return key;
+  };
   let effects=[],queue=[];
   const a=new T.Vector3(),b=new T.Vector3();
   function sprite(id,point,w,h){
@@ -20,12 +26,12 @@ export function createMissiles(scene,camera){
   function flight(id,from,w,h,life,sample,done){
     effects.push({object:sprite(id,from,w,h),life,h,elapsed:0,sample,done,smoke:0});
   }
-  function salvo(ports,locate,hit){
+  function salvo(ports,locate,hit,kind='s_swarm'){
     ports.forEach((from,i)=>queue.push({time:i*.14,launch(){
       let goal=locate();if(!goal)return;
       const dist=from.distanceTo(goal),apex=from.clone().lerp(goal,.06);
       apex.y=from.y+6+dist*.18;
-      flight('missile',from,3.4,1.35,.5+dist/34,k=>{
+      flight(tex(kind),from,3.4,1.9,.5+dist/34,k=>{
         goal=locate()||goal;
         if(k<.3)return from.clone().lerp(apex,1-(1-k/.3)**2);
         const v=(k-.3)/.7;
@@ -33,14 +39,14 @@ export function createMissiles(scene,camera){
       },point=>hit(i,point));
     }}));
   }
-  function cluster(from,locate,hit){
+  function cluster(from,locate,hit,kind='cruise'){
     const apex=from.clone();apex.y+=16;
-    flight('carrier',from,4.4,1.7,.65,k=>from.clone().lerp(apex,k*k),()=>{
+    flight(tex(kind),from,5.2,2.9,.65,k=>from.clone().lerp(apex,k*k),()=>{
       fade('missileBurst',apex,5,5,.42);
       for(let i=0;i<5;i++){
         let goal=locate(i);if(!goal)continue;
         const angle=i*2*Math.PI/5,arc=new T.Vector3(Math.cos(angle)*9,3+i*.45,Math.sin(angle)*9);
-        flight('submissile',apex,2,.8,.75+Math.min(1.5,apex.distanceTo(goal)/45)+i*.045,k=>{
+        flight(tex(kind),apex,2.6,1.5,.75+Math.min(1.5,apex.distanceTo(goal)/45)+i*.045,k=>{
           goal=locate(i)||goal;
           return apex.clone().lerp(goal,k*k).addScaledVector(arc,Math.sin(Math.PI*k));
         },point=>hit(i,point));

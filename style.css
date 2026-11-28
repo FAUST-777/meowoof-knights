@@ -826,3 +826,38 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 /* 第 100 輪：直排選項按鈕（噴水池） */
 .mbtns.col { flex-direction: column; align-items: stretch; }
 .mbtns.col .btn { white-space: normal; text-align: left; }
+
+/* 第 112 輪：鸚鵡螺號 II 深淵下潛（跟騎士同一套紙張、按鈕、配色） */
+#abyss { position: fixed; inset: 0; z-index: 44; background: #062231; }
+#abyss > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: auto; touch-action: none; }
+#abyss .ab-l { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+#abyss .ab-title { font-size: 13px; }
+#abyss .ab-card { background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.25); min-width: 190px; }
+#abyss .ab-depth { display: flex; align-items: baseline; gap: 6px; } #abyss .ab-depth small { font-weight: 700; } #abyss .ab-depth b { font-size: 30px; color: #0d6e8a; }
+#abyss .ab-sub { font-size: 13px; font-weight: 700; margin-top: 2px; } #abyss .ab-boss { color: #c2185b; }
+#abyss .ab-r { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center; }
+#abyss .ab-radar { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 68px; background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 8px; width: 176px; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+#abyss .ab-rh { font-weight: 900; font-size: 13px; margin-bottom: 4px; } #abyss .ab-radar canvas { width: 156px; height: 134px; background: #dfeee8; border-radius: 10px; border: 2px solid #b9a07e; cursor: crosshair; }
+#abyss #abTarget { font-size: 12px; font-weight: 700; margin-top: 4px; }
+#abyss .ab-bar { height: 10px; background: #e8d9c0; border: 2px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 3px; } #abyss .ab-bar i { display: block; height: 100%; width: 100%; background: #e2735a; }
+#abyss .ab-bar.hp i { background: linear-gradient(90deg, #2e9e4f, #7ed957); }
+#abyss .ab-hull { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 12px; width: min(300px, 60vw); font-weight: 700; font-size: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+#abyss .ab-ctrl { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; }
+#abDmg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#abyss .ab-num { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 18px; color: #ffe066; text-shadow: 0 2px 0 #4a3226, 0 0 4px #000; white-space: nowrap; } #abyss .ab-num.me { color: #ff6b6b; }
+#abyss .ab-hangar { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 68px; bottom: 12px; width: min(420px, 92vw); background: var(--paper); border: 4px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+#abyss .ab-hh, #abyss .ab-hf { display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
+.ab-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.ab-parts { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.ab-shop .ab-parts, .ab-skill .ab-tree { max-height: 56vh; margin-top: 8px; }
+.ab-part { display: flex; gap: 8px; align-items: center; background: #fff; border: 2px solid #e0c9a6; border-radius: 12px; padding: 5px; }
+.ab-part.on { border-color: var(--ok); background: #f1fbef; }
+.ab-part img { width: 96px; height: 64px; border-radius: 8px; background: #2c3e48; flex: none; image-rendering: auto; }
+.ab-part > div:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ab-part b { font-size: 14px; } .ab-part small { font-size: 12px; color: #6d5a4a; }
+.ab-pa { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.ab-paint { background: #fff; border: 2px solid #e0c9a6; border-radius: 12px; padding: 6px; } .ab-paint > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+.ab-paint button:not(.btn) { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--line); cursor: pointer; } .ab-paint button.on { outline: 3px solid var(--gold); }
+.mbox:has(.ab-shop), .mbox:has(.ab-skill) { width: min(560px, 100%); }
+.ab-tree { display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 50% 30%, #23435a, #0d1e2a); border-radius: 14px; padding: 14px; border: 3px solid var(--line); }
+.ab-row { display: flex; justify-content: space-around; } .ab-node { width: 64px; height: 64px; border-radius: 14px; border: 3px dashed #6f9ea8; color: #9fd8e8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; } .ab-node small { font-size: 10px; font-weight: 400; }
+@media (max-width: 700px) { #abyss .ab-title { display: none; } #abyss .ab-l { top: 64px; } #abyss .ab-radar { transform: scale(.78); transform-origin: top right; } #abyss .ab-ctrl .chip { display: none; } #abyss .ab-card { min-width: 0; } #abyss .ab-depth b { font-size: 22px; } }

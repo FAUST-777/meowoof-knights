@@ -71,6 +71,7 @@ game.saveSettings = () => { try { localStorage.setItem(D.SET_KEY, JSON.stringify
 
 // 背景音樂要放哪首
 game.mood = function () {
+  if (G.AD && G.AD.active()) return G.AD.mood(); // 第 112 輪：深淵下潛（Boss 追殺時換緊張的曲子）
   if (G.J && G.J.active()) return G.J.active() === 'joust' ? 'joust' : 'duel';
   if (G.CB && G.CB.duel()) return 'duel';
   if (G.AT?.isTown()) return 'village';
