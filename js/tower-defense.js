@@ -1,5 +1,5 @@
 // 第 90 輪：湖中女神防衛戰（G.TD）— 運河之都的市長任務
-//   整備模式：地上顯示格子，花自己的錢蓋防禦塔（飛彈台／主炮／副炮，圖用星際快遞的武器零件）、雇用公安99課、選女神的技能體系
+//   整備模式：地上顯示格子，花自己的錢蓋防禦塔（飛彈台／主炮／副炮，圖用星際快遞的武器零件）、雇用機殼99課、選女神的技能體系
 //   開打：怪物從場地周圍的傳送門一波一波湧向中間的湖中女神，女神倒下就失敗；每 5 波有王，無限往上打
 //   每波打完：拿金幣／經驗，問要不要回去整備（整備時可以選從第幾波開始打）；每波可以選一張 Boss 卡，從第 21 波以上開始可以一次選 7 張
 window.G = window.G || {};
@@ -10,7 +10,7 @@ D.SECRET_SCENES.rooms.lakeTD = { room: ROOM, spawn: [0, CZ + 9] };
 const CELL = 2.5, GN = 11, GOD_R = 5.5, FOOT = 1.5;       // 格子 2.5 公尺，塔只佔 1.5 公尺 → 塔和塔之間一定有 1 公尺的走道
 const PORTALS = [[-27, CZ - 27], [0, CZ - 29], [27, CZ - 27], [-29, CZ + 2], [29, CZ + 2], [-22, CZ + 28], [22, CZ + 28]];
 const api = () => G.CB.api;
-// 第 92 輪：防禦塔有體力會被打壞；塔和公安99課倒下 15 秒後自動復活；每一種（飛彈台／主炮／副炮）最多蓋 5 座
+// 第 92 輪：防禦塔有體力會被打壞；塔和機殼99課倒下 15 秒後自動復活；每一種（飛彈台／主炮／副炮）最多蓋 5 座
 const T_HP = { msl: 1.2, main: 1.6, gun: 1.0 }, T_ICON = { msl: '🚀', main: '💥', gun: '🔫' }, T_LIMIT = 2, REVIVE = 15, T_REVIVE = 60; // 第 98 輪：塔壞掉 60 秒後修好（打完一波會全部修好） // 第 94 輪：每一款塔最多 2 座（原本每一種 5 座）
 // 單位掛在存檔物件上要藏起來（不可列舉），不然存檔 JSON.stringify 會碰到 three.js 的循環參照而存不進去
 const hide = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false });
@@ -43,20 +43,20 @@ D.TD_TOWERS = {
   g_storm:  { k: 'gun',  n: '季夜離子連射砲', price: 9500,  rg: 7,   cd: 0.14, mul: 0.45, col: '#b57bff', fx: { brk: [15, 2] } },
 };
 D.TD_KIND = { msl: '飛彈台', main: '主炮', gun: '副炮' };
-// ── 公安99課（每趟防衛戰雇用一次；倒下就沒了，要再雇）─────────────────────
+// ── 機殼99課（每趟防衛戰雇用一次；倒下就沒了，要再雇）─────────────────────
 //   atk/hp/def 是你的攻擊、體力、防禦的倍率；gap 普攻間隔（秒）；rg 射程（公尺）
 D.TD_SQUAD = {
-  motoko:   { n: '「魁儡師」草薙肉子', price: 6000, atk: 0.5,  gap: 0.3, rg: 7,   hp: 2.2, def: 1.4, col: '#ffd54f', cd: 10, gun: 'P90 機槍', life: '高',
-    sk: '被動：公安99課全隊體力 ×3、傷害 ×2、防禦 ×2、技能冷卻 -25%。主動「戰術指導」：在場全體暴擊傷害 +222%，持續 5 秒（冷卻 10 秒）' },
-  batou:    { n: '「遊騎兵」巴特', price: 4500, atk: 1.0,  gap: 0.85, rg: 10, hp: 2.4, def: 1.6, col: '#ff8a65', cd: 15, gun: '重機槍', life: '高',
+  motoko:   { n: '「操線師」草刈肉子', price: 6000, atk: 0.5,  gap: 0.3, rg: 7,   hp: 2.2, def: 1.4, col: '#ffd54f', cd: 10, gun: 'P90 機槍', life: '高',
+    sk: '被動：機殼99課全隊體力 ×3、傷害 ×2、防禦 ×2、技能冷卻 -25%。主動「戰術指導」：在場全體暴擊傷害 +222%，持續 5 秒（冷卻 10 秒）' },
+  batou:    { n: '「遊騎兵」巴豆', price: 4500, atk: 1.0,  gap: 0.85, rg: 10, hp: 2.4, def: 1.6, col: '#ff8a65', cd: 15, gun: '重機槍', life: '高',
     sk: '主動「全彈發射」：發射滿級飛彈雨，每發飛彈隨機掛一種負面狀態（冷卻 15 秒）' },
-  togusa:   { n: '「左輪」拓樸薩', price: 3000, atk: 1.1,  gap: 0.8, rg: 5,   hp: 0.8, def: 0.7, col: '#eeeeee', cd: 20, gun: '雙左輪手槍', life: '低',
+  togusa:   { n: '「左輪」陀螺沙', price: 3000, atk: 1.1,  gap: 0.8, rg: 5,   hp: 0.8, def: 0.7, col: '#eeeeee', cd: 20, gun: '雙左輪手槍', life: '低',
     sk: '主動「要害偵查」：在場全體暴擊率 +50%、每秒回復 2% 體力，持續 8 秒（冷卻 20 秒）' },
-  saito:    { n: '「看破之眼」齋藤', price: 4000, atk: 2.4, gap: 1.2, rg: 30,  hp: 0.8, def: 0.6, col: '#80d8ff', cd: 10, gun: '狙擊槍', life: '低',
+  saito:    { n: '「看破之眼」齋鷹', price: 4000, atk: 2.4, gap: 1.2, rg: 30,  hp: 0.8, def: 0.6, col: '#80d8ff', cd: 10, gun: '狙擊槍', life: '低',
     sk: '被動：全體攻擊距離 +4 公尺。主動「跨海爆頭」：打 50 公尺內的一個敵人，傷害 +777%、必定暴擊、無視防禦（冷卻 10 秒）' },
-  paz:      { n: '「暗刀」帕茲', price: 3500, atk: 0.75, gap: 0.4, rg: 1.6, hp: 1.4, def: 1.0, cd: 4, gun: '雙小刀（近戰）', life: '中', melee: true,
+  paz:      { n: '「暗刀」帕斯塔', price: 3500, atk: 0.75, gap: 0.4, rg: 1.6, hp: 1.4, def: 1.0, cd: 4, gun: '雙小刀（近戰）', life: '中', melee: true,
     sk: '被動：閃避 +87%、格擋 +90%。主動「背刺」：砍一下，傷害 +444%、必定暴擊（冷卻 4 秒）' },
-  boma:     { n: '「爆破手」噗碼', price: 4000, atk: 0.85, gap: 0.9, rg: 5,  hp: 1.4, def: 1.0, col: '#ffab40', cd: 28, gun: '散彈槍（扇形範圍）', life: '中',
+  boma:     { n: '「爆破手」噗碰', price: 4000, atk: 0.85, gap: 0.9, rg: 5,  hp: 1.4, def: 1.0, col: '#ffab40', cd: 28, gun: '散彈槍（扇形範圍）', life: '中',
     sk: '主動「戰術核彈」：對目標發射大飛彈，直徑 12 公尺大範圍傷害，並破甲、中毒、流血（冷卻 28 秒）' },
   ishikawa: { n: '「駭客」水川', price: 3500, atk: 0.45, gap: 0.8, rg: 7,   hp: 0.8, def: 0.6, col: '#b2ff59', cd: 27, gun: 'AK 機槍', life: '低',
     sk: '主動「駭入你各位」：自己周圍 20 公尺的敵人 10 秒不能移動，並暈眩 3 秒（冷卻 27 秒）' },
@@ -286,7 +286,7 @@ function towerAI(u, dt) {
     }
   } else X.bolt(u, tg, w.col, () => applyHit(u, tg, w, w.mul), w.k === 'gun' ? 0.3 : 0.6, w.k === 'gun' ? 28 : 18);
 }
-// ── 單位：公安99課 ─────────────────────────────────────────────────
+// ── 單位：機殼99課 ─────────────────────────────────────────────────
 function sqStats(q) {
   const s = D.TD_SQUAD[q.id], pl = P(), m = motoko();
   return { atk: pl.atk * s.atk * (m ? 2 : 1), max: Math.round(Math.max(300, pl.max) * s.hp * (m ? 3 : 1)), def: pl.def * s.def * (m ? 2 : 1) };
@@ -297,7 +297,7 @@ function mkSquad(q) {
     crit: pl.crit || 5, critDmg: pl.critDmg || 0, ranged: s.melee ? null : s.col, h: 1.55, tdBar: '🚓 ' + t(s.n), art: (f, pose) => squadArt(q.id, f, pose), tdAI: squadAI,
     dodge: q.id === 'paz' ? 87 : 5, blk: q.id === 'paz' ? 90 : 5, capD: q.id === 'paz' ? 87 : 0, capB: q.id === 'paz' ? 90 : 0, cdT: 2 });
 }
-function resyncSquad() { // 草薙肉子進場／倒下：全隊數值重算（保留體力比例）
+function resyncSquad() { // 草刈肉子進場／倒下：全隊數值重算（保留體力比例）
   if (!run) return;
   for (const q of run.squad) { if (!q.u?.alive) continue; const st = sqStats(q), r = q.u.hp / q.u.max; Object.assign(q.u, { atk: st.atk, def: st.def, max: st.max, hp: Math.max(1, st.max * r) }); }
 }
@@ -440,7 +440,7 @@ TD.enter = function () {
 };
 function story() {
   G.UI.modal(`<h2>💧 ${t('湖中女神')}</h2><div class="story talk"><img class="pxi" style="height:64px" src="${goddessArt(0).toDataURL()}" alt=""><p>「${t('你就是市長說的騎士嗎？我是守護運河之都的湖中女神。怪物海就要從四周的傳送門湧過來了，我一個人擋不住……請幫幫我！')}」</p></div>
-    <p class="dim small">${t('整備模式：點下面的防禦塔或公安99課隊員，再點地上的格子就能蓋／派駐。點已經蓋好的塔可以拆掉（退 70%）。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('交給我吧')}</button></div>`);
+    <p class="dim small">${t('整備模式：點下面的防禦塔或機殼99課隊員，再點地上的格子就能蓋／派駐。點已經蓋好的塔可以拆掉（退 70%）。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('交給我吧')}</button></div>`);
 }
 function prep() {
   run.state = 'prep'; sel = null; startW = SV().max + 1; // 第 95 輪：每次整備預設最高波
@@ -519,7 +519,7 @@ function lose() {
   if (run.god) api().removeUnit(run.god);
   run.god = null; mkGoddess(); clearFx();
   G.UI.modal(`<h2>💧 ${t('湖中女神倒下了……')}</h2><p>${t('怪物海淹沒了湖邊。女神用最後的力量把怪物趕回傳送門，第 {n} 波失敗。', { n: w })}</p>
-    <p class="dim small">${t('回去整備一下：多蓋幾座塔、雇公安99課，或換一個女神的技能體系。')}</p><div class="mbtns"><button class="btn gold" data-td="prep">🛠 ${t('回去整備')}</button></div>`, true);
+    <p class="dim small">${t('回去整備一下：多蓋幾座塔、雇機殼99課，或換一個女神的技能體系。')}</p><div class="mbtns"><button class="btn gold" data-td="prep">🛠 ${t('回去整備')}</button></div>`, true);
   run.state = 'lost';
 }
 TD.leave = function (msg) {
@@ -551,7 +551,7 @@ TD.tap = function (x, z) {
   if (!cellOk(i, j)) { G.UI.toast(t('這裡不能蓋（女神的湖邊和傳送門旁邊要留空）')); return true; }
   if (have || sq) { if (!have && sel.k === 'move' && sq.id === sel.id) { sel = null; showPanel(); return true; } G.UI.toast(t('這一格已經有東西了')); return true; }
   const G_ = G.S;
-  if (sel.k === 'move') { // 第 93 輪：公安隊員換站崗位置
+  if (sel.k === 'move') { // 第 93 輪：機殼99課隊員換站崗位置
     const q = run.squad.find(q => q.id === sel.id); sel = null;
     if (q) { q.i = i; q.j = j; const c = cellXZ(i, j); if (q.u) { q.u.spot = { x: c.x, z: c.z }; q.u.x = c.x; q.u.z = c.z; q.u.tg = null; } G.UI.toast('🚓 ' + t('{n} 換到新的站崗點', { n: t(D.TD_SQUAD[q.id].n) })); }
     showPanel(); return true;
@@ -632,7 +632,7 @@ function showPanel() {
   }
   panel.hidden = !run || run.state !== 'prep'; if (panel.hidden) return;
   const S = SV(), n = k => S.towers.filter(o => D.TD_TOWERS[o.id].k === k).length;
-  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}`], ['main', `💥 ${t('主炮')} ${n('main')}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}`], ['squad', '🚓 ' + t('公安99課')], ['cards', `🃏 ${t('Boss 卡')} ${cardsOn().length}/${G.BC.list().length}`], ['god', '💧 ' + t('女神')]];
+  const tabs = [['msl', `🚀 ${t('飛彈台')} ${n('msl')}`], ['main', `💥 ${t('主炮')} ${n('main')}`], ['gun', `🔫 ${t('副炮')} ${n('gun')}`], ['squad', '🚓 ' + t('機殼99課')], ['cards', `🃏 ${t('Boss 卡')} ${cardsOn().length}/${G.BC.list().length}`], ['god', '💧 ' + t('女神')]];
   panel.classList.toggle('fold', fold);
   if (fold) { // 第 92 輪：收起來只剩一條，手機才看得到下面的地圖、走得過去
     const cur = sel ? (sel.k === 'tower' ? t(D.TD_TOWERS[sel.id].n) : t(D.TD_SQUAD[sel.id].n)) : '';
@@ -665,7 +665,7 @@ function onPanel(e) {
   if (b.dataset.tdsel && b.dataset.tdsel.startsWith('squad:')) { const q = run.squad.find(q => 'squad:' + q.id === b.dataset.tdsel); if (q) { squadAsk(q); return; } }
   if (b.dataset.tdsel) { const [k, id] = b.dataset.tdsel.split(':'); sel = sel && sel.id === id ? null : { k, id }; if (sel && phone()) fold = true; showPanel(); return; } // 手機：選好就自動收起來，直接點地上
   if (b.dataset.tdtree) { SV().tree = b.dataset.tdtree; godRefresh(startW, true); G.game.save(); showPanel(); return; }
-  if (b.dataset.tdclearall != null) { if (!G.UI.confirm(t('要拆掉全部防禦塔、撤回全部公安99課隊員嗎？（退回 70%）'), b)) return; clearAll(); return; } // 第 100 輪
+  if (b.dataset.tdclearall != null) { if (!G.UI.confirm(t('要拆掉全部防禦塔、撤回全部機殼99課隊員嗎？（退回 70%）'), b)) return; clearAll(); return; } // 第 100 輪
   if (b.dataset.tdauto != null) { const S = SV(); S.auto = !S.auto; G.game.save(); showPanel(); return; } // 第 95 輪
   if (b.dataset.td === 'go') { begin(startW); return; }
   if (b.dataset.tdw) { startW = Math.max(1, Math.min(SV().max + 1, startW + +b.dataset.tdw)); godRefresh(startW, true); showPanel(); return; }

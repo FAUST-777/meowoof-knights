@@ -1,4 +1,4 @@
-// 湖中女神與公安99課。從核可造型圖集組合固定錨點的像素動畫。
+// 湖中女神與機殼99課。從核可造型圖集組合固定錨點的像素動畫。
 window.G = window.G || {};
 (function () {
 const ids = ['goddess','motoko','batou','togusa','saito','paz','boma','ishikawa'];
@@ -10,6 +10,43 @@ const sparkle = (g,x,y,color) => {
   g.fillRect(x-2,y,5,1);
   g.fillRect(x,y-2,1,5);
 };
+// 第 110 輪：版權調整（致敬但不照抄）：把每個隊員最招牌的顏色換掉，只動頭部
+//   肉子紫髮→青銀、巴豆白髮→橘色平頭、陀螺沙棕髮→金髮、齋鷹紅色眼罩→藍色瞄準鏡、噗碰青色護目鏡→橘色、水川棕鬍→灰鬍
+const RECOLOR = {
+  motoko:   [{ hue: [240, 310], sat: 0.15, above: 12, to: 178 }],
+  batou:    [{ light: 0.62, satMax: 0.85, above: 6, toRGB: [222, 132, 52] }],
+  togusa:   [{ hue: [15, 45], lightMax: 0.42, toRGB: [214, 170, 72] }],
+  saito:    [{ hue: [340, 20], sat: 0.45, above: 12, to: 195 }],
+  boma:     [{ hue: [165, 205], sat: 0.3, above: 12, to: 28 }],
+  ishikawa: [{ hue: [0, 50], lightMax: 0.5, sat: 0.12, toRGB: [150, 150, 156] }],
+};
+function hsl(r,g,b) {
+  r/=255; g/=255; b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, d=mx-mn;
+  if (!d) return [0,0,l];
+  const s=d/(1-Math.abs(2*l-1)); let hh=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4; hh*=60; if (hh<0) hh+=360; return [hh,s,l];
+}
+function rgb(hh,s,l) { const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((hh/60)%2-1)), m=l-c/2; const [r,g,b]=hh<60?[c,x,0]:hh<120?[x,c,0]:hh<180?[0,c,x]:hh<240?[0,x,c]:hh<300?[x,0,c]:[c,0,x]; return [(r+m)*255,(g+m)*255,(b+m)*255]; }
+function recolor(g,id,w,h) {
+  const rules = RECOLOR[id]; if (!rules) return;
+  const head = 24, img = g.getImageData(0,0,w,head), d = img.data;
+  let top = head; for (let i = 0; i < d.length; i += 4) if (d[i+3]) { top = Math.floor(i/4/w); break; }
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i+3]) continue;
+    const y = Math.floor(i/4/w), [hh,s,l] = hsl(d[i],d[i+1],d[i+2]);
+    for (const r of rules) {
+      if (r.below != null && y - top < r.below) continue;
+      if (r.above != null && y - top >= r.above) continue;
+      if (r.hue && !(r.hue[0] < r.hue[1] ? hh >= r.hue[0] && hh <= r.hue[1] : hh >= r.hue[0] || hh <= r.hue[1])) continue;
+      if (r.sat != null && s < r.sat) continue;
+      if (r.satMax != null && s > r.satMax) continue;
+      if (r.light != null && l < r.light) continue;
+      if (r.lightMax != null && l > r.lightMax) continue;
+      const out = r.toRGB ? r.toRGB.map(v => v * (0.55 + l * 0.6)) : rgb(r.to, s, l);
+      d[i] = Math.min(255,out[0]); d[i+1] = Math.min(255,out[1]); d[i+2] = Math.min(255,out[2]); break;
+    }
+  }
+  g.putImageData(img,0,0);
+}
 function makeFrame(id,index,frame,pose) {
   const goddess = id === 'goddess', h = goddess ? 52 : 44, w = 54;
   const c = G.A.cv(w,h), g = c.getContext('2d');
@@ -46,6 +83,7 @@ function makeFrame(id,index,frame,pose) {
       if (id === 'togusa') sparkle(g,9,31,'#ffd077');
     }
   }
+  recolor(g,id,w,h);
   if (hurt) {
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = frame ? '#dc77764a' : '#ffd6c787'; g.fillRect(0,0,w,h);

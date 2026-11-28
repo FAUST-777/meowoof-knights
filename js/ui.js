@@ -70,7 +70,7 @@ UI.tick = function () {
   if (key === lastNear) return; lastNear = key;
   const el = $('#actions');
   if (!n) { el.innerHTML = ''; return; }
-  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '⛲', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威席說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].talkName || D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
+  if (n.type === 'place') el.innerHTML = `<button class="btn big act" data-enter="${n.k}">${{ exchange: '📡', smith: '⚒', stable: '🐴', arena: '🏆', home: '🏠', house: '🏡', guild: '🏰', well: '⛲', egg: '🥚', tent: '⛺', crate: '📦', church: '⛪', cabin: '🤠', meryl: '📋', milly: '🍮', paul: '🏜' }[n.k] || D.PLACES[n.k].icon || (D.PLACES[n.k].chest ? '🎁' : '❔')} ${n.k === 'house' ? (G.S.house ? t('回家') : t('看看待售的房子')) : n.k === 'well' ? t('搜尋許願井') : n.k === 'egg' ? t('跟 EGG 聊天') : n.k === 'tent' ? t('掀開帳篷看看') : n.k === 'crate' ? t('打開小木箱') : n.k === 'church' ? t('跟修女說話') : n.k === 'cabin' ? t('跟神槍手威斯特說話') : D.PLACES[n.k].talk ? t('跟「{n}」說話', { n: t(D.PLACES[n.k].talkName || D.PLACES[n.k].n) }) : D.PLACES[n.k].chest ? t('打開寶箱') : t('進入') + '「' + t(D.PLACES[n.k].n) + '」'}<small>E</small></button>`;
   else { const sp = n.st.sp, pr = G.game.adoptPrice(sp); el.innerHTML = `<button class="btn big act" data-adopt>🐾 ${t('收養 {n}', { n: t(D.PETS[sp].n) })}（🥫${pr}）<small>E</small></button>`; UI._stray = n.st; }
 };
 function act() {
@@ -104,7 +104,7 @@ UI.enter = function (k) {
   if (k === 'cabin') { G.BC.wes(); return; }
   if (D.PLACES[k] && D.PLACES[k].chest) { chestOpen(k); return; }
   if (NPC_TALK[k]) { npcTalk(k); return; }
-  if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、愛路貓與獵人、薇歐拉與 V
+  if (G.FR && G.FR.enter(k)) return; // 第 37 輪：皮衣老黃、愛嚕嚕貓與獵人、薇歐拉與 V
   if (k === 'arena' && !(G.S.seen ||= {}).arena) { G.S.seen.arena = 1; G.W.relabel(); }
   if (k === 'arena' && G.FR && G.FR.cupCheck()) return; // 第 82 輪：補發冠軍獎盃
   if (k === 'guild' && !G.S.guildTp) { G.S.guildTp = 1; G.game.save(); UI.toast(t('開啟傳送點：以後打開地圖點 🏰 就能直接回到冒險者公會。')); } // 第 45 輪
@@ -192,7 +192,7 @@ function chestOpen(k) {
   S.cans += r.cans; S.gold += r.gold; G.game.save(); UI.hud();
   modal(`<h2>🎁 ${t('打開了寶箱！')}</h2><p class="big"><b>🥫 +${r.cans}　💰 +${r.gold}</b></p><p class="dim small">${t('是「{n}」藏起來的寶物！', { n })}</p><div class="mbtns"><button class="btn gold" data-close>${t('太棒了')}</button></div>`);
 }
-// 第 27 輪：保險員梅莉露、米蕾、沙漠少年保羅（保羅第一次見面送沙蟲坐騎）
+// 第 27 輪：保險員梅樂蒂、米朵、沙漠少年保羅（保羅第一次見面送沙蟲坐騎）
 const NPC_TALK = { meryl: ['MERYL_LINES', '📋'], milly: ['MILLY_LINES', '🍮'], paul: ['PAUL_LINES', '🏜'] };
 function npcTalk(k, gift) {
   const S = G.S, [lk, ic] = NPC_TALK[k], L = D[lk], P = D.PLACES[k];

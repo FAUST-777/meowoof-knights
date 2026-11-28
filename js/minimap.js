@@ -9,11 +9,11 @@ MM.isOpen = () => root && !root.hidden;
 const TP = () => [
   ...(G.S.house ? [{ k: 'house', icon: '🏡', n: t('{n} 的家', { n: G.S.name || '???' }) }] : []),
   { k: 'home', icon: '🏠', n: t('浪浪動物之家') },
-  ...(G.S.wesUp ? [{ k: 'cabin', icon: '🤠', n: t('神槍手威席') }] : []),   // 第 27 輪：開啟 Boss 卡強化之後可以直接飛過去
+  ...(G.S.wesUp ? [{ k: 'cabin', icon: '🤠', n: t('神槍手威斯特') }] : []),   // 第 27 輪：開啟 Boss 卡強化之後可以直接飛過去
   ...(G.S.huang && G.S.huang.open ? [{ k: 'huang', icon: '🧥', n: t('皮衣老黃') }] : []),   // 第 37 輪：神秘商店
   ...(G.S.violaTp ? [{ k: 'viola', icon: '🚀', n: t('星際快遞船長') }] : []),                    // 第 37 輪：星際快遞
   ...(G.S.guildTp ? [{ k: 'guild', icon: '🏰', n: t('冒險者公會') }] : []),                      // 第 45 輪：去過公會就能傳送
-  ...(G.S.felyneGift ? [{ k: 'felyne', icon: '🐱', n: t('愛路貓') }] : []),                      // 第 45 輪：跟愛路貓聊完就能傳送
+  ...(G.S.felyneGift ? [{ k: 'felyne', icon: '🐱', n: t('愛嚕嚕貓') }] : []),                      // 第 45 輪：跟愛嚕嚕貓聊完就能傳送
   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
   ...(G.NT && G.NT.canTp() ? [{ k: 'canal', icon: '⛲', n: t('運河之都'), at: { x: 58, z: 26 } }] : []), // 第 103 輪：市長開的傳送點，圖示放在沙丘那邊（不擋到家）
 ];

@@ -34,7 +34,7 @@ function dunes() {
   W.house({ k: 'cabin', x: P.x, z: P.z, w: 6, d: 5, h: 3, wall: 'wood', roof: '#8d5a34', door: 0.3, win: [0.75] });
   W.patch(A.dirt(), P.npc[0], P.door[1] - 0.6, 2.8, 3, [1, 1], 0.015);
   for (const [x, z] of [[P.x - 3.8, P.z + 2.2], [P.x - 4.6, P.z + 1.2]]) { W.spr(A.barrel(), 0.9, x, z); W.solid({ x0: x - 0.4, x1: x + 0.4, z0: z - 0.3, z1: z + 0.3 }); }
-  const horse = W.spr(A.horse('pony', 0), 1.7, P.x + 5.2, P.z + 1.5); W.solid({ x0: P.x + 4.3, x1: P.x + 6.1, z0: P.z + 1, z1: P.z + 2 }); // 威席的老馬
+  const horse = W.spr(A.horse('pony', 0), 1.7, P.x + 5.2, P.z + 1.5); W.solid({ x0: P.x + 4.3, x1: P.x + 6.1, z0: P.z + 1, z1: P.z + 2 }); // 威斯特的老馬
   horse.userData.k = 'wesHorse';
   W.fenceLine(P.x + 3.6, P.z + 3.2, P.x + 7, P.z + 3.2);
   const PL = D.PLACES.paul, VP = D.VOLC.pass;

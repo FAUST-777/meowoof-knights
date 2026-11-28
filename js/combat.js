@@ -19,7 +19,7 @@ const ARENA = { x0: -12, x1: 12, z0: -25.8, z1: -18.5 };
 // ── 小工具 ───────────────────────────────────────────────────────────
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const noNum = () => G.settings && G.settings.dmgNum === false; // 第 95 輪：設定可以關掉傷害／補血數字
-const rb = () => (G.TD && G.TD.rangeBonus ? G.TD.rangeBonus() : 0); // 第 90 輪：看破之眼齋藤：全體攻擊距離 +4
+const rb = () => (G.TD && G.TD.rangeBonus ? G.TD.rangeBonus() : 0); // 第 90 輪：看破之眼齋鷹：全體攻擊距離 +4
 const radarB = u => (u && u.team === 0 && u.range > 2.5 ? Math.max((P && P.ps && P.ps.mwRange) || 0, (mate && mate.ps && mate.ps.mwRange) || 0) : 0); // 第 97 輪：衛星雷達：全體遠程攻擊距離
 const rbx = u => rb() + radarB(u);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
@@ -73,7 +73,7 @@ const sv2 = (id, l) => (D.SKILLS[id].d ? D.SKILLS[id].d(l) : 0);
 // ── 單位 ─────────────────────────────────────────────────────────────
 let dragon = null, dragonRevive = 0;
 const hunters = {
-  milkTea: { name: '愛路貓「奶茶」', side: -1, unit: null, revive: 0, cooldown: 0 },
+  milkTea: { name: '愛嚕嚕貓「奶茶」', side: -1, unit: null, revive: 0, cooldown: 0 },
   pearl: { name: '大獵狗「珍珠」', side: 1, unit: null, revive: 0, cooldown: 0 }
 };
 const isCompanion = u => !!u?.companion;
@@ -317,7 +317,7 @@ const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 const flipZones = () => (P && P.ps && P.ps.lifeFlip ? zones.filter(zn => zn.kind !== 'fire') : []);
 const dodgeRaw = u => ((u.syncRatio ? dodgeOf(P) * u.syncRatio + pp('campaignDodge') + pp('mateDodge') : u.dodge) + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u) + (u.team === 0 ? flipZones().length * ((P.ps && P.ps.lifeFlip) || 0) : 0);
 const onFlipZone = u => u.team === 0 && flipZones().some(zn => dist(u, zn) < zn.r);
-const dodgeOf = u => Math.min(onFlipZone(u) ? 99 : u.capD || 60, dodgeRaw(u)); // 第 90 輪：capD 暗刀帕茲閃避上限 87
+const dodgeOf = u => Math.min(onFlipZone(u) ? 99 : u.capD || 60, dodgeRaw(u)); // 第 90 輪：capD 暗刀帕斯塔閃避上限 87
 const dodgeOver = u => (onFlipZone(u) ? Math.max(0, dodgeRaw(u) - 99) : 0);
 const thornsOf = u => has(u, 'noThorn') ? 0 : ((u.syncRatio ? thornsOf(P) * u.syncRatio : u.thorns) + sv(u, 'thornsP') + (u.aura.thorns || 0)) * (has(u, 'fort') ? 3 : 1) * x2(u);
 const leechOf = u => (u.syncRatio ? leechOf(P) * u.syncRatio : u.leech) + dynLeech(u) + nsv(u, 'leech');
@@ -549,7 +549,7 @@ function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
-  if (u.tdKind) { if (G.TD) G.TD.onDie(u); return; } // 第 90 輪：女神、公安99課
+  if (u.tdKind) { if (G.TD) G.TD.onDie(u); return; } // 第 90 輪：女神、機殼99課
   if (u.syncRatio) {
     if (pp('otBoom')) otBoom(u);
     removeEffectCompanion(u);
@@ -1266,7 +1266,7 @@ function hunterSkill(u, target) {
 function unitAI(u, dt) {
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
   if (u.stun > 0) { u.stun -= dt; return; }
-  if (u.tdAI) { u.tdAI(u, dt); return; } // 第 90 輪：湖中女神防衛戰（防禦塔、公安99課、女神）
+  if (u.tdAI) { u.tdAI(u, dt); return; } // 第 90 輪：湖中女神防衛戰（防禦塔、機殼99課、女神）
   u.t -= dt;
   let tg = null;
   if (u.kind === 'mob' || u.kind === 'duelist') {

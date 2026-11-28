@@ -1,6 +1,6 @@
 // 第 26 輪：Boss 卡（G.BC）— 打倒世界上的王第一次會掉；騎士面板「Boss 卡」看圖鑑（會動的圖、能力值、技能介紹、特效）
 //   下地牢：每一層三選一；騎馬衝鋒：直接選三張。選到的卡（BC.ctx）由 K.stats 加進能力
-//   沙丘的神槍手威席：每小時可以要一次罐罐；打倒沙漠大沙蟲之後再找他，可以花金幣強化 Boss 卡
+//   沙丘的神槍手威斯特：每小時可以要一次罐罐；打倒沙漠大沙蟲之後再找他，可以花金幣強化 Boss 卡
 window.G = window.G || {};
 (function () {
 const D = G.D, A = G.A, t = (s, p) => G.t(s, p), BC = G.BC = { ctx: [] };
@@ -46,11 +46,11 @@ BC.cardHtml = function (id, opt = {}) {
 BC.html = function () {
   const S = G.S; S.cardNew = 0; G.UI.hud();
   return `<p class="dim small">${t('打倒世界上的王會掉 Boss 卡。從第 {floor} 層或更深處進入地牢時，開場最多可選 {max} 張，後續每層三選一，效果整趟累積。騎馬衝鋒前可選三張。', { floor: D.DUNGEON.openingCardFloor, max: D.DUNGEON.openingCardLimit })}</p>
-    <p class="dim small">🤠 ${S.wesUp ? t('沙丘的神槍手威席可以幫你強化 Boss 卡。') : t('聽說沙丘有一位神槍手，懂得強化 Boss 卡的方法……')}</p>
+    <p class="dim small">🤠 ${S.wesUp ? t('沙丘的神槍手威斯特可以幫你強化 Boss 卡。') : t('聽說沙丘有一位神槍手，懂得強化 Boss 卡的方法……')}</p>
     <div class="bcards">${Object.keys(D.CARDS).map(id => BC.cardHtml(id)).join('')}</div>`;
 };
 
-// ── 神槍手威席 ───────────────────────────────────────────────────────
+// ── 神槍手威斯特 ───────────────────────────────────────────────────────
 BC.wes = function (msg) {
   const S = G.S, left = Math.ceil(((S.wesT || 0) - Date.now()) / 60000);
   if (own().bigworm && !S.wesUp) { S.wesUp = 1; msg = t('你打倒了那隻大沙蟲？！……好，我教你一招：把 Boss 卡拿來，我幫你把它磨得更亮。'); G.game.save(); }
@@ -58,15 +58,15 @@ BC.wes = function (msg) {
   const list = BC.list();
   const up = S.wesUp
     ? `<div class="wesup"><b>🃏 ${t('強化 Boss 卡')}</b>${list.length ? list.map(id => { const c = own()[id], max = c.lv >= D.CARD_MAX, cost = D.cardUpCost(c.lv); return `<div class="row">${BC.mini(id, 36)}<div class="rmain"><b>${t(D.MOBS[id].n)} ★${c.lv}</b><small>${BC.effText(id, c.lv)}${max ? '' : ' → ' + BC.effText(id, c.lv + 1)}</small></div><div class="rbtn">${max ? `<span class="tag">MAX</span>` : `<button class="btn sm gold" data-wes="up:${id}" ${S.gold < cost ? 'disabled' : ''}>💰${cost}</button>`}</div></div>`; }).join('') : `<p class="dim small">${t('你還沒有 Boss 卡。')}</p>`}</div>`
-    : `<p class="dim small">${t('（威席看著遠方的大沙蟲：「打倒牠再來找我，我有好東西教你。」）')}</p>`;
-  G.UI.modal(`<div class="story talk">${`<img class="pxi" src="${A.npc('cabin', 0).toDataURL()}" style="height:56px" alt="">`}<p><b>🤠 ${t('神槍手威席')}</b><br>「${line}」</p></div>
+    : `<p class="dim small">${t('（威斯特看著遠方的大沙蟲：「打倒牠再來找我，我有好東西教你。」）')}</p>`;
+  G.UI.modal(`<div class="story talk">${`<img class="pxi" src="${A.npc('cabin', 0).toDataURL()}" style="height:56px" alt="">`}<p><b>🤠 ${t('神槍手威斯特')}</b><br>「${line}」</p></div>
     <div class="mbtns"><button class="btn gold" data-wes="cans" ${left > 0 ? 'disabled' : ''}>🥫 ${left > 0 ? t('{m} 分鐘後再來要罐罐', { m: left }) : t('要一點罐罐（+{n}）', { n: D.WES_CANS })}</button><button class="btn" data-wes="talk">${t('再聊一下')}</button></div>
     ${up}<div class="mbtns"><button class="btn" data-close>${t('掰掰')}</button></div>`);
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-wes]'); if (!b) return;
   const S = G.S, [k, id] = b.dataset.wes.split(':');
-  if (k === 'cans') { if ((S.wesT || 0) > Date.now()) return; S.cans += D.WES_CANS; S.wesT = Date.now() + D.WES_CD * 1000; G.UI.toast(t('威席給了你 🥫{n}', { n: D.WES_CANS })); G.game.save(); G.UI.hud(); BC.wes(t('拿去吧，下次再來。')); }
+  if (k === 'cans') { if ((S.wesT || 0) > Date.now()) return; S.cans += D.WES_CANS; S.wesT = Date.now() + D.WES_CD * 1000; G.UI.toast(t('威斯特給了你 🥫{n}', { n: D.WES_CANS })); G.game.save(); G.UI.hud(); BC.wes(t('拿去吧，下次再來。')); }
   if (k === 'talk') BC.wes();
   if (k === 'up') {
     const c = own()[id]; if (!c || c.lv >= D.CARD_MAX) return;
