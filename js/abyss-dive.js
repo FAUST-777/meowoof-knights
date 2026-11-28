@@ -579,6 +579,8 @@ AD.stop = () => {
   on = false; root.style.display = 'none';
   if (G.BGM && G.BGM.play) try { G.BGM.play(); } catch (e) { /* 沒有就算了 */ }
 };
+// 實驗版專用：預覽網址是另一個網域、存檔不共用，網址加 ?dive=1 直接開始下潛
+if (/[?&]dive\b/.test(location.search)) addEventListener('load', () => setTimeout(() => { if (G.S && G.UI) AD.start(); }, 1800));
 AD._debug = () => S;
 AD._view = () => ({ scene, cam, R, sub }); // 測試用：拍潛艇特寫
 })();
