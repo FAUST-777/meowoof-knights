@@ -20,12 +20,12 @@ const document = {
   },
 };
 const context = vm.createContext({
-  G, window: { G }, document, atob, Uint8ClampedArray,
+  G, window: { G }, document, atob, btoa, Uint8ClampedArray,
   ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } },
 });
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = Array.from(html.matchAll(/src="(js\/[^"?]+)(?:\?[^"]*)?"/g), m => m[1]);
-const artScripts = /^(js\/)(data|art|boss-pixels|quest-boss-pixels|ruins-boss-pixels|art-mobs|art-world\d+)\.js$/;
+const artScripts = /^(js\/)(data|art|boss-pixels|quest-boss-pixels|ruins-boss-pixels|canal-boss-pixels|art-mobs|art-world\d+)\.js$/;
 for (const file of scripts.filter(f => artScripts.test(f))) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
@@ -46,7 +46,7 @@ console.log(`Checked approved sprite bytes for ${ids.length} bosses at both fram
 const questIds = new Set((G.D.QUEST_BOSSES || []).map(b => b.id)); // 第 73 輪：任務 Boss（隱藏場地）
 for (const id of questIds) assert(G.BOSS_ANIMATIONS[id], id + ' quest boss art');
 for (const [id, [width, height, palette, poses]] of Object.entries(G.BOSS_ANIMATIONS)) {
-  assert(bossIds.has(id) || questIds.has(id), id);
+  assert(bossIds.has(id) || questIds.has(id) || (G.CANAL_BOSS_IDS || []).includes(id), id); // 第 101 輪：運河之都的王
   for (const pose of ['idle', 'walk', 'attack', 'hurt']) assert(poses[pose].length >= 2, id + '/' + pose);
   for (const [pose, frames] of Object.entries(poses)) {
     if (pose === 'attack') continue;

@@ -617,7 +617,7 @@ function playerDown() {
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
-  if (D.CANAL_ROOMS.includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
+  if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
@@ -1457,7 +1457,7 @@ function forestTick(dt) {
   for (let k = 0; k < 8; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
     const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
-    const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.dx ? (Math.abs(x) - q.dx[0]) / (q.dx[1] - q.dx[0]) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
+    const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.zRev ? (q.z1 - z) / (q.z1 - q.z0) /* 第 101 輪：鸚鵡螺號越往裡面越強 */ : q.dx ? (Math.abs(x) - q.dx[0]) / (q.dx[1] - q.dx[0]) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
     spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
   }
 }
@@ -1489,6 +1489,26 @@ function bossSkills(dt) {
               if (!u.alive) return;
               for (const f of foes(u)) if (Math.hypot(f.x - x, f.z - z) < S.r + (f.rad || 0)) hit(u, f, S.mul, {});
             }, { h: 1.3, dur: 0.9 + i * 0.09, arc: 5 });
+          }
+        }
+      }
+    }
+    if (mm.ringSk) { // 第 101 輪：紫龍蝦的巨螯重砸、遠古深海恐懼的蛇群撲咬：在目標腳下先出現紅圈，delay 秒後範圍內受傷
+      const S = mm.ringSk; u.ringT = (u.ringT ?? 3) - dt * slow;
+      if (u.ringT <= 0) {
+        const es = foes(u).filter(e => dist(u, e) < 13);
+        u.ringT = es.length ? S.cd : 1;
+        if (es.length) {
+          face(u, es[0]); u.pose = 'attack'; u.poseT = 0.5; float(u, t(S.txt), '#ff8a80', true);
+          for (let i = 0; i < S.n; i++) {
+            const e = es[i % es.length], a = R() * Math.PI * 2, off = i < es.length ? R() * 0.5 : 1.2 + R() * 3;
+            const x = e.x + Math.cos(a) * off, z = e.z + Math.sin(a) * off * 0.8, ring = warnRing(x, z, S.r);
+            setTimeout(() => {
+              G.W.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose();
+              for (let k = 0; k < 4; k++) fxSpr(A.puff(k % 2 ? '#ff8a80' : '#b71c1c'), 0.7, [x + (R() - 0.5) * S.r, 0.3 + R() * 0.5, z + (R() - 0.5) * S.r * 0.8], 0.4);
+              if (!u.alive) return;
+              for (const f of foes(u)) if (f.alive && Math.hypot(f.x - x, f.z - z) < S.r + (f.rad || 0)) hit(u, f, S.mul, {});
+            }, (S.delay + i * 0.08) * 1000);
           }
         }
       }

@@ -122,6 +122,10 @@
 - 左右淺灘：js/canal-shoal.js（房間 canalWest/canalEast、魚怪、zone）。`D.CANAL_ROOMS` 三個房間共用可見性與找路格子；新增運河周邊房間記得加進去。
 - 防衛戰怪物只打路過 6.5 公尺內的塔（`TD.nearTower(u, r)`）。
 
-## 鸚鵡螺號與待接入的運河 Boss
+## 鸚鵡螺號與運河 Boss（第 101 輪已接入）
 
-- [船艙、Boss 素材與接入方式](assets/pending-areas/canal-nautilus/README.md)。正式版的殘骸只提供描述；船艙與 Boss 原型放在交接補丁。Boss 強度由玩家與 Claude Code 後續安排。
+- js/nautilus.js（`G.NT`）：淺灘四隻王（左 gshark、plobster；右 soctopus、seaslug）、船艙房間 `nautilusShip`（要 `S.qitems.nautKey` 才開得了閘門）、船艙小怪 skcrew／coralzomb／barnspider／mstar（zone `zRev`：越往裡面等級越高）、最強王 `deepdread`（遠古深海恐懼）、市長開的運河傳送點 `S.canalTp`（鬼島地圖上方的按鈕 `NT.tpButton`）。
+- 王的圖：js/canal-boss-pixels.js（GPT 三格姿勢圖去背、縮小、對齊、63 色調色盤；呼吸／受傷影格載入時才產生）。新的王技能 `ringSk`（combat.js bossSkills：腳下紅圈、delay 秒後範圍傷害）。
+- 房間設 `nav: true` 就會用自己的找路格子（world.js navigationGrid）。
+- GPT 原型裡的蒸氣龐克螃蟹／螳螂蝦／蚌殼精（steam-bosses.png）還沒用到；Boss 卡還沒做。
+- [素材與原型](assets/pending-areas/canal-nautilus/README.md)

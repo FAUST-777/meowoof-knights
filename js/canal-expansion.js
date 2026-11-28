@@ -8,7 +8,7 @@ const service = (n,x,z,icon,npc) => ({n,x,z,npc:[x,z+2.6],door:[x,z+4],small:tru
 Object.assign(D.PLACES, {
   canalSmith: service('鐵匠',-7,CZ-17,'⚒','smith'),
   canalStable: service('馬廄',8,CZ-17,'🐴','stable'),
-  canalGuild: service('冒險者公會',-24,CZ-13,'🏰','guild'),
+  canalGuild: service('冒險者公會',-24,CZ-22,'🏰','guild'), // 第 101 輪：往上移，不再擋住兩排房子中間的路
   nautilusWreck: { ...wreck, n:'鸚鵡螺號', icon:'⚓', small:true, nolabel:true, hiddenEntry:true }
 });
 const oldNpc = A.npc;
@@ -152,6 +152,7 @@ function art(name,variant=0) {
   A.outline(c,'#272e2e');props.set(key,c);return c;
 }
 CX.tree = side=>art('tree',side>0?1:0);
+CX.prop = art; // 第 101 輪：鸚鵡螺號內部（js/nautilus.js）也用這些機器圖
 CX.shoalDecor = side => {
   const east=side>0;
   const items=east?[[52,-23],[65,12],[92,-8],[73,34],[97,-36],[49,30],[60,-39],[92,24]]

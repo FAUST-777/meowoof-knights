@@ -165,6 +165,7 @@ function build() {
   G.SC.capture('observatory', G.OBS.build);
   G.SC.build();
   G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
+  G.SC.capture('nautilusShip', G.NT.interior); // 第 101 輪：鸚鵡螺號內部
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
@@ -408,10 +409,11 @@ function walkTo(x, z, reach) {
 const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1) * 2 / 0.5), GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
 const grids = new Map();
 function navigationGrid(sx, sz) {
-  const canal = D.CANAL_ROOMS.includes(G.SC.roomAt(sx, sz)), key = canal ? 'canalTown' : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
+  const rid = G.SC.roomAt(sx, sz), own = rid && D.SECRET_SCENES.rooms[rid].nav; // 第 101 輪：房間標 nav 就用自己的格子找路（鸚鵡螺號有隔艙牆）
+  const canal = D.CANAL_ROOMS.includes(rid), key = canal ? 'canalTown' : own ? rid : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
   if (grids.has(key)) return grids.get(key);
   const room = canal ? { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 }
-    : null;
+    : own ? D.SECRET_SCENES.rooms[rid].room : null;
   const x0 = room?.x0 ?? GX0, z0 = room?.z0 ?? GZ0;
   const w = room ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = room ? Math.ceil((room.z1 - room.z0) / GR) : GH;
   const cells = new Uint8Array(w * h);
