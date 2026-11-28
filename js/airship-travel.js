@@ -39,7 +39,7 @@ function showDestination(id, focus = false) {
   const thisPort = selected.id === here, available = !thisPort && selected.route;
   const state = thisPort ? '目前位置' : available ? '航線開放' : '目前站台整修，無法過去';
   G.UI.modal(`<section class="air-atlas"><header><h2>${t('飛空艇世界地圖')}</h2><span>${t('目前位置')} · ${nameOf(here)}</span></header>
-    <div class="air-atlas-map"><img src="assets/airship-world-map.png" alt="${t('飛空艇世界地圖')}">
+    <div class="air-atlas-map"><img src="assets/airship-world-map-small.jpg" alt="${t('飛空艇世界地圖')}">
     ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
     <footer><div aria-live="polite"><strong>${nameOf(id)}</strong><span>${t(state)}</span></div>
       <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button><button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);

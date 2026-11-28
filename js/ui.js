@@ -310,9 +310,12 @@ function smithHtml() {
   return `<p class="npc">🧔 ${t('鐵匠：「盔甲越大，能塞進去的貓狗就越多……我什麼都沒看到喔。」')}</p>${tabs}<div class="list">${rows}</div>`;
 }
 function stableHtml() {
-  const S = G.S;
-  return `<p class="npc">👩‍🌾 ${t('馬廄老闆娘：「馬跑得越快，你平常走得越快，騎馬衝鋒也撞得越大力！」')}</p><div class="list">` +
-    Object.entries(D.HORSES).map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}${gearX(h)}`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
+  const S = G.S, shop = UI.tab.stable === 'shop';
+  const horses = Object.entries(D.HORSES);
+  const shown = shop ? horses.filter(([id]) => !S.horses.includes(id)) : horses.filter(([id]) => S.horses.includes(id)).slice(-9);
+  const tabs = `<div class="tabs"><button class="btn sm ${shop ? '' : 'on'}" data-tab="stable:owned">${t('已獲得')}</button><button class="btn sm ${shop ? 'on' : ''}" data-tab="stable:shop">${t('購買馬匹')}</button></div>`;
+  return `<p class="npc">👩‍🌾 ${t('馬廄老闆娘：「馬跑得越快，你平常走得越快，騎馬衝鋒也撞得越大力！」')}</p>${tabs}<div class="list">` +
+    shown.map(([id, h]) => itemRow({ type: 'horse', id, name: t(h.n), desc: t(h.desc), stat: `🏃 ${t('走路速度')} +${h.move || 0}%${h.hp ? ' ❤+' + h.hp : ''}${gearX(h)}`, price: h.price, owned: S.horses.includes(id), on: S.horse === id, pic: img(A.horse(id, 0), 44) })).join('') + '</div>';
 }
 function ladder(mode) {
   const S = G.S, list = mode === 'joust' ? D.JOUST : D.DUEL, won = S.wins[mode];
@@ -663,15 +666,20 @@ function adGo() {
 
 // ── 騎士外觀（紙娃娃）───────────────────────────────────────────────
 function setDoll(k, v) { G.S.doll[k] = v; G.game.save(); renderSheet(); }
+UI.hatChoices = function (wearer) {
+  const S = G.S, equipped = S[wearer]?.hat || '';
+  return [['',{n:'不戴'}],...Object.entries(D.HATS)].map(([id,h]) => {
+    const owned = !id || S.hats.includes(id);
+    const disabled = !owned && S.gold < h.price ? 'disabled' : '';
+    return `<button class="chip2 ${equipped === id ? 'on' : ''} ${owned ? '' : 'buy'}" data-hat="${wearer}:${id}" ${disabled}>${t(h.n)}${owned ? '' : ' 💰'+h.price}</button>`;
+  }).join('');
+};
 function dollHtml() {
   const S = G.S, dl = S.doll, look = K.look(S);
   const big = A.fighter(look, 'idle', null, 0);
   const sw = (k, list) => list.map(c => `<button class="sw ${dl[k] === c ? 'on' : ''}" data-doll="${k}:${c}" title="${c || t('原色')}" style="background:${c || 'repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)'}"></button>`).join('') + `<input type="color" data-dollpick="${k}" value="${dl[k] || '#c0c6cd'}">`;
   const logos = Object.entries(D.LOGOS).map(([id, n]) => `<button class="chip2 ${dl.logo === id ? 'on' : ''}" data-doll="logo:${id}">${t(n)}</button>`).join('');
-  const hats = `<button class="chip2 ${!dl.hat ? 'on' : ''}" data-doll="hat:">${t('不戴')}</button>` + Object.entries(D.HATS).map(([id, h]) => {
-    const own = S.hats.includes(id);
-    return own ? `<button class="chip2 ${dl.hat === id ? 'on' : ''}" data-doll="hat:${id}">${t(h.n)}</button>` : `<button class="chip2 buy" data-hatbuy="${id}" ${S.gold < h.price ? 'disabled' : ''}>${t(h.n)} <small>💰${h.price}</small></button>`;
-  }).join('');
+
   return `<p class="npc">🧵 ${t('裁縫：「顏色隨便換不用錢！頭飾要買，戴上去比武的時候特別帥。」')}</p>
   <div class="doll">
     <div class="dprev">${img(big, 130)}${img(A.fighter(look, "attack", null, 0), 70)}</div>
@@ -681,7 +689,7 @@ function dollHtml() {
       <div class="krow"><b>🔰 ${t('胸口 logo')}</b><div class="chips">${logos}</div><div class="chips">${sw('logoCol', D.DOLL_COLORS)}</div></div>
       <div class="krow"><b>🦚 ${t('頭部毛飾顏色')}</b><div class="chips">${sw('plume', D.DOLL_COLORS)}</div></div>
       <div class="krow"><b>🧣 ${t('披風顏色')}</b><div class="chips">${sw('cape', D.DOLL_COLORS)}</div></div>
-      <div class="krow"><b>👑 ${t('頭飾')}</b><div class="chips">${hats}</div></div>
+      <div class="krow"><b>👑 ${t('頭飾')}</b><div class="chips">${UI.hatChoices('doll')}</div></div>
       <div class="kgo"><button class="btn sm" data-dollreset>${t('恢復預設')}</button></div>
     </div>
   </div>`;
@@ -781,7 +789,7 @@ UI.init = function () {
   $('#btnSet').title = t('設定');
   G.PK.bind(); G.TR.bind();
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-kstat],[data-egg],[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hatbuy],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-skin],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
+    const b = e.target.closest('[data-kstat],[data-egg],[data-well],[data-bslot],[data-bpick],[data-bclear],[data-house],[data-duelgo],[data-ad],[data-adgo],[data-doll],[data-hat],[data-dollreset],[data-exch],[data-exdo],[data-kgo],[data-ld],[data-close],[data-closesheet],[data-enter],[data-adopt],[data-tab],[data-buy],[data-equip],[data-skin],[data-fight],[data-name],[data-story],[data-export],[data-import],[data-secret],[data-reset],[data-donate]');
     if (!b) return;
     const d = b.dataset;
     if (d.bslot != null || d.bpick || d.bclear != null) { barClick(d); return; }
@@ -797,7 +805,16 @@ UI.init = function () {
     if (d.ld) loadSet(d.ld);
     if (d.kgo) { if (!$('#modal').hidden) { closeModal(); UI._prep = null; } if (d.kgo === 'cards') { UI.openSheet('cards'); return; } UI.closeSheet(); UI.kback = true; if (d.kgo === 'pack') G.PK.open(); else G.TR.open(); }
     if (d.doll != null) { const i = d.doll.indexOf(':'); setDoll(d.doll.slice(0, i), d.doll.slice(i + 1)); }
-    if (d.hatbuy) { const S = G.S, h = D.HATS[d.hatbuy]; if (S.gold < h.price) UI.toast(t('金幣不夠')); else { S.gold -= h.price; S.hats.push(d.hatbuy); S.doll.hat = d.hatbuy; UI.toast(t('買下了 {n}！', { n: t(h.n) })); G.game.save(); renderSheet(); UI.hud(); } }
+    if (d.hat != null) {
+      const S = G.S, [wearer,id] = d.hat.split(':'), h = D.HATS[id];
+      if ((wearer !== 'doll' && (wearer !== 'mate' || !S.mate?.hired)) || (id && !h)) return;
+      if (h && !S.hats.includes(id)) {
+        if (S.gold < h.price) { UI.toast(t('金幣不夠')); return; }
+        S.gold -= h.price; S.hats.push(id); UI.toast(t('買下了 {n}！', { n: t(h.n) }));
+      }
+      S[wearer].hat = id;
+      G.game.save(); renderSheet(); UI.hud();
+    }
     if (d.dollreset != null) { G.S.doll = Object.assign({}, D.DOLL_DEFAULT, { hat: G.S.doll.hat }); G.game.save(); renderSheet(); }
     if (d.close != null) closeModal();
     if (d.closesheet != null) UI.closeSheet();
