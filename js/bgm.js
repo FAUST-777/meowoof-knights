@@ -203,7 +203,7 @@ function pick() { return Z.game && Z.game.mood ? Z.game.mood() : 'village'; }
 function update() {
   if (!P.ctx) return;
   if (P.out) P.out.gain.setTargetAtTime(wantVol(), P.ctx.currentTime, 0.08);
-  if (wantVol() === 0 || document.hidden) { if (P.ctx.state === 'running') P.ctx.suspend(); return; }
+  if (wantVol() === 0 || document.hidden || (Z.AD && Z.AD.active())) { if (P.ctx.state === 'running') P.ctx.suspend(); return; } // 第 111 輪：深淵下潛有自己的配樂
   if (P.ctx.state !== 'running') P.ctx.resume();
   const id = pick();
   if (!P.cur || P.cur.id !== id) start(id);

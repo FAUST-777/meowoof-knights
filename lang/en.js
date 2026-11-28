@@ -2303,5 +2303,7 @@ Object.assign(G.I18N["en"], {
   "開始下潛": "Start the dive",
   "魚雷": "Torpedo",
   "鸚鵡螺號 II・深淵下潛（實驗版）": "Nautilus II · Abyss Dive (experimental)",
-  "鸚鵡螺號 II，開始下潛！": "Nautilus II, begin the dive!"
+  "鸚鵡螺號 II，開始下潛！": "Nautilus II, begin the dive!",
+  "深淵下潛": "Abyss Dive",
+  "回到了新鸚鵡螺號": "Back aboard the new Nautilus"
 });

@@ -1,0 +1,72 @@
+const T=THREE;
+export function createMissiles(scene,camera){
+  const loader=new T.TextureLoader(), textures={};
+  for(const id of ['missile','carrier','submissile','smoke','missileBurst']){
+    const texture=loader.load('assets/'+id+'.png');
+    texture.colorSpace=T.SRGBColorSpace;texture.minFilter=texture.magFilter=T.NearestFilter;
+    textures[id]=texture;
+  }
+  let effects=[],queue=[];
+  const a=new T.Vector3(),b=new T.Vector3();
+  function sprite(id,point,w,h){
+    const object=new T.Sprite(new T.SpriteMaterial({map:textures[id],transparent:true,alphaTest:.12,depthWrite:false,fog:false}));
+    object.position.copy(point);object.scale.set(w,h,1);object.renderOrder=id==='smoke'?18:20;scene.add(object);
+    return object;
+  }
+  function remove(object){scene.remove(object);object.material.dispose();}
+  function fade(id,point,w,h,life){
+    effects.push({object:sprite(id,point,w,h),life,w,h,elapsed:0});
+  }
+  function flight(id,from,w,h,life,sample,done){
+    effects.push({object:sprite(id,from,w,h),life,h,elapsed:0,sample,done,smoke:0});
+  }
+  function salvo(ports,locate,hit){
+    ports.forEach((from,i)=>queue.push({time:i*.14,launch(){
+      let goal=locate();if(!goal)return;
+      const dist=from.distanceTo(goal),apex=from.clone().lerp(goal,.06);
+      apex.y=from.y+6+dist*.18;
+      flight('missile',from,3.4,1.35,.5+dist/34,k=>{
+        goal=locate()||goal;
+        if(k<.3)return from.clone().lerp(apex,1-(1-k/.3)**2);
+        const v=(k-.3)/.7;
+        return apex.clone().lerp(goal,v*v*.6+v*.4);
+      },point=>hit(i,point));
+    }}));
+  }
+  function cluster(from,locate,hit){
+    const apex=from.clone();apex.y+=16;
+    flight('carrier',from,4.4,1.7,.65,k=>from.clone().lerp(apex,k*k),()=>{
+      fade('missileBurst',apex,5,5,.42);
+      for(let i=0;i<5;i++){
+        let goal=locate(i);if(!goal)continue;
+        const angle=i*2*Math.PI/5,arc=new T.Vector3(Math.cos(angle)*9,3+i*.45,Math.sin(angle)*9);
+        flight('submissile',apex,2,.8,.75+Math.min(1.5,apex.distanceTo(goal)/45)+i*.045,k=>{
+          goal=locate(i)||goal;
+          return apex.clone().lerp(goal,k*k).addScaledVector(arc,Math.sin(Math.PI*k));
+        },point=>hit(i,point));
+      }
+    });
+  }
+  return {salvo,cluster,update(dt){
+    queue=queue.filter(item=>{item.time-=dt;if(item.time>0)return true;item.launch();return false;});
+    const active=effects;effects=[];
+    for(const e of active){
+      e.elapsed+=dt;
+      const k=Math.min(1,e.elapsed/e.life),o=e.object;
+      if(e.sample){
+        const point=e.sample(k);
+        a.copy(o.position).project(camera);b.copy(point).project(camera);
+        if(a.distanceToSquared(b)>1e-10)o.material.rotation=Math.atan2(b.y-a.y,(b.x-a.x)*camera.aspect);
+        e.smoke-=dt;
+        if(e.smoke<=0){e.smoke=.045;fade('smoke',o.position,e.h*.8,e.h*.65,.42);}
+        o.position.copy(point);
+      }else{
+        o.material.opacity=1-k;o.scale.set(e.w*(1+k),e.h*(1+k),1);
+      }
+      if(k>=1){remove(o);e.done?.(o.position);}else effects.push(e);
+    }
+  },clear(){
+    for(const e of effects)remove(e.object);
+    effects=[];queue=[];
+  }};
+}
