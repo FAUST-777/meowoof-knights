@@ -143,6 +143,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-nt-in]')) { if (!hasKey()) return; travel(...arrival); G.UI.toast(t('進入了鸚鵡螺號內部')); }
   const tp = e.target.closest('[data-nt-tp]');
   if (tp) { if (G.MM) G.MM.close(); NT.toCanal(); }
+  if (e.target.closest('[data-nt-home]')) NT.toHome();
 });
 
 // ── 第 101 輪：跟運河之都的市長講過話 → 開啟「運河之都」傳送點（地圖上的按鈕）──────
@@ -156,6 +157,17 @@ NT.toCanal = () => {
 // 第 103 輪：更新前就跟市長講過話（看過市長、打過防衛戰）的存檔也直接開
 NT.canTp = () => { const S = G.S; if (!S.canalTp && ((S.seen && S.seen.canalMayor) || (S.td && (S.td.met || S.td.max)))) S.canalTp = 1; return !!S.canalTp; };
 NT.tpButton = () => NT.canTp() ? `<button class="btn sm gold" data-nt-tp="1">⛲ ${t('傳送到運河之都')}</button>` : '';
+// 第 108 輪：每一張地圖都有「回到鬼島」「傳送到運河之都」兩個按鈕
+NT.toHome = () => {
+  if (G.CB.duel()) return;
+  if (G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
+  if (G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
+  if (G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; }
+  const house = D.PLACES.house.door, station = D.PLACES.airshipStation.door;
+  const [x, z] = G.S.house ? [house[0], house[1] + 0.8] : [station[0], station[1] + 1];
+  if (G.MM) G.MM.close(); travel(x, z); G.S.pos = { x, z }; G.UI.toast(t('回到了福爾摩沙鬼島'));
+};
+NT.mapBtns = () => `<button class="btn sm" data-nt-home="1">🏝 ${t('回到鬼島')}</button>${NT.tpButton()}`;
 const at0 = G.AT.enter;
 G.AT.enter = id => {
   if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟傳送點：以後打開鬼島的地圖，點「⛲ 傳送到運河之都」就能直接過來。')), 400); }
@@ -361,7 +373,7 @@ NT.fog = (P, units, dt) => {
 };
 NT.cabinMap = () => {
   G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>
-    <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p><div class="mbtns">${NT.mapBtns()}<button class="btn" data-close>${t('關閉')}</button></div>`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - cabin.x0) * 3, z = v => (v - cabin.z0) * 3;
   g.fillStyle = '#686058'; g.fillRect(0, 0, 288, 246); g.fillStyle = '#35343b';
   for (const [line, gaps] of bulkheads) { let from = cabin.x0; for (const [a, b] of [...gaps, [cabin.x1, cabin.x1]]) { g.fillRect(x(from), z(line), x(a) - x(from), 4); from = b; } }

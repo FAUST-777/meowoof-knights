@@ -2121,7 +2121,7 @@ Object.assign(G.I18N["en"], {
   "無雙割草": "Musou Mowing",
   "普攻變成丟劍：打中就分裂、彈射，敵人越多傷害疊越高；頭上的劍影、圓鋸砲台、特價無人機一起割草": "Basic attacks become thrown swords that split and bounce on hit — the more enemies, the higher the damage stacks. Sword shadows overhead, buzzsaw turrets and a bargain drone join the mowing",
   "跳跳刀": "Bouncing Blade",
-  "被動：普攻改成把劍丟出去（遠程，射程 13 公尺），傷害是原本的 {v}%；劍打中敵人會分裂成 2 把，射向 {k} 公尺內的其他敵人，每分裂一次傷害 +{j}%；分裂出去的劍打中也會再分裂、一直疊加，敵人越多疊越高；只有 2 隻敵人也會在兩隻之間來回彈射疊加": "Passive: basic attacks throw your sword instead (ranged, 13 m) for {v}% of normal damage. On hit the sword splits into 2 that fly at other enemies within {k} m, +{j}% damage per split; split swords split again and keep stacking — more enemies, higher stacks. With only 2 enemies, swords bounce back and forth between them, stacking",
+  "被動：普攻改成把劍丟出去（遠程，射程 9 公尺），傷害是原本的 {v}%；劍打中敵人會分裂成 2 把，射向 {k} 公尺內的其他敵人，每分裂一次傷害 +{j}%；分裂出去的劍打中也會再分裂、一直疊加，敵人越多疊越高；只有 2 隻敵人也會在兩隻之間來回彈射疊加": "Passive: basic attacks throw your sword instead (ranged, 9 m) for {v}% of normal damage. On hit the sword splits into 2 that fly at other enemies within {k} m, +{j}% damage per split; split swords split again and keep stacking — more enemies, higher stacks. With only 2 enemies, swords bounce back and forth between them, stacking",
   "劍影術": "Sword Shadows",
   "被動：頭上召喚出 5 把劍影（你手上那把劍的分身），各自尋找 {j} 公尺內的敵人，每次發射 {k} 把劍；發射的劍吃得到跳跳刀的效果；劍影的攻速是你的 {v}%": "Passive: 5 sword shadows (copies of the sword in your hand) float above your head. Each seeks enemies within {j} m and fires {k} swords per volley; the swords get Bouncing Blade's effects. Shadows attack at {v}% of your attack speed",
   "音速投擲": "Sonic Throw",
@@ -2233,5 +2233,7 @@ Object.assign(G.I18N["en"], {
   "蒸氣鉗擊！": "Steam pincer strike!",
   "蒸氣龐克蚌殼精": "Steampunk Clam Spirit",
   "蒸氣龐克螃蟹": "Steampunk Crab",
-  "蒸氣龐克螳螂蝦": "Steampunk Mantis Shrimp"
+  "蒸氣龐克螳螂蝦": "Steampunk Mantis Shrimp",
+  "回到鬼島": "Back to Ghost Island",
+  "回到了福爾摩沙鬼島": "Back on Formosa Ghost Island"
 });

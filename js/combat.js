@@ -105,7 +105,7 @@ CB.refresh = function () {
   madStats(P, SK.bar(S));
   P.jacketHp = G.FQ.jacketHp(P.max, S);
   P.max += P.jacketHp;
-  P.range = ps.mwSword ? D.MOW.range : ps.rSword ? D.SWORD_RANGE : D.MELEE; // 第 40 輪：遙控煉金劍：普攻變遠程（第 97 輪：跳跳刀 13 公尺）
+  P.range = ps.mwSword ? D.MOW.range : ps.rSword ? D.SWORD_RANGE : D.MELEE; // 第 40 輪：遙控煉金劍：普攻變遠程（第 97 輪：跳跳刀 13 公尺；第 108 輪改 9）
   if (ps.sacrifice) for (const u of units.slice()) if (u.owner === P) removeUnit(u); // 召喚獻祭：召喚物不會出現
   // 介面刷新也會重算數值，保留逐幀回血累積的小數。
   P.hp = Math.max(1, Math.min(P.max, P.max === previousMax ? P.hp : P.max * ratio));
@@ -1370,7 +1370,7 @@ function playerAI(dt) {
   if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16 || !see(P, focus))) focus = null;
   const reach = P.range + rbx(P) + 0.3, inReach = u => u && u.alive && dist(P, u) <= reach + (u.rad || 0);
   const tg = CB.hold && !duel ? (inReach(focus) ? focus : foes(P).filter(inReach).sort((a, b) => dist(P, a) - dist(P, b))[0] || null) // 第 94 輪：不要移動＝只打範圍內的
-    : (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : Math.max(8, P.range + rbx(P))); // 第 97 輪：跳跳刀射程 13
+    : (focus && focus.alive) ? focus : nearestFoe(P, duel ? 99 : Math.max(8, P.range + rbx(P))); // 第 97 輪：跳跳刀射程（第 108 輪 13 → 9）
   P.tg = tg;
   const canAct = duel ? duel.phase === 'fight' : (manualT <= 0 && !G.W.walking());
   if (duel && duel.phase === 'fight' && tg) {
