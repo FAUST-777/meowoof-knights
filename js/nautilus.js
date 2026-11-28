@@ -23,6 +23,18 @@ Object.assign(D.MOBS, {
     summon: ['mstar', 'barnspider'], sumN: 6, sumMax: 12, sumCd: 18, sumTxt: '從傘緣裡爬出 {n} 隻怪物！',
     ringSk: { cd: 8, n: 7, mul: 1.5, r: 2.6, delay: 1.2, txt: '蛇群撲咬！', col: 0xff1744 } },   // 最強的王
 });
+// 第 102 輪：GPT 的蒸氣龐克三隻：螃蟹、螳螂蝦＝船艙裡的小王；蚌殼精＝守在鸚鵡螺號門口
+Object.assign(D.MOBS, {
+  steamClam:   { n: '蒸氣龐克蚌殼精', hp: 5200, atk: 88, def: 92, spd: 1.6, range: 6.5, gap: 1.5, h: 2.4, ranged: '#7bd0c9', boss: true, rescue: 1, thorns: 20, blindHit: 20 },   // 守門：很硬、反傷、遠程水砲
+  steamCrab:   { n: '蒸氣龐克螃蟹',   hp: 4600, atk: 92, def: 82, spd: 3.0, range: 2.5, gap: 1.35, h: 2.3, boss: true, rescue: 1, thorns: 15,
+    ringSk: { cd: 10, n: 3, mul: 1.4, r: 2.4, delay: 1.0, txt: '蒸氣鉗擊！' } },
+  steamMantis: { n: '蒸氣龐克螳螂蝦', hp: 4000, atk: 106, def: 56, spd: 4.6, range: 2.9, gap: 0.95, h: 2.3, boss: true, rescue: 1, dodge: 18 },     // 快、出拳最痛
+});
+D.FOREST.bosses.push(
+  { id: 'steamClam', x: 81, z: CZ + 44, lv: 84, respawn: 240, noMap: true },
+  { id: 'steamCrab', x: -8, z: -866, lv: 88, respawn: 240, noMap: true },
+  { id: 'steamMantis', x: -2, z: -886, lv: 90, respawn: 240, noMap: true },
+);
 D.FOREST.bosses.push(
   { id: 'gshark', x: -82, z: CZ - 26, lv: 72, respawn: 300, noMap: true },
   { id: 'plobster', x: -76, z: CZ + 30, lv: 74, respawn: 300, noMap: true },
@@ -40,6 +52,8 @@ Object.assign(D.MOBS, {
 D.FOREST.zones.push({ n: '鸚鵡螺號內部', icon: '⚙', ...cabin, zRev: true, noMap: true, lv: [84, 92], mobs: ['skcrew', 'skcrew', 'coralzomb', 'barnspider', 'barnspider', 'mstar'] });
 for (const [i, mob] of ['skcrew', 'coralzomb', 'barnspider', 'mstar'].entries())
   D.BOUNTIES.push({ id: 'canal_' + mob, mob, need: 12, gold: 4200 + i * 300, xp: 1500 + i * 120, cans: 3, canal: true });
+for (const [mob, gold, xp, cans] of [['steamClam', 18000, 4200, 10], ['steamCrab', 22000, 5000, 12], ['steamMantis', 24000, 5400, 12]])
+  D.BOUNTIES.push({ id: 'canal_' + mob, mob, boss: true, need: 1, gold, xp, cans, canal: true });
 for (const [i, mob] of ['gshark', 'plobster', 'soctopus', 'seaslug', 'deepdread'].entries())
   D.BOUNTIES.push({ id: 'canal_' + mob, mob, boss: true, need: 1, gold: i < 4 ? 14000 + i * 1500 : 40000, xp: i < 4 ? 3200 + i * 300 : 9000, cans: i < 4 ? 8 : 20, canal: true });
 
@@ -196,12 +210,12 @@ NT.interior = () => {
 };
 NT.cabinMap = () => {
   G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>
-    <p class="dim small">🚪 ${t('出口')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - cabin.x0) * 3, z = v => (v - cabin.z0) * 3;
   g.fillStyle = '#686058'; g.fillRect(0, 0, 288, 246); g.fillStyle = '#35343b';
   for (const [line, gaps] of bulkheads) { let from = cabin.x0; for (const [a, b] of [...gaps, [cabin.x1, cabin.x1]]) { g.fillRect(x(from), z(line), x(a) - x(from), 4); from = b; } }
   g.fillStyle = '#a18461'; for (const [xx, zz] of machines) g.fillRect(x(xx) - 5, z(zz) - 3, 11, 7);
-  g.font = '14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🚪', x(0), z(-840)); g.fillText('💀', x(26), z(-906));
+  g.font = '14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🚪', x(0), z(-840)); g.fillText('💀', x(26), z(-906)); g.fillText('🦀', x(-8), z(-866)); g.fillText('🦐', x(-2), z(-886));
   const p = W.pos(); g.fillStyle = '#ffdf9e'; g.beginPath(); g.arc(x(p.x), z(p.z), 4, 0, Math.PI * 2); g.fill();
 };
 })();

@@ -2229,5 +2229,9 @@ Object.assign(G.I18N["en"], {
   "鸚鵡螺號內部": "Inside the Nautilus",
   "鸚鵡螺號內部地圖": "Map of the Nautilus interior",
   "黃金甲紫龍蝦": "Gold-Armored Purple Lobster",
-  "🚪 進入鸚鵡螺號": "🚪 Enter the Nautilus"
+  "🚪 進入鸚鵡螺號": "🚪 Enter the Nautilus",
+  "蒸氣鉗擊！": "Steam pincer strike!",
+  "蒸氣龐克蚌殼精": "Steampunk Clam Spirit",
+  "蒸氣龐克螃蟹": "Steampunk Crab",
+  "蒸氣龐克螳螂蝦": "Steampunk Mantis Shrimp"
 });

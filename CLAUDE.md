@@ -127,5 +127,5 @@
 - js/nautilus.js（`G.NT`）：淺灘四隻王（左 gshark、plobster；右 soctopus、seaslug）、船艙房間 `nautilusShip`（要 `S.qitems.nautKey` 才開得了閘門）、船艙小怪 skcrew／coralzomb／barnspider／mstar（zone `zRev`：越往裡面等級越高）、最強王 `deepdread`（遠古深海恐懼）、市長開的運河傳送點 `S.canalTp`（鬼島地圖上方的按鈕 `NT.tpButton`）。
 - 王的圖：js/canal-boss-pixels.js（GPT 三格姿勢圖去背、縮小、對齊、63 色調色盤；呼吸／受傷影格載入時才產生）。新的王技能 `ringSk`（combat.js bossSkills：腳下紅圈、delay 秒後範圍傷害）。
 - 房間設 `nav: true` 就會用自己的找路格子（world.js navigationGrid）。
-- GPT 原型裡的蒸氣龐克螃蟹／螳螂蝦／蚌殼精（steam-bosses.png）還沒用到；Boss 卡還沒做。
+- 第 102 輪：蒸氣龐克螃蟹 steamCrab、螳螂蝦 steamMantis＝船艙小王，蚌殼精 steamClam＝鸚鵡螺號門口。運河王的 Boss 卡還沒做。
 - [素材與原型](assets/pending-areas/canal-nautilus/README.md)
