@@ -650,7 +650,7 @@ D.MATE_RANGE = 9;          // 只會在主角這個範圍內移動
 D.MATE_REVIVE = 15;        // 倒下幾秒後回來
 D.MATE_SKINS = ['#f6d2b0', '#eec39a', '#d9a066', '#a86b3c'];
 D.MATE_HAIRS = ['#3e2723', '#6d4c41', '#c46a1d', '#ffd54f', '#e0e0e0', '#ef5da8', '#5c6bc0'];
-D.MATE_DEFAULT = { name: '', gender: 'f', skin: '#f6d2b0', hairCol: '#6d4c41', tabard: '#7bd389', plume: '#2bb3a3', cape: '#2bb3a3', armor: '', logo: 'paw', logoCol: '#fbe8c0', tree: 'sun', skills: {} };
+D.MATE_DEFAULT = { hat: '', name: '', gender: 'f', skin: '#f6d2b0', hairCol: '#6d4c41', tabard: '#7bd389', plume: '#2bb3a3', cape: '#2bb3a3', armor: '', logo: 'paw', logoCol: '#fbe8c0', tree: 'sun', skills: {} };
 // 比武大會門口的光頭小孩 EGG（彩蛋：向《冰與火之歌》的鄧克與伊戈致敬）
 D.EGG_LINES = [
   '我叫 EGG。不是因為我的頭像蛋……好啦，可能有一點。',
@@ -803,6 +803,10 @@ D.HATS = {
   foxHead: { n: '可愛狐狸頭', price: 220 },
   berserker: { n: '狂戰士牛角', price: 420 },
   doubleHalo: { n: '雙圈天使環', price: 450 },
+  skullCrown: { n: '骷髏皇冠頭飾', price: 500 },
+  longDevil: { n: '超長惡魔角', price: 480 },
+  cloudHat: { n: '雲朵頭飾', price: 350 },
+  goldLaurel: { n: '黃金桂冠', price: 450 },
 };
 
 // ══ 第 37 輪 ════════════════════════════════════════════════════════

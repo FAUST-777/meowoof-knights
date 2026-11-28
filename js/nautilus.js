@@ -167,10 +167,10 @@ NT.toHome = () => {
   const [x, z] = G.S.house ? [house[0], house[1] + 0.8] : [station[0], station[1] + 1];
   if (G.MM) G.MM.close(); travel(x, z); G.S.pos = { x, z }; G.UI.toast(t('回到了福爾摩沙鬼島'));
 };
-NT.mapBtns = () => `<button class="btn sm" data-nt-home="1">🏝 ${t('回到鬼島')}</button>${NT.tpButton()}`;
+NT.mapBtns = (showCanal = true) => `<button class="btn sm" data-nt-home="1">🏝 ${t('回到鬼島')}</button>${showCanal ? NT.tpButton() : ''}`;
 const at0 = G.AT.enter;
 G.AT.enter = id => {
-  if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟傳送點：以後打開鬼島的地圖，點「⛲ 傳送到運河之都」就能直接過來。')), 400); }
+  if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟運河之都傳送點。')), 400); }
   return at0(id);
 };
 

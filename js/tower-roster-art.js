@@ -47,6 +47,48 @@ function recolor(g,id,w,h) {
   }
   g.putImageData(img,0,0);
 }
+// Individual equipment colors and asymmetrical armor panels for the seven agents.
+const KIT = {
+  motoko:   { plate:'#497882', edge:'#aed9cd', dark:'#294450', light:'#77f2d3', badge:'chevron' },
+  batou:    { plate:'#665743', edge:'#dcb88c', dark:'#42382f', light:'#ffbf6d', badge:'double' },
+  togusa:   { plate:'#626254', edge:'#d6c899', dark:'#343c35', light:'#d1e095', badge:'bar' },
+  saito:    { plate:'#426076', edge:'#99c6de', dark:'#2c3d53', light:'#7ddcff', badge:'scope' },
+  paz:      { plate:'#694f70', edge:'#c3a7d2', dark:'#352e48', light:'#e4b8f4', badge:'chevron' },
+  boma:     { plate:'#795b46', edge:'#e2b589', dark:'#49362c', light:'#ff935d', badge:'double' },
+  ishikawa: { plate:'#4e6c60', edge:'#b1c5ac', dark:'#2e4644', light:'#b5db91', badge:'bar' }
+};
+function upgradeKit(g,id,w,h,dx,dy,stride) {
+  const kit = KIT[id]; if (!kit) return;
+  const pixels = g.getImageData(0,0,w,h).data;
+  const occupied = (x,y) => pixels[(y*w+x)*4+3]>160;
+  let top = 0;
+  while (top<22 && !Array.from({length:30},(_,x)=>x+11).some(x=>occupied(x,top))) top++;
+  const y0 = top + 14;
+  const torsoX = 27+dx;
+  const p = (x,y,ww,hh,col) => {
+    g.fillStyle=col;
+    for (let yy=y;yy<y+hh;yy++) for(let xx=x;xx<x+ww;xx++)
+      if (xx>0 && yy>0 && xx<w-1 && yy<h-1 && occupied(xx,yy) && occupied(xx-1,yy) && occupied(xx+1,yy)) g.fillRect(xx,yy,1,1);
+  };
+  // Raised lapels, modular vest, pocket rivets and segmented knee guards.
+  p(torsoX-7,y0,4,1,kit.edge); p(torsoX+3,y0,4,1,kit.edge);
+  p(torsoX-6,y0+1,3,5,kit.plate); p(torsoX+3,y0+1,3,4,kit.plate);
+  p(torsoX-5,y0+5,11,2,kit.dark);
+  p(torsoX-4,y0+7,4,3,kit.plate); p(torsoX+2,y0+7,3,3,kit.plate);
+  p(torsoX-4,y0+7,3,1,kit.edge); p(torsoX+2,y0+7,2,1,kit.edge);
+  p(torsoX-5,y0+10,10,1,kit.dark);
+  p(torsoX,y0+9,2,2,kit.edge);p(torsoX,y0+9,1,1,kit.light);
+  for (const side of [-1,1]) {
+    const kx = torsoX+side*(5+stride)-1;
+    p(kx,h-7+dy,3,2,kit.plate); p(kx,h-7+dy,3,1,kit.edge);
+    p(kx,h-4+dy,3,1,kit.dark);
+  }
+  const bx = torsoX+4, by = y0+3;
+  if (kit.badge==='chevron') { p(bx,by,3,1,kit.light);p(bx+1,by+1,1,1,kit.light); }
+  if (kit.badge==='double') { p(bx-1,by,1,2,kit.light);p(bx+1,by,1,2,kit.light); }
+  if (kit.badge==='bar') p(bx-1,by,3,1,kit.light);
+  if (kit.badge==='scope') { p(bx-1,by,3,2,kit.dark);p(bx,by,1,1,kit.light); }
+}
 function makeFrame(id,index,frame,pose) {
   const goddess = id === 'goddess', h = goddess ? 52 : 44, w = 54;
   const c = G.A.cv(w,h), g = c.getContext('2d');
@@ -84,6 +126,7 @@ function makeFrame(id,index,frame,pose) {
     }
   }
   recolor(g,id,w,h);
+  upgradeKit(g,id,w,h,dx,dy,step ? stride : 0);
   if (hurt) {
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = frame ? '#dc77764a' : '#ffd6c787'; g.fillRect(0,0,w,h);
