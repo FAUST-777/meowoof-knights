@@ -16,5 +16,5 @@ AD.shop = kind => load().then(m => m.shop(kind));
 AD.skills = () => load().then(m => m.skills());
 AD.load = load;
 // 預覽／本機網址存檔不共用：網址加 ?dive=1 直接開始
-if (/[?&]dive\b/.test(location.search)) addEventListener('load', () => setTimeout(() => { if (G.S) AD.start(); }, 1800));
+if (/[?&]dive\b/.test(location.search) && location.hostname !== 'meowoof-knights.vercel.app') addEventListener('load', () => setTimeout(() => { if (G.S) AD.start(); }, 1800));
 })();
