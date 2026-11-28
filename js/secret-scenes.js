@@ -11,7 +11,8 @@ SC.roomAt = (x,z) => roomKeys.find(key => {
 });
 
 SC.visibleRoom = function (active) {
-  for (const [key,group] of Object.entries(groups)) group.visible = active === key;
+  const cl = D.CANAL_ROOMS || [], inCl = cl.includes(active); // 第 100 輪：運河之都和左右淺灘互相看得到
+  for (const [key,group] of Object.entries(groups)) group.visible = active === key || (inCl && cl.includes(key));
 };
 
 function texture(w, h, draw) {

@@ -81,7 +81,7 @@ function draw() {
     g.strokeStyle = '#e9ba62'; g.lineWidth = 1; g.stroke(); g.fillText('👑', q.x, q.y); }
   // 區域名
   g.font = `bold ${Math.round(8 + k * 2)}px sans-serif`; g.fillStyle = 'rgba(255,255,255,.75)';
-  for (const z of F.zones) { const q = z.depthZ ? pos((z.x0 + z.x1) / 2, z.z0 + 10) : z.x0 != null ? pos((z.x0 + z.x1) / 2, SD.z0 + 6) : pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - (z.x0 != null ? 0 : 20), q.y); }
+  for (const z of F.zones) { if (z.noMap) continue; const q = z.depthZ ? pos((z.x0 + z.x1) / 2, z.z0 + 10) : z.x0 != null ? pos((z.x0 + z.x1) / 2, SD.z0 + 6) : pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - (z.x0 != null ? 0 : 20), q.y); }
   g.textAlign = 'left'; g.fillStyle = '#ffedc5'; g.font = 'bold 11px serif'; g.fillText('↑ N', 8, 12); g.lineWidth = 2; g.strokeStyle = '#c49858'; g.strokeRect(1, 1, cv.width - 2, cv.height - 2);
   // 夥伴、主角
   const mt = G.CB && G.CB.mate(); if (mt && mt.alive) { const q = pos(mt.x, mt.z); g.fillStyle = '#69f0ae'; g.beginPath(); g.arc(q.x, q.y, 3 + k, 0, 7); g.fill(); }

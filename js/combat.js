@@ -617,7 +617,8 @@ function playerDown() {
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
-  if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
+  if (D.CANAL_ROOMS.includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
+  else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
 }
@@ -1269,7 +1270,7 @@ function unitAI(u, dt) {
     const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     const nearbyCompanion = () => companions().find(ally => dist(u, ally) < (u.aggro || 8) + 6);
     const dec = units.find(x => x.type === 'clone' && x.alive && dist(x, u) < 9); // 第 40 輪：人體煉成的複製體自帶嘲諷
-    const tw0 = u.kind === 'mob' && u.td && G.TD ? G.TD.nearTower(u) : null; // 第 96 輪：防衛戰的怪一律先打防禦塔，任何嘲諷／挑釁都不管
+    const tw0 = u.kind === 'mob' && u.td && G.TD ? G.TD.nearTower(u, (u.aggro || 4.5) + 2) : null; // 第 100 輪：防禦塔不嘲諷，但怪物經過身邊（6 公尺左右）會順手打掉
     if (tw0) { u.tg = tw0; tg = tw0; }
     else if (P.alive && (has(u, 'taunt') || (P.mech && P.mech.taunt && dist(u, P) < (u.aggro || 8) + 4))) tg = P; // 嘲諷／特殊貓狗「自動挑釁」
     else if (u.kind === 'mob' && pp('campaign') && (tg = nearbyCompanion())) { u.tg = tg; } // 第 48 輪：競選廣播車：怪物優先打夥伴
@@ -1279,7 +1280,7 @@ function unitAI(u, dt) {
     else if (u.kind === 'mob' && awayOn() && (tg = nearestSummon(u, (u.aggro || 8) + 4))) u.tg = tg; // 第 38 輪：我不在家：先打召喚物
     else {
       if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
-      if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u); if (tw) u.tg = tw; } // 第 92 輪：防衛戰的怪優先打防禦塔
+      if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u, (u.aggro || 4.5) + 2); if (tw) u.tg = tw; } // 第 100 輪：經過的塔順手打
       if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }
@@ -1456,7 +1457,7 @@ function forestTick(dt) {
   for (let k = 0; k < 8; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
     const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
-    const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
+    const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.dx ? (Math.abs(x) - q.dx[0]) / (q.dx[1] - q.dx[0]) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
     spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
   }
 }

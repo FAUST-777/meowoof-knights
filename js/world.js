@@ -164,7 +164,8 @@ function build() {
   if (G.RG) G.RG.build();
   G.SC.capture('observatory', G.OBS.build);
   G.SC.build();
-  G.SC.capture('canalTown', G.AT.build);
+  G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
+  G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
   const R = (i, k) => A.hash(i, k, 42);
@@ -349,7 +350,7 @@ function placeLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, pp = W.pos(), here = G.SC && G.SC.roomAt(pp.x, pp.z);
   for (const l of W.labels) {
     tmpV.copy(l.v).project(camera);
-    const ok = (!l.room || l.room === here) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
+    const ok = (!l.room || l.room === here || (D.CANAL_ROOMS.includes(l.room) && D.CANAL_ROOMS.includes(here))) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
     l.el.style.display = ok ? '' : 'none';
     if (ok) l.el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
   }
@@ -407,9 +408,9 @@ function walkTo(x, z, reach) {
 const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1) * 2 / 0.5), GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
 const grids = new Map();
 function navigationGrid(sx, sz) {
-  const canal = G.SC.roomAt(sx, sz) === 'canalTown', key = canal ? 'canalTown' : 'world';
+  const canal = D.CANAL_ROOMS.includes(G.SC.roomAt(sx, sz)), key = canal ? 'canalTown' : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
   if (grids.has(key)) return grids.get(key);
-  const room = D.SECRET_SCENES.rooms.canalTown.room;
+  const room = { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 };
   const x0 = canal ? room.x0 : GX0, z0 = canal ? room.z0 : GZ0;
   const w = canal ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = canal ? Math.ceil((room.z1 - room.z0) / GR) : GH;
   const cells = new Uint8Array(w * h);

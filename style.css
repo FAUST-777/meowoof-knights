@@ -821,3 +821,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 @media (prefers-reduced-motion: reduce) {
   .mayor-name.blink { animation: none; background: #ffc94a; color: #4a3226; }
 }
+
+/* 第 100 輪：直排選項按鈕（噴水池） */
+.mbtns.col { flex-direction: column; align-items: stretch; }
+.mbtns.col .btn { white-space: normal; text-align: left; }

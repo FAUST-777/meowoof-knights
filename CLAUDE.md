@@ -116,3 +116,9 @@
 
 [日月裝備紙娃娃素材與交接](assets/pending-gear/sun-moon/README.md)：第 99 輪已接入（`js/gear-paper-doll-pixels.js`＋`gear-paper-doll-adapter.js`，數值在 data.js：sunKite／moonKite／spiralLance／goldenPegasus／silverPegasus／bloodMoon）。目前 `hint: '？？？？？'` 拿不到，**取得方式等玩家說劇情再接**。
 - 裝備可以帶額外能力 `aspd crit critDmg dodge leech`（劍／盾／馬／長槍都算，knight.js 的 `gx()`；長槍的 aspd 原本就算過）；商店顯示用 ui.js `gearX()`。
+
+## 運河之都擴充（第 100 輪）
+- 噴水池＋女神＋金銀裝備故事：js/canal-fountain.js（`D.CANAL_GOD.gifts`；條件看 `G.S.td.max`）。噴水池在 AT.build 呼叫 `G.CF.build()`、動畫 `G.CF.tick`。
+- 左右淺灘：js/canal-shoal.js（房間 canalWest/canalEast、魚怪、zone）。`D.CANAL_ROOMS` 三個房間共用可見性與找路格子；新增運河周邊房間記得加進去。
+- 防衛戰怪物只打路過 6.5 公尺內的塔（`TD.nearTower(u, r)`）。
+

@@ -30,7 +30,8 @@ const destinations = [
   {id:'west', x:18, y:64}
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
-const current = () => G.SC.roomAt(W.pos().x, W.pos().z) === 'canalTown' ? 'canal' : 'home';
+const CANAL_ROOMS = ['canalTown', 'canalWest', 'canalEast']; // 第 100 輪：運河之都左右兩邊的淹水淺灘也算運河之都
+const current = () => CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z)) ? 'canal' : 'home';
 AT.isTown = () => current() === 'canal';
 function showDestination(id, focus = false) {
   const here = current(), selected = destinations.find(d => d.id === id);
@@ -108,19 +109,24 @@ A.npc = (kind, frame = 0) => {
 
 const water = [], jets = [];
 const bridges = [-12, 1, 15], canals = [-15,15];
-AT.localMap = () => {
-  G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="280" height="232" aria-label="${t('運河之都小地圖')}"></canvas>
-    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}<button class="btn gold" data-at-home="1">✈ ${t('飛回鬼島')}</button></div>`);
-  const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d');
-  const px = x => (x-room.x0)*4, pz = zz => (zz-room.z0)*4;
-  g.fillStyle='#d6c6a9'; g.fillRect(0,0,280,232);
-  for(const x of canals) {
-    g.fillStyle='#67949a'; g.fillRect(px(x-3.4),0,27,232);
-    g.fillStyle='#967662';
-    for(const bridge of bridges) g.fillRect(px(x-3.7),pz(centerZ+bridge-2),30,16);
+AT.localMap = () => { // 第 100 輪：連左右兩邊的淹水淺灘一起畫
+  G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="321" height="147" aria-label="${t('運河之都小地圖')}"></canvas>
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}<button class="btn gold" data-at-home="1">✈ ${t('飛回鬼島')}</button></div>`);
+  const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d'), S = 1.5, X0 = -107, Z0 = centerZ - 49;
+  const px = x => (x-X0)*S, pz = zz => (zz-Z0)*S;
+  g.fillStyle='#24323a'; g.fillRect(0,0,321,147);
+  for (const [x0,x1,sand,wat] of [[-107,-35,'#cdbb8a','#6fb2ab'],[35,107,'#b2ae86','#5a9488']]) {
+    g.fillStyle=sand; g.fillRect(px(x0),0,(x1-x0)*S,147);
+    g.fillStyle=wat; for (let i=0;i<18;i++) { g.beginPath(); g.ellipse(px(x0+4+A.hash(i,1,x0&255)*(x1-x0-8)), pz(Z0+6+A.hash(i,2,x0&255)*86), 4+A.hash(i,3,1)*7, 3+A.hash(i,4,1)*4, 0, 0, Math.PI*2); g.fill(); }
   }
-  g.font='16px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
-  g.fillText('⛲',px(0),pz(centerZ)); g.fillText('⚓',px(0),pz(centerZ+22));
+  g.fillStyle='#d6c6a9'; g.fillRect(px(room.x0),pz(room.z0),(room.x1-room.x0)*S,(room.z1-room.z0)*S);
+  for(const x of canals) {
+    g.fillStyle='#67949a'; g.fillRect(px(x-3.4),pz(room.z0),6.8*S,(room.z1-room.z0)*S);
+    g.fillStyle='#967662';
+    for(const bridge of bridges) g.fillRect(px(x-3.7),pz(centerZ+bridge-2),7.4*S,4*S);
+  }
+  g.font='12px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('⛲',px(0),pz(centerZ)); g.fillText('⚓',px(0),pz(centerZ+22)); g.fillText('🐠',px(-71),pz(centerZ)); g.fillText('🐡',px(71),pz(centerZ));
   const p=W.pos();
   g.beginPath(); g.fillStyle='#b94f31'; g.arc(px(p.x),pz(p.z),4,0,Math.PI*2); g.fill();
 };
@@ -207,13 +213,7 @@ AT.build = () => {
     }
   });
   W.patch(plaza,0,z(1),20,20,[1,1],.014);
-  cylinder(0,.23,0,3.15,.46,'#ad9887'); cylinder(0,.49,0,2.72,.14,'#699c9b');
-  cylinder(0,.79,0,.62,.65,'#c0ac9a'); cylinder(0,1.12,0,1.05,.19,'#d3c0a5');
-  W.solid({x0:-2.65,x1:2.65,z0:z(-2.65),z1:z(2.65)});
-  const dropMat = new T.MeshBasicMaterial({color:0xbce6df});
-  for(let i=0;i<16;i++) {
-    const drop=new T.Mesh(new T.BoxGeometry(.11,.15,.1), dropMat); W.scene.add(drop); jets.push(drop);
-  }
+  G.CF.build(); // 第 100 輪：三層華麗噴水池＋旁邊的湖中女神（js/canal-fountain.js）
   const flower=texture(28,22,'rgba(0,0,0,0)',g=>{
     g.fillStyle='#795b51';g.fillRect(1,15,26,6);
     for(let i=0;i<6;i++){ const x=4+i*4,y=6+(i%3)*2; g.fillStyle='#667950';g.fillRect(x,y+3,2,10);g.fillStyle=i%2?'#d36977':'#e5ad66';g.fillRect(x-1,y,4,5); }
@@ -240,9 +240,6 @@ AT.tick = dt => {
   time += dt;
   for(const map of water) map.offset.y = (time*.09)%1;
   if (dockShip) { dockShip.position.y = 3.2 + Math.sin(time*1.2)*.3; dockShip.position.x = -11 + Math.sin(time*.7)*.25; dockShip.material.rotation = Math.sin(time*.8)*.015; }
-  jets.forEach((drop,i)=>{
-    const a=i*Math.PI/8,q=(time*1.3+(i%4)*.22)%1,r=.32+q*2;
-    drop.position.set(Math.cos(a)*r,1.1+Math.sin(q*Math.PI)*1.35-q*.64,z(Math.sin(a)*r));
-  });
+  G.CF.tick(dt, time);
 };
 })();

@@ -249,8 +249,8 @@ function syncTower(o, full) { // 主角變強／換卡 → 塔的攻擊、體力
   Object.assign(o.u, { atk: st.atk, def: st.def, max: st.max, hp: Math.max(1, st.max * r) });
 }
 function dropTower(o) { if (o.u) api().removeUnit(o.u); hide(o, 'u', null); hide(o, 'dead', 0); }
-TD.nearTower = u => { // 怪物優先打防禦塔
-  if (!run) return null; let best = null, bd = 1e9;
+TD.nearTower = (u, r = 1e9) => { // 第 100 輪：塔不嘲諷，只有經過 r 公尺內才順手打
+  if (!run) return null; let best = null, bd = r;
   for (const o of SV().towers) if (o.u?.alive) { const d = Math.hypot(o.u.x - u.x, o.u.z - u.z); if (d < bd) { bd = d; best = o.u; } }
   return best;
 };
@@ -653,7 +653,7 @@ function showPanel() {
   panel.innerHTML = `<div class="tdtabs">${tabs.map(([k, n]) => `<button class="chip2 ${tab === k ? 'on' : ''}" data-tdtab="${k}">${n}</button>`).join('')}<button class="btn sm tdfold" data-tdfold="1">▼ ${t('收起')}</button></div>
     <div class="tdlist">${list}</div><p class="small tdinfo">${info}</p>
     <div class="tdgo"><button class="btn sm" data-tdw="-1" ${startW <= 1 ? 'disabled' : ''}>◀</button><b>${t('從第 {n} 波開始', { n: startW })}</b><small>（${t('最高 {n}', { n: S.max })}）</small><button class="btn sm" data-tdw="1" ${startW >= max ? 'disabled' : ''}>▶</button><button class="btn sm ${SV().auto ? 'gold' : ''}" data-tdauto>♾ ${t('連續打')}：${SV().auto ? t('開') : t('關')}</button>
-    <button class="btn gold" data-td="go">⚔ ${t('開打')}</button></div>`;
+    <button class="btn sm" data-tdclearall ${S.towers.length || run.squad.length ? '' : 'disabled'}>🧹 ${t('清掉全部')}</button><button class="btn gold" data-td="go">⚔ ${t('開打')}</button></div>`;
 }
 function onPanel(e) {
   e.stopPropagation();
@@ -665,9 +665,20 @@ function onPanel(e) {
   if (b.dataset.tdsel && b.dataset.tdsel.startsWith('squad:')) { const q = run.squad.find(q => 'squad:' + q.id === b.dataset.tdsel); if (q) { squadAsk(q); return; } }
   if (b.dataset.tdsel) { const [k, id] = b.dataset.tdsel.split(':'); sel = sel && sel.id === id ? null : { k, id }; if (sel && phone()) fold = true; showPanel(); return; } // 手機：選好就自動收起來，直接點地上
   if (b.dataset.tdtree) { SV().tree = b.dataset.tdtree; godRefresh(startW, true); G.game.save(); showPanel(); return; }
+  if (b.dataset.tdclearall != null) { if (!G.UI.confirm(t('要拆掉全部防禦塔、撤回全部公安99課隊員嗎？（退回 70%）'), b)) return; clearAll(); return; } // 第 100 輪
   if (b.dataset.tdauto != null) { const S = SV(); S.auto = !S.auto; G.game.save(); showPanel(); return; } // 第 95 輪
   if (b.dataset.td === 'go') { begin(startW); return; }
   if (b.dataset.tdw) { startW = Math.max(1, Math.min(SV().max + 1, startW + +b.dataset.tdw)); godRefresh(startW, true); showPanel(); return; }
+}
+// 第 100 輪：整備「清掉全部」：拆掉全部塔＋撤回全部隊員（退 70%）
+function clearAll() {
+  if (!run || run.state !== 'prep') return;
+  const S = SV(); let back = 0;
+  for (const o of S.towers) { back += Math.round(D.TD_TOWERS[o.id].price * D.TD.refund); dropTower(o); }
+  S.towers.length = 0;
+  for (const q of run.squad) { back += Math.round(D.TD_SQUAD[q.id].price * D.TD.refund); if (q.u) api().removeUnit(q.u); }
+  run.squad.length = 0; sel = null;
+  G.S.gold += back; G.UI.toast('🧹 ' + t('全部清掉了，退回 💰{n}', { n: back })); G.game.save(); G.UI.hud(); showPanel();
 }
 // 第 93 輪：手機上手指稍微滑一下 click 就不會觸發（要按好幾下）→ pointerup 也算，之後 0.6 秒內的 click 不重複
 let lastAct = 0;
