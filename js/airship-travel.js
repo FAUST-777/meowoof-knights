@@ -70,9 +70,11 @@ const citizen = (id, body, buttons) => G.UI.modal(`<h2>${t(D.PLACES[id].n)}</h2>
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 AT.enter = id => {
   if (id === 'airshipStation' || id === 'canalDock') AT.open();
-  else if (id === 'canalMayor') citizen(id, '每年百鬼夜行，大批怪物都會進攻我們的城鎮。今年怪物海直接湧向城外的湖──守護運河之都的湖中女神被困住了，她一個人擋不住！請你去湖邊營救她，幫她抵禦怪物海。你願意幫忙嗎？',
+  else if (id === 'canalMayor') {
+    W.markMayorSeen();
+    citizen(id, '每年百鬼夜行，大批怪物都會進攻我們的城鎮。今年怪物海直接湧向城外的湖──守護運河之都的湖中女神被困住了，她一個人擋不住！請你去湖邊營救她，幫她抵禦怪物海。你願意幫忙嗎？',
     `<button class="btn" data-at-mayor="later">${t('好 下次一定')}</button><button class="btn gold" data-at-mayor="start">${t('來吧 現在開打')}</button>`);
-  else if (lines[id]) citizen(id, lines[id], close());
+  } else if (lines[id]) citizen(id, lines[id], close());
   else return false;
   return true;
 };
