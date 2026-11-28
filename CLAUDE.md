@@ -122,3 +122,6 @@
 - 左右淺灘：js/canal-shoal.js（房間 canalWest/canalEast、魚怪、zone）。`D.CANAL_ROOMS` 三個房間共用可見性與找路格子；新增運河周邊房間記得加進去。
 - 防衛戰怪物只打路過 6.5 公尺內的塔（`TD.nearTower(u, r)`）。
 
+## 鸚鵡螺號與待接入的運河 Boss
+
+- [船艙、Boss 素材與接入方式](assets/pending-areas/canal-nautilus/README.md)。正式版的殘骸只提供描述；船艙與 Boss 原型放在交接補丁。Boss 強度由玩家與 Claude Code 後續安排。

@@ -1,0 +1,312 @@
+--- a/index.html
++++ b/index.html
+@@ -65,7 +65,7 @@
+ <script src="js/mate-pixels.js?v=1"></script>
+ <script src="js/boss-pixels.js?v=isopod-turret-1"></script>
+ <script src="js/summon-pixels.js?v=r42-bear-art2"></script>
+-<script src="js/art-mobs.js?rev=r84"></script>
++<script src="js/art-mobs.js?rev=canal-expansion-1"></script>
+ <script src="js/art-world2.js?rev=landmarks-2"></script>
+ <script src="js/art-world3.js?rev=secret-scenes-1"></script>
+ <script src="js/gear-story-art.js?v=1"></script>
+@@ -91,19 +91,19 @@
+ <script src="js/tower-defense.js?rev=r100"></script>
+ <script src="js/canal-fountain.js?rev=r100"></script>
+ <script src="js/canal-shoal.js?rev=canal-expansion-1"></script>
+-<script src="js/canal-expansion.js?rev=exterior1"></script>
++<script src="js/canal-expansion.js?rev=skull1"></script>
+ <script src="js/secret-scenes.js?rev=r100"></script>
+ <script src="js/weather.js?rev=secret-scenes-1"></script>
+ <script src="js/pack.js?rev=r96"></script>
+ <script src="js/joust.js?rev=r83"></script>
+-<script src="js/combat.js?rev=r100"></script>
++<script src="js/combat.js?rev=canal-expansion-1"></script>
+ <script src="js/cards.js?rev=r81"></script>
+ <script src="js/dungeon.js?rev=r96"></script>
+ <script src="js/dojo.js?rev=r54"></script>
+ <script src="js/home-art.js?v=1"></script>
+ <script src="js/home.js?rev=home-decor-1"></script>
+ <script src="js/guild.js?rev=canal-expansion-1"></script>
+-<script src="js/minimap.js?rev=r100"></script>
++<script src="js/minimap.js?rev=canal-expansion-1"></script>
+ <script src="js/tree.js?rev=r97"></script>
+ <script src="js/game.js?rev=canal-preview-1"></script>
+ <script src="js/bgm.js?v=2"></script>
+--- a/js/canal-expansion.js
++++ b/js/canal-expansion.js
+@@ -1,15 +1,19 @@
+-// 運河之都港區、淺灘與鸚鵡螺號外觀。
++// 運河之都港區、淺灘與鸚鵡螺號。
+ window.G = window.G || {};
+ (function () {
+ const {A, D, W} = G, T = window.THREE, CX = G.CX = {}, t = (...args) => G.t(...args);
+ const {CZ} = D.SHOAL;
++const cabin = {x0:-48,x1:48,z0:-919,z1:-837};
+ const wreck = {x:89,z:CZ+37,door:[89,CZ+41]};
++const arrival = [0,-842];
++D.SECRET_SCENES.rooms.nautilus = {room:cabin,spawn:arrival};
+ const service = (n,x,z,icon,npc) => ({n,x,z,npc:[x,z+2.6],door:[x,z+4],small:true,talk:true,icon,npcArt:npc});
+ Object.assign(D.PLACES, {
+   canalSmith: service('鐵匠',-7,CZ-17,'⚒','smith'),
+   canalStable: service('馬廄',8,CZ-17,'🐴','stable'),
+   canalGuild: service('冒險者公會',-24,CZ-13,'🏰','guild'),
+-  nautilusWreck: { ...wreck, n:'鸚鵡螺號', icon:'⚓', small:true, nolabel:true, hiddenEntry:true }
++  nautilusWreck: { ...wreck, n:'鸚鵡螺號', icon:'⚓', small:true, nolabel:true, hiddenEntry:true },
++  nautilusExit: { n:'出口・返回淺灘', x:0,z:-839,door:[0,-840],small:true,labelH:2.3 }
+ });
+ const oldNpc = A.npc;
+ A.npc = (id,frame) => oldNpc(D.PLACES[id]?.npcArt || id,frame);
+@@ -18,10 +22,60 @@
+ D.PLACES.canalDock.z = CZ+24.5;
+ D.PLACES.canalDock.labelH = 2.3;
+ 
+-const shoalMobs = ['tropfish','archer','lionfish','blowfish','coela','moray'];
+-for(const [i,mob] of shoalMobs.entries())
+-  D.BOUNTIES.push({id:'canal_'+mob,mob,need:10,gold:2600+i*240,xp:850+i*90,cans:2,canal:true});
+-
++const bosses = [
++  {id:'steamCrab', n:'蒸氣龐克螃蟹', hp:6200, atk:108, def:66, spd:3, range:2.5, gap:1.35, x:-80,z:CZ-21,lv:75},
++  {id:'steamMantis', n:'蒸氣龐克螳螂蝦', hp:5600, atk:128, def:53, spd:4.6, range:2.9, gap:0.92, x:81,z:CZ-25,lv:81},
++  {id:'steamClam', n:'蒸氣龐克蚌殼精', hp:8100, atk:136, def:78, spd:3.5, range:6, gap:1.5, ranged:'#7bd0c9', x:26,z:-908,lv:86}
++];
++for(const {id,n,hp,atk,def,spd,range,gap,ranged,x,z,lv} of bosses) {
++  D.MOBS[id]={n,hp,atk,def,spd,range,gap,ranged,h:2.6,boss:true,canalBoss:true,rescue:0};
++  D.FOREST.bosses.push({id,x,z,lv,respawn:180,noMap:true});
++  D.BOUNTIES.push({id:'canal_'+id,mob:id,boss:true,need:1,gold:12000,xp:2800,cans:8,canal:true});
++}
++const crew = ['nautilusDrone','nautilusEel','nautilusSentry'];
++D.FOREST.zones.push({n:'鸚鵡螺號內部',icon:'⚙',...cabin,depthZ:true,noMap:true,lv:[78,85],mobs:crew});
++const mobSpecs = [
++  [crew[0],'鍋爐巡檢機','tropfish',660,68,34,4.6,4.5,'#d9a966'],
++  [crew[1],'銅管海鱔','moray',900,83,38,4.4,2.3],
++  [crew[2],'裝甲守衛魚','coela',1150,89,55,3.1,2.4]
++];
++for(const [id,n,art,hp,atk,def,spd,range,ranged] of mobSpecs) {
++  D.MOBS[id]={n,hp,atk,def,spd,range,ranged,h:1.35,gap:1.15};
++  A.registerMobArt({[id]:(f,pose)=>A.mob(art,f,pose)});
++}
++for(const [i,mob] of ['tropfish','archer','lionfish','blowfish','coela','moray',...crew].entries())
++  D.BOUNTIES.push({id:'canal_'+mob,mob,need:i<6?10:12,gold:2600+i*240,xp:850+i*90,cans:2,canal:true});
++
++const bossSource = new Image();
++bossSource.src='assets/canal-expansion/steam-bosses.png?rev=skull1';
++const frames = new Map();
++for(const [row,{id}] of bosses.entries()) {
++  A.registerMobArt({[id]:(frame,pose) => {
++    const col=pose==='attack'||pose==='cast'?2:pose==='walk'?1:pose==='idle'?0:frame%2;
++    const key=row*3+col;
++    if(!bossSource.naturalWidth) return A.mob(row===2?'mspider':'lavacrab',frame,pose);
++    if(!frames.has(key)) {
++      const c=A.cv(112,96),g=c.getContext('2d');g.imageSmoothingEnabled=false;
++      g.drawImage(bossSource,(key%3)*112,(key/3|0)*96,112,96,0,0,112,96);
++      frames.set(key,c);
++    }
++    return frames.get(key);
++  }});
++}
++
++function travel(x,z) {
++  if(G.CB.duel()||G.DG.active()||G.DJ.active()||G.TD.active()) return;
++  G.UI.closeModal();
++  G.CB.clearMobs();
++  W.teleport(x,z);
++  for(const [i,u] of G.CB.units.filter(u=>u.owner||u.companion).entries()) {
++    const spot=W.freeNear(x+(i%2?1:-1)*(1.1+i%3*.3),z-.7,2.6);
++    if(spot) { u.x=spot.x; u.z=spot.z; u.tg=null; }
++  }
++  G.S.pos={x,z};
++  G.game.save();
++  G.UI.hud();
++}
+ CX.enter = id => {
+   const shop={canalSmith:'smith',canalStable:'stable',canalGuild:'guild'}[id];
+   if(shop){
+@@ -31,11 +85,17 @@
+   }
+   if(id==='nautilusWreck'){
+     G.UI.modal(`<h2>⚓ ${t('鸚鵡螺號')}</h2><p>${t('陳舊的高科技潛水艇、感覺使用好多年')}</p>
+-      <div class="mbtns"><button class="btn gold" data-close>${t('離開')}</button></div>`);
++      <div class="mbtns"><button class="btn" data-close>${t('離開')}</button><button class="btn gold" data-nautilus>${t('從破損的艙口進入')}</button></div>`);
+     return true;
+   }
++  if(id==='nautilusExit'){travel(...wreck.door);return true;}
+   return false;
+ };
++document.addEventListener('click',e=>{
++  if(!e.target.closest('[data-nautilus]'))return;
++  const p=W.pos();
++  if(Math.hypot(p.x-wreck.door[0],p.z-wreck.door[1])<=2.5)travel(...arrival);
++});
+ 
+ const brass='#b78a53', iron='#3f4348', stone='#877e70', copper='#98623b';
+ const box=(x,y,z,w,h,d,col,solid=false)=>W.box(x,y,z,w,h,d,col,solid);
+@@ -191,4 +251,95 @@
+     for(let k=0;k<2;k++)box(wreck.x+dx+k*.25,.02,wreck.z+1.6,.23,.17,.2,'#bdb8a0');
+   }
+ };
++
++// 鋼板走廊串連六個艙室，隔板只在交錯的閥門處留通道。
++const bulkheads = [
++  [-897,[[13,22],[31,39]]],
++  [-879,[[-35,-25],[-19,-10]]],
++  [-861,[[13,24],[31,40]]]
++];
++const machines=[
++  [-32,-849],[-14,-851],[29,-849],[-37,-870],[-20,-869],[6,-873],[36,-871],
++  [-35,-885],[-19,-890],[13,-888],[38,-887],[-36,-907],[-12,-907],[8,-909],[39,-908]
++];
++function deckTexture() {
++  const c=A.cv(96,96),g=c.getContext('2d');
++  for(let y=0;y<96;y+=12)for(let x=0;x<96;x+=16){
++    const col=['#595a55','#65645d','#5d5c56','#55564f'][Math.floor(A.hash(x,y,17)*4)];
++    A.px(g,x,y,16,12,'#3b3c39');A.px(g,x+1,y+1,14,10,col);
++    A.px(g,x+2,y+2,1,1,'#a09072');A.px(g,x+13,y+9,1,1,'#8b806a');
++  }
++  return c;
++}
++CX.interior = () => {
++  W.patch(deckTexture(),0,-878,96,82,[6,5],.012);
++  for(const x of [-47.4,47.4]){
++    box(x,0,-878,.68,4,81,iron,true);
++    tube([x,2.54,-916],[x,2.54,-840],.16);
++    for(let z=-912;z<-839;z+=8)box(x,2.3,z,.46,.46,.44,brass);
++  }
++  for(const z of [-918.4,-837.6])box(0,0,z,95,3.2,.63,iron,true);
++  for(const [z,gaps] of bulkheads){
++    let left=-47.4;
++    for(const [start,end] of [...gaps,[47.4,47.4]]){
++      const width=start-left,x=(left+start)/2;
++      box(x,0,z,width,2.8,.77,iron,true);
++      box(x,2.8,z,width,.19,.97,brass);
++      tube([left,1.4,z+.48],[start,1.4,z+.48],.12);
++      for(let xx=left+2;xx<start;xx+=4) {
++        box(xx,0,z+.45,.2,2.2,.24,'#656060');
++        box(xx,1.88,z+.6,.18,.24,.08,'#dcad64');
++      }
++      if(end>start){
++        for(const edge of [start,end])box(edge,0,z,.38,3.32,.94,brass);
++        box((start+end)/2,3.12,z,end-start,.28,1.02,'#574a3a');
++        box((start+end)/2,2.93,z+.54,1.02,.13,.12,'#79c3b8');
++      }
++      left=end;
++    }
++  }
++  for(const [x,z] of machines){
++    W.spr(art('machine',1),3.9,x,z+1.15);
++    box(x,0,z,3.7,2.65,2.1,'#454942',true);
++    tube([x-1.25,.32,z-.5],[x-1.25,3.32,z-.5],.22);
++    tube([x-1.25,3.32,z-.5],[x+1.1,3.32,z-.5],.22);
++    box(x+1.45,.5,z+.7,.75,1.2,.65,'#887252');
++    box(x+1.45,1.3,z+1.05,.36,.27,.05,'#81cec2');
++  }
++  for(const [x,z] of [[-14,-844],[14,-844],[-15,-865],[9,-883],[22,-904],[35,-900]]){
++    box(x,0,z,.16,2.7,.18,iron);
++    box(x,2.45,z,.43,.38,.41,'#e8bb76');
++    box(x,2.83,z,.58,.13,.54,brass);
++  }
++  box(0,0,-839,5,.29,1.6,brass);
++};
++CX.cabinMap = () => {
++  G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div>`);
++  const g=document.querySelector('.canal-local-map').getContext('2d'), x=v=>(v-cabin.x0)*3,z=v=>(v-cabin.z0)*3;
++  g.fillStyle='#686058';g.fillRect(0,0,288,246);
++  g.fillStyle='#35343b';
++  for(const [line,gaps] of bulkheads){
++    let from=cabin.x0;
++    for(const [a,b] of [...gaps,[cabin.x1,cabin.x1]]){
++      g.fillRect(x(from),z(line),x(a)-x(from),4);from=b;
++    }
++  }
++  g.fillStyle='#a18461';
++  for(const [xx,zz] of machines)g.fillRect(x(xx)-5,z(zz)-3,11,7);
++  const p=W.pos();
++  g.fillStyle='#e8ad6a';g.fillRect(x(0)-4,z(-840),8,5);
++  g.fillStyle='#ffdf9e';g.beginPath();g.arc(x(p.x),z(p.z),4,0,Math.PI*2);g.fill();
++};
++const spawnedPatrols = new Set();
++const patrols=[[-21,-850],[22,-851],[-22,-855],[31,-853],[-26,-867],[-31,-876],[15,-873],[24,-875],[-32,-887],[-22,-883],[17,-885],[34,-892],[-31,-905],[-18,-912],[9,-902],[34,-913]];
++CX.tick = () => {
++  const p=W.pos(), inside=G.SC.roomAt(p.x,p.z)==='nautilus';
++  if(!inside){spawnedPatrols.clear();return;}
++  for(const [i,point] of patrols.entries()){
++    if(spawnedPatrols.has(i)||Math.hypot(p.x-point[0],p.z-point[1])>37)continue;
++    const spot=W.freeNear(...point,2.5);
++    if(spot)G.CB.spawnMob(crew[i%crew.length],78+(i%7),spot.x,spot.z,false);
++    spawnedPatrols.add(i);
++  }
++};
+ })();
+--- a/js/world.js
++++ b/js/world.js
+@@ -164,6 +164,7 @@
+   if (G.RG) G.RG.build();
+   G.SC.capture('observatory', G.OBS.build);
+   G.SC.build();
++  G.SC.capture('nautilus', G.CX.interior);
+   G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
+   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
+   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
+@@ -408,10 +409,11 @@
+ const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1) * 2 / 0.5), GH = Math.ceil((D.WORLD_Z + 46) / 0.5) + 2;
+ const grids = new Map();
+ function navigationGrid(sx, sz) {
+-  const canal = D.CANAL_ROOMS.includes(G.SC.roomAt(sx, sz)), key = canal ? 'canalTown' : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
++  const roomId = G.SC.roomAt(sx, sz);
++  const canal = D.CANAL_ROOMS.includes(roomId), key = canal ? 'canalTown' : roomId === 'nautilus' ? roomId : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
+   if (grids.has(key)) return grids.get(key);
+   const room = canal ? { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 }
+-    : null;
++    : key === 'nautilus' ? D.SECRET_SCENES.rooms.nautilus.room : null;
+   const x0 = room?.x0 ?? GX0, z0 = room?.z0 ?? GZ0;
+   const w = room ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = room ? Math.ceil((room.z1 - room.z0) / GR) : GH;
+   const cells = new Uint8Array(w * h);
+@@ -567,6 +569,7 @@
+   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
+   G.AIR.tick(dt);
+   G.AT.tick(dt);
++  G.CX.tick();
+   G.TD.tick(dt);
+   // 旗子、觀眾
+   animT += dt;
+--- a/js/art-mobs.js
++++ b/js/art-mobs.js
+@@ -247,7 +247,7 @@
+ // Regional art adds fallback drawings. Approved boss sprites always take priority.
+ A.registerMobArt = drawings => Object.assign(MOB, drawings);
+ A.mob = (id, f = 0, pose = 'idle', poseTime) =>
+-  (pose === 'attack' && bossAttackFrame(id, f, poseTime)) || animatedBoss(id, f, pose, poseTime) || paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
++  (pose === 'attack' && bossAttackFrame(id, f, poseTime)) || animatedBoss(id, f, pose, poseTime) || paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2, pose);
+ 
+ // 遠程子彈
+ A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);
+--- a/js/combat.js
++++ b/js/combat.js
+@@ -617,7 +617,7 @@
+   for (const u of units.slice()) if (u.owner) removeUnit(u);
+   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
+   const S = G.S, h = D.PLACES.house;
+-  if (D.CANAL_ROOMS.includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
++  if ([...D.CANAL_ROOMS, 'nautilus'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
+   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
+   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
+   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
+@@ -1791,7 +1791,7 @@
+       const pose = u.pose || (u.moving ? 'walk' : 'idle');
+       const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
+       c = u.art(actionFrame, pose);
+-    } else c = u.art(f, u.pose || (u.hunter && u.moving ? 'walk' : ''));
++    } else c = u.art(f, u.pose || ((u.hunter || D.MOBS[u.mob]?.canalBoss) && u.moving ? 'walk' : D.MOBS[u.mob]?.canalBoss ? 'idle' : ''));
+     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
+     G.W.setSpr(u.s, c);
+     const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
+--- a/js/minimap.js
++++ b/js/minimap.js
+@@ -17,6 +17,8 @@
+   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
+ ];
+ MM.open = function () {
++  const here = G.W.pos();
++  if (G.SC.roomAt(here.x, here.z) === 'nautilus') { G.CX.cabinMap(); return; }
+   if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; } // 第 90 輪
+   if (G.AT.isTown()) { G.AT.localMap(); return; }
+   root = document.getElementById('minimap'); root.hidden = false;
