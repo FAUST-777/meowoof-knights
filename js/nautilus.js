@@ -153,7 +153,9 @@ NT.toCanal = () => {
   if (G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; }
   travel(0, CZ + 6); G.UI.toast(t('傳送到「{n}」', { n: t('運河之都') }));
 };
-NT.tpButton = () => G.S.canalTp ? `<button class="btn sm gold" data-nt-tp="1">⛲ ${t('傳送到運河之都')}</button>` : '';
+// 第 103 輪：更新前就跟市長講過話（看過市長、打過防衛戰）的存檔也直接開
+NT.canTp = () => { const S = G.S; if (!S.canalTp && ((S.seen && S.seen.canalMayor) || (S.td && (S.td.met || S.td.max)))) S.canalTp = 1; return !!S.canalTp; };
+NT.tpButton = () => NT.canTp() ? `<button class="btn sm gold" data-nt-tp="1">⛲ ${t('傳送到運河之都')}</button>` : '';
 const at0 = G.AT.enter;
 G.AT.enter = id => {
   if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟傳送點：以後打開鬼島的地圖，點「⛲ 傳送到運河之都」就能直接過來。')), 400); }

@@ -15,6 +15,7 @@ const TP = () => [
   ...(G.S.guildTp ? [{ k: 'guild', icon: '🏰', n: t('冒險者公會') }] : []),                      // 第 45 輪：去過公會就能傳送
   ...(G.S.felyneGift ? [{ k: 'felyne', icon: '🐱', n: t('愛路貓') }] : []),                      // 第 45 輪：跟愛路貓聊完就能傳送
   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
+  ...(G.NT && G.NT.canTp() ? [{ k: 'canal', icon: '⛲', n: t('運河之都'), at: { x: 58, z: 26 } }] : []), // 第 103 輪：市長開的傳送點，圖示放在沙丘那邊（不擋到家）
 ];
 MM.open = function () {
   const here = G.W.pos(); if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
@@ -24,13 +25,14 @@ MM.open = function () {
   const H = Z1() - Z0, W = X1 - X0;
   k = Math.max(1.2, Math.min(3.2, Math.min((innerHeight - 150) / H, (innerWidth - 40) / W)));
   root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${t('地圖')}</b>${G.NT ? G.NT.tpButton() : ''}<button class="btn sm" data-mmclose>✕</button></div>
-    <div class="mmwrap"><canvas id="mmcv" width="${Math.round(W * k)}" height="${Math.round(H * k)}"></canvas>${TP().map(p => { const pl = D.PLACES[p.k], q = pos(pl.x, pl.z); return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`; }).join('')}</div>
+    <div class="mmwrap"><canvas id="mmcv" width="${Math.round(W * k)}" height="${Math.round(H * k)}"></canvas>${TP().map(p => { const pl = p.at || D.PLACES[p.k], q = pos(pl.x, pl.z); return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`; }).join('')}</div>
     <p class="dim small">${TP().length > 2 ? t('點地圖上的圖示可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p></div>`;
   cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
   draw(); clearInterval(timer); timer = setInterval(() => { if (MM.isOpen()) draw(); else clearInterval(timer); }, 300);
   root.onclick = e => {
     if (e.target === root || e.target.closest('[data-mmclose]')) { MM.close(); return; }
     const b = e.target.closest('[data-mmtp]'); if (!b) return;
+    if (b.dataset.mmtp === 'canal') { MM.close(); G.NT.toCanal(); return; } // 第 103 輪
     const pl = D.PLACES[b.dataset.mmtp];
     if (G.CB && G.CB.duel()) return;
     if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
