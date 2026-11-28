@@ -13,7 +13,7 @@ const place = (n, x, z, icon, h = 1.8) => ({
 Object.assign(D.PLACES, {
   canalDock: place('飛空艇碼頭', 0, 20, '⚓'),
   canalMayor: place('市長', 5.8, -1, '⛲', 2),
-  canalBoatman: place('船伕', -24, 2, '🛶'),
+  canalBoatman: place('船伕', -21, -3, '🛶'), // 第 105 輪：從房子中間的窄巷移到左邊運河的河岸（橋的北邊）
   canalFlorist: place('花店老闆', 24, -9, '🌷'),
   canalGuard: place('守橋衛兵', 9, -16, '🛡')
 });
