@@ -172,7 +172,114 @@ function tube(a, b, r, color = '#98623b') {
   W.scene.add(mesh);
 }
 const bulkheads = [[-897, [[13, 22], [31, 39]]], [-879, [[-35, -25], [-19, -10]]], [-861, [[13, 24], [31, 40]]]];
-const machines = [[-32, -849], [-14, -851], [29, -849], [-37, -870], [-20, -869], [6, -873], [36, -871], [-35, -885], [-19, -890], [13, -888], [38, -887], [-36, -907], [-12, -907], [8, -909], [39, -908]];
+const bronze = '#956039', rim = '#c39352', hull = '#354747', glass = '#248879';
+const racks = [[-33,-851],[-18,-852],[34,-853]];
+const boilers = [[-36,-870],[-23,-870],[37,-872]];
+const consoles = [[12,-872],[35,-888],[-4,-914],[6,-914]];
+const tanks = [[-39,-911],[-31,-911],[-23,-911]];
+const crane = [22,-850];
+const lab = [-29,-903];
+const helm = [1,-910];
+
+function disc(x,y,z,r,depth,color) {
+  tube([x,y,z-depth/2],[x,y,z+depth/2],r,color);
+}
+function gauge(x,y,z,r) {
+  disc(x,y,z,r,.14,rim);
+  disc(x,y,z+.085,r*.75,.07,'#e4c995');
+  tube([x,y,z+.13],[x+r*.32,y+r*.45,z+.13],r*.075,iron);
+}
+function torpedoRack(x,z) {
+  box(x,0,z,9.6,.32,3.6,iron,true);
+  for(const dx of [-3.1,3.1]) {
+    box(x+dx,.32,z,.38,2.8,2.85,hull);
+    box(x+dx,1.08,z,.46,.2,3.2,rim);
+    box(x+dx,2.37,z,.46,.2,3.2,rim);
+  }
+  for(const y of [.85,2.14]) {
+    tube([x-3.6,y,z+.64],[x+3,y,z+.64],.51,bronze);
+    const nose = new T.Mesh(new T.ConeGeometry(.51,1.25,8),new T.MeshLambertMaterial({color:rim}));
+    nose.rotation.z = Math.PI/2;
+    nose.position.set(x-4.19,y,z+.64);
+    W.scene.add(nose);
+    for(const dx of [-2.3,.9])tube([x+dx,y,z+.64],[x+dx+.25,y,z+.64],.55,rim);
+    box(x+2.9,y-.08,z+.64,1.2,.16,1.84,iron);
+    box(x+2.9,y-.8,z+.64,1.2,1.6,.16,iron);
+  }
+}
+function loadingCrane(x,z) {
+  for(const dz of [-1,1])box(x-2,.025,z+dz,15,.12,.16,bronze);
+  for(let dx=-9;dx<=5;dx++)box(x+dx,.024,z,.18,.08,2.6,iron);
+  box(x,0,z,4,.55,2.8,hull,true);
+  box(x+.9,.55,z,1.24,1.7,1.28,iron);
+  const joints=[[x+.9,2.1,z],[x+1.25,5.6,z],[x-3.3,7.1,z],[x-5,4.9,z]];
+  for(let i=1;i<joints.length;i++)tube(joints[i-1],joints[i],.28,bronze);
+  for(const [xx,y,zz] of joints)disc(xx,y,zz,.55,.72,rim);
+  tube([x-5,4.8,z],[x-5,3,z],.06,iron);
+  for(const side of [-1,1]) {
+    tube([x-5,3,z],[x-5+.7*side,2.65,z],.12,rim);
+    tube([x-5+.7*side,2.65,z],[x-5+.42*side,2.14,z],.12,rim);
+  }
+}
+function boiler(x,z) {
+  box(x,0,z,6,.45,4,hull,true);
+  for(const [r,y] of [[1.75,1.99],[1.82,2.04]])disc(x,y,z,r,3,r===1.75?iron:bronze);
+  disc(x,2.04,z+1.53,1.63,.15,hull);
+  gauge(x,2.9,z+1.68,.54);
+  box(x,.68,z+1.61,2,.97,.2,'#332621');
+  for(let dx=-.72;dx<=.73;dx+=.36)box(x+dx,.8,z+1.75,.15,.67,.06,'#ebac5f');
+  tube([x,3.28,z-.75],[x,5.1,z-.75],.37);
+  tube([x,5.1,z-.75],[x+2,5.1,z-.75],.37);
+  for(const dx of [-2.4,2.4]) {
+    tube([x+dx,.45,z],[x+dx,2.65,z],.22);
+    gauge(x+dx,2.7,z,.4);
+  }
+}
+function consoleBank(x,z) {
+  box(x,0,z,5.5,.36,2.2,iron,true);
+  box(x,.36,z,5.1,1.45,1.84,hull);
+  box(x,1.81,z,5.22,.16,1.96,rim);
+  box(x,1.97,z-.43,5,.91,.8,bronze);
+  for(const dx of [-1.75,-.9])gauge(x+dx,2.45,z,.27);
+  box(x+.92,2.05,z,1.75,.62,.07,'#144b48');
+  for(let i=0;i<5;i++) {
+    box(x+.3+i*.26,2.13,z+.055,.12,.1+(i%3)*.09,.024,'#84d5ac');
+    box(x-1.9+i*.82,1.96,z+.62,.26,.09,.23,i%2?'#e0a34f':'#6ea594');
+  }
+}
+function cultureTank(x,z,i) {
+  box(x,0,z,4,.28,3.8,iron,true);
+  for(const [low,high,r,color] of [[.28,.8,1.52,bronze],[.8,4.83,1.31,glass],[4.83,5.24,1.51,rim],[5.24,5.53,1.02,bronze]]) {
+    tube([x,low,z],[x,high,z],r,color);
+  }
+  const c=A.cv(36,46),g=c.getContext('2d');
+  g.fillStyle='#43a994';g.fillRect(0,0,36,46);
+  g.fillStyle='#17665e';g.fillRect(0,0,5,46);g.fillRect(30,0,6,46);
+  for(const [xx,yy,w] of [[8,8,2],[28,15,2],[12,33,2],[23,5,2],[26,38,1]])px(g,xx,yy,w,w,'#8bdbbc');
+  g.fillStyle='#214b50';g.beginPath();g.ellipse(18,17+i*2,9,6,0,0,Math.PI*2);g.fill();
+  for(let k=0;k<4;k++){g.fillRect(11+k*4,19+i*2,2,11-k);g.fillRect(9+k*4,27+i*2-k,3,2);}
+  px(g,15,17+i*2,2,2,'#cde4b2');px(g,22,16+i*2,2,2,'#cde4b2');
+  px(g,5,4,2,37,'#9fd7b4');
+  const panel = new T.Mesh(new T.PlaneGeometry(2.35,3.82),new T.MeshLambertMaterial({map:W.tex(c)}));
+  panel.position.set(x,2.82,z+1.32);W.scene.add(panel);
+  tube([x,5.53,z],[x,5.53,z-3],.19,bronze);
+}
+function pilothouse(x,z) {
+  box(x,.02,z,17,.22,8,hull);
+  for(const dx of [-5.4,0,5.4]) {
+    disc(x+dx,4.15,z-8,1.98,.24,rim);
+    disc(x+dx,4.15,z-7.84,1.69,.11,'#23536a');
+    tube([x+dx-.9,4.8,z-7.74],[x+dx-.48,5.1,z-7.74],.1,'#558f9f');
+  }
+  box(x,0,z,1.9,.45,1.5,iron,true);
+  box(x,.45,z,.55,1.67,.65,bronze);
+  const points = Array.from({length:8},(_,i)=>[x+Math.cos(i*Math.PI/4)*1.06,2.34+Math.sin(i*Math.PI/4)*1.06,z+.42]);
+  points.forEach((point,i)=>{
+    tube(point,points[(i+1)%points.length],.1,rim);
+    tube([x,2.34,z+.42],point,.07,bronze);
+  });
+  disc(x,2.34,z+.48,.23,.2,rim);
+}
 function deckTexture() {
   const c = A.cv(96, 96), g = c.getContext('2d');
   for (let y = 0; y < 96; y += 12) for (let x = 0; x < 96; x += 16) {
@@ -195,19 +302,27 @@ NT.interior = () => {
       left = end;
     }
   }
-  const machine = G.CX.prop ? G.CX.prop('machine', 1) : null;
-  for (const [x, z] of machines) {
-    if (machine) W.spr(machine, 3.9, x, z + 1.15);
-    box(x, 0, z, 3.7, 2.65, 2.1, '#454942', true); tube([x - 1.25, 0.32, z - 0.5], [x - 1.25, 3.32, z - 0.5], 0.22); tube([x - 1.25, 3.32, z - 0.5], [x + 1.1, 3.32, z - 0.5], 0.22);
-    box(x + 1.45, 0.5, z + 0.7, 0.75, 1.2, 0.65, '#887252'); box(x + 1.45, 1.3, z + 1.05, 0.36, 0.27, 0.05, '#81cec2');
+  for(const point of racks)torpedoRack(...point);
+  loadingCrane(...crane);
+  for(const point of boilers)boiler(...point);
+  for(const point of consoles)consoleBank(...point);
+  tanks.forEach(([x,z],i)=>cultureTank(x,z,i));
+  const [lx,lz]=lab;
+  box(lx,0,lz,9,1.18,2.3,hull,true);
+  box(lx,1.18,lz,9.4,.18,2.5,bronze);
+  for(let i=0;i<5;i++) {
+    const x=lx-3.4+i*1.55, h=.26+(i%3)*.19;
+    tube([x,1.36,lz],[x,1.36+h,lz],.22,i%2?glass:'#799e6b');
+    tube([x,1.36+h,lz],[x,1.53+h,lz],.1,rim);
   }
+  pilothouse(...helm);
   for (const [x, z] of [[-14, -844], [14, -844], [-15, -865], [9, -883], [22, -904], [35, -900]]) { box(x, 0, z, 0.16, 2.7, 0.18, iron); box(x, 2.45, z, 0.43, 0.38, 0.41, '#e8bb76'); box(x, 2.83, z, 0.58, 0.13, 0.54, brass); }
   box(0, 0, -839, 5, 0.29, 1.6, brass);
   // 最深處：Boss 房的地上畫一圈生鏽的符文
   const ring = A.cv(64, 64), g = ring.getContext('2d');
   for (const [r, col] of [[30, '#6d2b2b'], [26, '#a1453a'], [21, '#5a2626']]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(32, 32, r, 0, Math.PI * 2); g.stroke(); }
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; px(g, Math.round(32 + Math.cos(a) * 28), Math.round(32 + Math.sin(a) * 28), 2, 2, '#ff8a65'); }
-  const mesh = new T.Mesh(new T.PlaneGeometry(14, 14), new T.MeshLambertMaterial({ map: W.tex(ring), transparent: true, alphaTest: 0.5, depthWrite: false }));
+  const mesh = new T.Mesh(new T.PlaneGeometry(18, 18), new T.MeshLambertMaterial({ map: W.tex(ring), transparent: true, alphaTest: 0.5, depthWrite: false }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(26, 0.02, -906); W.scene.add(mesh);
   buildShades();
 };
@@ -244,7 +359,9 @@ NT.cabinMap = () => {
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - cabin.x0) * 3, z = v => (v - cabin.z0) * 3;
   g.fillStyle = '#686058'; g.fillRect(0, 0, 288, 246); g.fillStyle = '#35343b';
   for (const [line, gaps] of bulkheads) { let from = cabin.x0; for (const [a, b] of [...gaps, [cabin.x1, cabin.x1]]) { g.fillRect(x(from), z(line), x(a) - x(from), 4); from = b; } }
-  g.fillStyle = '#a18461'; for (const [xx, zz] of machines) g.fillRect(x(xx) - 5, z(zz) - 3, 11, 7);
+  for (const [points,color] of [[[...racks,crane],'#b58b57'],[[...boilers,...consoles,helm],'#a37650'],[[...tanks,lab],'#65a89c']]) {
+    g.fillStyle=color; for(const [xx,zz] of points)g.fillRect(x(xx)-5,z(zz)-3,11,7);
+  }
   g.font = '14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🚪', x(0), z(-840)); g.fillText('💀', x(26), z(-906)); g.fillText('🦀', x(-8), z(-866)); g.fillText('🦐', x(-2), z(-886));
   const p = W.pos(); g.fillStyle = '#ffdf9e'; g.beginPath(); g.arc(x(p.x), z(p.z), 4, 0, Math.PI * 2); g.fill();
 };
