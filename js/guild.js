@@ -4,7 +4,8 @@ window.G = window.G || {};
 const D = G.D, SK = G.SK, A = G.A, t = (s, p) => G.t(s, p), GD = G.GD = {};
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = (c, h) => `<img class="pxi" src="${c.toDataURL()}" style="height:${h}px" alt="">`;
-let tab = 'bounty';
+let tab = 'bounty', bountyRegion = 'home';
+const localBounties = () => D.BOUNTIES.filter(B => !!B.canal === (bountyRegion === 'canal'));
 
 // ── 懸賞 ─────────────────────────────────────────────────────────────
 const Q = () => (G.S.quests ||= {});
@@ -28,7 +29,7 @@ const title = B => (B.boss ? t('討伐王：{n}', { n: t(D.MOBS[B.mob].n) }) : t
 const zoneOf = mob => { const z = D.FOREST.zones.find(q => q.mobs.includes(mob)); if (z) return `${t(z.n)} Lv${z.lv[0]}～${z.lv[1]}`; const b = D.FOREST.bosses.find(x => x.id === mob); return b ? `Lv${b.lv}` : ''; };
 function bountyHtml() {
   const q = Q(), n = Object.keys(q).length;
-  return `<p class="dim small">${t('接下懸賞（最多 {n} 個），打完數量或打倒王就當場領獎，可以重複接。', { n: D.BOUNTY_MAX })}</p><div class="list">` + D.BOUNTIES.map(B => {
+  return `<p class="dim small">${t('接下懸賞（最多 {n} 個），打完數量或打倒王就當場領獎，可以重複接。', { n: D.BOUNTY_MAX })}</p><div class="list">` + localBounties().map(B => {
     const on = q[B.id] != null;
     return `<div class="row ${on ? 'on' : ''}"><span class="emo">${B.boss ? '👑' : '📜'}</span><div class="rmain"><b>${title(B)}</b><small>${zoneOf(B.mob)}</small>
       <span class="rst">💰${B.gold} ⭐${B.xp}${B.cans ? ' 🥫' + B.cans : ''}</span>${on ? `<div class="fbar"><i style="width:${q[B.id] / B.need * 100}%"></i></div><small>${q[B.id]} / ${B.need}</small>` : ''}</div>
@@ -110,6 +111,7 @@ function mpLoad(i) {
 GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞，還是找個可靠的夥伴？」')}</p>
   <div class="tabs"><button class="btn sm ${tab === 'bounty' ? 'on' : ''}" data-gd="tab:bounty">📜 ${t('懸賞任務')}</button><button class="btn sm ${tab === 'mate' ? 'on' : ''}" data-gd="tab:mate">🤝 ${t('夥伴')}</button></div>
   ${tab === 'bounty' ? bountyHtml() : mateHtml()}`;
+GD.openBounties = region => { bountyRegion = region; tab = 'bounty'; G.UI.openSheet('guild'); };
 GD.openMate = () => { tab = 'mate'; G.UI.openSheet('guild'); }; // 第 48 輪：訓練場的設定直接開夥伴頁
 GD.afterRender = function () {
   const el = document.getElementById('mateName');
@@ -123,7 +125,13 @@ document.addEventListener('click', e => {
   if (k === 'mpload') mpLoad(+a);
   if (k === 'mpdel') { const i = +a; if (!G.UI.confirm(t('刪除「{n}」？', { n: String(i + 1) }), b)) return; mps_()[i] = null; }
   if (k === 'tab') tab = a;
-  if (k === 'take') { if (Object.keys(Q()).length < D.BOUNTY_MAX) { Q()[a] = 0; const B = D.BOUNTIES.find(x => x.id === a); if (B && G.RG) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); } } }
+  if (k === 'take') {
+    const B = localBounties().find(x => x.id === a);
+    if (B && Q()[a] == null && Object.keys(Q()).length < D.BOUNTY_MAX) {
+      Q()[a] = 0;
+      if (G.RG && !B.canal) { G.RG.guideFor(B.mob); G.UI.toast(t('🟡 跟著地上的黃色點點走，就會到要去的地方')); }
+    }
+  }
   if (k === 'drop') delete Q()[a];
   if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
   if (k === 'look') { m[a] = c; G.CB.syncMate(); }

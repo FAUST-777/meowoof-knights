@@ -410,9 +410,10 @@ const grids = new Map();
 function navigationGrid(sx, sz) {
   const canal = D.CANAL_ROOMS.includes(G.SC.roomAt(sx, sz)), key = canal ? 'canalTown' : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
   if (grids.has(key)) return grids.get(key);
-  const room = { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 };
-  const x0 = canal ? room.x0 : GX0, z0 = canal ? room.z0 : GZ0;
-  const w = canal ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = canal ? Math.ceil((room.z1 - room.z0) / GR) : GH;
+  const room = canal ? { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 }
+    : null;
+  const x0 = room?.x0 ?? GX0, z0 = room?.z0 ?? GZ0;
+  const w = room ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = room ? Math.ceil((room.z1 - room.z0) / GR) : GH;
   const cells = new Uint8Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cells[j * w + i] = blocked(x0 + (i + 0.5) * GR, z0 + (j + 0.5) * GR) ? 1 : 0;
   const result = { x0, z0, w, h, cells };

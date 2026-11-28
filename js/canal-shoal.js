@@ -101,8 +101,12 @@ function ground(side) {
     let f = Math.sin(wx * 0.13 + side) * Math.cos(wz * 0.11) + 0.65 * Math.sin((wx + wz) * 0.06 + 2) + 0.4 * Math.sin(wx * 0.29 - wz * 0.21) + (hash(x >> 1, y >> 1, 77) - 0.5) * 0.25;
     if (Math.abs(wz - CZ) < 3.5 && ax < 52) f -= 2; // 入口的沙路
     if (ax < IN + 5) f -= 1.2;
-    const col = f > 0.7 ? deep : f > -0.05 ? shallow : f > -0.2 ? wet : sand[Math.floor(hash(x >> 1, y >> 1, 78) * 3)];
-    px(g, side > 0 ? x : c.width - 2 - x, y, 2, 2, col);
+    const grain = hash(x >> 1, y >> 1, 78), edge = f + (grain - .5) * .26;
+    const col = edge > 0.7 ? deep : edge > -0.035 ? shallow : edge > -.24 ? wet : sand[Math.floor(grain * 3)];
+    const drawX = side > 0 ? x : c.width - 2 - x;
+    px(g, drawX, y, 2, 2, col);
+    if (grain > .84) px(g, drawX+1, y, 1, 1, edge > -.035 ? foam+'55' : east ? '#716b5260' : '#ac936060');
+    if (Math.abs(wz - CZ) < 3.3 && ax < IN + 6 && grain > .75) px(g, drawX, y, 2, 1, '#b3aa9b');
   }
   for (let i = 0; i < 260; i++) { // 水波、亮點
     const x = Math.floor(hash(i, 5, 79) * c.width), y = Math.floor(hash(i, 6, 79) * c.height), d = g.getImageData(x, y, 1, 1).data;
@@ -132,21 +136,23 @@ function flat(canvas, x, z, w, d, y) { // 平放在水面上（透明的地方�
 function build(side) {
   ground(side);
   const R = (i, k) => hash(i, k, side > 0 ? 91 : 92), sx = x => side * x;
-  const busy = (x, z) => Math.abs(z - CZ) < 4.5 && x < 58 || x < IN + 3;
+  const busy = (x, z) => (Math.abs(z - CZ) < 4.5 && x < 58) || x < IN + 3 || (side > 0 && x > 74 && z > CZ+30);
   // 外圍：紅樹林和石頭圍起來
-  for (let z = Z0 + 1; z < Z1; z += 3.2) { const i = Math.round(z); W.spr(A.mangrove(i % 2), 4 + R(i, 1) * 1.4, sx(OUT - 1.5 - R(i, 2) * 2), z); }
-  for (let x = IN + 2; x < OUT; x += 3.4) for (const z of [Z0 + 1.2, Z1 - 1.5]) { const i = Math.round(x * 7 + z); W.spr(R(i, 3) < 0.6 ? A.mangrove(i % 2) : A.rock(i % 2), R(i, 3) < 0.6 ? 3.6 + R(i, 4) : 1.6, sx(x), z); }
+  for (let z = Z0 + 1; z < Z1; z += 3.2) { const i = Math.round(z); W.spr(G.CX.tree(side), 4 + R(i, 1) * 1.4, sx(OUT - 1.5 - R(i, 2) * 2), z); }
+  for (let x = IN + 2; x < OUT; x += 3.4) for (const z of [Z0 + 1.2, Z1 - 1.5]) { const i = Math.round(x * 7 + z); W.spr(R(i, 3) < 0.6 ? G.CX.tree(side) : A.rock(i % 2), R(i, 3) < 0.6 ? 3.6 + R(i, 4) : 1.6, sx(x), z); }
   // 中間：紅樹林、珊瑚、睡蓮、蘆葦、浮木
   for (let i = 0, n = 0; i < 900 && n < 150; i++) {
     const x = IN + 3 + R(i, 5) * (OUT - IN - 6), z = Z0 + 3 + R(i, 6) * (Z1 - Z0 - 6); if (busy(x, z)) continue; n++;
     const k = i % 7, X = sx(x);
-    if (k === 0) { W.spr(A.mangrove(i % 2), 3.4 + R(i, 7) * 1.5, X, z); W.solid({ x0: X - 0.7, x1: X + 0.7, z0: z - 0.4, z1: z + 0.4 }); }
+    if (k === 0) { W.spr(G.CX.tree(side), 3.4 + R(i, 7) * 1.5, X, z); W.solid({ x0: X - 0.7, x1: X + 0.7, z0: z - 0.4, z1: z + 0.4 }); }
     else if (k === 1) { W.spr(A.coral(i % 4), 1.2 + R(i, 8) * 1.2, X, z); W.solid({ x0: X - 0.45, x1: X + 0.45, z0: z - 0.3, z1: z + 0.3 }); }
     else if (k === 2 || k === 3) flat(A.lily(i % 3 === 0 ? 1 : 0), X, z, 1.4 + R(i, 9), 0.75, 0.02 + (i % 5) * 0.001);
     else if (k === 4) W.spr(A.reed(i % 2), 1 + R(i, 10) * 0.6, X, z);
     else if (k === 5) { W.spr(A.rock(i % 2), 1 + R(i, 11) * 0.8, X, z); W.solid({ x0: X - 0.6, x1: X + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
     else if (side > 0) W.spr(A.kelp(i % 3), 1.8 + R(i, 12), X, z); else flat(A.driftwood(), X, z, 2.4, 0.75, 0.025);
   }
+  G.CX.shoalDecor(side);
+  if(side>0) G.CX.wreck();
   // 入口的石拱門
   const gx = sx(IN + 1.2);
   for (const dz of [-3.3, 3.3]) { W.box(gx, 0, CZ + dz, 0.7, 3.2, 0.7, '#9c8f7e', true); W.box(gx, 3.2, CZ + dz, 0.9, 0.25, 0.9, '#c4b69e'); }
