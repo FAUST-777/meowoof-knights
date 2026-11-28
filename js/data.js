@@ -184,7 +184,7 @@ D.JOUST = [
   // 第 27 輪：冠軍之後還有 3 位更強的
   { n: '「看破之眼」齋藤', atk: 340, def: 190, hp: 3000, spd: 10, skill: 0.8, reward: 900, pet: null, legend: null, color: '#ff5722', jb: [['atk', 35], ['dr', 22], ['thorns', 20], ['poison', 20]] },
   { n: '「遊騎兵」巴特', atk: 460, def: 260, hp: 4200, spd: 11, skill: 0.85, reward: 1300, pet: null, legend: null, color: '#d4a24c', jb: [['atk', 40], ['dr', 25], ['dodge', 15], ['blind', 20]] },
-  { n: '「公安99課」草薙素子', atk: 620, def: 350, hp: 6000, spd: 12, skill: 0.9, reward: 2000, pet: null, legend: null, color: '#42a5f5', jb: [['atk', 50], ['dr', 30], ['mend', 10], ['thunder', 60]] },
+  { n: '「公安99課」草薙肉子', atk: 620, def: 350, hp: 6000, spd: 12, skill: 0.9, reward: 2000, pet: null, legend: null, color: '#42a5f5', jb: [['atk', 50], ['dr', 30], ['mend', 10], ['thunder', 60]] },
 ];
 // 劍術比武（競技場即時對打）：雙方自動靠近開打；sk＝對手會放的技能（D.ESK）
 D.DUEL = [
@@ -1119,7 +1119,7 @@ Object.assign(D.SKILLS, {
   mw_fission: { id: 'mw_fission', tree: 'mow', row: 2, col: 2, n: '寄生子母飛彈', type: 'active', ai: 'far', cd: 44, cdl: lp(44, 20, 0), req: ['mw_slow'], v: lp(120, 187, 0), jv: lp(5, 9, 0), kv: lp(7, 13, 0), desc: '主動：對周圍 {j} 公尺內的每個敵人各發射一顆藍色飛彈，傷害 +{v}%，被打到的敵人掛上「飛彈寄生」；被寄生的敵人死掉時，會在原地對周圍 {k} 公尺內的每個敵人各發射一顆飛彈（被打到的也會掛上「飛彈寄生」）（冷卻 {cd} 秒）' }, // 第 98 輪：核子裂變改成寄生子母飛彈
   mw_ult:     { tree: 'mow', row: 3, col: 1, n: '特價無人機', type: 'passive', ps: 'mwDrone', ps2: 'mwDroneX', req: ['mw_decay', 'mw_radar', 'mw_fission'], v: lp(10, 50, 0), v2: lp(1.1, 2, 1), jv: lp(1.1, 2.5, 1), kv: lp(5, 8, 0), mv: lp(7, 13, 0), desc: '大招（被動）：召喚一台機槍無人機（無敵）永久飄在你身後，自動攻擊 {k} 公尺內的敵人，攻速是你的 {j} 倍，傷害是你普攻的 {v}%，暴擊率、暴擊傷害跟你一樣；子彈會彈跳 10 次（{m} 公尺內不管哪個敵人），每彈跳一次傷害 ×{v2}、暴擊率 ×{v2}；無人機不算夥伴或召喚物，也不吃任何別人的加成' },
 });
-D.MOW = { range: 9, /* 第 108 輪：第一下的射程 13 → 9（分裂距離不變） */ sawSplit: 3, sawR: 8, chain: 80, cap: 240, ghosts: 5, bounce: 10 }; // 跳跳刀射程、圓鋸分裂數／半徑、每一串最多打幾下、場上最多幾個投射物（效能）、劍影數、無人機彈跳次數
+D.MOW = { range: 9, /* 第 108 輪：第一下的射程 13 → 9（分裂距離不變） */ sawLeash: 20, /* 第 109 輪：主角離圓鋸台超過這個距離就拆掉 */ sawSplit: 3, sawR: 8, chain: 80, cap: 240, ghosts: 5, bounce: 10 }; // 跳跳刀射程、圓鋸分裂數／半徑、每一串最多打幾下、場上最多幾個投射物（效能）、劍影數、無人機彈跳次數
 D.OT_R = 6;  // 責任制加班：爆炸半徑
 D.DRAC_BLEED = 0.87; // 第 89 輪：德古拉伯爵期間，我方流血＝觸發那下傷害的 87%（總量）
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };

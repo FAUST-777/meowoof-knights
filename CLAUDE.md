@@ -125,6 +125,7 @@
 ## 鸚鵡螺號與運河 Boss（第 101 輪已接入）
 
 - js/nautilus.js（`G.NT`）：淺灘四隻王（左 gshark、plobster；右 soctopus、seaslug）、船艙房間 `nautilusShip`（要 `S.qitems.nautKey` 才開得了閘門）、船艙小怪 skcrew／coralzomb／barnspider／mstar（zone `zRev`：越往裡面等級越高）、最強王 `deepdread`（遠古深海恐懼）、市長開的運河傳送點 `S.canalTp`（鬼島地圖上方的按鈕 `NT.tpButton`）。
+- js/abyss-ship.js（`G.NA`，第 109 輪）：新鸚鵡螺號房間 `abyssShip`（x -48~48、z -1040~-976，安全區沒有 zone、沒有隔牆遮罩）。打倒 deepdread → `S.dreadDown`（舊存檔有血月魔劍也算）→ 運河之都噴水池下方出現黃昏卿 `canalDusk`（掛在 `G.CF.build/tick`），對話「下潛2萬海里深淵」進船。船上 NPC：abDusk、abKatya、abKing、abJohns、abGordis、abSam、abHans、公安99課 `abSq_<id>`（圖用 `G.TDRosterArt`）。3D 道具共用 `G.NT.kit`（GPT 的魚雷架、鍋爐、控制台、培養槽、駕駛艙、吊臂）。
 - 王的圖：js/canal-boss-pixels.js（GPT 三格姿勢圖去背、縮小、對齊、63 色調色盤；呼吸／受傷影格載入時才產生）。新的王技能 `ringSk`（combat.js bossSkills：腳下紅圈、delay 秒後範圍傷害）。
 - 房間設 `nav: true` 就會用自己的找路格子（world.js navigationGrid）。
 - 第 102 輪：蒸氣龐克螃蟹 steamCrab、螳螂蝦 steamMantis＝船艙小王，蚌殼精 steamClam＝鸚鵡螺號門口。運河王的 Boss 卡還沒做。

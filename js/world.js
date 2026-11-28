@@ -166,6 +166,7 @@ function build() {
   G.SC.build();
   G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
   G.SC.capture('nautilusShip', G.NT.interior); // 第 101 輪：鸚鵡螺號內部
+  G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
@@ -602,7 +603,7 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  const indoors = currentRoom === 'cargo' || currentRoom === 'lab';
+  const indoors = currentRoom === 'cargo' || currentRoom === 'lab' || currentRoom === 'nautilusShip' || currentRoom === 'abyssShip'; // 第 109 輪：船艙裡不下雪
   const dk = onDeck ? 0.06 : indoors ? 0.16 : A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;

@@ -24,7 +24,7 @@ const radarB = u => (u && u.team === 0 && u.range > 2.5 ? Math.max((P && P.ps &&
 const rbx = u => rb() + radarB(u);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root', 'parasite']); // 第 98 輪：飛彈寄生 // 第 90 輪：root 不能移動（駭客石川）   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root', 'parasite']); // 第 98 輪：飛彈寄生 // 第 90 輪：root 不能移動（駭客水川）   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -593,6 +593,7 @@ function reward(u) {
     if (gd) { const own = S[gd[0] + 's']; if (!own.includes(gd[1])) { own.push(gd[1]); if (gd[0] === 'horse') G.W.syncStable(); const it = G.J.legendItem(gd); float(u, '🏆 ' + t(it.n), '#ffd54f', true); G.UI.rewardToast(...gd); G.game.save(); } }
   }
   if (G.GD) G.GD.onKill(u.mob);
+  if (G.NA) G.NA.onKill(u.mob); // 第 109 輪：打倒遠古深海恐懼 → 噴水池出現黃昏卿
   if (G.RG) G.RG.guideOff();
   if (u.dg && G.DG) G.DG.onKill(u);
   if (m.boss && !u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m); // 第 81 輪：小怪不再救出貓狗，只有王會
@@ -619,7 +620,7 @@ function playerDown() {
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
-  if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 6); /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
+  if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 9.5); /* 第 109 輪：噴水池下方站著黃昏卿，往下一點 */ /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
@@ -927,8 +928,10 @@ function sawSpawn(c, tg, n, l) {
 function sawAI(u) {
   const o = u.owner; u.moving = false;
   if (!o) return;
+  // 第 109 輪：主角走離圓鋸台太遠（20 公尺）→ 圓鋸台直接拆掉，不再飛回身邊
+  if (dist(u, o) > D.MOW.sawLeash) { float(u, '💥', '#ffab40'); removeUnit(u); return; }
   // 傳送（進防衛戰、地牢）後召喚物會被搬到同一點：照自己的位置角度重新散開
-  if (dist(u, o) > 25 || units.some(x => x !== u && x.type === 'saw' && x.alive && dist(x, u) < 0.9)) {
+  if (units.some(x => x !== u && x.type === 'saw' && x.alive && dist(x, u) < 0.9)) {
     const n = units.filter(x => x.owner === o && x.type === 'saw' && x.alive).indexOf(u);
     for (let tr = 0; tr < 6; tr++) { const a = (u.slotA || 0) + n * 1.57 + tr * 0.5, x = o.x + Math.cos(a) * (2.4 + tr * 0.3), z = o.z + Math.sin(a) * (2.4 + tr * 0.3) * 0.8; if (!G.W.blocked(x, z) || tr === 5) { u.x = x; u.z = z; break; } }
   }

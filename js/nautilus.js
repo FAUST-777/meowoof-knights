@@ -152,7 +152,7 @@ NT.toCanal = () => {
   if (G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
   if (G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
   if (G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; }
-  travel(0, CZ + 6); G.UI.toast(t('傳送到「{n}」', { n: t('運河之都') }));
+  travel(0, CZ + 9.5); G.UI.toast(t('傳送到「{n}」', { n: t('運河之都') })); // 第 109 輪：噴水池正下方站著黃昏卿，落點往下移
 };
 // 第 103 輪：更新前就跟市長講過話（看過市長、打過防衛戰）的存檔也直接開
 NT.canTp = () => { const S = G.S; if (!S.canalTp && ((S.seen && S.seen.canalMayor) || (S.td && (S.td.met || S.td.max)))) S.canalTp = 1; return !!S.canalTp; };
@@ -292,6 +292,8 @@ function pilothouse(x,z) {
   });
   disc(x,2.34,z+.48,.23,.2,rim);
 }
+// 第 109 輪：新鸚鵡螺號（js/abyss-ship.js）共用這些機器
+NT.kit = { box, tube, disc, gauge, torpedoRack, loadingCrane, boiler, consoleBank, cultureTank, pilothouse, deckTexture, brass, iron, bronze, rim, hull, glass };;
 function deckTexture() {
   const c = A.cv(96, 96), g = c.getContext('2d');
   for (let y = 0; y < 96; y += 12) for (let x = 0; x < 96; x += 16) {

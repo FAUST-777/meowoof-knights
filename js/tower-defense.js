@@ -46,7 +46,7 @@ D.TD_KIND = { msl: '飛彈台', main: '主炮', gun: '副炮' };
 // ── 公安99課（每趟防衛戰雇用一次；倒下就沒了，要再雇）─────────────────────
 //   atk/hp/def 是你的攻擊、體力、防禦的倍率；gap 普攻間隔（秒）；rg 射程（公尺）
 D.TD_SQUAD = {
-  motoko:   { n: '「魁儡師」草薙素子', price: 6000, atk: 0.5,  gap: 0.3, rg: 7,   hp: 2.2, def: 1.4, col: '#ffd54f', cd: 10, gun: 'P90 機槍', life: '高',
+  motoko:   { n: '「魁儡師」草薙肉子', price: 6000, atk: 0.5,  gap: 0.3, rg: 7,   hp: 2.2, def: 1.4, col: '#ffd54f', cd: 10, gun: 'P90 機槍', life: '高',
     sk: '被動：公安99課全隊體力 ×3、傷害 ×2、防禦 ×2、技能冷卻 -25%。主動「戰術指導」：在場全體暴擊傷害 +222%，持續 5 秒（冷卻 10 秒）' },
   batou:    { n: '「遊騎兵」巴特', price: 4500, atk: 1.0,  gap: 0.85, rg: 10, hp: 2.4, def: 1.6, col: '#ff8a65', cd: 15, gun: '重機槍', life: '高',
     sk: '主動「全彈發射」：發射滿級飛彈雨，每發飛彈隨機掛一種負面狀態（冷卻 15 秒）' },
@@ -58,7 +58,7 @@ D.TD_SQUAD = {
     sk: '被動：閃避 +87%、格擋 +90%。主動「背刺」：砍一下，傷害 +444%、必定暴擊（冷卻 4 秒）' },
   boma:     { n: '「爆破手」噗碼', price: 4000, atk: 0.85, gap: 0.9, rg: 5,  hp: 1.4, def: 1.0, col: '#ffab40', cd: 28, gun: '散彈槍（扇形範圍）', life: '中',
     sk: '主動「戰術核彈」：對目標發射大飛彈，直徑 12 公尺大範圍傷害，並破甲、中毒、流血（冷卻 28 秒）' },
-  ishikawa: { n: '「駭客」石川', price: 3500, atk: 0.45, gap: 0.8, rg: 7,   hp: 0.8, def: 0.6, col: '#b2ff59', cd: 27, gun: 'AK 機槍', life: '低',
+  ishikawa: { n: '「駭客」水川', price: 3500, atk: 0.45, gap: 0.8, rg: 7,   hp: 0.8, def: 0.6, col: '#b2ff59', cd: 27, gun: 'AK 機槍', life: '低',
     sk: '主動「駭入你各位」：自己周圍 20 公尺的敵人 10 秒不能移動，並暈眩 3 秒（冷卻 27 秒）' },
 };
 D.TD = {
@@ -297,7 +297,7 @@ function mkSquad(q) {
     crit: pl.crit || 5, critDmg: pl.critDmg || 0, ranged: s.melee ? null : s.col, h: 1.55, tdBar: '🚓 ' + t(s.n), art: (f, pose) => squadArt(q.id, f, pose), tdAI: squadAI,
     dodge: q.id === 'paz' ? 87 : 5, blk: q.id === 'paz' ? 90 : 5, capD: q.id === 'paz' ? 87 : 0, capB: q.id === 'paz' ? 90 : 0, cdT: 2 });
 }
-function resyncSquad() { // 草薙素子進場／倒下：全隊數值重算（保留體力比例）
+function resyncSquad() { // 草薙肉子進場／倒下：全隊數值重算（保留體力比例）
   if (!run) return;
   for (const q of run.squad) { if (!q.u?.alive) continue; const st = sqStats(q), r = q.u.hp / q.u.max; Object.assign(q.u, { atk: st.atk, def: st.def, max: st.max, hp: Math.max(1, st.max * r) }); }
 }
