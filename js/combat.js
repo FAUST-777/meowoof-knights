@@ -856,8 +856,10 @@ function ghostTick(u, dt) {
   if (!l || !u.alive || !u.s && u !== P) { for (const g of arr) G.W.unspr(g.s); arr.length = 0; return; }
   while (arr.length < D.MOW.ghosts) { const s = G.W.spr(A.sword(G.K.vis(G.S, 'sword')), 0.3, u.x, u.z, 2.9); s.center.set(0.5, 0.5); s.material.transparent = true; s.material.opacity = 0.6; arr.push({ s, t: 0.3 + arr.length * 0.12, ph: arr.length }); }
   const S_ = D.SKILLS.mw_ghost, rg = S_.jv(l), cnt = S_.kv(l), pct = S_.v(l) / 100, now = performance.now() / 1000;
+  const spriteTop = u === P ? G.W.playerSpriteHeight() : (u.s?.position.y || 0) + (u.s?.scale.y || u.h);
   arr.forEach((g, i) => {
-    const gx = u.x + (i - 2) * 0.5, gy = 2.75 + Math.sin(now * 3 + i) * 0.1 - Math.abs(i - 2) * 0.18, gz = u.z - 0.05; // 頭上排成一道弧，劍尖朝上
+    const swordRadius = Math.hypot(g.s.scale.x, g.s.scale.y) / 2;
+    const gx = u.x + (i - 2) * 0.5, gy = spriteTop + swordRadius + 0.65 + Math.sin(now * 3 + i) * 0.1 - Math.abs(i - 2) * 0.18, gz = u.z - 0.05; // 頭上排成一道弧，劍尖朝上
     g.s.position.set(gx, gy, gz); g.s.material.rotation = Math.PI / 2 - (i - 2) * 0.22;
     g.t -= dt; if (g.t > 0) return;
     const es = foes(u).filter(e => dist(u, e) - (e.rad || 0) < rg).sort((a, b) => dist(u, a) - dist(u, b));

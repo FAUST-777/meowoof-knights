@@ -813,3 +813,11 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #askbox .askin p { margin: 0 0 12px; line-height: 1.5; font-weight: 700; }
 #askbox .askinput { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid #b9a58a; border-radius: 8px; margin-bottom: 10px; }
 #askbox .mbtns { justify-content: flex-end; }
+
+.wlabel.mayor-label { background: none; border: 0; padding: 0; text-align: center; }
+.mayor-tower-icon { display: block; width: 27px; height: 27px; line-height: 23px; margin: 0 auto 3px; border: 2px solid #e6b66b; border-radius: 7px; background: #593a2d; color: #ffe09a; font-size: 20px; }
+.mayor-name { display: block; padding: 3px 10px; border: 2px solid rgba(255,255,255,.5); border-radius: 10px; background: rgba(74,50,38,.78); }
+.mayor-name.blink { animation: lblink 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mayor-name.blink { animation: none; background: #ffc94a; color: #4a3226; }
+}

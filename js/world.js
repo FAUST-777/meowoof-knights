@@ -309,6 +309,7 @@ W.syncStable = function () {
     W.stableHorses.push(s);
   });
 };
+W.playerSpriteHeight = () => player?.userData.h || 2.6;
 W.refreshPlayer = function () { W._look = null; };
 // 建築名稱：用 DOM 疊在畫面上（字才清楚）
 W.relabel = function () {
@@ -317,6 +318,18 @@ W.relabel = function () {
     if (p.nolabel) continue; // 第 26 輪：許願井、EGG、帳篷、小木箱、寶箱不標名字（要自己點才發現）
     const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
+    if (k === 'canalMayor') {
+      el.classList.add('mayor-label');
+      const name = document.createElement('span');
+      name.className = 'mayor-name';
+      name.textContent = el.textContent;
+      name.classList.toggle('blink', !G.S.seen?.canalMayor);
+      const icon = document.createElement('span');
+      icon.className = 'mayor-tower-icon';
+      icon.textContent = '♜';
+      icon.title = G.t('湖中女神防衛戰');
+      el.replaceChildren(icon, name);
+    }
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
     W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4), p.z + (k === 'arena' ? 9 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
   }
@@ -376,7 +389,14 @@ W.freeNear = function (x, z, max = 6) {
 const keys = {};
 // target＝要走去的點；pending＝走到之後要自動做的事（進商店／收養）
 let target = null, pending = null;
-function goPlace(k) { const d = D.PLACES[k].door; walkTo(d[0], d[1], 1.4); pending = { type: 'place', k }; }
+W.markMayorSeen = () => {
+  const seen = (G.S.seen ||= {});
+  if (seen.canalMayor) return;
+  seen.canalMayor = 1;
+  document.querySelector('#labels .mayor-name')?.classList.remove('blink');
+  G.game.save();
+};
+function goPlace(k) { if (k === 'canalMayor') W.markMayorSeen(); const d = D.PLACES[k].door; walkTo(d[0], d[1], 1.4); pending = { type: 'place', k }; }
 // 走到 (x, z)：先用格子找路（繞過房子、圍欄、比武場），找不到就直線走
 function walkTo(x, z, reach) {
   const p = player.userData.pos, path = W.findPath(p.x, p.z, x, z, reach);
