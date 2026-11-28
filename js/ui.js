@@ -98,7 +98,7 @@ UI.enter = function (k) {
   if (k === 'redTent') { redTent(); return; }
   if (k === 'crate') { crateOpen(); return; }
   if (G.SC.travel(k)) return;
-  if (G.AT.enter(k)) return;
+  if (G.CX.enter(k) || G.AT.enter(k)) return;
   if (k === 'church') { G.DG.menu(); return; }
   if (k === 'dojo') { G.DJ.menu(); return; } // 第 48 輪
   if (k === 'cabin') { G.BC.wes(); return; }
@@ -108,6 +108,7 @@ UI.enter = function (k) {
   if (k === 'arena' && !(G.S.seen ||= {}).arena) { G.S.seen.arena = 1; G.W.relabel(); }
   if (k === 'arena' && G.FR && G.FR.cupCheck()) return; // 第 82 輪：補發冠軍獎盃
   if (k === 'guild' && !G.S.guildTp) { G.S.guildTp = 1; G.game.save(); UI.toast(t('開啟傳送點：以後打開地圖點 🏰 就能直接回到冒險者公會。')); } // 第 45 輪
+  if (k === 'guild') { G.GD.openBounties('home'); return; }
   if (k === 'home') k = 'shelter';
   UI.openSheet(k);
 };

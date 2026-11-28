@@ -186,16 +186,9 @@ AT.build = () => {
       W.solid({x0:x-3.35,x1:x+3.35,z0:z(from),z1:z(bridge-2)});
       from=bridge+2;
       if(bridge>29) continue;
-      W.box(x,.03,z(bridge),7.5,.15,4.1,'#b9977a');
-      for(const side of [-1,1]) {
-        W.box(x,.18,z(bridge+side*1.9),7.5,.26,.18,'#7b645a');
-        for(let i=-3;i<=3;i++) W.box(x+i,.27,z(bridge+side*1.9),.12,.55,.16,'#8c7566');
-      }
+      G.CX.bridge(x,z(bridge));
     }
-    for(const bz of [-21,8,23]) {
-      W.box(x,.05,z(bz),1.2,.28,3.9,'#785f52');
-      W.box(x,.3,z(bz+.35),.85,.18,2.65,'#b29065');
-    }
+    for(const [i,bz] of [-21,8,23].entries())G.CX.boat(x,z(bz),i%2);
   }
   const colors=['#a76b58','#9e7865','#74666c','#b48d6a','#886158','#81928b'];
   for(const [row, sz] of [-22, -10, 8, 24].entries()) {
@@ -224,9 +217,8 @@ AT.build = () => {
     W.box(x,2.29,z(zz),.37,.39,.37,'#e5be7c');
     W.box(x,2.64,z(zz),.46,.12,.46,'#5d5559');
   }
-  W.box(0,0,z(21.25),8.5,.24,3.3,'#967b64');
-  W.box(0,2.75,z(22.6),5.6,.2,1.75,'#53717e');
-  for(const x of [-2.6,2.6]) W.box(x,.12,z(22.6),.2,2.7,.2,'#705949');
+  G.CX.dock(0,z(24.4));
+  G.CX.shops();
   // 第 90 輪：碼頭旁邊漂浮的飛空艇（在碼頭左後方，不擋 NPC）
   dockShip = W.spr(G.AIR.zeppelin(), 3.6, -11, z(25.5), 3.2); dockShip.name = 'canal-zeppelin'; W.pickable(dockShip, 'canalDock');
   for(const [sp,x,zz] of [['kitten',-6,4],['shiba',7,7],['tabby',-23,-4],['husky',22,3],['tabby',-7,-3],['shiba',4,4]]) {
