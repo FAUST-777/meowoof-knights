@@ -307,7 +307,7 @@ function buildArena() {
 W.syncStable = function () {
   for (const s of W.stableHorses) scene.remove(s);
   W.stableHorses = [];
-  (G.S.horses || []).forEach((h, i) => {
+  Object.keys(D.HORSES).filter(id => G.S.horses?.includes(id)).slice(-9).forEach((h, i) => {
     const s = spr(A.horse(h, 0), 1.7, 11.5 + (i % 3) * 1.8, 3.2 + Math.floor(i / 3) * 1.2);
     W.stableHorses.push(s);
   });
@@ -500,6 +500,8 @@ W.marker = function (x, z) {
 };
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
+W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || G.SC.roomAt(x,z) === 'canalTown';
+W.travelHeading = { x:0, z:-1 };
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
   // NPC 呼吸動畫
@@ -530,7 +532,9 @@ W.tick = function (dt) {
   const len = ctrl ? 0 : Math.hypot(mx, mz);
   // 第 75 輪：一步最多只走到目標點。以前速度快（赤兔馬、靈氣）或畫面卡（dt 大）時，一步就超過 0.15 公尺的到達範圍，
   // 會走過頭→轉身→又走過頭，主角在目的地左右狂抖、鏡頭跟著晃
-  const sp = Math.min(6 * (G.CB ? G.CB.speedMul() : 1), rem / Math.max(dt, 1e-4));
+  const canRide = !ctrl && !G.J?.active() && !G.TD?.active() && !G.DG?.active() && !G.DJ?.active();
+  const ox = p.x, oz = p.z;
+  const sp = Math.min(6 * (G.CB ? G.CB.speedMul() : 1) * (canRide && W.inRidingTown(p.x,p.z) ? 2 : 1), rem / Math.max(dt, 1e-4));
   if (len > 0) {
     mx /= len; mz /= len;
     let moved = false;
@@ -551,6 +555,8 @@ W.tick = function (dt) {
     if (Math.abs(mx) > 0.2 && sp * dt > 0.02) faceL = mx < 0;
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
+  const movedDist = Math.hypot(p.x-ox,p.z-oz);
+  if (movedDist > .01) { W.travelHeading.x = (p.x-ox)/movedDist; W.travelHeading.z = (p.z-oz)/movedDist; }
   const cp = G.CB ? G.CB.pose() : null;
   if (ctrl && cp) { faceL = cp.faceL; }
   const moving = ctrl ? !!(cp && cp.moving) : Boolean(mx || mz);
@@ -558,8 +564,17 @@ W.tick = function (dt) {
   const pose = cp && cp.pose ? cp.pose : moving ? 'walk' : 'idle';
   if (cp && cp.face != null && !moving) faceL = cp.face < 0;
   const animFrame = moving ? frame % 4 : Math.floor(performance.now() / 260) % 4;
-  const look = G.K.look(G.S), key = JSON.stringify(look) + animFrame + pose + faceL;
-  if (W._look !== key) { W._look = key; let c = A.knight(look, animFrame, pose); if (faceL) c = flipC(c); player.userData.h = 2.6 * c.height / 36; setSpr(player, c); }
+  const look = G.K.look(G.S), horse = canRide && pose !== 'down' && W.inRidingTown(p.x,p.z) ? G.K.vis(G.S,'horse') : '';
+  const riderFrame = horse && !moving ? 0 : animFrame;
+  const lance = horse ? G.K.vis(G.S,'lance') : '';
+  const key = JSON.stringify([look,riderFrame,pose,faceL,horse,lance]);
+  if (W._look !== key) {
+    W._look = key;
+    let c = horse ? A.rider(look,horse,riderFrame,lance) : A.knight(look,animFrame,pose);
+    if (faceL) c = flipC(c);
+    player.userData.h = (horse ? 3.55 / 59 : 2.6 / 36) * c.height;
+    setSpr(player,c);
+  }
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機

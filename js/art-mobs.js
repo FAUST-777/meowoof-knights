@@ -314,9 +314,10 @@ A.mate = function (m, frame = 0, pose = 'idle') {
   const phase = frame % 4;
   const shape = pose === 'walk' ? (phase % 2 ? 'walk' : 'idle') : ['attack', 'cast'].includes(pose) ? pose : 'idle';
   const frameKey = (m.gender === 'f' ? 'f' : 'm') + shape;
-  const key = 'mate' + JSON.stringify([frameKey, phase, pose, m.skin, m.hairCol, m.tabard, m.cape, m.armor]);
+  const key = 'mate' + JSON.stringify([frameKey, phase, pose, m.skin, m.hairCol, m.tabard, m.cape, m.armor, m.hat]);
   if (cache[key]) return cache[key];
-  const c = A.cv(72, 56), g = c.getContext('2d');
+  const pad = pose === 'down' ? 0 : A.hatPad(m.hat);
+  const c = A.cv(72, 56 + pad), g = c.getContext('2d');
   const base = mateFrames[frameKey] ||= Uint8ClampedArray.from(atob(G.MATE_PIXELS[frameKey]), ch => ch.charCodeAt(0));
   const data = Uint8ClampedArray.from(base);
   const palette = Object.fromEntries(Object.keys(mateLight).filter(k => m[k]).map(k => [k, mateRGB(m[k])]));
@@ -330,8 +331,8 @@ A.mate = function (m, frame = 0, pose = 'idle') {
       data[i + channel] = Math.round(light <= 1 ? tone * light : tone + (255 - tone) * Math.min(.9, (light - 1) * .62));
     });
   }
-  const sprite = A.cv(c.width, c.height);
-  sprite.getContext('2d').putImageData(new ImageData(data, c.width, c.height), 0, 0);
+  const sprite = A.cv(c.width, 56);
+  sprite.getContext('2d').putImageData(new ImageData(data, c.width, 56), 0, 0);
   g.imageSmoothingEnabled = false;
   if (pose === 'down') {
     g.translate(59, 12);
@@ -339,7 +340,21 @@ A.mate = function (m, frame = 0, pose = 'idle') {
     g.drawImage(sprite, 0, 0, 47, 40);
   } else {
     const bob = pose === 'idle' && phase === 2 || pose === 'walk' && shape === 'walk' ? -1 : 0;
-    g.drawImage(sprite, 0, bob);
+    g.drawImage(sprite, 0, bob + pad);
+    if (m.hat) {
+      // The head is the first opaque cluster in the upper central area of each pose.
+      const w = sprite.width;
+      let top = 20, left = 41, right = 15;
+      for (let y = 0; y < 28; y++) for (let x = 15; x <= 41; x++) {
+        if (!data[(y * w + x) * 4 + 3]) continue;
+        top = Math.min(top, y);
+        if (y <= top + 10) { left = Math.min(left,x); right = Math.max(right,x); }
+      }
+      if (left < right) {
+        const cy = top + bob + pad, cx = Math.round((left + right) / 2);
+        A.drawHeadwear(g,m.hat,{cx,top:cy,ptop:cy,x0:cx-6,x1:cx+7});
+      }
+    }
   }
   return (cache[key] = c);
 };

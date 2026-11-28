@@ -370,6 +370,10 @@ const HAT_PX = {
   lich:  { pair: false, at: 'crown', col: { a: '#4a4458', b: '#7e57c2', g: '#76ff03', c: '#d7ccc8' }, px: ['.o...o...o.', 'oco.ogo.oco', 'oaaoaaaoaao', 'obbbbgbbbbo', 'oaaaaaaaaao', '.ooooooooo.'] },
   bull:  { pair: true, at: 'bigside', col: { a: '#c62828', b: '#7f0000', c: '#ff8a80' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...obbaaco', '....obbbao', '.....ooooo'] },
   frog:  { pair: true, at: 'frog', col: { a: '#ffffff', k: '#111111', g: '#43a047' }, px: ['.ggg.', 'gaaag', 'gakag', 'gaaag', '.ggg.'] },
+  skullCrown: { at:'crown', col:{a:'#cdaa66',b:'#73502e',w:'#f5ead7',k:'#403542'}, px:['.o....ooo....o.', 'oao..owwwo..oao', 'oaaoowkwkwooaao', 'obaaowwwwoaaabo', 'obaaaokwkoaaabo', 'oaaaaaaaaaaaaao', '.ooooooooooooo.'] },
+  longDevil: { at:'extended', col:{a:'#e73d51',b:'#8f1631',c:'#ff9a8c'}, px:['..o..','..ao.','..co.','..bao','..bao','.obco','.obco','.oaco','.obao','.obaco','obbaoo','obbaoo','.oooo.'].map(row=>row.padEnd(6,'.')) },
+  cloudHat: { at:'halo', col:{a:'#f7fbff',b:'#a9c3dd',c:'#e0edf7'}, px:['......ooo.......','...oooaaaooo....','..oaaaaaaaaaoo..','.oaaacaaaaaaaao.','oaccaaaccccacaao','obccccccccccccbo','.oobbbbbbbbbboo.','...oooooooooo...'] },
+  goldLaurel: { at:'crown', col:{a:'#efae42',b:'#a06325',c:'#ffe9a1'}, px:['.o...........o.','oco.........oco','oaoo.......ooao','.obao.....oabo.','..oao.....oao..','...obo...obo...','....oaboaoo....','.....ooooo.....'] },
   doubleHalo: { at: 'halo', col: { a: '#ffe184', b: '#fff8d7' }, px: ['...oobbbbbboo...', '..oba......abo..', '...oobaaaaaoo...', '................', '...oobbbbbboo...', '.obba......abbo.', 'oba..........abo', '.oaabaaaaaabbao.', '...oooooooooo...'] },
   berserker: { at: 'bigside', col: { a: '#d1aa76', b: '#79524c', c: '#fbe7bb', k: '#aa4d3d' }, px: ['...o......', '...oo.....', '...oco....', '...oaco...', '...oaco...', '...obaao..', '...obaaao.', '...okbaaco', '....okbbao', '.....ooooo'] },
   foxHead: { at: 'hood', col: { a: '#e98140', b: '#754f52', c: '#fff1d8', k: '#372938' }, px: ['.oo...........oo.', '.obao.......oabo.', '.obaao.....oaabo.', '.oaaaoooooaaaoo..', 'oaaaaaaaaaaaaaao.', 'oaacaaaaaaaaacaao', 'occcakaaaaakaccco', '.occcccckcccccco.', '..occcccccccco...', '....ooooooooo....'] },
@@ -383,7 +387,7 @@ function drawSprite(g, rows, col, x, y, flip) {
 function drawHat(g, id, hd) {
   const H = HAT_PX[id]; if (!H || !hd) return;
   const w = H.px[0].length, h = H.px.length;
-  if (H.at === 'halo') return; // 飄浮頭飾在有留白的輸出畫布繪製
+  if (H.at === 'halo' || H.at === 'extended') return; // 飄浮頭飾在有留白的輸出畫布繪製
   if (H.at === 'hood') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(2, hd.top - 4), false); return; }
   if (H.at === 'crown') { drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - 1), false); return; }
   if (H.at === 'bigside') { const y = Math.max(0, hd.top - 4); drawSprite(g, H.px, H.col, hd.x0 - w + 3, y, false); drawSprite(g, H.px, H.col, hd.x1 - 2, y, true); return; }
@@ -468,12 +472,23 @@ function bitmapPose(look, pose, frame, sword) {
   return cache[key]=c;
 }
 function haloPad(id) {
-  return id === 'doubleHalo' ? 14 : id === 'halo' ? 8 : 0;
+  return { doubleHalo:14, halo:8, cloudHat:13, longDevil:10 }[id] || 0;
 }
 function drawHalo(g, id, hd) {
   const H = HAT_PX[id];
-  drawSprite(g, H.px, H.col, hd.cx - (H.px[0].length >> 1), Math.max(0, hd.ptop - haloPad(id) - 1), false);
+  const w = H.px[0].length;
+  if (H.at === 'extended') {
+    const y = hd.top + 3 - H.px.length;
+    drawSprite(g, H.px, H.col, hd.x0 + 1, y, false);
+    drawSprite(g, H.px, H.col, hd.x1 - w, y, true);
+  } else drawSprite(g, H.px, H.col, hd.cx - (w >> 1), Math.max(0, hd.ptop - haloPad(id) - 1), false);
 }
+A.hatPad = haloPad;
+A.drawHeadwear = function (g,id,hd) {
+  if (!HAT_PX[id]) return;
+  if (haloPad(id)) drawHalo(g,id,hd);
+  else drawHat(g,id,hd);
+};
 A.knight = function (look, frame = 0, pose = 'idle') {
   frame = ((frame % 4) + 4) % 4;
   const key = 'kn' + JSON.stringify(look) + frame + pose;
@@ -748,7 +763,7 @@ A.fighter = function (look, pose, sword, frame = 0) {
     if (!pad) return (cache[key] = bitmap);
     const c = A.cv(bitmap.width, bitmap.height + pad), g = c.getContext('2d');
     g.drawImage(bitmap, 0, pad);
-    drawHalo(g, look.hat, { cx: bitmap.hd.cx, ptop: bitmap.hd.ptop + pad });
+    drawHalo(g, look.hat, { ...bitmap.hd, top: bitmap.hd.top + pad, ptop: bitmap.hd.ptop + pad });
     return (cache[key] = c);
   }
   const c = A.cv(48, 40), g = c.getContext('2d'), kn = A.knight(look, frame, pose);

@@ -140,14 +140,15 @@ CB.syncMate = function () {
   if (!m || !m.hired || !P) { summons.forEach(removeUnit); return; }
   const frames = {};
   const art = (f, pose) => {
-    const key = pose + f;
+    const key = pose + f + (m.hat || '');
     if (frames[key]) return frames[key];
     const src = A.flip(A.mate(m, f, pose));
     if (pose === 'down') return (frames[key] = src);
     // 去掉夥伴圖稿的留白，讓站姿的有效高度和主角一致，腳底仍貼地。
-    const height = m.gender === 'f' ? 43 : 44;
+    const inset = m.hat ? 0 : 7;
+    const height = (m.gender === 'f' ? 50 : 51) + A.hatPad(m.hat) - inset;
     const sprite = A.cv(src.width, height);
-    sprite.getContext('2d').drawImage(src, 0, 7, src.width, height, 0, 0, src.width, height);
+    sprite.getContext('2d').drawImage(src, 0, inset, src.width, height, 0, 0, src.width, height);
     return (frames[key] = sprite);
   };
   mate = mkUnit({ team: 0, kind: 'mate', companion: true, x: P.x - 1.2, z: P.z + 0.6, h: P.h, spd: 6.2, art: f => art(f, 'idle'), name: m.name || G.t('夥伴') });
@@ -1291,15 +1292,10 @@ function unitAI(u, dt) {
     }
     if (!tg) { wander(u, dt); return; }
   } else if (u.syncRatio) {
-    const x = P.x + (u.hunter ? hunters[u.hunter].side * 2.2 : 2.2), z = P.z + (u.hunter ? 1.5 : 0.9);
-    if (dist(u, P) > 12) { u.x = x; u.z = z; }
-    tg = nearestFoe(u, u.range + 2);
-    if (tg && dist(P, tg) > u.range + 3) tg = null;
-    if (u.hunter) hunterSkill(u, tg);
-    if (!tg) {
-      u.moving = stepTo(u, x, z, dt, 0.5);
-      return;
-    }
+    tg = nearestFoe(u,u.range+2);
+    if (tg && dist(P,tg) > u.range+3) tg = null;
+    if (u.hunter) hunterSkill(u,tg);
+    if (!tg || dist(u,P) > D.MATE_RANGE) { followCompanion(u,dt); return; }
   } else if (u.kind === 'summon') {
     if (u.type === 'saw') { sawAI(u); return; } // 第 97 輪：圓鋸砲台不會動
     // 第 40 輪：召喚物的技能（石魔人衝鋒、骷髏狗爆衝、無人機巡弋飛彈、嗜血熊血荊棘）
@@ -1336,6 +1332,29 @@ function medicTick(u, dt) {
   u.healT = u.healCd || 4; u.pose = 'attack'; u.poseT = 0.22;
   heal(best, best.max * 0.08); fxSpr(A.puff('#69f0ae'), 0.5, [best.x, (best.h || 1) * 0.7, best.z], 0.5);
 }
+function followCompanion(u,dt) {
+  const h = G.W.travelHeading, side = u.hunter ? hunters[u.hunter].side * 2.05 : u === dragon ? 0.25 : -1;
+  const back = u.hunter ? 2.85 : u === dragon ? 4.1 : 1.75;
+  const x = P.x - h.x*back + h.z*side, z = P.z - h.z*back - h.x*side;
+  const d = dist(u,P);
+  if (d > 32 && !duel) {
+    const spot = G.W.freeNear(x,z,3);
+    if (spot) { u.x = spot.x; u.z = spot.z; }
+    u.followPath = null;
+  }
+  // Leave slack at rest so companions do not mirror every tiny turn.
+  if (d < back + 1.35 && !u.moving) return;
+  const rate = d > 5 && G.W.inRidingTown(P.x,P.z) ? 1.9 : 1;
+  u.followRetry = (u.followRetry || 0) - dt;
+  if (u.followPath?.length && Math.hypot(u.followPath.at(-1).x-x,u.followPath.at(-1).z-z) > 4) u.followPath = null;
+  while (u.followPath?.length && dist(u,u.followPath[0]) < .65) u.followPath.shift();
+  const waypoint = u.followPath?.[0];
+  u.moving = stepTo(u,waypoint?.x ?? x,waypoint?.z ?? z,dt*rate,.55);
+  if (!u.moving && !u.fly && d > back+1.35 && u.followRetry <= 0) {
+    u.followRetry = .5;
+    u.followPath = G.W.findPath(u.x,u.z,x,z,1.3);
+  }
+}
 // 夥伴：主角打誰就跟著打、主角被誰打就去打誰、怪物接近也會主動打；只在主角附近 D.MATE_RANGE 內移動
 function mateAI(u, dt) {
   if (u.stun > 0) { u.stun -= dt; return; }
@@ -1346,9 +1365,7 @@ function mateAI(u, dt) {
   else if (P.lastHitBy && P.lastHitBy.alive && dist(P, P.lastHitBy) < R_ + 2) tg = P.lastHitBy;
   else { const n = nearestFoe(u, 7); if (n && dist(P, n) < R_ + 2) tg = n; }
   u.tg = tg;
-  const dP = dist(u, P);
-  if (dP > 30 && !duel) { u.x = P.x - 1.2; u.z = P.z + 0.6; }
-  if (!tg || dP > R_) { u.moving = dP > 2.4 ? stepTo(u, P.x - 1.2 * (P.face || 1), P.z + 0.6, dt, 0.4) : false; if (!tg) return; }
+  if (!tg || dist(u,P) > R_) { followCompanion(u,dt); return; }
   if (tg && dist(u, tg) > u.range + rbx(u) + (tg.rad || 0)) u.moving = stepTo(u, tg.x, tg.z, dt, (u.range + rbx(u) + (tg.rad || 0)) * 0.85);
   else { u.moving = false; if (u.t <= 0) attack(u, tg); }
   u.castT = (u.castT || 0) - dt;
@@ -1816,8 +1833,9 @@ function draw(dt) {
       const pose = u.pose || (u.moving ? 'walk' : 'idle');
       const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
       c = u.art(actionFrame, pose);
-    } else c = u.art(f, u.pose || (u.hunter && u.moving ? 'walk' : ''));
+    } else c = u.art(f, u.pose || (u.moving ? 'walk' : ''));
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
+    if (u === mate) u.s.userData.h = u.h * (G.S.mate?.hat ? c.height / (G.S.mate.gender === 'f' ? 43 : 44) : 1);
     G.W.setSpr(u.s, c);
     const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
     const lift = u === dragon ? 1.05 : 0.5;

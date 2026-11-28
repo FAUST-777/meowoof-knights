@@ -220,9 +220,57 @@ function crates(x, z) {
   K.box(x + 1.9 * Math.sign(-x), 0, z + 1.6, 1.6, 1.2, 1.5, '#7a5c3c', true);
   for (let i = 0; i < 5; i++) K.tube([x - 0.6 + i * 0.3, 0.08, z + 1.4], [x - 0.45 + i * 0.3, 0.08, z + 1.7], 0.09, '#6a6a6a');
 }
-function lamp(x, y, z) { const K = G.NT.kit; K.box(x, y, z, 0.35, 0.5, 0.2, '#ffd27a'); K.box(x, y + 0.5, z, 0.45, 0.1, 0.25, K.brass); }
+function lightStrip(x,y,z,w,d,color) {
+  const K = G.NT.kit;
+  K.box(x,y,z,w+.22,.16,d+.22,K.iron);
+  const bar = K.box(x,y+.045,z,w,.11,d,color);
+  bar.material.emissive.set(color);
+  bar.material.emissiveIntensity = .65;
+}
+function lamp(x,y,z) {
+  const K = G.NT.kit;
+  K.box(x,y-.12,z,.64,.12,.39,'#704627');
+  const glass = K.box(x,y,z,.39,.53,.27,'#ffd27a');
+  glass.material.emissive.set('#ffb554');
+  glass.material.emissiveIntensity = .65;
+  for (const dx of [-.21,.21]) K.box(x+dx,y,z+.1,.055,.55,.11,K.bronze);
+  K.box(x,y+.53,z,.58,.13,.37,K.brass);
+}
+function shipDetails() {
+  const K = G.NT.kit;
+  const colors = ['#64e0be','#f794bc','#f0be74'];
+  for (const side of [-1,1]) {
+    const x = side*46.8;
+    for (const y of [1,1.46]) K.tube([x,y,-1037],[x,y,-979],.13,y===1?'#aa653b':'#bd7950');
+    for (let z=-1034; z<=-982; z+=6.5) {
+      K.box(x,.52,z,.5,1.3,.35,K.rim);
+      for (const y of [.68,1.65]) K.box(x-side*.28,y,z,.09,.11,.1,'#ebbf83');
+      lightStrip(x-side*.09,2.46,z,.18,2.25,colors[(Math.round(z/6.5)+161)%3]);
+    }
+  }
+  for (const z of [-1015.6,-1001]) {
+    for (const x of [-41,-30,-19,-8,8,19,30,41]) {
+      lightStrip(x,1.08,z,2.5,.16,z<-1010?colors[0]:colors[1]);
+      K.box(x,.36,z+.09,1.4,.25,.12,K.bronze);
+    }
+    for (const x of [-2.9,2.9]) lightStrip(x,.065,z,.16,1.25,colors[2]);
+  }
+  K.tube([-44,4.55,-1037.8],[-17,4.55,-1037.8],.23,'#a36847');
+  K.tube([-44,4.55,-1037.8],[-44,1.1,-1037.8],.23,'#a36847');
+  for (const x of [-42,-36,-30.5,-25,-19]) {
+    K.tube([x,4.55,-1037.8],[x,5.55,-1037.8],.15,K.bronze);
+    K.disc(x,4.55,-1037.55,.33,.24,K.rim);
+  }
+  for (const x of [-36,-30.5,-25]) lightStrip(x,.22,-1029.7,1.48,.12,colors[0]);
+  for (const x of [-11,-6,6,11]) lightStrip(x,.29,-1024.45,2.1,.12,colors[2]);
+  for (const x of [20,27,34,41]) lightStrip(x,.045,-1018,1.5,.12,colors[1]);
+  for (const x of [-41,-27,27,41]) {
+    K.tube([x,2.8,-997],[x,2.8,-1000.6],.16,K.bronze);
+    K.tube([x,2.8,-997],[x,.3,-997],.16,K.rim);
+  }
+}
 NA.build = () => {
-  const K = G.NT.kit, X = ship;
+  const K = G.NT.kit;
   W.patch(K.deckTexture(), 0, -1008, 96, 64, [6, 4], 0.012);
   // 船殼：左右、後牆、前牆（入口）
   for (const x of [-47.4, 47.4]) {
@@ -268,6 +316,7 @@ NA.build = () => {
   for (let x = -24; x <= -4; x += 1) K.box(x, 0.024, -984.2, 0.18, 0.08, 2.6, K.iron);
   for (const dz of [-1, 1]) K.box(-14, 0.025, -984.2 + dz, 20, 0.12, 0.16, K.bronze);
   crates(-42.5, -982); crates(42.5, -982);
+  shipDetails();
   for (const [x, z] of [[-30, -979.6], [30, -979.6]]) K.box(x, 0, z, 2.2, 0.05, 1.2, '#2c2d2b');
 };
 
