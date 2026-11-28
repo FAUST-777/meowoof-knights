@@ -40,7 +40,7 @@ D.FOREST.bosses.push(
   { id: 'plobster', x: -76, z: CZ + 30, lv: 74, respawn: 300, noMap: true },
   { id: 'soctopus', x: 82, z: CZ - 27, lv: 80, respawn: 320, noMap: true },
   { id: 'seaslug', x: 64, z: CZ + 17, lv: 82, respawn: 320, noMap: true },
-  { id: 'deepdread', x: 26, z: -906, lv: 95, respawn: 480, noMap: true },
+  { id: 'deepdread', x: 26, z: -906, lv: 95, respawn: 480, noMap: true, drop: ['sword', 'bloodMoon'] }, // 第 107 輪：第一次打倒掉血月魔劍
 );
 // ── 船艙小怪（Lv 84～92，越往深處越強；比所有地圖都強）────────────────
 Object.assign(D.MOBS, {
@@ -341,16 +341,22 @@ NT.see = (a, b) => { const ma = cellMask(a.x, a.z), mb = cellMask(b.x, b.z); ret
 const shades = [];
 function buildShades() {
   shades.length = 0;
+  // 第 107 輪：GPT 新的機器很高（吊臂 7 公尺），改用一段一段的暗色方塊：
+  // 玩家「後面」（比較深、離鏡頭遠）的艙室用 8 公尺高的方塊整個蓋住；「前面」（靠鏡頭）的壓低，免得投影蓋到玩家這段
   const edges = [cabin.z1, ...lines.map(([l]) => l), cabin.z0];
+  const geo = new T.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
   for (let i = 0; i < 4; i++) {
-    const z1 = edges[i], z0 = edges[i + 1], m = new T.Mesh(new T.PlaneGeometry(cabin.x1 - cabin.x0 + 2, z1 - z0), new T.MeshBasicMaterial({ color: '#05070c', transparent: true, opacity: 0, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0, 3.6, (z0 + z1) / 2); m.renderOrder = 5; W.scene.add(m); shades.push(m);
+    const zs = edges[i] - (i ? 0.45 : 0), zn = edges[i + 1] + (i < 3 ? 0.45 : 0), m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#05070c', transparent: true, opacity: 0, depthWrite: false }));
+    m.scale.set(cabin.x1 - cabin.x0 + 1, 3, zs - zn); m.position.set(0, 0, (zs + zn) / 2); m.renderOrder = 5; m.visible = false; W.scene.add(m); shades.push(m);
   }
 }
 NT.fog = (P, units, dt) => {
   if (!shades.length) return;
-  const pm = cellMask(P.x, P.z), on = pm >= 0;
-  shades.forEach((m, i) => { const want = on && !(pm & (1 << i)) ? 0.86 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 6); m.visible = m.material.opacity > 0.01; });
+  const pm = cellMask(P.x, P.z), on = pm >= 0, deep = on ? 31 - Math.clz32(pm) : 0;
+  shades.forEach((m, i) => {
+    const want = on && !(pm & (1 << i)) ? 0.88 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 6); m.visible = m.material.opacity > 0.01;
+    m.scale.y = i > deep ? 8 : 3.1;
+  });
   for (const u of units) if (u.team === 1 && u.s) { const v = !on || NT.see(P, u); if (u.s.visible !== v && u.alive) { u.s.visible = v; if (u.sh) u.sh.visible = v; } }
 };
 NT.cabinMap = () => {
