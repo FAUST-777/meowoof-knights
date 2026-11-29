@@ -59,7 +59,8 @@ export function state(){
 const L=id=>A?SD.eff(A,id):0, V=(id,k)=>SD.val(id,k,L(id)), U=k=>A?SD.upg(A,k):0;
 const PRESET_MAX=8;
 const B={}; // 增益剩餘秒數：fort 堡壘、whale 鯨魚、escape 逃逸、flare 照明、wall 盾牆、overheat 過熱、gpu 超載、dash 衝刺、inv 無敵
-let drones=[];
+let drones=[],sailT=0; // sailT：最近有在移動（第 119 輪：衛星鎖定、渦輪艇「移動的時候」）
+const sailing=()=>sailT>0;
 const alive=k=>drones.some(d=>d.kind===k&&d.hp>0);
 const count=(eq,s)=>(eq[s]||[]).filter(Boolean).length;
 export function stats(eq=A.equipment){
@@ -74,7 +75,7 @@ export function stats(eq=A.equipment){
   return {
     hp:Math.round((h.hp||150)*(1+(b.hpF||0)/100)*(1+hpP)),
     armor:armorEff, guard:Math.min(.85,armorEff/(armorEff+22)),
-    dodge:Math.min(.75,eva*.04+U('dodge')+V('g5','e')/100*nGun+(B.escape?V('w5','e')/100:0)),
+    dodge:Math.min(.75,eva*.04+U('dodge')+V('g5','e')/100*nGun+(B.escape?V('w5','e')/100:0)+(sailing()?V('m4','e')/100:0)),
     acc:(br.acc||0)+U('acc'),
     repr:(br.repr||0)+(e.repr||0)+U('repr'), regen:V('w3','r')+(alive('sup')?V('d3','r'):0),
     speed:(8.4+(e.thrust||60)*.025+(c.thrust||0)*.05)*(h.spd||1)*Math.max(.2,1+spdK), // 第 113 輪：基本航速調低，側翼補回來；第 114 輪：引擎提供的速度 -50%
@@ -584,13 +585,15 @@ function srcMods(st){
   main.dmg*=1+V('c4','d')/100;main.crit+=V('c1','c')/100+V('c3','c')/100+rhythm/100;main.cd+=V('c3','cd')/100+V('c7','cd')/100;
   main.acc+=V('c1','a')/100+V('c7','a')/100;main.aspd+=V('c8','s')/100*nMain+V('c3','s')/100;main.rng+=V('c1','r');
   gun.dmg*=1+V('m5','g')/100;gun.crit+=V('g8','c')/100;gun.acc+=V('g4','a')/100;gun.aspd+=V('g4','s')/100;gun.rng+=V('g4','r');
-  missile.dmg*=1+V('m5','d')/100;missile.cd+=V('m5','cd')/100;missile.acc+=V('m4','a')/100;missile.rngK=1+V('m4','r')/100;missile.cdr=V('m5','mc');
+  missile.dmg*=(1+V('m5','d')/100)*(sailing()?(L('m4')?V('m4','mx'):1)*(alive('turbo')?V('d5','mx'):1):1);missile.cd+=V('m5','cd')/100; // 第 119 輪：移動的時候 衛星鎖定／渦輪艇 飛彈傷害倍率（無人艇也吃）
+ missile.acc+=V('m4','a')/100;missile.rngK=1+V('m4','r')/100;missile.cdr=V('m5','mc');
   // 第 118 輪：無人艇開的主炮／副炮／飛彈也吃上面這些被動（跳舞子彈除外：無人艇副炮不彈射）＋無人艇派對的加成
   const gpu=B.gpu?V('d10','x'):1,dm=x=>({...x,dmg:x.dmg/st.wpn*gpu});
   const dmain=dm(main),dgun=dm(gun),dmissile=dm(missile);
   dmissile.dmg*=1+V('d8','md')/100;dmain.crit+=V('d8','mc')/100;dgun.acc+=V('d8','ga')/100;
   // 主動、增益（只給本船；照明彈全體都有）
   if(B.overheat){main.cd+=V('c10','cd')/100;main.aspd+=V('c10','s')/100;main.sure=main.sureCrit=true;} // 第 118 輪：過熱超載必定爆擊
+  main.aspd+=V('d4','ms')/100;missile.cd+=V('d4','mcd')/100;gun.crit+=V('d4','gc')/100; // 第 119 輪：TSMC 列印機 本船加成
   if(alive('melee')){gun.dmg*=1+V('d7','g')/100;gun.aspd+=V('d7','s')/100;}
   if(B.flare)for(const [m,g,x] of [[main,gun,missile],[dmain,dgun,dmissile]]){x.dmg*=1+V('w7','d')/100;m.rng+=V('w7','r');g.acc+=V('w7','a')/100;} // 第 118 輪：照明彈改成 飛彈傷害／主炮射程／副炮命中
   if(alive('atk')){missile.cdr+=V('d1','mc');main.rng+=V('d1','mr');gun.acc+=V('d1','ga')/100;} // 第 117 輪：攻擊無人艇在場的加成
@@ -739,7 +742,7 @@ function pruneDrones(){ // 第 117 輪：體系關掉、重置、換技能組合
 function clearDrones(){ for(const d of drones)scene&&scene.remove(d.mesh);drones=[];for(const c of chains.slice())unchain(c.m); }
 function hurtDrone(d,v,raw){
   if(d.hp<=0)return;
-  if(!raw&&Math.random()<V('d4','e')/100+V('d8','e')/100+(d.kind==='turbo'?V('d5','e')/100:0)){floatDamage(0,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true,t('閃避'));return;}
+  if(!raw&&Math.random()<V('d4','e')/100+V('d8','e')/100+(d.kind==='turbo'?V('d5','e')/100:0)+(sailing()?V('m4','e')/100:0)){floatDamage(0,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true,t('閃避'));return;}
   const st=stats(A.equipment),arm=st.armor*.5*(1+V('d4','a')/100+(d.kind==='melee'?V('d7','a')/100:0)),g=raw?0:Math.min(.85,arm/(arm+22));
   const real=v*(1-g)*(B.gpu?1-V('d10','r')/100:1);d.hp-=real;floatDamage(real,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true);
   if(d.hp<=0){
@@ -824,7 +827,7 @@ function doCast(id,st){
   switch(id){
     case 'm7':{const tg=inRange(mr);if(!tg)return false;const list=tg===lock?[tg]:[tg,...nearEnemies(tg.group.position,30,tg)];for(let i=0;i<V(id,'n');i++){const x=list[i%list.length];missileFx.shoot(shipPos(2.5),enemyPos(x),p=>{missileFx.boom(p,2.5);splash(p,8,aM*V(id,'d')/100,'missile',{tag:id,fx:m=>{const tt=V(id,'t');addFx(m,'weak',tt,V(id,'w')/100);addFx(m,'aslow',tt,V(id,'s')/100);addFx(m,'blind',tt,V(id,'b')/100);}});},'s_tri',1,i*.12);}return true;}
     case 'm8':{const tg=inRange(mr);if(!tg)return false;let done=false;for(let i=0;i<V(id,'n');i++)mslAt(tg,aM*V(id,'d')/100,{fx:m=>{if(done)return;done=true;let tot=0;for(const k of ['poison','bleed'])if(m.fx[k]){tot+=m.fx[k].dps*Math.max(1,m.fx[k].t);delete m.fx[k];}if(tot)damageEnemy(m,tot*V(id,'x'),true,'','m8');}},'s_drill',1,i*.08);return true;}
-    case 'm9':{const tg=inRange(mr);if(!tg)return false;missileFx.shoot(shipPos(3),enemyPos(tg),p=>{missileFx.boom(p,8);splash(p,18,aM*V(id,'d')/100,'missile',{tag:id,fx:(m,d)=>{addFx(m,'slow',V(id,'t'),.33);dot(m,'poison',V(id,'t'),d*.15);}});},'s_fat',3.2,0,1.4);return true;}
+    case 'm9':{const tg=inRange(mr);if(!tg)return false;missileFx.shoot(shipPos(3),enemyPos(tg),p=>{missileFx.boom(p,10);splash(p,22,aM*V(id,'d')/100,'missile',{tag:id,fx:(m,d)=>{addFx(m,'slow',V(id,'t'),.33);dot(m,'poison',V(id,'t'),d*.15);}});},'s_fat',3.2,0,1.4);return true;}
     case 'm10':{if(!inRange(mr))return false;const n=V(id,'n'),lk=lock&&lock.hp>0&&dist(lock)<=mr?lock:null; // 第 116 輪：從甲板垂直狂射；有鎖定就全部打鎖定的
       const pick=()=>{if(lk&&lk.hp>0)return lk;const list=monsters.filter(m=>m.hp>0&&dist(m)<=mr);return focus&&focus.hp>0&&Math.random()<.5?focus:list[Math.floor(Math.random()*list.length)]||null;};
       for(let i=0;i<n;i++){let tg=pick();if(!tg)break;
@@ -1004,7 +1007,7 @@ export function tick(){
   const st=stats(A.equipment);srcMods(st);
   A.hp=Math.min(A.hp,st.hp);
   if(!paused){
-    const moving=move(dt,st);combat(dt,st);if(!on)return;
+    const moving=move(dt,st);sailT=moving?.4:Math.max(0,sailT-dt);combat(dt,st);if(!on)return;
     droneTick(dt,st);
     if(A.depth>A.best)A.best=Math.floor(A.depth);
     A.hp=Math.min(st.hp,A.hp+(st.hp*.01*st.repr+st.regen+(B.whale?st.hp*V('w4','h')/100:0)+(B.wall?st.hp*V('w10','h')/100:0))*dt);
