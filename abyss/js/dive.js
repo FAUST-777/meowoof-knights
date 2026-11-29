@@ -403,8 +403,9 @@ function srcMods(st){
 }
 // 第 114 輪：技能傷害一律用「船的基礎攻擊」算（20 起跳，機殼99課可升級），不再看裝了哪把武器
 const atk=()=>SD.ATK_BASE+U('atk');
+const atkK=()=>atk()/SD.ATK_BASE; // 武器（含無人艇開的炮）也吃基礎攻擊：基礎攻擊 20 時 ×1，升到 40 就 ×2
 const HITS=['m1','m7','m8','m9','m10','c2','c5','c6','c9','d6']; // 直接打出「基礎攻擊 ×%」傷害的技能
-const battery=src=>(A.equipment[src]||[]).filter(Boolean).reduce((a,id)=>a+parts[id].dmg,0)*{main:.75,gun:.67,missile:.6}[src]||{main:16,gun:2,missile:18}[src];
+const battery=src=>((A.equipment[src]||[]).filter(Boolean).reduce((a,id)=>a+parts[id].dmg,0)*{main:.75,gun:.67,missile:.6}[src]||{main:16,gun:2,missile:18}[src])*atkK();
 function shot(from,goal,onHit,{slot='main',color='#7df4ff',speed,enemy=false,big=1}={}){
   if(!shotMats.has(color))shotMats.set(color,new T.MeshBasicMaterial({color}));
   const o=new T.Mesh(shotGeo,shotMats.get(color));
@@ -692,9 +693,9 @@ function combat(dt,st){
       cooldown[slot][index]=part.cd;
       if(!M.sure&&Math.random()>Math.min(1,part.acc+M.acc+.3)){if(slot!=='gun')floatDamage(0,p.clone().add(new T.Vector3(0,3,0)),false,t('沒打中'));return;}
       const tg=focus;
-      if(slot==='missile'){const id=A.equipment.missile[index];let aoe=AOE[id]||0;if(L('m6'))aoe=aoe?aoe*(1+V('m6','k')/100):V('m6','r');fireMissile(ship.kinds[index]||'s_swarm',mount,tg,part.dmg*mul,aoe);}
-      else if(slot==='gun')gunShot(mount.localToWorld(mount.userData.muzzle.clone()),tg,part.dmg*mul,part.fxc,0);
-      else shot(mount.localToWorld(mount.userData.muzzle.clone()),enemyPos(tg),()=>hit(tg,part.dmg*mul,'main'),{slot:'main',color:part.fxc||'#7df4ff'});
+      if(slot==='missile'){const id=A.equipment.missile[index];let aoe=AOE[id]||0;if(L('m6'))aoe=aoe?aoe*(1+V('m6','k')/100):V('m6','r');fireMissile(ship.kinds[index]||'s_swarm',mount,tg,part.dmg*mul*atkK(),aoe);}
+      else if(slot==='gun')gunShot(mount.localToWorld(mount.userData.muzzle.clone()),tg,part.dmg*mul*atkK(),part.fxc,0);
+      else shot(mount.localToWorld(mount.userData.muzzle.clone()),enemyPos(tg),()=>hit(tg,part.dmg*mul*atkK(),'main'),{slot:'main',color:part.fxc||'#7df4ff'});
     };
     for(const [i,mount] of ship.mounts.main.entries()){if(!A.equipment.main[i])continue;mount.rotation.y=clamp(aim,-1.22,1.22);fire('main',i,mount,3/mountCounts.main);}
     const side=aim>0?-1:1;
