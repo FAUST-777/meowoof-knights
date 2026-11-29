@@ -2684,5 +2684,14 @@ Object.assign(G.I18N["en"], {
   "🚀 飛彈": "🚀 Missiles",
   "🛸 無人艇": "🛸 Drones",
   "🟢 中毒": "🟢 Poison",
-  "🩸 流血": "🩸 Bleed"
+  "🩸 流血": "🩸 Bleed",
+  "列印 {n} 台攻擊無人艇：主炮傷害 {m}%、小飛彈傷害 {s}%，HP 是本船的 {hp}%；有攻擊無人艇在時，本船飛彈冷卻 -{mc} 秒、主炮射程 +{mr} 公尺、副炮命中 +{ga}%": "Print {n} attack drones: main gun damage {m}%, mini-missile damage {s}%, HP {hp}% of your ship; while an attack drone is out, your missile cooldowns -{mc}s, main gun range +{mr} m, secondary gun accuracy +{ga}%",
+  "列印 {n} 台渦輪艇：本船速度 +{s}%（多台不疊加）；渦輪艇自身閃避 +{e}%，會發射小飛彈（距離 90 公尺），傷害 {m}%": "Print {n} turbo boats: ship speed +{s}% (doesn't stack); turbo boats get +{e}% evasion and fire mini-missiles (90 m range) for {m}% damage",
+  "列印 {n} 台防禦無人艇：全體（潛艇＋無人艇）防禦 +{a}%；帶副炮，傷害 {g}%；會發射小飛彈（距離 90 公尺），傷害 {m}%": "Print {n} defense drones: everyone (ship + drones) defense +{a}%; armed with secondary guns at {g}% damage and mini-missiles (90 m range) at {m}% damage",
+  "列印渦輪艇": "Print Turbo Boat",
+  "暈眩": "Stunned",
+  "朝目標（或最近的敵人）衝刺，距離 {r} 公尺、速度 {s}%，衝刺時受到傷害 -{dr}%；撞上目標造成 {d}% 傷害並暈眩 1.5 秒": "Dash toward the target (or nearest enemy) up to {r} m at {s}% speed, taking -{dr}% damage while dashing; ramming the target deals {d}% damage and stuns for 1.5s",
+  "額外發射 4 發副炮（距離 40 公尺），傷害 {d}%、命中 +{a}%，敵人緩速 -{s}%、流血，持續 {t} 秒": "Fire 4 extra secondary shots (40 m), {d}% damage, accuracy +{a}%; enemies slowed -{s}% and bleeding for {t}s",
+  "額外發射 4 發副炮（距離 40 公尺），傷害 {d}%、命中 +{a}%；敵人中毒 10 秒、致盲（命中 -{b}%）10 秒；目標身上的流血直接結算，結算傷害 ×{x}": "Fire 4 extra secondary shots (40 m), {d}% damage, accuracy +{a}%; poisons for 10s and blinds (accuracy -{b}%) for 10s; any bleed on the target is settled at once ×{x}",
+  "🔮 神秘力量：鸚鵡螺技能全部點滿！機殼99課的能力值升級全部歸零了": "🔮 Mystic power: all Nautilus skills maxed! Section 99 upgrades have been reset to zero"
 });

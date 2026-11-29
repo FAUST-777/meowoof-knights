@@ -6,7 +6,7 @@ window.G = window.G || {};
 (function () {
 const AD = G.AD = {}, t = (s, p) => G.t(s, p);
 let mod = null, loading = null;
-const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r116').then(m => (mod = m)));
+const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r117').then(m => (mod = m)));
 AD.active = () => !!(mod && mod.active());
 AD.tick = () => mod && mod.tick();
 AD.mood = () => mod ? mod.mood() : 'arena';
@@ -20,6 +20,7 @@ AD.shop = kind => load().then(m => m.shop(kind));
 AD.skills = () => load().then(m => m.skills());
 AD.train = () => { if (G.UI && G.UI.closeModal) G.UI.closeModal(); load().then(m => m.training()).catch(fail); }; // 第 116 輪：木頭訓練場
 AD.load = load;
+AD.maxSkills = () => load().then(m => m.maxSkills()); // 第 117 輪：密碼 7788
 // 預覽／本機網址存檔不共用：網址加 ?dive=1 直接開始
 if (/[?&]dive\b/.test(location.search) && location.hostname !== 'meowoof-knights.vercel.app') addEventListener('load', () => setTimeout(() => { if (G.S) AD.begin(0); }, 1800));
 })();

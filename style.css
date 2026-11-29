@@ -944,3 +944,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
   #abyss .ab-trrow { margin-top: 3px; gap: 3px; } #abyss .ab-trrow > span { min-width: 0; }
   #abyss.train .ab-zoom { top: auto; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 130px); }
 }
+/* 第 117 輪：技能框：被動藍框、主動黃框 */
+.ab-node2.act { border-color: #8a7a45; } .ab-node2.pas { border-color: #3d6f9e; }
+.ab-node2.act.have { border-color: #ffd54f; background: rgba(255, 213, 79, .16); }
+.ab-node2.pas.have { border-color: #4fc3f7; background: rgba(79, 195, 247, .18); }
+.ab-node2.ult { border-color: #ff8a65; }

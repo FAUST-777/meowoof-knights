@@ -770,6 +770,11 @@ function secret(code) {
     setTimeout(() => story(0), 400);
     return;
   }
+  else if (code === '7788') { // 第 117 輪：測試用：鸚鵡螺技能全滿、機殼99課能力值升級全部歸零
+    if (!G.AD) return;
+    G.AD.maxSkills().then(() => UI.toast(t('🔮 神秘力量：鸚鵡螺技能全部點滿！機殼99課的能力值升級全部歸零了'))).catch(e => console.error(e));
+    return;
+  }
   else { UI.toast(t('密碼不對')); return; }
   G.game.save(); UI.hud();
 }
