@@ -165,7 +165,9 @@ export function fixBar(A) {
 export function passives(A) { const o = {}; for (const id of Object.keys(SKILLS)) { const l = eff(A, id); if (l) o[id] = l; } return o; }
 
 // ── 機殼99課：潛艇性能優化（金幣買能力值，有等級上限）────────────────────────
+export const ATK_BASE = 20; // 第 114 輪：船的基礎攻擊（所有技能傷害 % 的基準）
 export const UPG = [
+  { id: 'atk', n: '基礎攻擊', icon: '⚔', per: 2, max: 30, base: 700, unit: '' },
   { id: 'hp', n: '船體補強', icon: '❤', per: 0.04, max: 25, base: 500, unit: '%' },
   { id: 'armor', n: '裝甲加厚', icon: '🛡', per: 1, max: 20, base: 600, unit: '' },
   { id: 'spd', n: '推進調校', icon: '⚡', per: 0.02, max: 15, base: 700, unit: '%' },

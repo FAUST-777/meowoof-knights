@@ -70,7 +70,7 @@ export function stats(eq=A.equipment){
     acc:(br.acc||0)+U('acc')+(B.flare?V('w7','a'):0),
     repr:(br.repr||0)+(e.repr||0)+U('repr'), regen:V('w3','r')+(alive('sup')?V('d3','r'):0),
     speed:(8.4+((e.thrust||60)+(c.thrust||0))*.05)*(h.spd||1)*Math.max(.2,1+spdK), // 第 113 輪：基本航速調低，側翼補回來
-    crit:.05+U('crit'), critDmg:1.5+U('critDmg'), aspd:U('aspd')+(B.flare?V('w7','s')/100:0),
+    atk:atk(), crit:.05+U('crit'), critDmg:1.5+U('critDmg'), aspd:U('aspd')+(B.flare?V('w7','s')/100:0),
     dmgP:U('dmg')+V('c8','d')/100*nMain+(B.flare?V('w7','d')/100:0)-(B.fort?.07:0),
     wpn:B.whale?1+V('w4','d')/100:1, cdr:U('cdr'), loot:(c.cap||0)*.5+U('loot')*100, nMain, nGun,
   };
@@ -401,12 +401,9 @@ function srcMods(st){
   drone.dmg=(1+st.dmgP)*(B.gpu?V('d10','x'):1);drone.aspd=st.aspd+(B.gpu?V('d10','s')/100:0);
   mods={main,gun,missile,drone,skill:base()};
 }
-// 武器的基本攻擊（技能百分比的基準）：每一發的傷害
-function atk(src){
-  const l=(A.equipment[src]||[]).filter(Boolean).map(id=>parts[id].dmg);
-  const avg=l.length?l.reduce((a,b)=>a+b,0)/l.length:{main:22,gun:3,missile:30}[src];
-  return avg*{main:.75,gun:.67,missile:.3}[src];
-}
+// 第 114 輪：技能傷害一律用「船的基礎攻擊」算（20 起跳，機殼99課可升級），不再看裝了哪把武器
+const atk=()=>SD.ATK_BASE+U('atk');
+const HITS=['m1','m7','m8','m9','m10','c2','c5','c6','c9','d6']; // 直接打出「基礎攻擊 ×%」傷害的技能
 const battery=src=>(A.equipment[src]||[]).filter(Boolean).reduce((a,id)=>a+parts[id].dmg,0)*{main:.75,gun:.67,missile:.6}[src]||{main:16,gun:2,missile:18}[src];
 function shot(from,goal,onHit,{slot='main',color='#7df4ff',speed,enemy=false,big=1}={}){
   if(!shotMats.has(color))shotMats.set(color,new T.MeshBasicMaterial({color}));
@@ -469,7 +466,7 @@ function damageEnemy(m,damage,crit,cls){
 function onDeath(m){
   const p=m.group.position.clone().add(new T.Vector3(0,1.5,0));
   if(m.fx.spawn&&L('m1')){ // 飛彈幼崽
-    const n=V('m1','n'),d=atk('missile')*V('m1','d')/100,list=nearEnemies(p,40,m);
+    const n=V('m1','n'),d=atk()*V('m1','d')/100,list=nearEnemies(p,40,m);
     for(let i=0;i<n&&list.length;i++){const tg=list[i%list.length];missileFx.shoot(p,enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',{fx:x=>L('m1')&&addFx(x,'spawn',8)});},'auto',.7,i*.06,.6);}
   }
   if(m.fx.curse)for(const x of nearEnemies(p,50,m))addFx(x,'curse',m.fx.curse.t||5);
@@ -533,7 +530,7 @@ function hurtDrone(d,v,raw){
   const real=v*(1-g)*(B.gpu?1-V('d10','r')/100:1);d.hp-=real;floatDamage(real,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true);
   if(d.hp<=0){
     scene.remove(d.mesh);missileFx.boom(d.mesh.position,1.2);
-    if(L('d6')){missileFx.boom(d.mesh.position,6);splash(d.mesh.position,14,battery('main')*V('d6','d')/100,'drone',{noDef:true,fx:m=>addFx(m,'slow',V('d6','t'),V('d6','s')/100)});}
+    if(L('d6')){missileFx.boom(d.mesh.position,6);splash(d.mesh.position,14,atk()*V('d6','d')/100,'drone',{noDef:true,fx:m=>addFx(m,'slow',V('d6','t'),V('d6','s')/100)});}
   }
 }
 function droneTick(dt,st){
@@ -594,7 +591,7 @@ function cast(id,manual){
   return ok;
 }
 function doCast(id,st){
-  const s=SD.SKILLS[id],aM=atk('missile'),aC=atk('main'),aG=atk('gun'),mr=85*mods.missile.rngK;
+  const s=SD.SKILLS[id],aM=atk(),aC=aM,aG=aM,mr=85*mods.missile.rngK;
   if(s.drone)return summon(s.drone);
   const mslAt=(tg,d,o,kind='s_bio',size=1,delay=0)=>missileFx.shoot(shipPos(2.5),enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',o);},kind,size,delay);
   switch(id){
@@ -893,14 +890,14 @@ export function skills(tab){
   const s=SD.SKILLS[skSel],l=SD.lv(A,skSel),why=SD.why(A,skSel);
   const st=on?stats(A.equipment):null;
   G.UI.modal(`<div class="ab-skill"><h2>⚓ ${t('鸚鵡螺技能')}</h2>
-    <div class="ab-sp">⭐ ${t('技能點')} <b>${SD.spLeft(A)}</b> / ${SD.spTotal(A)}　<span class="dim small">${t('最深紀錄每 500 公尺 1 點，也可以跟歌迪斯買（每點 {p} 金幣）',{p:SD.SP_PRICE})}</span>
+    <div class="ab-sp">⭐ ${t('技能點')} <b>${SD.spLeft(A)}</b> / ${SD.spTotal(A)}　<span class="small">⚔ ${t('基礎攻擊')} <b>${fmt(atk())}</b></span>　<span class="dim small">${t('最深紀錄每 500 公尺 1 點，也可以跟歌迪斯買（每點 {p} 金幣）',{p:SD.SP_PRICE})}</span>
       <span class="ab-buysp">${[1,10,100].map(n=>`<button class="btn sm gold" data-skbuy="${n}" ${G.S.gold<n*SD.SP_PRICE?'disabled':''}>+${n} 💰${fmt(n*SD.SP_PRICE)}</button>`).join('')}</span></div>
     <div class="ab-tabs">${SD.TREES.map(x=>`<button class="btn sm ${x.id===tab?'gold':''}" data-sk="${x.id}">${x.icon} ${t(x.n)}${SD.on(A,x.id)?' ✅':''}</button>`).join('')}</div>
     <div class="ab-th"><b>${tr.icon} ${t(tr.n)}</b>　<span class="dim small">${t('已投入 {n} 點',{n:pts})} · ${t('最多同時開啟 {n} 個體系',{n:SD.TREE_ON_MAX})}</span>
       <span><button class="btn sm ${onT?'':'gold'}" data-sktog>${onT?t('關閉體系'):t('開啟體系')}</button><button class="btn sm" data-skreset>${t('重置')}</button></span></div>
     <div class="ab-tree2">${rows.map((r,i)=>`<div class="ab-row2"><em>${SD.ROW_PTS[i]?t('需要 {n} 點',{n:SD.ROW_PTS[i]}):''}</em>${r.map(node).join('')}</div>`).join('')}</div>
     <div class="ab-detail"><b>${s.icon} ${t(s.n)}</b> <span class="dim small">${s.p?t('被動'):(s.ult?t('大招'):t('主動'))+' · '+t('冷卻 {n} 秒',{n:+(st?cdOf(skSel,st):s.cd).toFixed(1)})} · Lv ${l}/${SD.SKILL_MAX}</span>
-      <p>${SD.desc(skSel,l||1,t)}</p>${l&&l<SD.SKILL_MAX?`<p class="dim small">${t('下一級')}：${SD.desc(skSel,l+1,t)}</p>`:''}
+      <p>${SD.desc(skSel,l||1,t)}</p>${HITS.includes(skSel)?`<p class="small">⚔ ${t('以基礎攻擊 {a} 計算：每發約 {n}',{a:fmt(atk()),n:fmt(Math.round(atk()*SD.val(skSel,'d',l||1)/100))})}</p>`:''}${l&&l<SD.SKILL_MAX?`<p class="dim small">${t('下一級')}：${SD.desc(skSel,l+1,t)}</p>`:''}
       <div class="mbtns"><button class="btn gold" data-sklearn ${why?'disabled':''}>⬆ ${t('升級')}</button>${why?`<span class="dim small">${t(why,{n:SD.ROW_PTS[s.row]})}</span>`:''}</div></div>
     <div class="ab-th"><b>🎛 ${t('技能列（主動技能放上去才會用，照順序自動施放）')}</b></div>
     <div class="ab-bar6 in">${A.bar.map((id,i)=>{const x=id&&SD.SKILLS[id];return `<button class="ab-sk ${x?'':'empty'}" data-skslot="${i}" title="${x?t(x.n):''}">${x?x.icon:'＋'}<small>${i+1}</small></button>`;}).join('')}</div>
@@ -925,7 +922,7 @@ export function upgrades(){
     ['⚡',t('航速'),st.speed.toFixed(1)+' m/s'],['⏱',t('技能冷卻'),'-'+Math.round(st.cdr*100)+'%'],['❤',t('船體 HP'),fmt(st.hp)],
     ['🎯',t('命中'),'+'+Math.round(st.acc)+'%'],['🛡',t('防禦'),st.armor.toFixed(1)+' · '+t('減傷 {n}%',{n:Math.round(st.guard*100)})],
     ['🔧',t('航行維修'),(st.repr).toFixed(1)+'%/s'+(st.regen?' +'+st.regen.toFixed(1)+'/s':'')],['💨',t('閃避'),Math.round(st.dodge*100)+'%'],
-    ['✴',t('爆擊率'),(st.crit*100).toFixed(1)+'%'],['💢',t('爆擊傷害'),Math.round(st.critDmg*100)+'%'],['💥',t('傷害加成'),pct(st.dmgP)],
+    ['⚔',t('基礎攻擊'),fmt(st.atk)],['✴',t('爆擊率'),(st.crit*100).toFixed(1)+'%'],['💢',t('爆擊傷害'),Math.round(st.critDmg*100)+'%'],['💥',t('傷害加成'),pct(st.dmgP)],
     ['🔁',t('攻擊速度'),pct(st.aspd)],['💰',t('金幣加成'),'+'+Math.round(st.loot)+'%'],
   ];
   const show=(u,l)=>u.id==='cdr'?'-'+Math.round(u.per*l*100)+'%':u.unit==='%'?'+'+Math.round(u.per*l*1000)/10+'%':u.unit==='pt'?'+'+(u.per*l)+'%':u.unit==='r'?'+'+(u.per*l).toFixed(1)+'%/s':'+'+(u.per*l);

@@ -2526,6 +2526,8 @@ Object.assign(G.I18N["en"], {
   "最深紀錄每 500 公尺 1 點，也可以跟歌迪斯買（每點 {p} 金幣）": "1 point per 500m of your deepest record; you can also buy them from Gordis ({p} gold each)",
   "朝目標（或最近的敵人）衝刺，距離 {r} 公尺、速度 {s}%，衝刺時受到傷害 -{dr}%": "Dash toward the target (or nearest enemy) up to {r}m at {s}% speed, taking -{dr}% damage while dashing",
   "本船受到的傷害，{s}% 平均由全部無人艇分攤": "{s}% of damage to your ship is shared evenly among all drones",
+  "基礎攻擊": "Base Attack",
+  "以基礎攻擊 {a} 計算：每發約 {n}": "Based on Base Attack {a}: about {n} per hit",
   "機殼99課・潛艇性能優化": "Section 99 · Submarine Tuning",
   "每一項都有等級上限；數值會加進潛艇的能力。": "Each item has a level cap; bonuses are added to your submarine's stats.",
   "每把武器只能裝在一個砲位。買了會自動裝到空的砲位；要換位置到下潛時的「機庫整備」。": "Each weapon can only be fitted to one mount. New purchases go to an empty mount; rearrange them in the Hangar while diving.",
