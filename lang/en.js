@@ -2539,6 +2539,7 @@ Object.assign(G.I18N["en"], {
   "秒": "s",
   "維修": "Repair",
   "預覽中": "Previewing",
+  "卸下全部{n}": "Unequip all {n}",
   "機殼99課・潛艇性能優化": "Section 99 · Submarine Tuning",
   "每一項都有等級上限；數值會加進潛艇的能力。": "Each item has a level cap; bonuses are added to your submarine's stats.",
   "每把武器只能裝在一個砲位。買了會自動裝到空的砲位；要換位置到下潛時的「機庫整備」。": "Each weapon can only be fitted to one mount. New purchases go to an empty mount; rearrange them in the Hangar while diving.",

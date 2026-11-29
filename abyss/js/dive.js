@@ -69,7 +69,7 @@ export function stats(eq=A.equipment){
     dodge:Math.min(.75,eva*.04+U('dodge')+V('g5','e')/100*nGun+(B.escape?V('w5','e')/100:0)+(B.wall?V('w10','e')/100:0)),
     acc:(br.acc||0)+U('acc')+(B.flare?V('w7','a'):0),
     repr:(br.repr||0)+(e.repr||0)+U('repr'), regen:V('w3','r')+(alive('sup')?V('d3','r'):0),
-    speed:(8.4+((e.thrust||60)+(c.thrust||0))*.05)*(h.spd||1)*Math.max(.2,1+spdK), // 第 113 輪：基本航速調低，側翼補回來
+    speed:(8.4+(e.thrust||60)*.025+(c.thrust||0)*.05)*(h.spd||1)*Math.max(.2,1+spdK), // 第 113 輪：基本航速調低，側翼補回來；第 114 輪：引擎提供的速度 -50%
     atk:atk(), crit:.05+U('crit'), critDmg:1.5+U('critDmg'), aspd:U('aspd')+(B.flare?V('w7','s')/100:0),
     dmgP:U('dmg')+V('c8','d')/100*nMain+(B.flare?V('w7','d')/100:0)-(B.fort?.07:0),
     wpn:B.whale?1+V('w4','d')/100:1, cdr:U('cdr'), loot:(c.cap||0)*.5+U('loot')*100, nMain, nGun,
@@ -90,7 +90,12 @@ export function statLine(id){ // 第 114 輪：一律用中文標示，不用符
 }
 const dps=id=>parts[id].dmg/parts[id].cd;
 // 武器照每秒傷害排序（越強越下面），其他照原本順序
-const listOf=slot=>weaponSlots.includes(slot)?[...sample[slot]].sort((a,b)=>dps(a)-dps(b)):sample[slot];
+// 第 114 輪：零件總體強度（把每項能力換算成同一個分數）；武器用每秒傷害。列表一律越強越下面
+export function power(id){
+  const p=parts[id];if(weaponSlots.includes(p.slot)||['main','gun','missile'].includes(p.type))return dps(id);
+  return (p.slot==='hull'?(p.hp||0)*90+((p.spd||1)-1)*60000:0)+(p.slot==='cargo'?(p.cap||0)*380:0)+(p.armor||0)*1500+(p.rock||0)*150+(p.eva||0)*2500+(p.acc||0)*900+(p.repr||0)*8000+(p.thrust||0)*150+(p.hpF||0)*400+(p.spdK||0)*60000;
+}
+const listOf=slot=>[...sample[slot]].sort((a,b)=>power(a)-power(b));
 // 重畫同一個列表時保持捲動位置（買完東西不要跳回最上面）
 function keepScroll(sel,key,draw){
   const old=document.querySelector(sel),box=old&&old.closest('.mbox,.ab-hangar'),same=old&&old.dataset.key===key;
@@ -118,6 +123,7 @@ const skillCd={}, attackers=new Map();
 let viewShift=false, dashDir=null, flashT=0, flashSel=null, flashMarks=[];
 
 function $(id){return root.querySelector('#'+id);}
+const zMax=()=>innerWidth<=700?150:115; // 第 114 輪：鏡頭可以拉更遠（手機更遠）
 function buildDom(){
   root=document.createElement('div');root.id='abyss';
   root.innerHTML=`<canvas id="abView" tabindex="0"></canvas>
@@ -267,7 +273,7 @@ function controls(){
     keys.clear();
   };
   view.onpointercancel=()=>{pointer=null;};
-  view.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+Math.sign(e.deltaY)*4,16,78);},{passive:false});
+  view.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+Math.sign(e.deltaY)*4,16,zMax());},{passive:false});
   // 手機：左下的半透明搖桿
   const pad=$('abJoy'),knob=$('abKnob');
   const jmove=e=>{const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width/2;let x=(e.clientX-cx)/R,y=(e.clientY-cy)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}joy={x,y};knob.style.transform=`translate(${x*R*.55}px,${y*R*.55}px)`;};
@@ -283,8 +289,8 @@ function bindUI(){
   $('abHClose').onclick=hangarClose;
   $('abStop').onclick=()=>{destination=null;keys.clear();};
   $('abRotate').onclick=()=>{preview=!preview;$('abRotate').classList.toggle('on',preview);};
-  $('abZin').onclick=()=>{zoom=clamp(zoom-6,16,78);};
-  $('abZout').onclick=()=>{zoom=clamp(zoom+6,16,78);};
+  $('abZin').onclick=()=>{zoom=clamp(zoom-6,16,zMax());};
+  $('abZout').onclick=()=>{zoom=clamp(zoom+8,16,zMax());};
   $('abCard').onclick=()=>$('abCard').classList.toggle('mini');
   $('abBar').onclick=e=>{const b=e.target.closest('[data-abk]');if(!b)return;if(b.dataset.abk==='auto'){A.autoCast=!A.autoCast;drawBar();return;}const id=A.bar[+b.dataset.abk];if(id)cast(id,true);};
 }
@@ -463,6 +469,7 @@ function hit(m,base,src,o={}){
 function splash(point,r,base,src,o={}){ for(const m of monsters.slice())if(m.hp>0&&dxz(m.group.position,point)<=r)hit(m,base,src,o); }
 const nearEnemies=(p,r,except)=>monsters.filter(m=>m.hp>0&&m!==except&&dxz(m.group.position,p)<=r).sort((a,b)=>dxz(a.group.position,p)-dxz(b.group.position,p));
 function damageEnemy(m,damage,crit,cls){
+  m.aggro=elapsed; // 第 114 輪：被打到就會朝船衝過來反擊
   if(m.hp<=0)return;const before=m.hp;m.hp=Math.max(0,m.hp-damage);
   floatDamage(before-m.hp,m.group.position.clone().add(new T.Vector3(0,m.boss?8:4.6,0)),false,crit?'💥'+fmt(before-m.hp):null,crit?'crit':cls||'');
   if(m.hp>0)return;
@@ -666,8 +673,8 @@ function enemyAI(m,dt,st){
     if(d>180){removeMonster(m);}
     return;
   }
-  const chase=m.boss?110:m.hunter?80:45, keep=m.boss?9:m.small?6:21;
-  if(d<chase&&d>keep)step(1);
+  const angry=m.aggro!=null&&elapsed-m.aggro<20, chase0=m.boss?110:m.hunter?80:45, chase=angry?Infinity:chase0, keep=m.boss?9:m.small?6:21;
+  if(d<chase&&d>keep)step(1,angry&&d>chase0*.6?1.5:1);
   if(m.boss){
     if(d<40&&m.attack<=0&&!stun){m.attack=2.1;for(let k=-1;k<=1;k++)enemyFire(m,p.clone().add(new T.Vector3(k*2,3,0)),m.damage*.6,'#ff4fd8');}
     if(d<10&&!stun&&(m.bite=(m.bite||0)-dt)<=0){m.bite=1.4;hurtShip(m.damage*1.3*(1-fv(m,'weak'))*(1-fv(m,'chainAtk')),st,m);}
@@ -785,6 +792,7 @@ export function tick(){
   world.stream(A.x,A.z,spawnEnemy,despawnSector);
   const target=new T.Vector3(A.x,hangarOpen?0.7:0,A.z+(hangarOpen?0:innerWidth<=700?-3:-8));
   mapCenter.lerp(target,Math.min(1,dt*5));
+  if(scene.fog)scene.fog.density=.0072*Math.min(1,60/Math.max(60,hangarOpen?0:zoom)); // 拉遠時霧變淡，遠處的怪還看得到
   const mob=innerWidth<=700,d=hangarOpen?(mob?40:Math.min(zoom,24)):zoom,side=d*Math.cos(elevation);
   const shift=hangarOpen&&mob; // 手機：機庫面板在下半部，船畫在上半部
   if(shift!==viewShift){viewShift=shift;if(shift)camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.27,innerWidth,innerHeight);else camera.clearViewOffset();}
@@ -842,9 +850,9 @@ function drawHangar(){
   const paint=selected==='paint';$('abParts').hidden=paint;$('abPaint').hidden=!paint;$('abHGold').textContent=fmt(G.S.gold);
   if(paint){$('abMounts').innerHTML='';drawPaint();return;}
   const mc=mountCounts[selected];
-  $('abMounts').innerHTML=mc?Array.from({length:mc},(_,i)=>`<button class="btn sm ab-mount ${i===selectedMount?'on':''}" style="--mc:${MC[i%MC.length]}" data-m="${i}">${t('砲位 {n}',{n:i+1})}${A.equipment[selected][i]?'':' ∅'}</button>`).join('')+(A.equipment[selected][selectedMount]?`<button class="btn sm" data-unm>⊘ ${t('卸下')}</button>`:''):'';
+  $('abMounts').innerHTML=mc?Array.from({length:mc},(_,i)=>`<button class="btn sm ab-mount ${i===selectedMount?'on':''}" style="--mc:${MC[i%MC.length]}" data-m="${i}">${t('砲位 {n}',{n:i+1})}${A.equipment[selected][i]?'':' ∅'}</button>`).join('')+(A.equipment[selected].some(Boolean)?`<button class="btn sm" data-unm>⊘ ${t('卸下全部{n}',{n:t(SLOT_N[selected])})}</button>`:''):'';
   $('abMounts').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{selectedMount=+b.dataset.m;previewPart=null;rebuildShip();drawHangar();flashMount(selected,selectedMount);});
-  const un=$('abMounts').querySelector('[data-unm]');if(un)un.onclick=()=>{equip(selected,null,selectedMount);rebuildShip();drawHangar();};
+  const un=$('abMounts').querySelector('[data-unm]');if(un)un.onclick=()=>{for(let i=0;i<mc;i++)if(A.equipment[selected][i])equip(selected,null,i);rebuildShip();drawHangar();updateHud();};
   const eqId=mc?A.equipment[selected][selectedMount]:A.equipment[selected];
   const scrollY=$('abParts').dataset.key===selected?$('abParts').scrollTop:0;
   $('abParts').innerHTML=listOf(selected).map(id=>{
