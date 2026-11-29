@@ -881,6 +881,15 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-mount { background: var(--mc) !important; color: #fff !important; border-color: var(--line) !important; opacity: .7; } .ab-mount.on { opacity: 1; outline: 3px solid var(--gold); }
 .ab-at { display: inline-block; align-self: flex-start; background: var(--mc); color: #fff !important; border-radius: 6px; padding: 0 5px; font-weight: 700; }
 /* 手機（或觸控）：左下搖桿、右下短血條、不要停船鈕、按鈕跟聲納分開、技能列放右下 */
+/* 第 114 輪：手機的機庫整備＝下半部面板，上半部看得到潛艇；其他 HUD 先收起來 */
+@media (max-width: 700px) {
+  #abyss .ab-hangar { top: auto; left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); width: auto; height: 50vh; padding: 8px; gap: 4px; border-width: 3px; }
+  #abyss .ab-hangar > p { display: none; }
+  #abyss .ab-hangar .ab-tabs { flex: none; gap: 4px; }
+  #abyss .ab-hangar .ab-tabs .btn { padding: 3px 7px; font-size: 12px; }
+  #abyss .ab-hangar .ab-part img { width: 72px; height: 48px; }
+  #abyss.hangar .ab-l, #abyss.hangar .ab-radar, #abyss.hangar .ab-hull, #abyss.hangar .ab-bar6, #abyss.hangar .ab-joy, #abyss.hangar .ab-zoom, #abyss.hangar .ab-ctrl { display: none !important; }
+}
 #abyss.touch .ab-joy { display: block; }
 #abyss.touch .ab-ctrl { display: none; }
 #abyss.touch .ab-hull { left: auto; right: max(8px, env(safe-area-inset-right)); width: 150px; padding: 4px 8px; font-size: 12px; }
@@ -909,3 +918,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-u { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #e0c9a6; border-radius: 10px; padding: 4px 8px; } .ab-u > span { font-size: 22px; } .ab-u > div { flex: 1; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; } .ab-u small { font-size: 12px; color: #6d5a4a; }
 .ab-sd { font-size: 18px; text-align: center; margin: 8px 0; } .ab-sd b { color: #0d6e8a; font-size: 24px; } .ab-start input[type=range] { width: 100%; }
 .ab-logt { max-height: 50vh; overflow: auto; } .ab-logt table { width: 100%; border-collapse: collapse; font-size: 12px; } .ab-logt th, .ab-logt td { border-bottom: 1px solid #e0c9a6; padding: 3px 4px; text-align: left; white-space: nowrap; }
+/* 第 114 輪：鸚鵡螺技能拖曳 */
+.ab-skill .ab-sk { touch-action: none; }
+.ab-sk.off { opacity: .5; }
+.ab-sk.hov { outline: 3px solid #81d4fa; outline-offset: 2px; }

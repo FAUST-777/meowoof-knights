@@ -75,17 +75,29 @@ export function stats(eq=A.equipment){
     wpn:B.whale?1+V('w4','d')/100:1, cdr:U('cdr'), loot:(c.cap||0)*.5+U('loot')*100, nMain, nGun,
   };
 }
-export function statLine(id){
+export function statLine(id){ // 第 114 輪：一律用中文標示，不用符號
   const p=parts[id], bits=[];
-  const add=(icon,v,suf='')=>{if(v)bits.push(icon+' '+v+suf);};
-  if(p.slot==='hull'){add('❤',p.hp);add('🛡',p.armor);add('💨',p.eva);add('⚡',p.spd&&'×'+p.spd);}
-  else if(p.slot==='bow'){add('🛡',p.armor);add('💨',p.eva);add('🪨',p.rock);add('❤',p.hpF&&'+'+p.hpF+'%');add('⚡',p.spdK&&Math.round(p.spdK*100)+'%');}
-  else if(p.slot==='wing'){add('🛡',p.armor);add('💨',p.eva);add('⚡',p.spdK&&(p.spdK>0?'+':'')+Math.round(p.spdK*100)+'%');}
-  else if(p.slot==='bridge'){add('💨',p.eva);add('🎯',p.acc&&'+'+p.acc+'%');add('🛡',p.armor);add('🔧',p.repr);}
-  else if(p.slot==='engine'){add('⚡',p.thrust);add('🛡',p.armor);add('🔧',p.repr);}
-  else if(p.slot==='cargo'){add('💰',p.cap&&'+'+Math.round(p.cap*.5)+'%');add('🛡',p.armor);add('⚡',p.thrust);}
-  else{add('⚔',p.dmg);add('⏱',p.cd+'s');add('🎯',Math.round(p.acc*100)+'%');add('📏',Math.round(p.range*.09)+'m');}
+  const add=(label,v,suf='')=>{if(v)bits.push(t(label)+' '+v+suf);};
+  const def=v=>v?+v.toFixed(1):0;
+  if(p.slot==='hull'){add('HP',p.hp);add('防禦',p.armor);add('閃避',p.eva);add('航速',p.spd&&'×'+p.spd);}
+  else if(p.slot==='bow'){add('防禦',def((p.armor||0)+(p.rock||0)/10));add('閃避',p.eva);add('HP',p.hpF&&'+'+p.hpF+'%');add('航速',p.spdK&&Math.round(p.spdK*100)+'%');}
+  else if(p.slot==='wing'){add('防禦',p.armor);add('閃避',p.eva);add('航速',p.spdK&&(p.spdK>0?'+':'')+Math.round(p.spdK*100)+'%');}
+  else if(p.slot==='bridge'){add('閃避',p.eva);add('命中',p.acc&&'+'+p.acc+'%');add('防禦',p.armor);add('維修',p.repr);}
+  else if(p.slot==='engine'){add('推力',p.thrust);add('防禦',p.armor);add('維修',p.repr);}
+  else if(p.slot==='cargo'){add('金幣',p.cap&&'+'+Math.round(p.cap*.5)+'%');add('防禦',p.armor);add('推力',p.thrust);}
+  else{add('傷害',p.dmg);add('冷卻',p.cd,t('秒'));add('每秒傷害',+dps(id).toFixed(1));add('命中',Math.round(p.acc*100)+'%');add('射程',Math.round(p.range*.09),t('公尺'));}
   return bits.join('　');
+}
+const dps=id=>parts[id].dmg/parts[id].cd;
+// 武器照每秒傷害排序（越強越下面），其他照原本順序
+const listOf=slot=>weaponSlots.includes(slot)?[...sample[slot]].sort((a,b)=>dps(a)-dps(b)):sample[slot];
+// 重畫同一個列表時保持捲動位置（買完東西不要跳回最上面）
+function keepScroll(sel,key,draw){
+  const old=document.querySelector(sel),box=old&&old.closest('.mbox,.ab-hangar'),same=old&&old.dataset.key===key;
+  const y=same?old.scrollTop:0,y2=same&&box?box.scrollTop:0;
+  draw();
+  const now=document.querySelector(sel);if(!now)return;now.dataset.key=key;
+  if(same){now.scrollTop=y;const b2=now.closest('.mbox,.ab-hangar');if(b2)b2.scrollTop=y2;}
 }
 const pname=id=>id?t(parts[id].n):t('空砲位');
 
@@ -103,7 +115,7 @@ const bossIds=()=>BOSSES.filter(id=>D.MOBS[id]), smallIds=()=>SMALL.filter(id=>D
 const tier=()=>1+A.depth/420;
 let bossT=8, waveT=6, pirateT=25, saveT=0, rhythm=0, dockCd=0, boatCd=0, joy=null, run=null;
 const skillCd={}, attackers=new Map();
-let dashDir=null, flashT=0, flashSel=null, flashMarks=[];
+let viewShift=false, dashDir=null, flashT=0, flashSel=null, flashMarks=[];
 
 function $(id){return root.querySelector('#'+id);}
 function buildDom(){
@@ -138,7 +150,7 @@ function init(){
   resize();addEventListener('resize',resize);controls();bindUI();
 }
 const touchUI=()=>innerWidth<=700||matchMedia('(pointer: coarse)').matches;
-function resize(){ if(!renderer||!on)return; const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();root.classList.toggle('touch',touchUI()); }
+function resize(){ if(!renderer||!on)return; const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;viewShift=null;camera.clearViewOffset();root.classList.toggle('touch',touchUI()); }
 
 // ── 開始／結束 ───────────────────────────────────────────────────────
 // 黃昏卿「開始下潛」：先選從幾公尺開始（最多到自己的最深紀錄）
@@ -773,7 +785,9 @@ export function tick(){
   world.stream(A.x,A.z,spawnEnemy,despawnSector);
   const target=new T.Vector3(A.x,hangarOpen?0.7:0,A.z+(hangarOpen?0:innerWidth<=700?-3:-8));
   mapCenter.lerp(target,Math.min(1,dt*5));
-  const d=hangarOpen?Math.min(zoom,innerWidth<=700?27:24):zoom,side=d*Math.cos(elevation);
+  const mob=innerWidth<=700,d=hangarOpen?(mob?40:Math.min(zoom,24)):zoom,side=d*Math.cos(elevation);
+  const shift=hangarOpen&&mob; // 手機：機庫面板在下半部，船畫在上半部
+  if(shift!==viewShift){viewShift=shift;if(shift)camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.27,innerWidth,innerHeight);else camera.clearViewOffset();}
   camera.position.set(mapCenter.x+Math.sin(angle)*side,mapCenter.y+Math.sin(elevation)*d,mapCenter.z+Math.cos(angle)*side);
   camera.lookAt(mapCenter);
   if(hangarOpen&&innerWidth>700)camera.lookAt(mapCenter.clone().add(new T.Vector3(Math.cos(angle)*5.4,0,-Math.sin(angle)*5.4)));
@@ -811,8 +825,8 @@ function drawRadar(){
 const bodyColors=['#3f5f5c','#2f4a4f','#4a5560','#28304a','#3a2346','#5a3a3a','#2b2b2b','#6b6f5a','#c8ccd8','#4a2a22','#b8932a','#6f9ea8'];
 const neonColors=['#ff4d5a','#2fe6ff','#ff4fd8','#ff9a3c','#ffd23f','#7cff4f','#b57bff','#ffffff'];
 const paintFields={hull:'船身塗裝',wpn:'武器',lights:'燈光',glass:'玻璃',glow:'引擎光',flame:'噴火'};
-function hangarShow(){ hangarOpen=true;destination=null;keys.clear();angle=A.yaw+2.31;elevation=Math.PI/4;$('abHangarBox').hidden=false;drawHangar(); }
-function hangarClose(){ if(!hangarOpen)return;hangarOpen=false;preview=false;previewPart=null;$('abHangarBox').hidden=true;$('abRotate').classList.remove('on');clearFlash();rebuildShip(); }
+function hangarShow(){ hangarOpen=true;root.classList.add('hangar');destination=null;keys.clear();angle=A.yaw+2.31;elevation=Math.PI/4;$('abHangarBox').hidden=false;drawHangar(); }
+function hangarClose(){ if(!hangarOpen)return;hangarOpen=false;root.classList.remove('hangar');preview=false;previewPart=null;$('abHangarBox').hidden=true;$('abRotate').classList.remove('on');clearFlash();rebuildShip(); }
 // 選砲位時，船上對應的砲位閃 3 下（顏色跟按鈕一樣）
 function flashMount(slot,i){ clearFlash();flashSel={slot,i};flashT=.9;
   const groups=(ship.mounts[slot]||[]).filter(g=>(g.userData.mountIndex??ship.mounts[slot].indexOf(g))===i);
@@ -820,10 +834,11 @@ function flashMount(slot,i){ clearFlash();flashSel={slot,i};flashT=.9;
 }
 function clearFlash(){ for(const {m,g} of flashMarks){g.remove(m);m.geometry.dispose();m.material.dispose();g.visible=true;}flashMarks=[];flashT=0; }
 function flashTick(dt){ if(flashT<=0)return;flashT-=dt;const on2=Math.floor(flashT/.15)%2===0;for(const {m,g} of flashMarks){m.visible=on2;g.visible=on2||flashT<=0;}if(flashT<=0)clearFlash(); }
+const CAM_AT={hull:2.31,bow:Math.PI-.75,bridge:2.0,cargo:1.4,wing:1.9,engine:.75,main:2.31,gun:2.0,missile:1.7,paint:2.31}; // 選哪一類就轉到看得清楚的角度（船頭＝前方）
 function drawHangar(){
   const tabs=[...slots,'paint'];
   $('abSlots').innerHTML=tabs.map(s=>`<button class="btn sm ${selected===s?'gold':''}" data-s="${s}">${t(s==='paint'?'外觀配色':SLOT_N[s])}</button>`).join('');
-  $('abSlots').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{selected=b.dataset.s;selectedMount=0;previewPart=null;rebuildShip();drawHangar();if(mountCounts[selected])flashMount(selected,0);});
+  $('abSlots').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{selected=b.dataset.s;if(CAM_AT[selected]!=null)angle=A.yaw+CAM_AT[selected];selectedMount=0;previewPart=null;rebuildShip();drawHangar();if(mountCounts[selected])flashMount(selected,0);});
   const paint=selected==='paint';$('abParts').hidden=paint;$('abPaint').hidden=!paint;$('abHGold').textContent=fmt(G.S.gold);
   if(paint){$('abMounts').innerHTML='';drawPaint();return;}
   const mc=mountCounts[selected];
@@ -831,12 +846,14 @@ function drawHangar(){
   $('abMounts').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{selectedMount=+b.dataset.m;previewPart=null;rebuildShip();drawHangar();flashMount(selected,selectedMount);});
   const un=$('abMounts').querySelector('[data-unm]');if(un)un.onclick=()=>{equip(selected,null,selectedMount);rebuildShip();drawHangar();};
   const eqId=mc?A.equipment[selected][selectedMount]:A.equipment[selected];
-  $('abParts').innerHTML=sample[selected].map(id=>{
+  const scrollY=$('abParts').dataset.key===selected?$('abParts').scrollTop:0;
+  $('abParts').innerHTML=listOf(selected).map(id=>{
     const owned=A.owned.includes(id),eq=eqId===id,other=mc?A.equipment[selected].indexOf(id):-1;
     const where=other>=0&&!eq?`<small class="ab-at" style="--mc:${MC[other%MC.length]}">${t('在砲位 {n}',{n:other+1})}</small>`:'';
     return `<article class="ab-part ${eq?'on':''}"><img src="${thumb(selected,id)}" alt=""><div><b>${pname(id)}</b><small>${statLine(id)}</small>${where}</div>
-      <div class="ab-pa"><button class="btn sm ${previewPart?.id===id?'on':''}" data-pv="${id}">👁</button>${eq?`<button class="btn sm" disabled>${t('已裝備')}</button>`:owned?`<button class="btn sm gold" data-eq="${id}">${other>=0?t('換過來'):t('裝備')}</button>`:`<button class="btn sm" disabled>🔒 ${t('未擁有')}</button>`}</div></article>`;
+      <div class="ab-pa"><button class="btn sm ${previewPart?.id===id?'gold':''}" data-pv="${id}">${previewPart?.id===id?'👁 '+t('預覽中'):'👁'}</button>${eq?`<button class="btn sm" disabled>${t('已裝備')}</button>`:owned?`<button class="btn sm gold" data-eq="${id}">${other>=0?t('換過來'):t('裝備')}</button>`:`<button class="btn sm" disabled>🔒 ${t('未擁有')}</button>`}</div></article>`;
   }).join('');
+  $('abParts').dataset.key=selected;$('abParts').scrollTop=scrollY;
   $('abParts').querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const id=b.dataset.pv;previewPart=previewPart?.id===id?null:{slot:selected,id,mount:selectedMount};rebuildShip();drawHangar();});
   $('abParts').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{equip(selected,b.dataset.eq,selectedMount);previewPart=null;rebuildShip();drawHangar();updateHud();if(mc)flashMount(selected,selectedMount);});
 }
@@ -861,13 +878,14 @@ export function buy(id){
   G.S.gold-=p;A.owned.push(id);G.game.save();return true;
 }
 // ── NPC 商店：卡蒂雅（船體、配件、側翼）、約翰斯（武器）───────────────────────────
-export function shop(kind,tab){
+export function shop(kind,tab){ keepScroll('.ab-shop .ab-parts',kind+':'+(tab||''),()=>shopDraw(kind,tab)); }
+function shopDraw(kind,tab){
   A=state();const list=SHOP[kind];tab=tab&&list.includes(tab)?tab:list[0];
   const who=kind==='parts'?'💎 '+t('卡蒂雅的船具舖'):'🔧 '+t('約翰斯的武器工坊');
   const mounts=mountCounts[tab]||0;
   G.UI.modal(`<div class="ab-shop"><h2>${who}</h2><div class="ab-tabs">${list.map(s=>`<button class="btn sm ${s===tab?'gold':''}" data-abshop="${kind}:${s}">${t(SLOT_N[s])}</button>`).join('')}</div>
     <p class="dim small">💰 ${fmt(G.S.gold)}　${mounts?t('每把武器只能裝在一個砲位。買了會自動裝到空的砲位；要換位置到下潛時的「機庫整備」。'):t('買了之後可以直接裝上。')}</p>
-    <div class="ab-parts">${sample[tab].map(id=>{
+    <div class="ab-parts">${listOf(tab).map(id=>{
       const owned=A.owned.includes(id),pr=price(id),at=mounts?A.equipment[tab].indexOf(id):-1,eq=mounts?at>=0:A.equipment[tab]===id;
       return `<article class="ab-part ${eq?'on':''}"><img src="${thumb(tab,id)}" alt=""><div><b>${pname(id)}</b><small>${statLine(id)}</small>${at>=0?`<small class="ab-at" style="--mc:${MC[at%MC.length]}">${t('在砲位 {n}',{n:at+1})}</small>`:''}</div><div class="ab-pa">${
         !owned?`<button class="btn sm gold" data-abbuy="${kind}:${tab}:${id}" ${G.S.gold<pr?'disabled':''}>💰 ${fmt(pr)}</button>`
@@ -881,7 +899,31 @@ export function shop(kind,tab){
 }
 // ── 鸚鵡螺技能（歌迪斯／下潛畫面的 ⚓ 共用）────────────────────────────────
 export const TREES=SD.TREES;
-let skSel=null;
+let skSel=null, skTab=null, skAgain=null, skDrag=null, skDragAt=0;
+// 第 114 輪：技能拖曳（跟騎士一樣）：技能樹的主動技能拖進格子＝裝備、格子拖到格子＝交換、格子拖到空白處＝拿掉
+document.addEventListener('pointerdown',e=>{
+  const n=e.target.closest&&e.target.closest('.ab-skill [data-skn],.ab-skill [data-skslot]');if(!n||!A)return;
+  let id,from=null;
+  if(n.dataset.skslot!=null){from=+n.dataset.skslot;id=A.bar[from];}else{id=n.dataset.skn;if(SD.SKILLS[id].p||!SD.lv(A,id))return;}
+  if(id)skDrag={id,from,x:e.clientX,y:e.clientY,started:false};
+},true);
+addEventListener('pointermove',e=>{
+  if(!skDrag)return;
+  if(!skDrag.started){if(Math.hypot(e.clientX-skDrag.x,e.clientY-skDrag.y)<8)return;skDrag.started=true;const s=SD.SKILLS[skDrag.id];skDrag.el=Object.assign(document.createElement('div'),{className:'bghost',textContent:s.icon+' '+t(s.n)});document.body.appendChild(skDrag.el);}
+  skDrag.el.style.left=e.clientX+'px';skDrag.el.style.top=e.clientY+'px';
+  document.querySelectorAll('.ab-skill .ab-sk.hov').forEach(x=>x.classList.remove('hov'));
+  const over=document.elementFromPoint(e.clientX,e.clientY),sl=over&&over.closest('.ab-skill [data-skslot]');if(sl)sl.classList.add('hov');
+  skDrag.el.classList.toggle('del',!sl&&skDrag.from!=null);
+});
+addEventListener('pointerup',e=>{
+  const d=skDrag;skDrag=null;if(!d||!d.started)return;d.el.remove();
+  const over=document.elementFromPoint(e.clientX,e.clientY),sl=over&&over.closest('.ab-skill [data-skslot]');
+  if(sl){const i=+sl.dataset.skslot;if(d.from!=null)[A.bar[d.from],A.bar[i]]=[A.bar[i],A.bar[d.from]];else{const j=A.bar.indexOf(d.id);if(j>=0)A.bar[j]=A.bar[i];A.bar[i]=d.id;}}
+  else if(d.from!=null){A.bar[d.from]=null;G.UI.toast(t('拿掉了「{n}」',{n:t(SD.SKILLS[d.id].n)}));}
+  skDragAt=Date.now();if(skAgain)skAgain();
+});
+addEventListener('pointercancel',()=>{if(skDrag&&skDrag.el)skDrag.el.remove();skDrag=null;});
+document.addEventListener('click',e=>{if(Date.now()-skDragAt<350&&e.target.closest&&e.target.closest('.ab-skill')){e.stopPropagation();e.preventDefault();}},true);
 export function skills(tab){
   A=state();tab=tab||A.treesOn[0]||'msl';const tr=SD.TREES.find(x=>x.id===tab),onT=SD.on(A,tab);
   const ids=Object.keys(SD.SKILLS).filter(id=>SD.SKILLS[id].tree===tab);
@@ -901,7 +943,8 @@ export function skills(tab){
       <p>${SD.desc(skSel,l||1,t)}</p>${HITS.includes(skSel)?`<p class="small">⚔ ${t('以基礎攻擊 {a} 計算：每發約 {n}',{a:fmt(atk()),n:fmt(Math.round(atk()*SD.val(skSel,'d',l||1)/100))})}</p>`:''}${l&&l<SD.SKILL_MAX?`<p class="dim small">${t('下一級')}：${SD.desc(skSel,l+1,t)}</p>`:''}
       <div class="mbtns"><button class="btn gold" data-sklearn ${why?'disabled':''}>⬆ ${t('升級')}</button>${why?`<span class="dim small">${t(why,{n:SD.ROW_PTS[s.row]})}</span>`:''}</div></div>
     <div class="ab-th"><b>🎛 ${t('技能列（主動技能放上去才會用，照順序自動施放）')}</b></div>
-    <div class="ab-bar6 in">${A.bar.map((id,i)=>{const x=id&&SD.SKILLS[id];return `<button class="ab-sk ${x?'':'empty'}" data-skslot="${i}" title="${x?t(x.n):''}">${x?x.icon:'＋'}<small>${i+1}</small></button>`;}).join('')}</div>
+    <div class="ab-bar6 in">${A.bar.map((id,i)=>{const x=id&&SD.SKILLS[id];const off=x&&!SD.on(A,x.tree);return `<button class="ab-sk ${x?'':'empty'} ${off?'off':''}" data-skslot="${i}" title="${x?t(x.n)+(off?' · '+t('體系關閉中'):''):''}">${x?x.icon:'＋'}<small>${i+1}</small>${off?'<em>💤</em>':''}</button>`;}).join('')}</div>
+    <p class="dim small">${t('把學會的主動技能拖進格子就是裝備；格子拖到格子是交換，拖到空白處就是拿掉。沒開啟的體系也可以先加點，開啟後才會生效。')}</p>
     <p class="dim small">${!s.p&&l?t('點技能列的格子：把「{n}」放進去；點已經有技能的格子就拿下來。',{n:t(s.n)}):t('先選一招學過的主動技能，再點技能列的格子放進去。')}</p>
     <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div></div>`);
   const box=document.querySelector('.ab-skill'),again=()=>{G.game.save();skills(tab);if(on)drawBar();};
@@ -911,6 +954,7 @@ export function skills(tab){
   box.querySelector('[data-sktog]').onclick=()=>{const r=SD.toggle(A,tab);if(r==='full')G.UI.toast(t('最多同時開啟 {n} 個體系，先關掉一個',{n:SD.TREE_ON_MAX}));again();};
   box.querySelector('[data-skreset]').onclick=e=>{if(!pts)return;if(!G.UI.confirm(t('重置「{n}」的技能點？',{n:t(tr.n)}),e.currentTarget))return;SD.resetTree(A,tab);again();};
   box.querySelector('[data-sklearn]').onclick=()=>{if(SD.learn(A,skSel))again();};
+  skTab=tab;skAgain=again;
   box.querySelectorAll('[data-skslot]').forEach(b=>b.onclick=()=>{const i=+b.dataset.skslot;
     if(A.bar[i]&&(A.bar[i]===skSel||SD.SKILLS[skSel].p||!SD.lv(A,skSel))){A.bar[i]=null;again();return;}
     if(SD.SKILLS[skSel].p||!SD.lv(A,skSel))return;

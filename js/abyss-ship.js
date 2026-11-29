@@ -24,9 +24,10 @@ Object.assign(D.PLACES, {
   abGordis: P('歌迪斯', -8, -989, 1.7),
   abSam: P('山姆', -11.6, -988.4, 1.8),
   abHans: P('漢斯', -4.4, -988.4, 1.35),
-  abSquad: { n: '機殼99課', x: 0, z: -1033.6, door: [0, -1026.2], small: true, talk: true, labelH: 3.2 },
+  // 第 114 輪：拿掉「機殼99課」整隊的名牌（點了沒反應）；改成每個隊員都標名字、跟誰講話都能做潛艇性能優化
 });
-SQUAD.forEach((id, i) => { D.PLACES['abSq_' + id] = P(G.D.TD_SQUAD?.[id]?.n || id, sqSpots[i][0], sqSpots[i][1], 1.9, { nolabel: true }); });
+const sqName = id => (G.D.TD_SQUAD?.[id]?.n || id).replace(/^「.*?」/, '');
+SQUAD.forEach((id, i) => { D.PLACES['abSq_' + id] = P(sqName(id), sqSpots[i][0], sqSpots[i][1], 1.9, { labelH: 2.9 }); });
 
 // ── 解鎖：打倒遠古深海恐懼（舊存檔：已經拿到血月魔劍也算）─────────────────────
 NA.unlocked = () => !!(G.S.dreadDown || (G.S.swords || []).includes('bloodMoon'));
@@ -146,7 +147,8 @@ const TALK = {
   abHans: ['🔩 漢斯', ['呼……這些魚雷好重喔。', '（漢斯推了推眼鏡。）不過吊臂的軌道我已經上好油了，保證順順的。']],
 };
 function squadTalk(k) {
-  say(k.startsWith('abSq_') ? k : 'abSq_motoko', '🚓 ' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）', '潛艇的性能，99 課可以幫你調校。'], close() + (G.AD ? `<button class="btn gold" data-na="upg">🔧 ${t('潛艇性能優化')}</button>` : ''));
+  const id = k.startsWith('abSq_') ? k : 'abSq_motoko';
+  say(id, '🚓 ' + t(sqName(id.slice(5))) + '・' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）', '潛艇的性能，99 課可以幫你調校。'], close() + (G.AD ? `<button class="btn gold" data-na="upg">🔧 ${t('潛艇性能優化')}</button>` : ''));
 }
 NA.enter = id => {
   if (id === 'canalDusk') { if (NA.unlocked()) duskCanal(); return true; }

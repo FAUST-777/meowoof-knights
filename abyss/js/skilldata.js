@@ -139,7 +139,7 @@ export const spLeft = A => spTotal(A) - spUsed(A);
 export function why(A, id) {
   const s = SKILLS[id]; if (!s) return '沒有這個技能';
   if (lv(A, id) >= SKILL_MAX) return '已經滿級';
-  if (!on(A, s.tree)) return '先開啟這個體系';
+  // 第 114 輪：跟騎士一樣，體系沒開也能先加點（開啟後才生效）
   if (treePts(A, s.tree) < ROW_PTS[s.row]) return '這一排需要先在體系投入 {n} 點';
   if (spLeft(A) <= 0) return '沒有技能點';
   return '';

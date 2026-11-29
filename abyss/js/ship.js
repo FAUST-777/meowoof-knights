@@ -245,11 +245,15 @@ function wing(g,id,H={width:4.6,length:13.6,accentA:cyan,accentB:red}){
       S('delta',[[0,-2.2],[3.4,1.6],[3.0,2.2],[0,2.4]],.16,'#3a4650',radius*side*.85,-.35,L*.08);
       neon(g,side*(radius+1.7),-.25,L*.12,.05,.04,2.6,A).rotation.y=side*.75;
       for(let n=0;n<3;n++)vents(g,side*(radius+.9),-.24,L*.02+n*.7,.5,.4,3,steel,'z');
-    }else if(id==='f_ray'){ // 魟魚翼：寬大的弧形翼、翼尖往下
-      const pts=[];for(let k=0;k<=10;k++){const t=k/10;pts.push([t*3.6,-2.4+Math.sin(t*Math.PI)*.5+t*2.6]);}for(let k=10;k>=0;k--){const t=k/10;pts.push([t*3.6,2.4-t*1.9]);}
-      const w=S('ray',pts,.18,'#2f3d48',radius*side*.8,-.4,L*.05);w.rotation.z=side*-.12;
-      for(let n=0;n<4;n++)neon(g,side*(radius+.6+n*.65),-.3-n*.08,L*.05+.2+n*.15,.05,.03,1.6-n*.3,n%2?A:B).rotation.z=side*-.12;
-      tube(g,side*(radius+3.9),-.85,L*.05+.9,.0,.12,.9,dark,'z',6);
+    }else if(id==='f_ray'){ // 魟魚翼（第 114 輪：面積加大；所有裝飾都放在翼面子群組裡，跟著翼一起下垂，不再浮空）
+      const wg=new T.Group();wg.position.set(side*radius*.78,-.4,L*.05);wg.rotation.z=side*-.12;g.add(wg);
+      const SPAN=5.2,th=.2,top=th/2+.04;
+      const fr=t=>-3.3+Math.sin(t*Math.PI)*.7+t*3.5, bk=t=>3.3-t*2.7; // 前緣（弧形）／後緣
+      const pts=[];for(let k=0;k<=12;k++){const t=k/12;pts.push([t*SPAN,fr(t)]);}for(let k=12;k>=0;k--){const t=k/12;pts.push([t*SPAN,bk(t)]);}
+      draw(wg,geometry('wgray'+side,()=>flatWing(pts.map(([px,pz])=>[px*side,pz]),th)),'#2f3d48',0,0,0);
+      for(let n=0;n<4;n++){const t=.12+n*.2,x=t*SPAN,z0=fr(t)+.35,z1=bk(t)-.3;neon(wg,side*x,top,(z0+z1)/2,.06,.03,Math.max(.3,(z1-z0)*.8),n%2?A:B);}
+      for(let n=0;n<3;n++){const t=.2+n*.25;box(wg,side*t*SPAN,top,fr(t)+.25,.5,.04,.1,steel);} // 前緣護條
+      const tt=.97;tube(wg,side*tt*SPAN,-.15,(fr(tt)+bk(tt))/2+.35,.02,.1,.9,dark,'z',6); // 翼尖的尾刺，貼在翼尖下緣
     }else if(id==='f_blade'||id==='f_wraith'){ // 赤刃／幽翼：兩側往後掠的刀翼
       const wr=id==='f_wraith';
       const w=solid(g,side*(radius+1.1),.1,L*.05,wr?2.6:1.6,.12,L*.45,.15,wr?'#3a3646':'#5a5e62');w.rotation.y=side*(wr?.35:.18);

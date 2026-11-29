@@ -500,7 +500,7 @@ W.marker = function (x, z) {
 };
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
-W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || G.SC.roomAt(x,z) === 'canalTown';
+W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || ['canalTown', 'abyssShip'].includes(G.SC.roomAt(x,z)); // 第 114 輪：新鸚鵡螺號是安全區，也能騎馬
 W.travelHeading = { x:0, z:-1 };
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
