@@ -860,4 +860,52 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .mbox:has(.ab-shop), .mbox:has(.ab-skill) { width: min(560px, 100%); }
 .ab-tree { display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at 50% 30%, #23435a, #0d1e2a); border-radius: 14px; padding: 14px; border: 3px solid var(--line); }
 .ab-row { display: flex; justify-content: space-around; } .ab-node { width: 64px; height: 64px; border-radius: 14px; border: 3px dashed #6f9ea8; color: #9fd8e8; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; } .ab-node small { font-size: 10px; font-weight: 400; }
-@media (max-width: 700px) { #abyss .ab-title { display: none; } #abyss .ab-l { top: 64px; } #abyss .ab-radar { transform: scale(.78); transform-origin: top right; } #abyss .ab-ctrl .chip { display: none; } #abyss .ab-card { min-width: 0; } #abyss .ab-depth b { font-size: 22px; } }
+#abyss .ab-num.crit { color: #ff9800; font-size: 22px; } #abyss .ab-num.skill { color: #b3e5fc; font-size: 15px; } #abyss .ab-num.heal { color: #7cff6a; } #abyss .ab-num.tox { color: #9ccc65; font-size: 14px; } #abyss .ab-num.bleed { color: #ef5350; font-size: 14px; }
+/* 第 113 輪：技能列、鏡頭縮放、搖桿、無人艇血條、可摺疊的深度卡片 */
+#abyss .ab-fold { font-style: normal; margin-left: auto; font-size: 12px; opacity: .6; } #abyss .ab-card { cursor: pointer; }
+#abyss .ab-card.mini .ab-more { display: none; } #abyss .ab-card.mini .ab-fold { transform: rotate(-90deg); }
+#abyss .ab-zoom { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+#abyss .ab-zoom .ibtn { font-size: 20px; font-weight: 900; }
+.ab-bar6 { display: flex; gap: 6px; align-items: center; }
+#abyss .ab-bar6 { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); }
+.ab-sk { position: relative; width: 46px; height: 46px; border-radius: 12px; border: 3px solid var(--line); background: rgba(255, 248, 231, .94); font-size: 22px; cursor: pointer; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.25); --cd: 0%; }
+.ab-sk::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cd); background: rgba(40, 30, 20, .55); pointer-events: none; }
+.ab-sk em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; font-size: 16px; color: #fff; text-shadow: 0 1px 2px #000; z-index: 1; pointer-events: none; }
+.ab-sk small { position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 900; color: #6d5a4a; }
+.ab-sk.empty { opacity: .45; } .ab-sk.auto { width: 38px; height: 38px; font-size: 18px; opacity: .55; } .ab-sk.auto.on { opacity: 1; background: #fff3c4; }
+#abyss .ab-drones { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; align-items: center; } #abyss .ab-drones:empty { display: none; }
+#abyss .ab-drones i { width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--c) var(--w), #d9c7aa var(--w)); border: 1px solid var(--line); }
+#abyss .ab-drones span { font-size: 12px; font-weight: 900; }
+#abyss .ab-joy { display: none; position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 248, 231, .14); border: 2px solid rgba(255, 248, 231, .28); touch-action: none; }
+#abyss .ab-joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255, 248, 231, .3); border: 2px solid rgba(74, 50, 38, .3); pointer-events: none; }
+.ab-mount { background: var(--mc) !important; color: #fff !important; border-color: var(--line) !important; opacity: .7; } .ab-mount.on { opacity: 1; outline: 3px solid var(--gold); }
+.ab-at { display: inline-block; align-self: flex-start; background: var(--mc); color: #fff !important; border-radius: 6px; padding: 0 5px; font-weight: 700; }
+/* 手機（或觸控）：左下搖桿、右下短血條、不要停船鈕、按鈕跟聲納分開、技能列放右下 */
+#abyss.touch .ab-joy { display: block; }
+#abyss.touch .ab-ctrl { display: none; }
+#abyss.touch .ab-hull { left: auto; right: max(8px, env(safe-area-inset-right)); width: 150px; padding: 4px 8px; font-size: 12px; }
+#abyss.touch .ab-hull .ab-hl { display: none; }
+#abyss.touch .ab-bar6:not(.in) { left: auto; right: max(8px, env(safe-area-inset-right)); transform: none; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 62px); display: grid; grid-template-columns: repeat(2, 42px); gap: 5px; }
+#abyss.touch .ab-sk { width: 42px; height: 42px; font-size: 19px; }
+#abyss.touch .ab-zoom { right: auto; left: max(8px, env(safe-area-inset-left)); top: 46%; }
+#abyss.touch .ab-zoom .ibtn { width: 38px; height: 38px; opacity: .8; }
+#abyss.touch .ab-r { gap: 5px; } #abyss.touch .ab-r .ibtn { width: 38px; height: 38px; } #abyss.touch #abExit { padding: 4px 8px; font-size: 12px; }
+#abyss.touch .ab-radar { top: calc(max(10px, env(safe-area-inset-top)) + 50px); transform: scale(.7); transform-origin: top right; }
+@media (max-width: 700px) { #abyss .ab-title { display: none; } #abyss .ab-l { top: 64px; } #abyss .ab-card { min-width: 0; padding: 4px 10px; } #abyss .ab-depth b { font-size: 22px; } #abyss .ab-sub { font-size: 12px; } }
+/* 鸚鵡螺技能（5 體系）、99 課優化、起始深度、下潛紀錄 */
+.mbox:has(.ab-upg), .mbox:has(.ab-log), .mbox:has(.ab-start) { width: min(560px, 100%); } .mbox:has(.ab-skill) { width: min(640px, 100%); }
+.ab-sp { background: #fff8e1; border: 2px solid #e0c9a6; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; } .ab-buysp { display: inline-flex; gap: 4px; flex-wrap: wrap; margin-left: 4px; }
+.ab-th { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin: 8px 0 4px; } .ab-th > span:last-child { display: flex; gap: 4px; }
+.ab-tree2 { display: flex; flex-direction: column; gap: 8px; background: radial-gradient(circle at 50% 30%, #23435a, #0d1e2a); border-radius: 14px; padding: 10px; border: 3px solid var(--line); max-height: 38vh; overflow-y: auto; }
+.ab-row2 { display: flex; justify-content: center; gap: 8px; position: relative; padding-top: 12px; } .ab-row2 em { position: absolute; left: 4px; top: -2px; font-size: 10px; color: #9fd8e8; font-style: normal; }
+.ab-node2 { width: 118px; min-height: 66px; border-radius: 12px; border: 3px solid #6f9ea8; background: rgba(255,255,255,.08); color: #d6f2fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 3px; }
+.ab-node2 span { font-size: 22px; } .ab-node2 b { font-size: 12px; } .ab-node2 small { font-size: 10px; opacity: .8; }
+.ab-node2.have { border-color: #ffd54f; background: rgba(255, 213, 79, .16); } .ab-node2.sel { outline: 3px solid #fff; } .ab-node2.lock { opacity: .45; } .ab-node2.ult { width: 150px; border-color: #ff8a65; }
+.ab-detail { background: #fff; border: 2px solid #e0c9a6; border-radius: 12px; padding: 8px 10px; margin-top: 8px; } .ab-detail p { margin: 4px 0; font-size: 13px; }
+.ab-bar6.in { justify-content: center; margin: 4px 0; }
+.ab-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; background: #fff; border: 2px solid #e0c9a6; border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+.ab-stats > div { display: flex; justify-content: space-between; gap: 6px; } .ab-stats b { color: #0d6e8a; }
+.ab-ulist { display: flex; flex-direction: column; gap: 5px; max-height: 40vh; overflow-y: auto; }
+.ab-u { display: flex; align-items: center; gap: 8px; background: #fff; border: 2px solid #e0c9a6; border-radius: 10px; padding: 4px 8px; } .ab-u > span { font-size: 22px; } .ab-u > div { flex: 1; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; } .ab-u small { font-size: 12px; color: #6d5a4a; }
+.ab-sd { font-size: 18px; text-align: center; margin: 8px 0; } .ab-sd b { color: #0d6e8a; font-size: 24px; } .ab-start input[type=range] { width: 100%; }
+.ab-logt { max-height: 50vh; overflow: auto; } .ab-logt table { width: 100%; border-collapse: collapse; font-size: 12px; } .ab-logt th, .ab-logt td { border-bottom: 1px solid #e0c9a6; padding: 3px 4px; text-align: left; white-space: nowrap; }

@@ -10,6 +10,7 @@ export const sample = {
   bow:['w_blunt','w_spike','w_drill','w_reef','w_field','w_mutant','w_icebreak','w_shield','w_athena','w_core'],
   bridge:['b_cab','b_tac','b_cat','b_chip','b_ai','b_octo','b_stalker','b_stalker2','b_stalker3'],
   cargo:['c_small','c_std','c_cold','c_kitchen','c_mega','c_worm','c_xeno','c_anchor','c_shuttle','c_earth'],
+  wing:['f_basic','f_fore','f_armor','f_delta','f_ray','f_blade','f_bastion','f_turbo','f_wraith'],
   engine:['e_ion','e_twin','e_sail','e_super','e_fusion','e_bone','e_tri','e_twin2','e_plasma'],
   main:['m_rail','m_gold','m_beam','m_cat','m_neon','m_rail2','m_v','m_plasma','m_steam','m_snipe'],
   gun:['g_pulse','g_laser','g_mini','g_cat','g_fab','g_hose','g_storm','g_huang','g_scrap','g_rail','g_twin','g_ghost'],
@@ -170,10 +171,6 @@ function hull(g,id){
     for(let n=0;n<5;n++)tube(g,edge*.86,-.75,-length*.26+n*length*.13,.36,.36,.12,dark,'z',8);
     pipe(g,[[edge*.97,.28,-length*.36],[edge*1.0,.22,-length*.1],[edge*1.0,.22,length*.15],[edge*.93,.3,length*.36]],.055,H.judge?red:warm,5);
     pipe(g,[[edge*.95,.0,-length*.3],[edge*.99,-.08,0],[edge*.93,.02,length*.33]],.04,'#4a535c',4);
-    const fin=solid(g,side*(radius+0.47),-0.52,length*0.325,1.86,0.22,2.86,0.21,'#33424a');fin.rotation.y=side*0.48;
-    neon(g,side*(radius+0.95),-0.44,length*0.36,.3,.05,.6,side<0?accentB:accentA);
-    const forePlane=solid(g,side*(radius*0.8),-0.65,-length*0.31,1.92,0.18,1.30,0.47,'#33424a');forePlane.rotation.y=side*-0.29;
-    box(g,side*(radius*.8+.55),-0.62,-length*.31,.5,.03,.08,side<0?accentB:accentA,true);
   }
   const secAt=z=>{for(let k=1;k<profile.length;k++){const [a0,s0]=profile[k-1],[a1,s1]=profile[k];if(z>=a0&&z<=a1)return s0+(s1-s0)*(z-a0)/(a1-a0);}return .4;};
   let seed=7+i*13;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
@@ -224,14 +221,60 @@ function hull(g,id){
   if(H.judge){ // 審判者：纏繞全身的紅色粗管線
     for(const side of [-1,1]){pipe(g,[[side*radius*.8,.9,-length*.4],[side*radius*1.05,.3,-length*.2],[side*radius*.95,.9,0],[side*radius*1.05,.2,length*.2],[side*radius*.8,.8,length*.38]],.11,'#8a2a3a',6);}
   }
-  if(H.blade||H.wraith){ // 赤刃／幽翼：兩側往後掠的刀翼
-    for(const side of [-1,1]){
-      const wing=solid(g,side*(radius+1.1),.1,length*.05,H.wraith?2.6:1.6,.12,length*.45,.15,H.wraith?'#3a3646':'#5a5e62');wing.rotation.y=side*(H.wraith?.35:.18);
-      neon(g,side*(radius+1.5),.18,length*.05,.04,.04,length*.32,H.wraith?magenta:red).rotation.y=side*(H.wraith?.35:.18);
+  if(H.rust)for(let n=0;n<8;n++)box(g,(n%2?1:-1)*radius*.7,.6+n%3*.15,-length*.35+n*length*.09,.3,.02,.3,'#6a3a2a');
+  return {width,length,accentA,accentB};
+}
+// ── 側翼（9 款，第 113 輪從船體獨立出來）：影響防禦和航速 ─────────────────────
+function flatWing(pts,th){ // 平面翼：XZ 平面上的多邊形，往上擠出厚度 th
+  const s=new T.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));s.closePath();
+  const e=new T.ExtrudeGeometry(s,{depth:th,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1});e.rotateX(-Math.PI/2);e.translate(0,-th/2,0);return e;
+}
+function wing(g,id,H={width:4.6,length:13.6,accentA:cyan,accentB:red}){
+  const radius=H.width/2, L=H.length, A=H.accentA, B=H.accentB;
+  for(const side of [-1,1]){
+    const S=(key,pts,th,c,x,y,z)=>{const m=draw(g,geometry('wg'+key+side,()=>{const e=flatWing(pts.map(([px,pz])=>[px*side,pz]),th);return e;}),c,x,y,z);return m;};
+    if(id==='f_basic'||id==='f_fore'||id==='f_armor'){ // 尾鰭＋前潛舵（原本船身上的那組）
+      const big=id==='f_fore'?1.25:1, thick=id==='f_armor'?.38:.22;
+      const fin=solid(g,side*(radius+0.47),-0.52,L*0.325,1.86,thick,2.86,0.21,id==='f_armor'?'#4a5058':'#33424a');fin.rotation.y=side*0.48;
+      neon(g,side*(radius+0.95),-0.44,L*0.36,.3,.05,.6,side<0?B:A);
+      const fp=solid(g,side*(radius*0.8+(big-1)*.6),-0.65,-L*0.31,1.92*big,thick*.8,1.30*big,0.47,id==='f_armor'?'#4a5058':'#33424a');fp.rotation.y=side*-0.29;
+      box(g,side*(radius*.8+.55*big),-0.62,-L*.31,.5,.03,.08,side<0?B:A,true);
+      if(id==='f_fore'){const c=solid(g,side*(radius+.2),-.2,-L*.18,1.2,.16,.9,.4,'#33424a');c.rotation.y=side*-.2;neon(g,side*(radius+.6),-.12,-L*.18,.5,.03,.05,A);}
+      if(id==='f_armor')for(const z of [L*.3,-L*.31]){const p=chamfer(g,side*(radius+.9),-.32+(z<0?-.12:0),z,.9,.12,.9,'#5a5e64',.3);p.rotation.y=side*(z<0?-.29:.48);box(g,side*(radius+1.35),-.3+(z<0?-.12:0),z,.04,.14,.8,hazard()).userData.keep=true;for(const dz of [-.3,.3])box(g,side*(radius+.9),-.22+(z<0?-.12:0),z+dz,.06,.04,.06,bolt);}
+    }else if(id==='f_delta'){ // 三角掠翼：一大片往後掠的三角翼
+      S('delta',[[0,-2.2],[3.4,1.6],[3.0,2.2],[0,2.4]],.16,'#3a4650',radius*side*.85,-.35,L*.08);
+      neon(g,side*(radius+1.7),-.25,L*.12,.05,.04,2.6,A).rotation.y=side*.75;
+      for(let n=0;n<3;n++)vents(g,side*(radius+.9),-.24,L*.02+n*.7,.5,.4,3,steel,'z');
+    }else if(id==='f_ray'){ // 魟魚翼：寬大的弧形翼、翼尖往下
+      const pts=[];for(let k=0;k<=10;k++){const t=k/10;pts.push([t*3.6,-2.4+Math.sin(t*Math.PI)*.5+t*2.6]);}for(let k=10;k>=0;k--){const t=k/10;pts.push([t*3.6,2.4-t*1.9]);}
+      const w=S('ray',pts,.18,'#2f3d48',radius*side*.8,-.4,L*.05);w.rotation.z=side*-.12;
+      for(let n=0;n<4;n++)neon(g,side*(radius+.6+n*.65),-.3-n*.08,L*.05+.2+n*.15,.05,.03,1.6-n*.3,n%2?A:B).rotation.z=side*-.12;
+      tube(g,side*(radius+3.9),-.85,L*.05+.9,.0,.12,.9,dark,'z',6);
+    }else if(id==='f_blade'||id==='f_wraith'){ // 赤刃／幽翼：兩側往後掠的刀翼
+      const wr=id==='f_wraith';
+      const w=solid(g,side*(radius+1.1),.1,L*.05,wr?2.6:1.6,.12,L*.45,.15,wr?'#3a3646':'#5a5e62');w.rotation.y=side*(wr?.35:.18);
+      neon(g,side*(radius+1.5),.18,L*.05,.04,.04,L*.32,wr?magenta:red).rotation.y=side*(wr?.35:.18);
+      const w2=solid(g,side*(radius+.7),-.6,L*.2,wr?1.8:1.2,.1,L*.25,.2,wr?'#2c2a36':'#4a4e52');w2.rotation.y=side*.4;
+      if(wr)for(let n=0;n<3;n++){const f=solid(g,side*(radius+2.2+n*.3),.15,L*.14+n*.4,.5,.06,1.4,.1,'#3a3646');f.rotation.y=side*.6;}
+      else for(let n=0;n<4;n++)box(g,side*(radius+.9+n*.2),.2,L*-.05+n*.5,.06,.04,.3,bolt);
+    }else if(id==='f_bastion'){ // 堡壘盾翼：兩側直立的厚盾板
+      const p=chamfer(g,side*(radius+.55),.0,0,.3,2.0,L*.55,'#5a5e64',.25);p.rotation.y=side*.04;
+      chamfer(g,side*(radius+.72),.0,0,.06,1.6,L*.45,'#6a7078',.3);
+      for(let n=0;n<5;n++){neon(g,side*(radius+.76),.6,-L*.2+n*L*.1,.03,.06,.4,red);for(const y of [-.7,.7])box(g,side*(radius+.74),y,-L*.2+n*L*.1,.06,.06,.06,bolt);}
+      box(g,side*(radius+.74),-.85,0,.04,.15,L*.5,hazard()).userData.keep=true;
+      for(const z of [-L*.2,L*.2])tube(g,side*(radius+.25),.0,z,.12,.12,.5,dark,'x',6);
+    }else if(id==='f_turbo'){ // 渦輪翼：短翼＋渦輪推進莢
+      S('stub',[[0,-1.0],[2.0,-.6],[2.0,.7],[0,1.1]],.18,'#3a4650',radius*side*.85,-.4,L*.15);
+      const x=side*(radius+1.9),z=L*.15;
+      tube(g,x,-.4,z,.55,.5,2.2,'#2b3036','z',12);
+      for(const dz of [-1.0,-.2,.6])tube(g,x,-.4,z+dz,.6,.6,.08,dark,'z',12);
+      torus(g,x,-.4,z-1.12,.5,.06,steel).rotation.y=0;
+      const fan=draw(g,geometry('fan',()=>new T.CylinderGeometry(.42,.42,.05,8)),steel,x,-.4,z-1.05);fan.rotation.x=Math.PI/2;
+      tube(g,x,-.4,z-1.1,.0,.14,.3,dark,'z',8);
+      const glow=tube(g,x,-.4,z+1.12,.38,.38,.05,A,'z',10,true);glow.userData.paintRole='glow';
+      neon(g,x,.12,z,.06,.04,1.6,B);
     }
   }
-  if(H.rust)for(let n=0;n<8;n++)box(g,(n%2?1:-1)*radius*.7,.6+n%3*.15,-length*.35+n*length*.09,.3,.02,.3,'#6a3a2a');
-  return {width,length};
 }
 // ── 船頭（10 款）：前三款是機械衝角，後面幾款是星際快遞的雕像船首 ──────────────
 const stone='#8d8a84', stoneD='#5e5b57', bone='#d8d2c0';
@@ -273,15 +316,23 @@ function bow(g,id){
     const pts=[];for(let a=0;a<=28;a++){const t=a/28,r=.78-.62*t;pts.push([Math.cos(t*Math.PI*7)*r,.15+Math.sin(t*Math.PI*7)*r,-.2-t*1.55]);}
     pipe(g,pts,.035,'#9aa1a8',0);
     for(const s of [-1,1])tube(g,s*.85,.15,.1,.12,.12,.5,dark,'z',8);
-  }else if(id==='w_icebreak'){ // 骷髏船首：頭蓋骨、紅色眼窩、牙齒
-    chevron(g);
-    const sk=draw(g,geometry('skull',()=>new T.IcosahedronGeometry(.75,1)),bone,0,.25,-.55);sk.scale.set(1,.95,1.1);
-    chamfer(g,0,-.3,-.75,.9,.35,.7,bone,.3);
-    for(const s of [-1,1]){draw(g,geometry('eye',()=>new T.SphereGeometry(.17,8,6)),black,s*.28,.32,-1.12);draw(g,geometry('eyeG',()=>new T.SphereGeometry(.08,6,4)),red,s*.28,.32,-1.2,true);}
-    tube(g,0,.05,-1.25,.0,.1,.18,black,'z',4);
-    for(let n=0;n<6;n++)box(g,-.3+n*.12,-.32,-1.12,.08,.16,.08,'#efe9d8');
-    for(const s of [-1,1])draw(g,geometry('crack',()=>new T.BoxGeometry(.03,.4,.03)),black,s*.15,.7,-.95).rotation.z=s*.5;
-  }else if(id==='w_mutant'){ // 龍頭船首：長吻、角、紅色喉嚨
+  }else if(id==='w_icebreak'){ // 白色龍頭骨：長吻、眼窩、往後掠的雙角、上下顎的尖牙
+    chevron(g);const W='#ece7da',W2='#d6cfbd',hole='#1a1512';
+    const cr=draw(g,geometry('dskull',()=>new T.IcosahedronGeometry(.62,1)),W,0,.32,-.45);cr.scale.set(1,.85,1.15);
+    const sn=solid(g,0,.18,-1.35,.62,.42,1.3,.45,W);
+    solid(g,0,.36,-1.0,.5,.12,.9,.5,W2);
+    for(const s2 of [-1,1]){
+      draw(g,geometry('dsock',()=>new T.SphereGeometry(.2,8,6)),hole,s2*.34,.42,-.82).scale.set(1,.8,1.2);
+      draw(g,geometry('dglow',()=>new T.SphereGeometry(.06,6,4)),red,s2*.36,.42,-.9,true);
+      const brow=solid(g,s2*.34,.6,-.82,.34,.1,.5,.5,W2);brow.rotation.z=s2*.25;
+      for(let n=0;n<3;n++){const h=tube(g,s2*(.35+n*.03),.75+n*.05,-.25+n*.42,.0,.13-n*.025,1.1-n*.2,n?W2:W,'z',6);h.rotation.x=Math.PI/2-.35-n*.1;h.rotation.z=s2*.25;h.rotation.order='YXZ';}
+      draw(g,geometry('dnos',()=>new T.SphereGeometry(.06,6,4)),hole,s2*.12,.32,-1.98);
+      for(let n=0;n<5;n++){tube(g,s2*.26,.0,-1.85+n*.2,.0,.045,.2,'#fffaf0','y',4).rotation.x=Math.PI;tube(g,s2*.24,-.3,-1.75+n*.2,.0,.04,.18,'#fffaf0','y',4);}
+      const cheek=solid(g,s2*.45,.1,-.45,.2,.32,.7,.6,W2);cheek.rotation.y=s2*.15;
+    }
+    const jaw=solid(g,0,-.38,-1.2,.55,.16,1.35,.5,W2);jaw.rotation.x=-.12;
+    for(let n=0;n<4;n++)box(g,0,.48,-.2+n*.28,.08,.1,.12,W2);
+    }else if(id==='w_mutant'){ // 龍頭船首：長吻、角、紅色喉嚨
     chevron(g);
     const head=solid(g,0,.15,-.7,.95,.75,1.3,.55,'#4a4c50');
     const snout=solid(g,0,.05,-1.5,.6,.45,.9,.3,'#55585c');
@@ -292,51 +343,96 @@ function bow(g,id){
       for(let n=0;n<3;n++){const h=tube(g,s*(.3+n*.08),.6+n*.05,-.4+n*.3,.0,.1,.7-n*.15,bone,'y',5);h.rotation.x=-.9;h.rotation.z=-s*.4;}
       for(let n=0;n<4;n++)tube(g,s*.24,-.08,-1.15-n*.18,.0,.04,.16,'#efe9d8','y',4).rotation.x=Math.PI;
     }
-  }else if(id==='w_reef'){ // 鷹頭船首：彎喙、羽毛、青色眼睛
-    chevron(g);
-    const head=draw(g,geometry('eagle',()=>new T.IcosahedronGeometry(.6,1)),stone,0,.25,-.6);head.scale.set(.9,.9,1.2);
-    const beak=tube(g,0,.15,-1.25,.0,.2,.6,'#c8a868','z',6);beak.rotation.x=Math.PI/2+.4;
-    tube(g,0,0,-1.3,.0,.1,.25,'#a88848','z',5).rotation.x=Math.PI/2+1.2;
-    for(const s of [-1,1]){draw(g,geometry('reye',()=>new T.SphereGeometry(.08,6,4)),cyan,s*.3,.38,-.95,true);for(let n=0;n<5;n++){const f=solid(g,s*(.35+n*.05),.3+n*.08,-.2+n*.12,.12,.08,.7,.2,n%2?stone:stoneD);f.rotation.y=s*(.5+n*.08);f.rotation.x=-.3;}}
-  }else if(id==='w_field'){ // 女神胸像：頭、桂冠、兩片翅膀
-    chevron(g);
-    draw(g,geometry('head',()=>new T.SphereGeometry(.42,10,8)),stone,0,.5,-.95);
-    solid(g,0,.0,-.8,.7,.6,.6,.6,stone);
-    torus(g,0,.72,-.95,.38,.05,'#c8a868').rotation.x=Math.PI/2;
-    for(let n=0;n<6;n++){const a=n/6*Math.PI*2;draw(g,geometry('leaf',()=>new T.OctahedronGeometry(.07,0)),'#d8b878',Math.cos(a)*.38,.72,-.95+Math.sin(a)*.38);}
-    for(const s of [-1,1])for(let n=0;n<4;n++){const f=solid(g,s*(.45+n*.18),.35+n*.12,-.35+n*.1,.16,.06,1.1-n*.15,.3,n%2?stone:stoneD);f.rotation.y=s*(.9+n*.1);f.rotation.z=s*.4;}
-  }else if(id==='w_athena'){ // 雅典娜：有翅膀的女神像、往前伸的劍
+  }else if(id==='w_reef'){ // 環保鹿頭船首：白骨鹿頭、細長鼻樑、開岔的鹿角
+    chevron(g);const W='#ece7da',W2='#d8d0bc',hole='#1a1512';
+    const cr=draw(g,geometry('deerc',()=>new T.IcosahedronGeometry(.5,1)),W,0,.42,-.45);cr.scale.set(.95,.85,1.05);
+    const sn=solid(g,0,.16,-1.2,.42,.34,1.15,.4,W);sn.rotation.x=-.18;
+    for(const s2 of [-1,1]){
+      draw(g,geometry('deye',()=>new T.SphereGeometry(.15,8,6)),hole,s2*.32,.45,-.62).scale.set(.8,1,1.1);
+      draw(g,geometry('dnos2',()=>new T.SphereGeometry(.05,6,4)),hole,s2*.08,.06,-1.74);
+      // 鹿角：主幹往上往後，三根分岔
+      const base=[s2*.25,.82,-.42], pts=[base,[s2*.55,1.35,-.3],[s2*.85,1.85,.0],[s2*1.0,2.3,.35]];
+      pipe(g,pts,.07,W2,0);
+      for(const [k,len,dir] of [[1,.55,-1],[2,.5,1],[2,.45,-1]]){const p=pts[k];pipe(g,[p,[p[0]+s2*(dir>0?.35:.05),p[1]+len*.7,p[2]+dir*-.3],[p[0]+s2*(dir>0?.5:0),p[1]+len,p[2]+dir*-.35]],.045,W2,0);}
+      torus(g,s2*.27,.86,-.42,.1,.04,W2).rotation.x=Math.PI/2;
+    }
+    for(let n=0;n<3;n++)box(g,0,.32-n*.06,-1.6+n*.1,.2-n*.04,.05,.05,W2);
+    }else if(id==='w_field'){ // 三角龍船首：白頭骨、大頸盾、兩支長眉角＋鼻角、鸚鵡嘴
+    chevron(g);const W='#ece7da',W2='#d8d0bc',hole='#1a1512';
+    const frill=draw(g,geometry('frill',()=>new T.CylinderGeometry(1.15,1.15,.12,18,1,false,-Math.PI*.75,Math.PI*1.5)),W2,0,.7,-.15);frill.rotation.x=Math.PI/2-.55;
+    for(let n=0;n<11;n++){const a=-Math.PI*.7+n/10*Math.PI*1.4;const sp=tube(g,Math.sin(a)*1.18,.7+Math.cos(a)*1.18*Math.cos(.55),-.15+Math.cos(a)*1.18*Math.sin(.55)*.6,.0,.09,.24,W,'y',5);sp.rotation.z=-a;}
+    for(const s2 of [-1,1]){draw(g,geometry('fhole',()=>new T.SphereGeometry(.2,8,6)),hole,s2*.5,.95,-.06).scale.set(1,1,.3);}
+    const head=draw(g,geometry('trih',()=>new T.IcosahedronGeometry(.55,1)),W,0,.35,-.7);head.scale.set(.95,.9,1.25);
+    const sn=solid(g,0,.12,-1.35,.5,.5,.9,.45,W);
+    const beak=tube(g,0,-.05,-1.85,.0,.2,.42,W2,'z',6);beak.rotation.x=-Math.PI/2-.5;
+    const nh=tube(g,0,.48,-1.45,.0,.1,.45,'#fffaf0','y',6);nh.rotation.x=-.35;
+    for(const s2 of [-1,1]){
+      draw(g,geometry('tsock',()=>new T.SphereGeometry(.13,8,6)),hole,s2*.33,.55,-.95);
+      const horn=tube(g,s2*.3,.95,-1.25,.0,.12,1.5,'#fffaf0','y',7);horn.rotation.x=-1.05;horn.rotation.z=-s2*.12;
+      const ch=tube(g,s2*.52,-.05,-.75,.0,.08,.35,W2,'y',5);ch.rotation.z=s2*2.4;
+    }
+    }else if(id==='w_athena'){ // 雅典娜：有翅膀的女神像、往前伸的劍
     chevron(g);
     solid(g,0,.1,-.6,.45,.9,.4,.6,'#c9c6c0');draw(g,geometry('ahead',()=>new T.SphereGeometry(.18,8,6)),'#d6d3cd',0,.7,-.65);
     for(const s of [-1,1])for(let n=0;n<4;n++){const f=solid(g,s*(.3+n*.2),.5+n*.15,-.3+n*.08,.14,.05,1.0-n*.1,.25,'#d6d3cd');f.rotation.y=s*(1.1+n*.1);f.rotation.z=s*.6;}
     const arm=tube(g,.15,.55,-1.0,.04,.05,.6,'#c9c6c0','z',5);
     tube(g,.15,.55,-1.75,.0,.04,1.0,'#dfe6ee','z',4);box(g,.15,.55,-1.28,.22,.04,.04,brass);
     neon(g,0,-.1,-.45,.3,.04,.04,red);
-  }else if(id==='w_shield'){ // 紋章盾：紅底、交叉雙劍、金屬框
+  }else if(id==='w_shield'){ // 風箏盾：上圓下尖的長盾、紅底、交叉雙劍、金屬框
     chevron(g);
-    const sh=chamfer(g,0,.2,-.85,1.35,1.55,.16,'#8a1f22',.35);
-    chamfer(g,0,.2,-.78,1.5,1.7,.08,'#6d7680',.35);
-    for(const s of [-1,1]){const sw=box(g,0,.2,-.95,.08,1.3,.04,'#dfe6ee');sw.rotation.z=s*.6;box(g,s*.38,-.28,-.95,.25,.06,.05,brass).rotation.z=s*.6;}
-    for(const [x,y] of [[-.55,.85],[.55,.85],[-.55,-.4],[.55,-.4],[0,1.0]])box(g,x,y,-.95,.08,.08,.04,bolt);
+    const kite=(w,h)=>{const sh=new T.Shape();sh.moveTo(0,-h);sh.quadraticCurveTo(w*.95,-h*.25,w,h*.45);sh.quadraticCurveTo(w,h*.95,0,h);sh.quadraticCurveTo(-w,h*.95,-w,h*.45);sh.quadraticCurveTo(-w*.95,-h*.25,0,-h);return sh;};
+    const geo=(key,w,h,d)=>geometry(key,()=>{const e=new T.ExtrudeGeometry(kite(w,h),{depth:d,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1,curveSegments:10});e.center();return e;});
+    draw(g,geo('kiteR',.78,1.12,.1),'#6d7680',0,.25,-.78);
+    draw(g,geo('kiteF',.66,1.0,.08),'#8a1f22',0,.25,-.86);
+    box(g,0,.25,-.92,.08,1.6,.03,'#c9a24e');box(g,0,.62,-.92,1.1,.08,.03,'#c9a24e');
+    for(const s2 of [-1,1]){const sw=box(g,0,.15,-.95,.07,1.25,.03,'#dfe6ee');sw.rotation.z=s2*.55;box(g,s2*.36,-.3,-.96,.24,.06,.04,brass).rotation.z=s2*.55;}
+    for(const [x,y] of [[-.55,.85],[.55,.85],[-.5,.1],[.5,.1],[0,1.2],[0,-.75]])box(g,x,y,-.9,.08,.08,.05,bolt);
   }
 }
 // ── 駕駛台（9 款）────────────────────────────────────────────────────
-function stalker(g,v){ // 潛行者：上窄下寬的梯形塔、鉚釘鐵板、紅色斜縫、頂上天線鰭
-  const w=v===2?1.9:1.6, d=v===2?1.7:1.5, tint=v===1?cyan:red;
-  solid(g,0,.45,.05,w,.95,d,.62,'#2e3238');
-  for(const s of [-1,1]){
-    const side=solid(g,s*w*.36,.45,.05,.14,.92,d*.92,.6,'#3a3f46');side.rotation.z=s*.22;
-    for(let n=0;n<3;n++){const sl=box(g,s*w*.43-s*n*.03,.38+n*.17,-.05-n*.08,.03,.06,.5,tint,true);sl.rotation.z=s*.22;sl.rotation.x=.35;sl.userData.paintRole='glass';}
-    for(let n=0;n<4;n++)box(g,s*w*.44,.12+n*.22,.5,.04,.04,.04,bolt);
+function sail(w,H,d,lean,taper){ // 潛艇指揮塔的側面輪廓（前緣往後斜、後緣收尾），沿 x 擠出寬度
+  const sh=new T.Shape();
+  sh.moveTo(-d/2,0);sh.quadraticCurveTo(-d/2+lean*.15,H*.55,-d/2+lean,H);sh.lineTo(-d/2+lean+d*taper,H);sh.quadraticCurveTo(d/2+.05,H*.5,d/2+.35,0);sh.closePath();
+  const e=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:2,curveSegments:8});
+  e.rotateY(-Math.PI/2);e.translate(w/2,0,0);return e;
+}
+function stalker(g,v){ // 潛行者：高聳的潛艇指揮塔（Conning Tower）、往後掠的天線鰭；夜梟＝紅色單眼、鐵壁＝三角形三顆單眼
+  const w=v===2?1.25:1.05, H=v===2?2.25:2.45, d=v===2?2.3:2.1, body=v===2?'#33373e':'#2e3238', tint=red;
+  chamfer(g,0,.12,.1,w+.5,.3,d+.6,'#22262c',.3);
+  const LEAN=1.1,TAPER=.3;
+  const tw=draw(g,geometry('sail'+v,()=>sail(w,H,d,LEAN,TAPER)),body,0,.2,.1);
+  const top=-d/2+LEAN, topLen=d*TAPER; // 頂端（前後範圍）
+  plate(g,0,.2+H+.02,.1+top+topLen/2,w*.8,.06,topLen*.9,'#3a3f46','#4a5058');
+  for(let n=1;n<5;n++){const f=n/5,y=.2+f*H,fr=-d/2+LEAN*f,bk=d/2+.35-(d/2+.35-(top+topLen))*f;for(const s2 of [-1,1])box(g,s2*(w/2+.09),y,.1+(fr+bk)/2,.03,.03,(bk-fr)*.92,black);}
+  for(const s2 of [-1,1]){
+    for(let n=0;n<5;n++)for(let k=0;k<2;k++)box(g,s2*(w/2+.1),.45+n*.4,-.55+k*.9+n*.13,.05,.05,.05,bolt);
+    const pl=solid(g,s2*(w/2+.55),.2+H*.55,.1-.15,1.0,.08,.7,.45,'#3a3f46');pl.rotation.y=s2*.08; // 指揮塔側舵
+    neon(g,s2*(w/2+.95),.2+H*.55+.05,-.1,.25,.03,.05,tint);
+    if(v===0)for(let n=0;n<3;n++){const sl=box(g,s2*(w/2+.1),.55+n*.3,-.35+n*.12,.03,.07,.55,tint,true);sl.rotation.x=.35;sl.userData.paintRole='glass';}
   }
-  plate(g,0,.94,.05,w*.55,.06,d*.55,'#3a3f46','#4a5058');
-  for(const z of [-.5,0,.5])box(g,0,.45,z,w*.98,.03,.03,black);
-  const fin=solid(g,.12,1.5,.1,.12,1.1,.32,.4,'#3a3f46');fin.rotation.z=-.15;
-  tube(g,-.3,1.12,.2,.05,.06,.35,dark,'y',6);box(g,-.3,1.32,.2,.16,.1,.1,dark);
-  box(g,.12,2.06,.1,.05,.05,.05,red,true);
-  if(v===1){for(const s of [-1,1]){const f=solid(g,s*.35,1.35,.25,.08,.7,.25,.4,'#3a3f46');f.rotation.z=s*.25;}neon(g,0,.75,-.72,w*.6,.05,.03,cyan);}
-  if(v===2){chamfer(g,0,.6,-.78,w*.8,.3,.12,'#22262c',.3);for(let n=0;n<4;n++)box(g,-.45+n*.3,.62,-.85,.2,.05,.02,red,true);for(const s of [-1,1])tube(g,s*.75,.95,-.2,.06,.08,.5,dark,'z',6);}
-  for(const s of [-1,1])pipe(g,[[s*w*.42,.05,.55],[s*w*.5,.4,.65],[s*w*.4,.8,.55]],.03,warm,1);
+  // 頂部：往後傾斜的潛望鏡、天線、一片往後掠的天線鰭
+  const ty=.2+H, tz=.1+top;
+  for(const [x,z,h,r] of [[-.22,.25,1.0,.06],[.2,.45,.8,.05],[0,.8,1.25,.035]]){const m=tube(g,x,ty+h/2*Math.cos(.45),tz+z+h/2*Math.sin(.45),r,r*1.2,h,dark,'y',6);m.rotation.x=.45;box(g,x,ty+h*Math.cos(.45),tz+z+h*Math.sin(.45),.09,.09,.09,red,true);}
+  const fin=draw(g,geometry('afin',()=>sail(.08,1.0,1.1,.85,.12)),'#3a3f46',0,ty,tz+.6);
+  neon(g,0,ty+.08,tz-.05,w*.6,.04,.05,tint);
+  // 前面的窗或單眼
+  const fy=.2+H*.62, fz=.1-d/2+LEAN*.62*.75+.05;
+  if(v===0){for(let n=0;n<3;n++){const gw=box(g,-.3+n*.3,fy,fz-.05,.2,.12,.05,tint,true);gw.rotation.y=0;gw.userData.paintRole='glass';}}
+  if(v===1){ // 夜梟：橫向觀測縫＋會左右掃視的紅色單眼
+    const sx=chamfer(g,0,fy,fz-.02,w*.95,.3,.2,black,.4);sx.rotation.x=-.25;
+    box(g,0,fy+.19,fz,w*1.0,.06,.24,'#3a3f46');box(g,0,fy-.19,fz+.02,w*1.0,.06,.24,'#3a3f46');
+    const eye=draw(g,geometry('mono',()=>new T.SphereGeometry(.12,12,8)),red,0,fy,fz-.1,true);eye.userData.keep=true;eye.userData.eye={x:0,amp:w*.32};
+    const halo=draw(g,geometry('monoH',()=>new T.SphereGeometry(.2,10,6)),new T.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.35,depthWrite:false}),0,fy,fz-.1);halo.userData.keep=true;halo.userData.eye={x:0,amp:w*.32};
+  }
+  if(v===2){ // 鐵壁：三顆單眼排成三角形
+    chamfer(g,0,fy-.05,fz,w*.9,.85,.2,black,.3);
+    for(const [x,y] of [[0,.22],[-.26,-.2],[.26,-.2]]){
+      tube(g,x,fy+y-.05,fz-.12,.15,.15,.06,'#4a5058','z',12);
+      draw(g,geometry('tri3',()=>new T.SphereGeometry(.1,10,8)),red,x,fy+y-.05,fz-.16,true).userData.keep=true;
+    }
+    for(const s2 of [-1,1])chamfer(g,s2*(w/2+.05),.2+H*.35,.1,.25,H*.5,d*.7,'#3e434a',.3);
+  }
+  for(const s2 of [-1,1])pipe(g,[[s2*w*.5,.25,.9],[s2*w*.62,.7,1.0],[s2*w*.5,1.2,.85]],.035,warm,1);
 }
 function bridge(g,id){
   const k=['b_cab','b_tac','b_cat'].indexOf(id);
@@ -394,7 +490,13 @@ function earthTex(){
   x.fillStyle='#e8f2ff';x.fillRect(0,0,128,4);x.fillRect(0,60,128,4);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
-let earthMat=null;
+let earthMat=null, saturnMat=null;
+function saturnTex(){
+  const c=document.createElement('canvas');c.width=16;c.height=128;const x=c.getContext('2d');
+  const cols=['#e8d6a8','#d4b47a','#c89a5a','#e0c890','#b8885a','#ecdcb4','#c8a46a','#d8bc84'];
+  for(let y=0;y<128;y+=8){x.fillStyle=cols[(y/8|0)%cols.length];x.fillRect(0,y,16,8+((y*7)%5));}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
 function chain(g,a,b,links=10){ // 鎖鏈：一節一節交錯的環
   const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),n=Math.max(4,Math.round(d.length()/.22));
   for(let i=0;i<n;i++){
@@ -411,31 +513,57 @@ function anchor(g,x,y,z){ // 海錨：環、柄、橫桿、彎臂、錨爪
 }
 function cargo(g,id){
   const k=['c_small','c_std','c_cold'].indexOf(id);
-  const hang=['c_earth','c_anchor','c_shuttle'].includes(id);
+  const hang=['c_earth','c_anchor','c_mega','c_worm'].includes(id);
+  if(id==='c_shuttle'){ // NANS 太空梭外掛燃料箱：直接貼在船底，火箭頭朝船頭
+    const sub=new T.Group();sub.scale.set(1/1.45,1/1.95,1/2.58);g.add(sub);
+    const y=.36;
+    tube(sub,0,y,0,.75,.75,3.2,'#c8762f','z',16);
+    tube(sub,0,y,-1.88,.0,.75,.56,'#c8762f','z',16);
+    tube(sub,0,y,1.65,.72,.6,.12,'#9a5a20','z',16);
+    for(let n=0;n<4;n++)tube(sub,0,y,-1.2+n*.8,.77,.77,.05,'#9a5a20','z',16);
+    for(const z of [-1.1,0,1.1])chamfer(sub,0,y+.82,z,.5,.16,.35,dark,.3); // 貼在船底的掛架
+    for(const s2 of [-1,1]){
+      const x=s2*1.08, yy=y-.1;
+      tube(sub,x,yy,0,.32,.32,3.0,'#eef0f2','z',12);tube(sub,x,yy,-1.75,.0,.32,.5,'#eef0f2','z',12);
+      tube(sub,x,yy,1.6,.36,.42,.35,'#2b2f36','z',12);
+      for(const z of [-.9,.3,1.0])tube(sub,x,yy,z,.335,.335,.08,black,'z',12);
+      const fl=tube(sub,x,yy,2.15,.28,0,.8,'#ffd27a','z',8,true);fl.userData.paintRole='flame';
+      for(const z of [-1.0,.9])tube(sub,s2*.8,y,z,.05,.05,.3,steel,'x',5);
+      box(sub,x+s2*.33,yy+.1,-.3,.02,.18,.7,'#1d3f8a');
+    }
+    return;
+  }
   if(hang){ // 吊掛式：抵銷貨倉掛點的拉伸，用真實比例做
     const sub=new T.Group();sub.scale.set(1/1.45,1/1.95,1/2.58);g.add(sub);
-    chamfer(sub,0,1.0,0,1.6,.3,2.4,dark,.2);neon(sub,0,.85,0,1.2,.04,.04,id==='c_earth'?cyan:amber);
-    for(const s of [-1,1])for(const t of [-1,1])tube(sub,s*.65,.8,t*.95,.08,.08,.2,steel,'y',6);
+    const lamp=id==='c_earth'?cyan:id==='c_mega'?'#ffd27a':id==='c_worm'?red:amber;
+    chamfer(sub,0,1.0,0,1.6,.3,2.4,dark,.2);neon(sub,0,.85,0,1.2,.04,.04,lamp);
+    for(const s2 of [-1,1])for(const t of [-1,1])tube(sub,s2*.65,.8,t*.95,.08,.08,.2,steel,'y',6);
+    const four=y=>{for(const [s2,t] of [[-1,-1],[1,-1],[-1,1],[1,1]])chain(sub,[s2*.65,.72,t*.95],[s2*.6,y,t*.6]);};
     if(id==='c_earth'){
       if(!earthMat)earthMat=new T.MeshStandardMaterial({map:earthTex(),roughness:.7,metalness:.05});
       const e=new T.Mesh(geometry('earth',()=>new T.SphereGeometry(1.5,24,16)),earthMat);e.position.set(0,-1.6,0);e.userData.keep=true;sub.add(e);
       torus(sub,0,-1.6,0,1.62,.03,'#9ad8ff').rotation.x=Math.PI/2+.3;
-      for(const [s,t] of [[-1,-1],[1,-1],[-1,1],[1,1]])chain(sub,[s*.65,.72,t*.95],[s*.6,-.4,t*.6]);
+      four(-.4);
+    }else if(id==='c_mega'){ // 吊掛土星：條紋星球＋傾斜的土星環
+      if(!saturnMat)saturnMat=new T.MeshStandardMaterial({map:saturnTex(),roughness:.75,metalness:.05});
+      const e=new T.Mesh(geometry('saturn',()=>new T.SphereGeometry(1.3,24,16)),saturnMat);e.position.set(0,-1.75,0);e.userData.keep=true;sub.add(e);
+      const ringMat=new T.MeshStandardMaterial({color:'#d9c59a',roughness:.8,side:T.DoubleSide});
+      for(const [r0,r1,c] of [[1.62,2.05,'#d9c59a'],[2.12,2.55,'#b8a274']]){const rg=new T.Mesh(geometry('sring'+r0,()=>new T.RingGeometry(r0,r1,48)),c==='#d9c59a'?ringMat:new T.MeshStandardMaterial({color:c,roughness:.8,side:T.DoubleSide}));rg.position.set(0,-1.75,0);rg.rotation.set(-Math.PI/2+.38,0,.25);rg.userData.keep=true;sub.add(rg);}
+      four(-.55);
+    }else if(id==='c_worm'){ // 吊掛機器眼球：金屬球殼、接縫、前方發光的瞳孔
+      const y=-1.7;
+      draw(sub,geometry('mball',()=>new T.SphereGeometry(1.3,20,14)),'#4a525c',0,y,0);
+      for(const [rx,ry] of [[0,0],[Math.PI/2,0],[0,Math.PI/2]]){const r=torus(sub,0,y,0,1.31,.04,dark);r.rotation.set(rx,ry,0);}
+      tube(sub,0,y,-1.18,.82,.95,.22,'#2b3036','z',20);
+      tube(sub,0,y,-1.3,.7,.7,.06,'#ffb347','z',20,true);
+      tube(sub,0,y,-1.34,.55,.55,.05,'#3a1010','z',20);
+      const pupil=draw(sub,geometry('mpup',()=>new T.SphereGeometry(.32,14,10)),red,0,y,-1.3,true);pupil.scale.z=.5;pupil.userData.keep=true;
+      for(let n=0;n<8;n++){const a=n/8*Math.PI*2;box(sub,Math.cos(a)*.88,y+Math.sin(a)*.88,-1.22,.12,.12,.12,bolt);}
+      for(const s2 of [-1,1]){tube(sub,s2*1.3,y,0,.22,.22,.3,dark,'x',10);neon(sub,s2*1.46,y,0,.03,.3,.06,red);const ant=tube(sub,s2*.6,y+1.2,.5,.03,.04,.7,steel,'y',5);ant.rotation.z=-s2*.5;}
+      pipe(sub,[[0,y+1.2,.3],[0,y+1.6,.5],[0,.5,.2]],.08,'#3a4048',2);
+      four(-.6);
     }else if(id==='c_anchor'){
-      for(const s of [-1,1]){chain(sub,[s*.65,.72,0],[s*.7,-.6,0]);anchor(sub,s*.7,-1.8,0);}
-    }else{ // NANS 太空梭外掛燃料箱＋兩支白色固體火箭
-      const tank=tube(sub,0,-.9,0,.75,.75,3.2,'#c8762f','z',16);
-      tube(sub,0,-.9,-1.85,.0,.75,.55,'#c8762f','z',16).rotation.x=Math.PI/2;
-      for(let n=0;n<4;n++)tube(sub,0,-.9,-1.2+n*.8,.77,.77,.05,'#9a5a20','z',16);
-      for(const s of [-1,1]){
-        tube(sub,s*1.0,-1.1,0,.32,.32,3.0,'#eef0f2','z',12);tube(sub,s*1.0,-1.1,-1.75,.0,.32,.5,'#eef0f2','z',12).rotation.x=Math.PI/2;
-        tube(sub,s*1.0,-1.1,1.6,.36,.42,.35,'#2b2f36','z',12);
-        for(const z of [-.9,.3,1.0])tube(sub,s*1.0,-1.1,z,.335,.335,.08,black,'z',12);
-        const fl=tube(sub,s*1.0,-1.1,2.15,.28,0,.8,'#ffd27a','z',8,true);fl.userData.paintRole='flame';
-        tube(sub,s*.5,-1.0,0,.05,.05,.5,steel,'x',5);
-        box(sub,s*1.33,-1.0,-.3,.02,.18,.7,'#1d3f8a');
-      }
-      for(const z of [-.9,.9])tube(sub,0,-.15,z,.06,.06,.6,steel,'y',6);
+      for(const s2 of [-1,1]){chain(sub,[s2*.65,.72,0],[s2*.7,-.6,0]);anchor(sub,s2*.7,-1.8,0);}
     }
     return;
   }
@@ -446,17 +574,6 @@ function cargo(g,id){
     pipe(g,[[-.9,.5,-.8],[-.95,.75,-.3],[-.9,.75,.2],[-.6,.72,.5]],.06,'#b87a3a',2);
     tube(g,.5,.95,.3,.12,.14,.5,'#4a4540','y',8);neon(g,.6,.4,-.94,.4,.06,.03,magenta);
     vents(g,-.3,.71,.3,.5,.4,4,steel,'z');return;
-  }
-  if(id==='c_mega'){ // 巨型礦艙：三格大艙門、X 補強、青色燈
-    chamfer(g,0,.28,0,2.2,.9,2.1,dark,.15);
-    for(let n=0;n<3;n++){const z=-.68+n*.68;for(const s of [-1,1]){chamfer(g,s*1.1,.28,z,.06,.62,.55,'#3e474f',.2);const x1=box(g,s*1.13,.28,z,.03,.7,.05,steel);x1.rotation.x=.85;const x2=box(g,s*1.13,.28,z,.03,.7,.05,steel);x2.rotation.x=-.85;neon(g,s*1.13,.62,z,.03,.04,.2,cyan);}}
-    plate(g,0,.72,0,2.0,.06,2.0,metal,'#4f5961');return;
-  }
-  if(id==='c_worm'){ // 晶噬巨蠕蟲礦艙：十字徽記、紅燈、分節
-    chamfer(g,0,.28,0,2.0,.85,1.9,'#2f3634',.18);
-    for(const z of [-.65,0,.65])chamfer(g,0,.28,z,2.08,.9,.12,'#3a4240',.25);
-    for(const s of [-1,1]){box(g,s*1.03,.3,0,.03,.5,.08,'#7a8a80');box(g,s*1.03,.3,0,.03,.08,.5,'#7a8a80');torus(g,s*1.03,.3,0,.15,.03,'#7a8a80').rotation.y=Math.PI/2;neon(g,s*1.03,.3,-.85,.03,.15,.05,red);}
-    for(let n=0;n<4;n++)draw(g,geometry('crys',()=>new T.OctahedronGeometry(.16,0)),'#b57bff',-.6+n*.4,.78,(n%2-.5)*.6,true);return;
   }
   if(id==='c_xeno'){ // 異形晶體冷凍艙：玻璃槽裡的綠色晶體
     chamfer(g,0,.05,0,2.0,.3,1.9,dark,.2);chamfer(g,0,.75,0,2.0,.2,1.9,dark,.2);
@@ -481,8 +598,8 @@ function cargo(g,id){
 // ── 引擎（9 款）：噴口配置表＋各款特徵 ────────────────────────────────────
 const ENG={
   e_ion:{n:[[0,0,.64]],fire:cyan}, e_twin:{n:[[-.385,0,.37],[.385,0,.37]],fire:cyan}, e_sail:{n:[[-.77,0,.37],[0,.34,.37],[.77,0,.37]],fire:'#68ffeb',acc:magenta},
-  e_super:{n:[[0,0,.78]],fire:'#5fb8ff',super:1}, e_fusion:{n:[[0,.62,.3],[0,0,.3],[0,-.62,.3]],fire:'#2fe6ff',fusion:1},
-  e_bone:{n:[[0,.3,.36],[0,-.32,.36]],fire:'#ff5a3a',fire2:cyan,ring:1}, e_tri:{n:[[0,.62,.32],[0,0,.32],[0,-.62,.32]],fire:'#3f8cff'},
+  e_super:{n:[[0,0,.78]],fire:'#5fb8ff',super:1}, e_fusion:{n:[[0,.5,.3],[-.56,-.42,.3],[.56,-.42,.3]],fire:'#2fe6ff',fusion:1},
+  e_bone:{n:[[0,.3,.36],[0,-.32,.36]],fire:'#ff5a3a',fire2:cyan,ring:1}, e_tri:{n:[[-.58,.4,.32],[.58,.4,.32],[0,-.52,.32]],fire:'#3f8cff'},
   e_twin2:{n:[[0,.3,.38],[0,-.32,.38]],fire:'#3f8cff',repair:1}, e_plasma:{n:[[0,0,.55]],fire:magenta,plasma:1},
 };
 function engine(g,id){
@@ -612,6 +729,10 @@ function missile(t,id){
   if(M.hive)for(let n=0;n<6;n++){const a=n/6*Math.PI*2;box(t,Math.cos(a)*.3,.5,-.41,.08,.08,.02,'#ffd23f',true);}
   t.userData.muzzle=new T.Vector3(tops[0]?tops[0][0]:0,1.3,0);
 }
+function emptyMount(g,k){ // 沒裝武器的砲位：蓋板＋警示條
+  tube(g,0,.08,0,.42*k,.5*k,.14,dark,'y',10);tube(g,0,.17,0,.3*k,.3*k,.04,'#3a4048','y',10);
+  box(g,0,.2,0,.5*k,.02,.08,hazard()).userData.keep=true;
+}
 export const mountCounts={ main:4, gun:6, missile:5 };
 export function weaponLoadout(equipment,slot){
   const value=equipment[slot];
@@ -626,6 +747,7 @@ export function buildPart(slot,id){
   else if(slot==='bridge')bridge(inner,id);
   else if(slot==='cargo'){cargo(inner,id);inner.scale.set(1.45,1.95,2.58);}
   else if(slot==='engine')engine(inner,id);
+  else if(slot==='wing')wing(inner,id);
   else if(slot==='missile')missile(inner,id);
   else weapon(inner,slot,id);
   mergeStatic(inner);
@@ -634,12 +756,13 @@ export function buildPart(slot,id){
 }
 export function buildShip(equipment,look={}){
   merged.length=0;
-  const model=new T.Group(),mounts={main:[],gun:[],missile:[]};
+  const model=new T.Group(),mounts={main:[],gun:[],missile:[]},eyes=[];
   const hullGroup=new T.Group();model.add(hullGroup);
-  const {width,length}=hull(hullGroup,equipment.hull);
+  const H=hull(hullGroup,equipment.hull), {width,length}=H;
   const group=(x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);model.add(g);return g;};
   const fit=(slot,x,y,z,build)=>{const g=group(x,y,z);mounts[slot]=g;build(g,equipment[slot]);return g;};
   fit('bow',0,-0.27,-length/2+0.02,bow);
+  fit('wing',0,0,0,(g,id)=>wing(g,id||'f_basic',H));
   const bridgeMount=fit('bridge',0,1.21,0.64,bridge);
   bridgeMount.scale.set(1.16,1.3,1.25);
   if(!/stalker/.test(equipment.bridge)){tube(bridgeMount,0,1.55,0.29,0.033,0.051,1.22,steel,'y');neon(bridgeMount,0,2.19,0.29,0.087,0.088,0.087,red);}
@@ -651,20 +774,21 @@ export function buildShip(equipment,look={}){
   const main=weaponLoadout(equipment,'main'),guns=weaponLoadout(equipment,'gun'),missiles=weaponLoadout(equipment,'missile');
   for(const [index,[x,y,z]] of [[0,0.80,-5.66],[0,1.03,-4.45],[0,1.22,-3.24],[0,1.45,-2.0]].entries()){
     if(index>0){tube(hullGroup,x,y-0.14,z,0.43,0.53,index===2?0.53:0.25,dark,'y');torus(hullGroup,x,y-.02,z,.5,.03,warm).rotation.x=Math.PI/2;}
-    const g=group(x,y,z);g.scale.setScalar(0.66);weapon(g,'main',main[index]);mounts.main.push(g);
+    const g=group(x,y,z);g.scale.setScalar(0.66);g.userData.mountIndex=index;if(main[index])weapon(g,'main',main[index]);else emptyMount(g,1);mounts.main.push(g);
   }
   for(const side of [-1,1])for(let index=0;index<6;index++){
     const z=-3.78+index*1.39, rim=width*(index===0?0.46:index===5?0.465:0.493);
     tube(hullGroup,side*rim,0.19,z,0.24,0.27,0.35,dark,'x',8);
     const g=group(side*(rim+0.20),0.11,z);g.scale.setScalar(0.70);
     g.rotation.y=-side*Math.PI/2;g.userData.side=side;g.userData.mountIndex=index;
-    weapon(g,'gun',guns[index]);mounts.gun.push(g);
+    if(guns[index])weapon(g,'gun',guns[index]);else emptyMount(g,.64);mounts.gun.push(g);
   }
   for(const [index,z] of [1.97,2.69,3.41,4.13,4.85].entries()){
     const y=1.18-Math.max(0,index-2)*0.10;
     solid(hullGroup,0,y-0.02,z,1.33,0.17,0.67,0.89,dark);
-    const g=group(0,y,z);g.scale.set(0.78,0.76,0.57);missile(g,missiles[index]);g.userData.mountIndex=index;mounts.missile.push(g);
+    const g=group(0,y,z);g.scale.set(0.78,0.76,0.57);if(missiles[index])missile(g,missiles[index]);else emptyMount(g,1);g.userData.mountIndex=index;mounts.missile.push(g);
   }
+  model.traverse(o=>{if(o.userData.eye)eyes.push(o);});
   for(const g of model.children)mergeStatic(g);
   const geos=[...merged];
   const paintMaterials=new Map();
@@ -672,7 +796,7 @@ export function buildShip(equipment,look={}){
   for(const root of model.children){
     const slot=slotByMount.get(root)||'hull';
     root.traverse(node=>{
-      if(!node.isMesh||node.material===hazardMat||node.material===earthMat||node.material.transparent)return;
+      if(!node.isMesh||node.material===hazardMat||node.material===earthMat||node.material===saturnMat||node.material.side===T.DoubleSide||node.material.transparent)return;
       const base=node.material,emissive=base.emissiveIntensity>0&&base.emissive.getHex()!==0;
       const role=node.userData.paintRole||(emissive?'lights':'body');
       const body=look[slot]||(['main','gun','missile'].includes(slot)?look.wpn:'')||look.hull;
@@ -688,5 +812,50 @@ export function buildShip(equipment,look={}){
       node.material=paintMaterials.get(key);
     });
   }
-  return {model,mounts,jets:engines.userData.jets,disposePaint:()=>{for(const m of paintMaterials.values())m.dispose();for(const g of geos)g.dispose();}};
+  return {model,mounts,eyes,jets:engines.userData.jets,disposePaint:()=>{for(const m of paintMaterials.values())m.dispose();for(const g of geos)g.dispose();}};
+}
+// ── 加班列印的無人艇（參考星際快遞的無人機：深色稜角機身、青色噴口、轉管機砲／盾板）──────────
+export const DRONE_COLOR={atk:red,def:'#ffd23f',sup:'#7cff6a',turbo:cyan,melee:magenta};
+export function buildDrone(kind){
+  merged.length=0;const g=new T.Group(),c=DRONE_COLOR[kind]||cyan;
+  chamfer(g,0,0,0,.9,.5,1.5,'#2b3038',.3);
+  chamfer(g,0,.28,.15,.6,.18,.9,'#3a4048',.3);
+  neon(g,0,.12,-.76,.5,.06,.03,c);
+  for(const s of [-1,1]){
+    chamfer(g,s*.5,-.02,.25,.22,.36,1.0,'#3e434a',.3);
+    for(const y of [.08,-.12]){tube(g,s*.32,y,.82,.11,.13,.2,dark,'z',8);const j=tube(g,s*.32,y,.95,.08,.08,.04,cyan,'z',8,true);j.userData.paintRole='glow';}
+    box(g,s*.62,.1,-.1,.03,.06,.5,c,true);
+  }
+  if(kind==='atk'||kind==='melee'){ // 轉管機砲（近戰型兩組）
+    for(const x of kind==='melee'?[-.28,.28]:[0]){
+      tube(g,x,-.12,-.95,.13,.15,.25,dark,'z',8);
+      for(let b=0;b<6;b++){const a=b/6*Math.PI*2;tube(g,x+Math.cos(a)*.07,-.12+Math.sin(a)*.07,-1.2,.025,.025,.55,'#1b2026','z',5);}
+    }
+    if(kind==='atk')for(const s of [-1,1]){chamfer(g,s*.42,.32,-.1,.24,.16,.5,'#2b3038',.3);for(let n=0;n<2;n++)box(g,s*.42,.41,-.25+n*.2,.08,.03,.08,red,true);}
+  }
+  if(kind==='def'){ // 防禦型：前方大盾板、交叉雙劍
+    chamfer(g,0,0,-.92,1.25,1.0,.12,'#3a3f46',.25);chamfer(g,0,0,-.99,1.05,.82,.04,'#22262c',.3);
+    for(const s of [-1,1]){const sw=box(g,0,0,-1.03,.05,.7,.02,'#dfe6ee');sw.rotation.z=s*.7;}
+    tube(g,.5,-.3,-.6,.06,.07,.35,dark,'z',6);
+  }
+  if(kind==='sup'){ // 輔助型：背上綠色十字、維修臂
+    box(g,0,.42,.1,.34,.08,.1,c,true);box(g,0,.42,.1,.1,.08,.34,c,true);
+    for(const s of [-1,1]){pipe(g,[[s*.4,-.2,-.4],[s*.55,-.45,-.7],[s*.4,-.55,-.95]],.03,steel,0);box(g,s*.4,-.55,-.98,.1,.06,.1,c,true);}
+  }
+  if(kind==='turbo'){ // 防渦輪：兩側大渦輪
+    for(const s of [-1,1]){tube(g,s*.62,0,.2,.28,.26,1.1,'#2b3036','z',10);const j=tube(g,s*.62,0,.78,.2,.2,.04,c,'z',10,true);j.userData.paintRole='glow';torus(g,s*.62,0,-.38,.27,.04,steel);}
+  }
+  mergeStatic(g);return g;
+}
+// 海盜旗：黑底白骷髏
+let flagTex=null;
+export function pirateFlag(){
+  if(!flagTex){const c=document.createElement('canvas');c.width=48;c.height=32;const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,48,32);x.fillStyle='#f2efe6';
+    x.beginPath();x.arc(24,13,7,0,Math.PI*2);x.fill();x.fillRect(20,17,8,5);x.fillStyle='#111';x.fillRect(20,11,3,3);x.fillRect(25,11,3,3);
+    x.strokeStyle='#f2efe6';x.lineWidth=3;x.beginPath();x.moveTo(12,22);x.lineTo(36,30);x.moveTo(36,22);x.lineTo(12,30);x.stroke();
+    flagTex=new T.CanvasTexture(c);flagTex.colorSpace=T.SRGBColorSpace;flagTex.magFilter=T.NearestFilter;}
+  const g=new T.Group();
+  const pole=new T.Mesh(new T.CylinderGeometry(.05,.05,3.2,6),material(dark));pole.position.y=1.6;g.add(pole);
+  const f=new T.Mesh(new T.PlaneGeometry(1.8,1.2),new T.MeshBasicMaterial({map:flagTex,side:T.DoubleSide}));f.position.set(0,2.6,.95);f.rotation.y=Math.PI/2;g.add(f);
+  return g;
 }

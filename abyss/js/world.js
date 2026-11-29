@@ -25,6 +25,8 @@ function random(seed) {
 const starterEnemies=[
   ['shark',-4,-27,390,420,9],['shark',40,23,390,420,9],['squid',-37,-61,980,820,14],
   ['squid',30,-52,980,820,14],['serpent',57,-36,2450,1700,21],
+  ['small',-20,-40,220,260,6],['small',18,-30,220,260,6],['small',-45,10,220,260,6],['small',50,-10,220,260,6],['small',-10,-70,220,260,6],
+  ['shark',-60,-30,390,420,9],['small',35,-75,220,260,6],
 ];
 const sectorOf=position=>Math.floor((position+sectorSize/2)/sectorSize);
 export function sectorContent(x,z){
@@ -36,11 +38,12 @@ export function sectorContent(x,z){
   const at=(coordinate)=>coordinate*sectorSize+(rand()-.5)*35;
   const cx=at(x),cz=at(z);
   const islands=rand()<.27?[]:[{x:cx,z:cz,y:3+rand()*5,r:9+rand()*10,depth:15+rand()*14,seed:Math.floor(rand()*0xffffffff)}];
-  const kinds=[['shark',390,420,9],['squid',980,820,14],['serpent',2450,1700,21]];
-  const count=rand()<.65?1:2;
+  // 第 113 輪：小型（大世界水生怪 'small'）＋中型怪密度 ×2.5
+  const kinds=[['shark',390,420,9],['squid',980,820,14],['serpent',2450,1700,21],['small',220,260,6],['small',220,260,6]];
+  const count=rand()<.65?3:4;
   const enemies=Array.from({length:count},(_,index)=>{
-    const [id,hp,reward,damage]=kinds[Math.floor(rand()*kinds.length)];
-    return [id,cx+(index?1:-1)*(22+rand()*6),cz+(rand()-.5)*20,hp,reward,damage];
+    const [id,hp,reward,damage]=kinds[Math.floor(rand()*kinds.length)], a=index/count*Math.PI*2+rand();
+    return [id,cx+Math.cos(a)*(20+rand()*10),cz+Math.sin(a)*(18+rand()*10),hp,reward,damage];
   });
   return {islands,enemies};
 }

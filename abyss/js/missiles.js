@@ -13,6 +13,7 @@ export function createMissiles(scene,camera){
     textures[key]=t;return key;
   };
   let effects=[],queue=[];
+  const K=.3; // 第 113 輪：飛彈圖縮小到原本的 30%
   const a=new T.Vector3(),b=new T.Vector3();
   function sprite(id,point,w,h){
     const object=new T.Sprite(new T.SpriteMaterial({map:textures[id],transparent:true,alphaTest:.12,depthWrite:false,fog:false}));
@@ -31,7 +32,7 @@ export function createMissiles(scene,camera){
       let goal=locate();if(!goal)return;
       const dist=from.distanceTo(goal),apex=from.clone().lerp(goal,.06);
       apex.y=from.y+6+dist*.18;
-      flight(tex(kind),from,3.4,1.9,.5+dist/34,k=>{
+      flight(tex(kind),from,3.4*K,1.9*K,.5+dist/34,k=>{
         goal=locate()||goal;
         if(k<.3)return from.clone().lerp(apex,1-(1-k/.3)**2);
         const v=(k-.3)/.7;
@@ -41,19 +42,31 @@ export function createMissiles(scene,camera){
   }
   function cluster(from,locate,hit,kind='cruise'){
     const apex=from.clone();apex.y+=16;
-    flight(tex(kind),from,5.2,2.9,.65,k=>from.clone().lerp(apex,k*k),()=>{
-      fade('missileBurst',apex,5,5,.42);
+    flight(tex(kind),from,5.2*K,2.9*K,.65,k=>from.clone().lerp(apex,k*k),()=>{
+      fade('missileBurst',apex,5*K*1.6,5*K*1.6,.42);
       for(let i=0;i<5;i++){
         let goal=locate(i);if(!goal)continue;
         const angle=i*2*Math.PI/5,arc=new T.Vector3(Math.cos(angle)*9,3+i*.45,Math.sin(angle)*9);
-        flight(tex(kind),apex,2.6,1.5,.75+Math.min(1.5,apex.distanceTo(goal)/45)+i*.045,k=>{
+        flight(tex(kind),apex,2.6*K,1.5*K,.75+Math.min(1.5,apex.distanceTo(goal)/45)+i*.045,k=>{
           goal=locate(i)||goal;
           return apex.clone().lerp(goal,k*k).addScaledVector(arc,Math.sin(Math.PI*k));
         },point=>hit(i,point));
       }
     });
   }
-  return {salvo,cluster,update(dt){
+  // 單顆飛彈（技能、飛彈幼崽、分裂、海盜飛彈、核彈）：從 from 拋物線飛向目標；size 是倍率
+  function shoot(from,locate,hit,kind='s_swarm',size=1,delay=0,arc=1){
+    queue.push({time:delay,launch(){
+      let goal=locate();if(!goal)return;
+      const start=from.clone?from.clone():from(),dist=start.distanceTo(goal),side=(Math.random()-.5)*dist*.4;
+      const apex=start.clone().lerp(goal,.35);apex.y+=(3+dist*.25)*arc;apex.x+=side;
+      flight(tex(kind),start,3.4*K*size,1.9*K*size,.45+dist/40,k=>{
+        goal=locate()||goal;const a=start.clone().lerp(apex,k),b=apex.clone().lerp(goal,k);return a.lerp(b,k);
+      },point=>{hit(point);if(size>1.5)boom(point,size);});
+    }});
+  }
+  function boom(point,size=1){fade('missileBurst',point,2.4*size,2.4*size,.5);}
+  return {salvo,cluster,shoot,boom,update(dt){
     queue=queue.filter(item=>{item.time-=dt;if(item.time>0)return true;item.launch();return false;});
     const active=effects;effects=[];
     for(const e of active){
@@ -64,7 +77,7 @@ export function createMissiles(scene,camera){
         a.copy(o.position).project(camera);b.copy(point).project(camera);
         if(a.distanceToSquared(b)>1e-10)o.material.rotation=Math.atan2(b.y-a.y,(b.x-a.x)*camera.aspect);
         e.smoke-=dt;
-        if(e.smoke<=0){e.smoke=.045;fade('smoke',o.position,e.h*.8,e.h*.65,.42);}
+        if(e.smoke<=0){e.smoke=.045;fade('smoke',o.position,Math.max(.5,e.h*1.1),Math.max(.4,e.h*.9),.42);}
         o.position.copy(point);
       }else{
         o.material.opacity=1-k;o.scale.set(e.w*(1+k),e.h*(1+k),1);

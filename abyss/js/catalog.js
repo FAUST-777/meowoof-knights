@@ -1003,3 +1003,17 @@ Object.assign(parts,{
   c_shuttle:{slot:'cargo',n:'NANS 太空梭燃料火箭',w:20,cap:80,thrust:60,cost:24000,d:''},
   c_earth:{slot:'cargo',n:'★吊著地球的貨倉',w:30,cap:160,cost:0,gift:1,d:''},
 });
+// 第 113 輪：側翼從船體獨立出來（卡蒂雅賣），影響防禦和航速；船頭改名
+Object.assign(parts,{
+  f_basic:{slot:'wing',n:'基本潛航翼',armor:0,spdK:.05,cost:0,d:''},
+  f_fore:{slot:'wing',n:'加大前潛舵',armor:1,spdK:.08,cost:3000,d:''},
+  f_armor:{slot:'wing',n:'重裝鰭板',armor:4,spdK:-.04,cost:8000,d:''},
+  f_delta:{slot:'wing',n:'三角掠翼',armor:1,spdK:.16,eva:1,cost:12000,d:''},
+  f_ray:{slot:'wing',n:'魟魚翼',armor:2,spdK:.2,eva:1,cost:18000,d:''},
+  f_blade:{slot:'wing',n:'赤刃刀翼',armor:3,spdK:.15,cost:22000,d:''},
+  f_bastion:{slot:'wing',n:'堡壘盾翼',armor:8,spdK:-.08,cost:26000,d:''},
+  f_turbo:{slot:'wing',n:'渦輪推進翼',armor:1,spdK:.3,cost:32000,d:''},
+  f_wraith:{slot:'wing',n:'幽翼',armor:4,spdK:.25,eva:2,cost:40000,d:''},
+});
+parts.w_field.n='三角龍船首';
+parts.w_reef.n='環保鹿頭船首';

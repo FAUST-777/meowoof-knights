@@ -141,12 +141,12 @@ const TALK = {
   abKatya: ['💎 卡蒂雅', ['……你是誰？', '（她把胸前的藍色墜子握得緊緊的。）', '小黃說你不是壞人，那我就相信你一次。船體、船頭、駕駛台、貨倉、引擎，需要什麼就跟我說。']],
   abKing: ['🦁 小黃', ['嗷嗚！', '（小獅子蹭了蹭你的腿，尾巴搖個不停。）']],
   abJohns: ['🔧 約翰斯', ['嗨！我是約翰斯，這艘船的引擎是我跟大家一起修好的！', '主炮、副炮、飛彈盒，我的武器工坊什麼都有。要不要看看？']],
-  abGordis: ['⚓ 歌迪斯', ['哈！你就是清空舊船的騎士？不錯嘛！我是這艘船的大副歌迪斯。', '想讓鸚鵡螺號變得更強？船的技能交給我來教。', '山姆、漢斯！還愣著幹嘛，去把魚雷擦亮！']],
+  abGordis: ['⚓ 歌迪斯', ['哈！你就是清空舊船的騎士？不錯嘛！我是這艘船的大副歌迪斯。', '想讓鸚鵡螺號變得更強？船的技能交給我來教。技能點不夠的話，一點 727 金幣跟我買！', '山姆、漢斯！還愣著幹嘛，去把魚雷擦亮！']],
   abSam: ['🕶 山姆', ['大副說什麼就是什麼。', '（山姆撥了撥頭髮，對著魚雷的倒影擺了個帥氣的姿勢。）']],
   abHans: ['🔩 漢斯', ['呼……這些魚雷好重喔。', '（漢斯推了推眼鏡。）不過吊臂的軌道我已經上好油了，保證順順的。']],
 };
 function squadTalk(k) {
-  say(k.startsWith('abSq_') ? k : 'abSq_motoko', '🚓 ' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）']);
+  say(k.startsWith('abSq_') ? k : 'abSq_motoko', '🚓 ' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）', '潛艇的性能，99 課可以幫你調校。'], close() + (G.AD ? `<button class="btn gold" data-na="upg">🔧 ${t('潛艇性能優化')}</button>` : ''));
 }
 NA.enter = id => {
   if (id === 'canalDusk') { if (NA.unlocked()) duskCanal(); return true; }
@@ -157,14 +157,14 @@ NA.enter = id => {
 };
 // 第 112 輪：黃昏卿開始下潛、卡蒂雅賣船體與配件、約翰斯賣武器、歌迪斯打開鸚鵡螺技能
 const EXTRA = {
-  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button>`,
+  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button><button class="btn" data-na="log">📜 ${t('下潛紀錄')}</button>`,
   abKatya: () => `<button class="btn gold" data-na="shopParts">🛠 ${t('購買船體與配件')}</button>`,
   abJohns: () => `<button class="btn gold" data-na="shopWpn">🔫 ${t('購買武器')}</button>`,
   abGordis: () => `<button class="btn gold" data-na="skills">⚓ ${t('鸚鵡螺技能')}</button>`,
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;
