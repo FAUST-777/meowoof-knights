@@ -24,8 +24,8 @@ export function createMissiles(scene,camera){
   function fade(id,point,w,h,life){
     effects.push({object:sprite(id,point,w,h),life,w,h,elapsed:0});
   }
-  function flight(id,from,w,h,life,sample,done){
-    effects.push({object:sprite(id,from,w,h),life,h,elapsed:0,sample,done,smoke:0});
+  function flight(id,from,w,h,life,sample,done,alive){
+    effects.push({object:sprite(id,from,w,h),life,h,elapsed:0,sample,done,smoke:0,alive});
   }
   function salvo(ports,locate,hit,kind='s_swarm'){
     ports.forEach((from,i)=>queue.push({time:i*.14,launch(){
@@ -55,14 +55,14 @@ export function createMissiles(scene,camera){
     });
   }
   // 單顆飛彈（技能、飛彈幼崽、分裂、海盜飛彈、核彈）：從 from 拋物線飛向目標；size 是倍率
-  function shoot(from,locate,hit,kind='s_swarm',size=1,delay=0,arc=1){
+  function shoot(from,locate,hit,kind='s_swarm',size=1,delay=0,arc=1,alive){ // alive：第 122 輪 敵人飛彈，發射者死了就消失
     queue.push({time:delay,launch(){
-      let goal=locate();if(!goal)return;
+      if(alive&&!alive())return;let goal=locate();if(!goal)return;
       const start=from.clone?from.clone():from(),dist=start.distanceTo(goal),side=(Math.random()-.5)*dist*.4;
       const apex=start.clone().lerp(goal,.35);apex.y+=(3+dist*.25)*arc;apex.x+=side;
       flight(tex(kind),start,3.4*K*size,1.9*K*size,.45+dist/40,k=>{
         goal=locate()||goal;const a=start.clone().lerp(apex,k),b=apex.clone().lerp(goal,k);return a.lerp(b,k);
-      },point=>{hit(point);if(size>1.5)boom(point,size);});
+      },point=>{hit(point);if(size>1.5)boom(point,size);},alive);
     }});
   }
   // 第 116 輪：飛彈派對：從甲板垂直往上發射，到高空再俯衝打目標（from 可以是函式＝船會移動）
@@ -86,6 +86,7 @@ export function createMissiles(scene,camera){
     for(const e of active){
       e.elapsed+=dt;
       const k=Math.min(1,e.elapsed/e.life),o=e.object;
+      if(e.alive&&!e.alive()){remove(o);continue;}
       if(e.sample){
         const point=e.sample(k);
         a.copy(o.position).project(camera);b.copy(point).project(camera);

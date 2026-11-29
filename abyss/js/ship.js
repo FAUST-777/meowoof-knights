@@ -499,22 +499,24 @@ function bow(g,id){
       horn(g,[[s2*.45,.66,-.72],[s2*.85,.74,-.78],[s2*1.12,.86,-1.12],[s2*1.12,.98,-1.6],[s2*.92,1.1,-2.1]],.17,.025,HN,26); // 往外、再往前的牛角
     }
     for(let n=0;n<4;n++)box(g,0,.48-n*.08,-1.5+n*.12,.3-n*.05,.04,.05,W2);
-    }else if(id==='w_athena'){ // 第 121 輪：原本雅典娜女神像，改成老鷹頭：白頭、黃色鉤喙、紅眼、脖子一圈棕色羽毛
-    chevron(g);const WH='#f2efe8',WH2='#dcd8cf',BR='#5b3a22',BK='#f2b630',BK2='#c98a18';
-    for(let n=0;n<10;n++){const a=n/10*Math.PI*2,f=solid(g,Math.cos(a)*.55,.3+Math.sin(a)*.5,-.15,.32,.08,.8,.2,BR);f.rotation.x=-.5;f.rotation.z=a+Math.PI/2;} // 脖子的羽毛領
-    const hd=draw(g,geometry('eglh',()=>new T.IcosahedronGeometry(.62,2)),WH,0,.45,-.7);hd.scale.set(.9,.85,1.25);
-    for(let n=0;n<5;n++){const f=solid(g,0,.55+n*.07,-.25+n*.12,.7-n*.08,.12,.6,.3,WH2);f.rotation.x=.35;} // 後腦往後翹的羽毛
-    const bk=solid(g,0,.42,-1.45,.42,.4,.6,.45,BK); // 上喙
-    horn(g,[[0,.55,-1.5],[0,.55,-1.85],[0,.38,-2.1],[0,.12,-2.12],[0,-.02,-1.98]],.16,.02,BK2,20); // 往下的鉤
-    solid(g,0,.18,-1.45,.34,.14,.5,.5,BK2); // 下喙
-    box(g,0,.66,-1.25,.42,.06,.18,BK); // 蠟膜
+    }else if(id==='w_athena'){ // 第 122 輪：老鷹頭改成火龍頭骨：白骨、紅眼、往後掠的大角＋頭冠骨刺，嘴裡、鼻孔、骨縫透出火光
+    chevron(g);const W='#ece4d4',W2='#d4c9b2',hole='#1a1210',F='#ff5a1a',F2='#ffb020';
+    const cr=draw(g,geometry('fdc',()=>new T.IcosahedronGeometry(.6,1)),W,0,.4,-.42);cr.scale.set(1.05,.85,1.2);
+    const sn=solid(g,0,.22,-1.3,.58,.4,1.25,.42,W);
+    solid(g,0,.42,-.95,.46,.12,.85,.5,W2);
+    for(let n=0;n<6;n++){const sp=tube(g,0,.86-n*.02,-.75+n*.24,.0,.09-n*.008,.42-n*.03,W2,'y',5);sp.rotation.x=.55;} // 頭頂一排骨刺
     for(const s2 of [-1,1]){
-      const brow=solid(g,s2*.34,.78,-1.05,.32,.1,.42,.5,WH2);brow.rotation.z=s2*-.3;brow.rotation.y=s2*.2; // 皺眉的眉骨（兇）
-      draw(g,geometry('egle',()=>new T.SphereGeometry(.16,10,8)),'#ff1a1a',s2*.42,.58,-1.05,true); // 紅眼
-      draw(g,geometry('eglp',()=>new T.SphereGeometry(.06,6,4)),'#111',s2*.52,.58,-1.1);
-      draw(g,geometry('eglnos',()=>new T.SphereGeometry(.035,6,4)),'#3a2a10',s2*.1,.6,-1.5);
+      draw(g,geometry('fdsock',()=>new T.SphereGeometry(.19,8,6)),hole,s2*.33,.46,-.8).scale.set(1,.75,1.25);
+      draw(g,geometry('fdeye',()=>new T.SphereGeometry(.13,8,6)),'#ff1a1a',s2*.36,.46,-1.02,true); // 紅眼
+      const brow=solid(g,s2*.36,.66,-.82,.34,.1,.5,.5,W2);brow.rotation.z=s2*.35;
+      horn(g,[[s2*.38,.66,-.42],[s2*.62,.95,-.1],[s2*.8,1.15,.35],[s2*.85,1.2,.8]],.15,.02,'#f4ecd8',22); // 主角往後掠
+      horn(g,[[s2*.5,.4,-.3],[s2*.85,.45,-.05],[s2*1.05,.5,.3]],.09,.015,W2,16); // 臉頰旁的副角
+      draw(g,geometry('fdnos',()=>new T.SphereGeometry(.07,6,4)),F,s2*.13,.36,-1.9,true); // 冒火的鼻孔
+      for(let n=0;n<5;n++){tube(g,s2*.25,.0,-1.85+n*.2,.0,.05,.22,'#fffaf0','y',4).rotation.x=Math.PI;tube(g,s2*.23,-.32,-1.75+n*.2,.0,.045,.2,'#fffaf0','y',4);}
+      neon(g,s2*.42,.2,-.55,.03,.25,.04,F); // 骨縫裡的火光
     }
-    neon(g,0,-.1,-.45,.3,.04,.04,red);
+    const jaw=solid(g,0,-.4,-1.2,.55,.16,1.3,.5,W2);jaw.rotation.x=-.18;
+    box(g,0,-.16,-1.3,.4,.12,1.0,F,true);box(g,0,-.16,-1.7,.22,.08,.35,F2,true); // 嘴裡的火
   }else if(id==='w_shield'){ // 風箏盾：上圓下尖的長盾、紅底、交叉雙劍、金屬框
     chevron(g);
     const kite=(w,h)=>{const sh=new T.Shape();sh.moveTo(0,-h);sh.quadraticCurveTo(w*.95,-h*.25,w,h*.45);sh.quadraticCurveTo(w,h*.95,0,h);sh.quadraticCurveTo(-w,h*.95,-w,h*.45);sh.quadraticCurveTo(-w*.95,-h*.25,0,-h);return sh;};
@@ -948,7 +950,7 @@ export function buildShip(equipment,look={}){
 }
 // ── 加班列印的無人艇（參考星際快遞的無人機：深色稜角機身、青色噴口、轉管機砲／盾板）──────────
 export const DRONE_COLOR={atk:red,def:'#ffd23f',sup:'#7cff6a',turbo:cyan,melee:magenta,shark:'#6fa8ff',jelly:'#ff8ad8'};
-function seaPal(kind){ // 第 120 輪：海綿與海星 召喚的小鯨鯊、水母（不是機械，另外造型）
+function seaPal(kind,color){ // 第 120 輪：海綿與海星 召喚的小鯨鯊、水母（不是機械，另外造型）
   merged.length=0;const g=new T.Group();
   if(kind==='shark'){
     const body=draw(g,geometry('wsBody',()=>{const e=new T.SphereGeometry(1,14,10);e.scale(.62,.48,1.7);return e;}),'#36557a',0,0,0);
@@ -961,16 +963,17 @@ function seaPal(kind){ // 第 120 輪：海綿與海星 召喚的小鯨鯊、水
     const tail=draw(g,geometry('wsTail',()=>flatWing([[0,0],[.9,1.3],[.2,.8],[-.6,1.4]],.06)),'#2d4766',0,0,1.6);tail.rotation.z=Math.PI/2; // 直立尾鰭
     const dor=draw(g,geometry('wsDor',()=>flatWing([[0,0],[.75,.5],[0,.9]],.06)),'#2d4766',0,.42,.1);dor.rotation.z=Math.PI/2;
   }else{ // 水母：發光的半球傘＋垂下的觸手
-    const bell=draw(g,geometry('jfBell',()=>new T.SphereGeometry(.85,16,10,0,Math.PI*2,0,Math.PI/2)),'#ff8ad8',0,.2,0,true);bell.material=material('#ff8ad8',true);
-    torus(g,0,.2,0,.85,.06,'#ffd0f0').rotation.x=Math.PI/2;
-    draw(g,geometry('jfCore',()=>new T.SphereGeometry(.38,10,8)),'#fff0fb',0,.45,0,true);
-    for(let n=0;n<8;n++){const a=n/8*Math.PI*2,r=.55;for(let k=0;k<4;k++){const t=tube(g,Math.cos(a)*(r-k*.06),-.1-k*.38,Math.sin(a)*(r-k*.06),.05,.035,.42,'#ffb3e8','y',5);t.rotation.z=Math.sin(k+n)*.25;}}
-    for(let n=0;n<4;n++){const a=n/4*Math.PI*2+.4;tube(g,Math.cos(a)*.18,-.5,Math.sin(a)*.18,.1,.04,1.2,'#ff6fcf','y',6,true);}
+    const C=color||'#ff8ad8',mix=(c,k)=>'#'+new T.Color(c).lerp(new T.Color('#ffffff'),k).getHexString(); // 第 122 輪：水母可以換顏色
+    draw(g,geometry('jfBell',()=>new T.SphereGeometry(.85,16,10,0,Math.PI*2,0,Math.PI/2)),C,0,.2,0,true);
+    torus(g,0,.2,0,.85,.06,mix(C,.6)).rotation.x=Math.PI/2;
+    draw(g,geometry('jfCore',()=>new T.SphereGeometry(.38,10,8)),mix(C,.85),0,.45,0,true);
+    for(let n=0;n<8;n++){const a=n/8*Math.PI*2,r=.55;for(let k=0;k<4;k++){const t=tube(g,Math.cos(a)*(r-k*.06),-.1-k*.38,Math.sin(a)*(r-k*.06),.05,.035,.42,mix(C,.45),'y',5);t.rotation.z=Math.sin(k+n)*.25;}}
+    for(let n=0;n<4;n++){const a=n/4*Math.PI*2+.4;tube(g,Math.cos(a)*.18,-.5,Math.sin(a)*.18,.1,.04,1.2,C,'y',6,true);}
   }
   mergeStatic(g);return g;
 }
-export function buildDrone(kind){
-  if(kind==='shark'||kind==='jelly')return seaPal(kind);
+export function buildDrone(kind,color){
+  if(kind==='shark'||kind==='jelly')return seaPal(kind,color);
   merged.length=0;const g=new T.Group(),c=DRONE_COLOR[kind]||cyan;
   chamfer(g,0,0,0,.9,.5,1.5,'#2b3038',.3);
   chamfer(g,0,.28,.15,.6,.18,.9,'#3a4048',.3);
