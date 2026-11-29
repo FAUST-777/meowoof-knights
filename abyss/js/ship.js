@@ -390,49 +390,44 @@ function bow(g,id){
   }
 }
 // ── 駕駛台（9 款）────────────────────────────────────────────────────
-function sail(w,H,d,lean,taper){ // 潛艇指揮塔的側面輪廓（前緣往後斜、後緣收尾），沿 x 擠出寬度
+function sail(w,H,d,top,lean=.06){ // 第 114 輪：指揮塔側面輪廓＝船頭那面幾乎垂直、頂短、背後一路斜下去（楔形），沿 x 擠出寬度
   const sh=new T.Shape();
-  sh.moveTo(-d/2,0);sh.quadraticCurveTo(-d/2+lean*.15,H*.55,-d/2+lean,H);sh.lineTo(-d/2+lean+d*taper,H);sh.quadraticCurveTo(d/2+.05,H*.5,d/2+.35,0);sh.closePath();
-  const e=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:2,curveSegments:8});
+  sh.moveTo(-d/2,0);sh.lineTo(-d/2+lean,H);sh.lineTo(-d/2+lean+top,H);sh.quadraticCurveTo(d*.12,H*.42,d/2,0);sh.closePath();
+  const e=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:8});
   e.rotateY(-Math.PI/2);e.translate(w/2,0,0);return e;
 }
-function stalker(g,v){ // 潛行者：高聳的潛艇指揮塔（Conning Tower）、往後掠的天線鰭；夜梟＝紅色單眼、鐵壁＝三角形三顆單眼
-  const w=v===2?1.25:1.05, H=v===2?2.25:2.45, d=v===2?2.3:2.1, body=v===2?'#33373e':'#2e3238', tint=red;
-  chamfer(g,0,.12,.1,w+.5,.3,d+.6,'#22262c',.3);
-  const LEAN=1.1,TAPER=.3;
-  const tw=draw(g,geometry('sail'+v,()=>sail(w,H,d,LEAN,TAPER)),body,0,.2,.1);
-  const top=-d/2+LEAN, topLen=d*TAPER; // 頂端（前後範圍）
-  plate(g,0,.2+H+.02,.1+top+topLen/2,w*.8,.06,topLen*.9,'#3a3f46','#4a5058');
-  for(let n=1;n<5;n++){const f=n/5,y=.2+f*H,fr=-d/2+LEAN*f,bk=d/2+.35-(d/2+.35-(top+topLen))*f;for(const s2 of [-1,1])box(g,s2*(w/2+.09),y,.1+(fr+bk)/2,.03,.03,(bk-fr)*.92,black);}
-  for(const s2 of [-1,1]){
-    for(let n=0;n<5;n++)for(let k=0;k<2;k++)box(g,s2*(w/2+.1),.45+n*.4,-.55+k*.9+n*.13,.05,.05,.05,bolt);
-    const pl=solid(g,s2*(w/2+.55),.2+H*.55,.1-.15,1.0,.08,.7,.45,'#3a3f46');pl.rotation.y=s2*.08; // 指揮塔側舵
-    neon(g,s2*(w/2+.95),.2+H*.55+.05,-.1,.25,.03,.05,tint);
-    if(v===0)for(let n=0;n<3;n++){const sl=box(g,s2*(w/2+.1),.55+n*.3,-.35+n*.12,.03,.07,.55,tint,true);sl.rotation.x=.35;sl.userData.paintRole='glass';}
+function stalker(g,v){ // 潛行者（第 114 輪照手稿重做）：窄而高的楔形指揮塔，船頭面垂直、背面斜下；頂上兩三根細天線
+  // 潛行者＝正三角三顆紅眼；夜梟＝橫縫裡左右掃視的紅色單眼；鐵壁＝加裝甲＋倒三角三顆紅眼
+  const w=v===2?.9:.78, H=v===1?1.6:1.45, d=v===2?1.6:1.45, top=v===2?.55:.48, lean=.06, body=v===2?'#33373e':'#2e3238', y0=.2, z0=.1;
+  chamfer(g,0,.1,z0+.1,w+.35,.24,d+.4,'#22262c',.15); // 底座
+  draw(g,geometry('sail'+v,()=>sail(w,H,d,top,lean)),body,0,y0,z0);
+  const fz=z0-d/2-.06; // 船頭面（略往外，讓眼睛浮在面上）
+  plate(g,0,y0+H+.02,z0-d/2+lean+top/2,w*.8,.05,top*.85,'#3a3f46','#4a5058'); // 頂蓋
+  // 側面：沿斜背的接縫線與鉚釘
+  for(let n=1;n<4;n++){const f=n/4,y=y0+f*H,fr=-d/2+lean*f,bk=d/2-(d/2-(-d/2+lean+top))*Math.pow(f,.8);for(const s2 of [-1,1])box(g,s2*(w/2+.06),y,z0+(fr+bk)/2,.03,.03,Math.max(.1,(bk-fr)*.9),black);}
+  for(const s2 of [-1,1])for(let n=0;n<3;n++)box(g,s2*(w/2+.07),.4+n*.38,z0-d/2+.18,.05,.05,.05,bolt);
+  // 頂上的天線：細桿、往船頭微傾、尖端紅燈
+  const ant=v===2?[[-.22,.2,.65],[.04,.05,1.0],[.24,.3,.55]]:v===1?[[-.16,.25,.6],[.16,.05,1.1]]:[[-.16,.27,.55],[.14,.08,.95]];
+  const tilt=-.35, ty=y0+H, tz0=z0-d/2+lean;
+  for(const [x,z,h] of ant){const m=tube(g,x,ty+h/2*Math.cos(tilt),tz0+z+h/2*Math.sin(tilt),.022,.035,h,dark,'y',6);m.rotation.x=tilt;box(g,x,ty+h*Math.cos(tilt),tz0+z+h*Math.sin(tilt),.06,.06,.06,red,true);tube(g,x,ty+.06,tz0+z,.06,.07,.1,'#4a5058','y',8);}
+  const eyeAt=(x,y,r=.085)=>{tube(g,x,y,fz+.03,r*1.5,r*1.5,.06,'#4a5058','z',12);draw(g,geometry('sEye',()=>new T.SphereGeometry(1,12,8)),red,x,y,fz-.01,true).scale.setScalar(r);};
+  const fy=y0+H*.6;
+  if(v===0){ // 正三角：上一顆、下兩顆（手稿）
+    for(const [x,y] of [[0,.2],[-.15,-.08],[.15,-.08]])eyeAt(x,fy+y);
+    neon(g,0,y0+H*.25,fz+.02,w*.55,.04,.04,red);
   }
-  // 頂部：往後傾斜的潛望鏡、天線、一片往後掠的天線鰭
-  const ty=.2+H, tz=.1+top;
-  for(const [x,z,h,r] of [[-.22,.25,1.0,.06],[.2,.45,.8,.05],[0,.8,1.25,.035]]){const m=tube(g,x,ty+h/2*Math.cos(.45),tz+z+h/2*Math.sin(.45),r,r*1.2,h,dark,'y',6);m.rotation.x=.45;box(g,x,ty+h*Math.cos(.45),tz+z+h*Math.sin(.45),.09,.09,.09,red,true);}
-  const fin=draw(g,geometry('afin',()=>sail(.08,1.0,1.1,.85,.12)),'#3a3f46',0,ty,tz+.6);
-  neon(g,0,ty+.08,tz-.05,w*.6,.04,.05,tint);
-  // 前面的窗或單眼
-  const fy=.2+H*.62, fz=.1-d/2+LEAN*.62*.75+.05;
-  if(v===0){for(let n=0;n<3;n++){const gw=box(g,-.3+n*.3,fy,fz-.05,.2,.12,.05,tint,true);gw.rotation.y=0;gw.userData.paintRole='glass';}}
   if(v===1){ // 夜梟：橫向觀測縫＋會左右掃視的紅色單眼
-    const sx=chamfer(g,0,fy,fz-.02,w*.95,.3,.2,black,.4);sx.rotation.x=-.25;
-    box(g,0,fy+.19,fz,w*1.0,.06,.24,'#3a3f46');box(g,0,fy-.19,fz+.02,w*1.0,.06,.24,'#3a3f46');
-    const eye=draw(g,geometry('mono',()=>new T.SphereGeometry(.12,12,8)),red,0,fy,fz-.1,true);eye.userData.keep=true;eye.userData.eye={x:0,amp:w*.32};
-    const halo=draw(g,geometry('monoH',()=>new T.SphereGeometry(.2,10,6)),new T.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.35,depthWrite:false}),0,fy,fz-.1);halo.userData.keep=true;halo.userData.eye={x:0,amp:w*.32};
+    box(g,0,fy,fz+.02,w*.92,.24,.06,black);
+    box(g,0,fy+.15,fz-.02,w*.98,.05,.12,'#3a3f46');box(g,0,fy-.15,fz-.02,w*.98,.05,.12,'#3a3f46');
+    const eye=draw(g,geometry('mono',()=>new T.SphereGeometry(.1,12,8)),red,0,fy,fz-.02,true);eye.userData.keep=true;eye.userData.eye={x:0,amp:w*.3};
+    const halo=draw(g,geometry('monoH',()=>new T.SphereGeometry(.16,10,6)),new T.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.35,depthWrite:false}),0,fy,fz-.02);halo.userData.keep=true;halo.userData.eye={x:0,amp:w*.3};
   }
-  if(v===2){ // 鐵壁：三顆單眼排成三角形
-    chamfer(g,0,fy-.05,fz,w*.9,.85,.2,black,.3);
-    for(const [x,y] of [[0,.22],[-.26,-.2],[.26,-.2]]){
-      tube(g,x,fy+y-.05,fz-.12,.15,.15,.06,'#4a5058','z',12);
-      draw(g,geometry('tri3',()=>new T.SphereGeometry(.1,10,8)),red,x,fy+y-.05,fz-.16,true).userData.keep=true;
-    }
-    for(const s2 of [-1,1])chamfer(g,s2*(w/2+.05),.2+H*.35,.1,.25,H*.5,d*.7,'#3e434a',.3);
+  if(v===2){ // 鐵壁：眉骨護甲＋倒三角三顆紅眼＋兩側裝甲板
+    box(g,0,fy+.3,fz-.06,w+.08,.09,.22,'#4a5058');
+    for(const [x,y] of [[-.18,.1],[.18,.1],[0,-.18]])eyeAt(x,fy+y,.09);
+    for(const s2 of [-1,1]){box(g,s2*(w/2+.07),y0+H*.3,z0-d*.18,.08,H*.55,d*.5,'#3e434a');for(let n=0;n<3;n++)box(g,s2*(w/2+.12),y0+.15+n*.22,z0-d*.18-.25+n*.1,.03,.04,.04,bolt);}
+    for(let n=0;n<2;n++)box(g,0,y0+.3+n*.16,fz+.02,w*.7,.05,.04,'#3e434a');
   }
-  for(const s2 of [-1,1])pipe(g,[[s2*w*.5,.25,.9],[s2*w*.62,.7,1.0],[s2*w*.5,1.2,.85]],.035,warm,1);
 }
 function bridge(g,id){
   const k=['b_cab','b_tac','b_cat'].indexOf(id);
