@@ -45,6 +45,8 @@ export function sectorContent(x,z){
     const [id,hp,reward,damage]=kinds[Math.floor(rand()*kinds.length)], a=index/count*Math.PI*2+rand();
     return [id,cx+Math.cos(a)*(20+rand()*10),cz+Math.sin(a)*(18+rand()*10),hp,reward,damage];
   });
+  // 第 115 輪：亞特蘭提斯防禦砲台（架在小島上、不會動、射程有限）
+  if(islands.length&&rand()<.55){const I=islands[0],n=I.r>14&&rand()<.5?2:1;for(let k=0;k<n;k++){const a=rand()*Math.PI*2,rr=I.r*.45;enemies.push(['turret',I.x+Math.cos(a)*rr,I.z+Math.sin(a)*rr,1500,1500,16,I.y]);}}
   return {islands,enemies};
 }
 function floatingIsland(spec, streams, sway) {

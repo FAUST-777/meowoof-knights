@@ -922,3 +922,6 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-skill .ab-sk { touch-action: none; }
 .ab-sk.off { opacity: .5; }
 .ab-sk.hov { outline: 3px solid #81d4fa; outline-offset: 2px; }
+
+/* 第 115 輪：打死怪物推進的深度 */
+#abyss .ab-num.depth { color: #4fc3f7; font-size: 16px; }
