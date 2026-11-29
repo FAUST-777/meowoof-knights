@@ -44,12 +44,20 @@ export function state(){
   A.treesOn=(A.treesOn||[]).filter(x=>SD.TREES.some(tr=>tr.id===x)); A.spBought=A.spBought||0; if(A.autoCast==null)A.autoCast=true;
   for(const id of Object.keys(A.skills))if(!SD.SKILLS[id])delete A.skills[id];
   SD.fixBar(A);
+  // 第 116 輪：外觀（只換船的樣子、不換能力值）、技能組合
+  A.skin=A.skin&&typeof A.skin==='object'&&!Array.isArray(A.skin)?A.skin:{};
+  for(const k of Object.keys(A.skin)){const ok=id=>id&&parts[id]&&A.owned.includes(id);
+    if(mountCounts[k]){if(!Array.isArray(A.skin[k]))delete A.skin[k];else{A.skin[k]=Array.from({length:mountCounts[k]},(_,i)=>ok(A.skin[k][i])?A.skin[k][i]:null);if(!A.skin[k].some(Boolean))delete A.skin[k];}}
+    else if(!slots.includes(k)||!ok(A.skin[k]))delete A.skin[k];}
+  A.presets=Array.isArray(A.presets)?A.presets.filter(p=>p&&typeof p==='object'&&p.skills).slice(0,PRESET_MAX):[];
+  A.trainCfg=A.trainCfg||{n:1,d:30};
   if(!Number.isFinite(A.x)){A.x=0;A.z=10;A.yaw=0;}
   if(!Number.isFinite(A.hp))A.hp=stats(A.equipment).hp;
   return A;
 }
 // ── 船的能力：零件（星際快遞數值）＋機殼99課優化＋鸚鵡螺技能（被動、增益）──────────────
 const L=id=>A?SD.eff(A,id):0, V=(id,k)=>SD.val(id,k,L(id)), U=k=>A?SD.upg(A,k):0;
+const PRESET_MAX=8;
 const B={}; // 增益剩餘秒數：fort 堡壘、whale 鯨魚、escape 逃逸、flare 照明、wall 盾牆、overheat 過熱、gpu 超載、dash 衝刺、inv 無敵
 let drones=[];
 const alive=k=>drones.some(d=>d.kind===k&&d.hp>0);
@@ -108,7 +116,7 @@ const pname=id=>id?t(parts[id].n):t('空砲位');
 
 // ── 3D 場景 ─────────────────────────────────────────────────────────
 let root,view,renderer,scene,camera,world,missileFx,ship=null,A=null,on=false,last=0,elapsed=0,uiTimer=0;
-let angle=Math.PI,elevation=Math.PI/4,zoom=40,destination=null,focus=null,pointer=null,hangarOpen=false,preview=false,previewPart=null,selected='hull',selectedMount=0;
+let angle=Math.PI,elevation=Math.PI/4,zoom=40,destination=null,focus=null,lock=null,lockRing=null,pointer=null,hangarOpen=false,preview=false,previewPart=null,selected='hull',selectedMount=0;
 const keys=new Set(), monsters=[], projectiles=[], damageLabels=[], chains=[], cooldown=Object.fromEntries(weaponSlots.map(s=>[s,Array(mountCounts[s]).fill(0)]));
 const mapCenter=new T.Vector3(), ray=new T.Raycaster(), origin=new T.Vector3(), flightPlane=new T.Plane(new T.Vector3(0,1,0),0);
 const shotGeo=new T.SphereGeometry(1,8,6), shotMats=new Map(), loader=new T.TextureLoader(), monsterTextures=new Map();
@@ -132,7 +140,8 @@ function buildDom(){
   <div class="ab-l"><div class="chip ab-title">⚓ ${t('鸚鵡螺號 II・深淵下潛')}</div>
     <div class="ab-card" id="abCard"><div class="ab-depth"><small>${t('下潛深度')}</small><b id="abDepth">0</b><span>m</span><i class="ab-fold">▾</i></div>
       <div class="ab-sub ab-more">🏆 ${t('最深紀錄')} <b id="abBest">0</b> m　💰 <b id="abGold">0</b></div>
-      <div class="ab-sub" id="abDanger"></div></div></div>
+      <div class="ab-sub" id="abDanger"></div></div>
+    <div class="ab-train" id="abTrain" hidden></div></div>
   <div class="ab-r"><button class="ibtn" id="abHangar" title="${t('機庫整備')}">🔧</button><button class="ibtn" id="abSkill" title="${t('鸚鵡螺技能')}">⚓</button><button class="ibtn" id="abSet" title="${t('設定')}">⚙</button><button class="btn sm gold" id="abExit">⬆ ${t('浮上返回')}</button></div>
   <div class="ab-radar"><div class="ab-rh">📡 ${t('聲納')}</div><canvas id="abRadar" width="156" height="134"></canvas><div id="abTarget" hidden><span id="abTName"></span><div class="ab-bar"><i id="abTHp"></i></div></div></div>
   <div class="ab-zoom"><button class="ibtn" id="abZin">＋</button><button class="ibtn" id="abZout">－</button></div>
@@ -155,6 +164,7 @@ function init(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(48,1,0.15,3100);
   missileFx=createMissiles(scene,camera);
   world=createWorld(scene);
+  lockRing=new T.Mesh(new T.RingGeometry(3,3.7,6),new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false,fog:false}));lockRing.rotation.x=-Math.PI/2;lockRing.renderOrder=15;lockRing.visible=false;scene.add(lockRing);
   resize();addEventListener('resize',resize);controls();bindUI();
 }
 const touchUI=()=>innerWidth<=700||matchMedia('(pointer: coarse)').matches;
@@ -180,6 +190,7 @@ export function startMenu(){
 export function begin(from=0){
   A=state();
   if(!root)init();
+  if(train)endTrain();
   root.hidden=false;on=true;resize();
   A.depth=clamp(from,0,A.best);A.x=0;A.z=10;A.yaw=0;A.hp=stats(A.equipment).hp;
   run={from:A.depth,best0:A.best,t0:Date.now(),kills:0,bosses:0,pirates:0,gold:0};
@@ -187,16 +198,124 @@ export function begin(from=0){
   resetField();clearDrones();rebuildShip();mapCenter.set(A.x,0,A.z);
   world.stream(A.x,A.z,spawnEnemy,despawnSector);
   last=performance.now();drawBar();updateHud();
-  G.UI.toast(t('鸚鵡螺號 II，從 {d} 公尺開始下潛！停著每秒 +1 公尺，航行每秒 +5 公尺。',{d:fmt(A.depth)}));
+  G.UI.toast(t('鸚鵡螺號 II，從 {d} 公尺開始下潛！打倒怪物就會往下推進。',{d:fmt(A.depth)}));
 }
 export const start=begin;
+
+// ── 第 116 輪：木頭訓練場（黃昏卿）：安全的圓形場地，1～4 個木頭人、站位距離 10～50 公尺，測 DPS 和攻擊距離 ──
+const TR_R=95, TR_C={x:0,z:25}; // 鏡頭預設在 -z 那邊，木頭人放在船的 +z（畫面上方）
+let train=null, trainObjs=[], trainUi=0;
+let dummyProto=null;
+function dummyModel(){
+  if(!dummyProto){
+    const g=new T.Group(),M=c=>new T.MeshStandardMaterial({color:c,roughness:.85});
+    const add=(geo,mat,x,y,z,rx=0,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);return m;};
+    const wood=M('#a8743f'),dark=M('#6b4423'),rope=M('#d9c08a');
+    add(new T.CylinderGeometry(1.5,1.9,.7,10),M('#7d8a8f'),0,.35,0);           // 石座
+    add(new T.CylinderGeometry(.42,.5,4.2,10),wood,0,2.7,0);                     // 樁身
+    add(new T.CylinderGeometry(.22,.22,3.6,8),dark,0,3.6,0,0,Math.PI/2);         // 橫桿手臂
+    for(const x of [-1.8,1.8])add(new T.SphereGeometry(.3,8,6),wood,x,3.6,0);
+    add(new T.SphereGeometry(.78,12,10),wood,0,5.35,0);                          // 頭
+    for(const y of [2.1,3.05,4.3])add(new T.TorusGeometry(.47,.07,6,16),rope,0,y,0,Math.PI/2);
+    const ring=(r,c,z)=>add(new T.CircleGeometry(r,24),new T.MeshStandardMaterial({color:c,roughness:.6,side:T.DoubleSide}),0,2.8,z);
+    ring(1.05,'#f4ecd8',.52);ring(.75,'#d9412b',.53);ring(.45,'#f4ecd8',.54);ring(.2,'#d9412b',.55); // 胸口靶心（朝出發點）
+    dummyProto=g;
+  }
+  return dummyProto.clone(true);
+}
+function label(text,color='#fff4d6'){
+  const c=document.createElement('canvas');c.width=128;c.height=48;const g=c.getContext('2d');
+  g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=6;g.strokeStyle='rgba(20,14,10,.85)';g.strokeText(text,64,25);g.fillStyle=color;g.fillText(text,64,25);
+  const tx=new T.CanvasTexture(c);const sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,fog:false}));sp.scale.set(6,2.25,1);sp.renderOrder=16;return sp;
+}
+function trainClearObjs(){ for(const o of trainObjs){scene.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material){x.material.map?.dispose();x.material.dispose();}});}trainObjs=[]; }
+function trainBuild(){ // 場地：邊界圈、以木頭人為中心的距離圈（每 10 公尺）、出發點
+  trainClearObjs();if(!train)return;
+  const add=o=>{scene.add(o);trainObjs.push(o);return o;};
+  const flat=(r0,r1,color,op,x,z,seg=64)=>{const m=new T.Mesh(new T.RingGeometry(r0,r1,seg),new T.MeshBasicMaterial({color,transparent:true,opacity:op,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.12,z);return add(m);};
+  flat(TR_R-1.2,TR_R,0xffa64d,.75,TR_C.x,TR_C.z,96);
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2,post=new T.Mesh(new T.CylinderGeometry(.35,.45,3,6),new T.MeshStandardMaterial({color:'#a8743f'}));post.position.set(TR_C.x+Math.sin(a)*TR_R,1.2,TR_C.z+Math.cos(a)*TR_R);add(post);}
+  const cz=train.d;
+  for(let r=10;r<=60;r+=10){flat(r-.18,r+.18,r===train.d?0xffd23f:0xffffff,r===train.d?.55:.22,0,cz);const l=add(label(r+' m',r===train.d?'#ffd23f':'#fff4d6'));l.position.set(-6,1.4,cz-r);}
+  flat(0,1.6,0x4fe3ff,.5,0,0,24); // 出發點
+}
+function trainSpawn(){
+  for(const m of monsters.slice())removeMonster(m);
+  const n=train.n,cz=train.d;
+  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*8;const m=makeMonster({id:'dummy',dummy:1,x,z:cz,homeX:x,homeZ:cz,hp:9e9,max:9e9,reward:0,damage:0,name:'木頭人',speed:0,def:0});m.group.position.y=.2;m.model.rotation.y=Math.PI;}
+  trainBuild();
+}
+function trainReset(){ // 傷害、技能冷卻、增益、無人艇、木頭人身上的狀態全部歸零
+  train.total=0;train.time=0;train.br={};
+  for(const k of Object.keys(B))delete B[k];for(const k of Object.keys(skillCd))delete skillCd[k];
+  for(const s of weaponSlots)cooldown[s].fill(0);clearDrones();rhythm=0;
+  for(const m of monsters){m.fx={};m.hp=m.max;}
+  for(const s of projectiles)scene.remove(s.mesh);projectiles.length=0;missileFx.clear();
+}
+export function training(){
+  A=state();
+  if(!root)init();
+  if(on&&!train)endRun('up');
+  root.hidden=false;on=true;resize();root.classList.add('train');
+  run=null;A.x=0;A.z=0;A.yaw=0;A.hp=stats(A.equipment).hp;destination=null;
+  resetField();clearDrones();for(const m of monsters.slice())removeMonster(m);world.clear(despawnSector);
+  const c=A.trainCfg;train={n:clamp(c.n|0||1,1,4),d:clamp(Math.round((c.d||30)/5)*5,10,50),run:false,total:0,time:0,br:{}};
+  trainReset();trainSpawn();rebuildShip();mapCenter.set(A.x,0,A.z);zoom=Math.max(zoom,innerWidth<=700?78:56);
+  last=performance.now();drawBar();updateHud();trainPanel();
+  $('abExit').textContent='🏃 '+t('離開訓練場');
+  G.UI.toast(t('木頭訓練場：選好木頭人數量和距離，按「開始」就會自動打'));
+}
+function endTrain(){
+  train=null;trainClearObjs();for(const m of monsters.slice())if(m.dummy)removeMonster(m);
+  root.classList.remove('train');$('abTrain').hidden=true;$('abExit').textContent='⬆ '+t('浮上返回');
+}
+const TAGN={main:'💥 主炮',gun:'⚔ 副炮',missile:'🚀 飛彈',drone:'🛸 無人艇',skill:'✨ 技能','dot:poison':'🟢 中毒','dot:bleed':'🩸 流血',other:'其他'};
+const tagName=k=>SD.SKILLS[k]?SD.SKILLS[k].icon+' '+t(SD.SKILLS[k].n)+(SD.SKILLS[k].ult?`<small class="dim">（${t('大招')}）</small>`:''):(TAGN[k]?TAGN[k].split(' ')[0]+' '+t(TAGN[k].split(' ').slice(1).join(' ')||TAGN[k]):k);
+function trainNear(){ let d=Infinity;for(const m of monsters)if(m.dummy)d=Math.min(d,dist(m));return d; }
+function trainStat(){ const dps=train.time>.5?train.total/train.time:0,nd=trainNear();
+  return `<span>⚔ DPS <b>${fmt(dps)}</b></span><span>💥 <b>${fmt(train.total)}</b></span><span>⏱ <b>${train.time.toFixed(1)}s</b></span><span>📏 <b>${Number.isFinite(nd)?nd.toFixed(1):'-'}</b> m</span>`; }
+function trainPanel(){
+  const box=$('abTrain');if(!train){box.hidden=true;return;}
+  box.hidden=false;
+  box.innerHTML=`<div class="ab-trh" data-tr="fold"><b>🪵 ${t('木頭訓練場')}</b><i class="ab-fold">▾</i></div>
+    <div class="ab-trb">
+      <div class="ab-trrow"><span>${t('木頭人')}</span>${[1,2,3,4].map(n=>`<button class="btn sm ${train.n===n?'gold':''}" data-tr="n:${n}">${n}</button>`).join('')}</div>
+      <div class="ab-trrow"><span>${t('站位距離')}</span><input type="range" min="10" max="50" step="5" value="${train.d}" data-trd><b data-trdv>${train.d}</b>m</div>
+      <div class="ab-trrow">${train.run?`<button class="btn sm" data-tr="stop">⏹ ${t('停止')}</button>`:`<button class="btn sm gold" data-tr="start">▶ ${t('開始')}</button>`}<button class="btn sm" data-tr="reset">🧹 ${t('清空')}</button><button class="btn sm" data-tr="dist">📊 ${t('分布')}</button></div>
+    </div>
+    <div class="ab-trstat" data-trstat>${trainStat()}</div>`;
+}
+function trainDist(){
+  const rows=Object.entries(train.br).sort((a,b)=>b[1].sum-a[1].sum),sum=rows.reduce((a,[,r])=>a+r.sum,0)||1;
+  const body=rows.length?rows.map(([k,r],i)=>`<tr><td>${i+1}</td><td>${tagName(k)}</td><td><div class="djpct"><i style="width:${(r.sum/sum*100).toFixed(1)}%"></i><span>${(r.sum/sum*100).toFixed(1)}%</span></div></td><td>${fmt(r.sum)}</td><td>${r.n?fmt(r.max):'—'}</td><td>${r.n||'—'}</td></tr>`).join('')
+    :`<tr><td colspan="6" class="dim">${t('還沒有傷害紀錄，按「開始」打木頭人吧')}</td></tr>`;
+  G.UI.modal(`<h2>📊 ${t('傷害分布')}</h2>
+    <p class="dim small">⚔ DPS ${fmt(train.time>.5?train.total/train.time:0)}　💥 ${t('總傷害')} ${fmt(train.total)}　⏱ ${train.time.toFixed(1)}s　🪵 ${t('木頭人 {n} 個・距離 {d} 公尺',{n:train.n,d:train.d})}</p>
+    <div class="djtabw"><table class="djtab"><thead><tr><th>${t('排行')}</th><th>${t('傷害方式')}</th><th>${t('佔比')}</th><th>${t('總傷害')}</th><th>${t('最高單下')}</th><th>${t('次數')}</th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="dim small">${t('主炮、副炮、飛彈是裝備的武器；技能用名字列出。中毒、流血是持續傷害，沒有單下傷害。')}</p>
+    <div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`);
+}
+function trainAct(k){
+  if(!train)return;const [a,v]=k.split(':');
+  if(a==='fold'){$('abTrain').classList.toggle('mini');return;}
+  if(a==='n'){train.n=+v;A.trainCfg.n=train.n;train.run=false;trainReset();trainSpawn();}
+  if(a==='start'){trainReset();train.run=true;if(!lock)focus=null;}
+  if(a==='stop'){train.run=false;for(const m of monsters){m.fx={};}}
+  if(a==='reset'){trainReset();G.UI.toast(t('傷害紀錄清空了，重新計算'));}
+  if(a==='dist'){trainDist();return;}
+  trainPanel();
+}
+function trainTick(){
+  for(const m of monsters)if(m.dummy&&m.hp<m.max)m.hp=m.max;
+  if((trainUi-=1)<=0){trainUi=8;const el=root.querySelector('[data-trstat]');if(el)el.innerHTML=trainStat();}
+}
 function endRun(end){ // 記錄這次下潛（黃昏卿可以查）
   if(!run)return;const d=Math.floor(A.depth);if(d>A.best)A.best=d;
   A.log.unshift({t:Date.now(),from:Math.floor(run.from),to:d,kills:run.kills,bosses:run.bosses,pirates:run.pirates,gold:Math.round(run.gold),sec:Math.round((Date.now()-run.t0)/1000),end});
   A.log=A.log.slice(0,30);run=null;
 }
 export function stop(){
-  if(!on)return; endRun('up'); on=false; hangarClose(); root.hidden=true; keys.clear(); destination=null; joy=null; clearDrones(); G.game.save();
+  if(!on)return; if(train)endTrain(); endRun('up'); on=false; hangarClose(); root.hidden=true; keys.clear(); destination=null; joy=null; clearDrones(); G.game.save();
 }
 export const active=()=>on;
 export function mood(){ return monsters.some(m=>m.boss&&m.hp>0&&dist(m)<70)?'joust':'arena'; }
@@ -213,6 +332,7 @@ export function records(){
 // ── 船 ─────────────────────────────────────────────────────────────
 function equipment(){
   const eq={...A.equipment};for(const s of weaponSlots)eq[s]=[...A.equipment[s]];
+  for(const [s,v] of Object.entries(A.skin||{}))if(mountCounts[s])v.forEach((id,i)=>{if(id)eq[s][i]=id;});else eq[s]=v; // 第 116 輪：外觀
   if(previewPart&&mountCounts[previewPart.slot])eq[previewPart.slot][previewPart.mount]=previewPart.id;
   else if(previewPart)eq[previewPart.slot]=previewPart.id;
   return eq;
@@ -239,7 +359,13 @@ function syncShip(moving,sway){
 }
 
 // ── 操作 ─────────────────────────────────────────────────────────────
-function blocked(x,z){ return world.islands.some(i=>Math.hypot(x-i.x,z-i.z)<i.r*0.93+1.4); }
+function blocked(x,z){ if(train&&Math.hypot(x-TR_C.x,z-TR_C.z)>TR_R-3)return true; return world.islands.some(i=>Math.hypot(x-i.x,z-i.z)<i.r*0.93+1.4); }
+function pickMonster(cx,cy,rect){ // 點得不夠準也算：螢幕上 42px 內最近的怪
+  let best=null,bd=42;const v=new T.Vector3();
+  for(const m of monsters){if(m.hp<=0||!m.group.visible)continue;v.copy(m.group.position);v.y+=m.boss?4:1.8;v.project(camera);if(v.z>1)continue;
+    const d=Math.hypot((v.x+1)/2*rect.width-cx,(1-v.y)/2*rect.height-cy);if(d<bd){bd=d;best=m;}}
+  return best;
+}
 function controls(){
   const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   addEventListener('keydown',e=>{
@@ -270,7 +396,9 @@ function controls(){
     const rect=view.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*2-1,y=1-(e.clientY-rect.top)/rect.height*2;
     ray.setFromCamera(new T.Vector2(x,y),camera);
     const hit=ray.intersectObjects(monsters.filter(m=>m.hp>0).map(m=>m.sprite))[0];
-    if(hit){focus=hit.object.userData.monster;const p=focus.group.position;destination={x:p.x+(A.x-p.x)*.45,z:p.z+(A.z-p.z)*.45};}
+    const hm=hit?hit.object.userData.monster:pickMonster(e.clientX-rect.left,e.clientY-rect.top,rect);
+    // 第 116 輪：點怪物＝鎖定（武器、技能、子母彈都優先打它）；再點一次取消
+    if(hm){if(lock===hm){lock=null;G.UI.toast(t('取消鎖定'));}else{lock=hm;focus=hm;G.UI.toast('🔒 '+t('鎖定「{n}」：武器和技能都優先打它',{n:t(hm.name)}));}}
     else if(ray.ray.intersectPlane(flightPlane,origin))destination={x:origin.x,z:origin.z};
     keys.clear();
   };
@@ -284,6 +412,9 @@ function controls(){
   pad.onpointerup=pad.onpointercancel=()=>{joy=null;knob.style.transform='';};
 }
 function bindUI(){
+  $('abTrain').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(b){e.stopPropagation();trainAct(b.dataset.tr);}});
+  $('abTrain').addEventListener('input',e=>{if(!e.target.matches('[data-trd]')||!train)return;root.querySelector('[data-trdv]').textContent=e.target.value;});
+  $('abTrain').addEventListener('change',e=>{if(!e.target.matches('[data-trd]')||!train)return;train.d=+e.target.value;A.trainCfg.d=train.d;train.run=false;trainReset();trainSpawn();trainPanel();});
   $('abExit').onclick=()=>G.AD.stop();
   $('abSet').onclick=()=>G.UI.settings&&G.UI.settings();
   $('abSkill').onclick=()=>skills();
@@ -366,6 +497,9 @@ function makeMonster(o){
     const m=turretModel();group.add(m);o.model=m;o.head=m.userData.head;o.core=m.userData.core;
     sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:0,depthWrite:false}));sprite.scale.set(5,5,1);sprite.position.y=2;
     const ring=new T.Mesh(new T.RingGeometry(TURRET_R-.4,TURRET_R,48),new T.MeshBasicMaterial({color:0x4fe3ff,transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.15;group.add(ring);o.range=ring; // 射程圈
+  }else if(o.dummy){ // 第 116 輪：木頭人
+    const m=dummyModel();group.add(m);o.model=m;
+    sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:0,depthWrite:false}));sprite.scale.set(4,5.5,1);sprite.position.y=2.6;
   }else if(o.pirate){
     const m=pirateModel(o.pirate);m.scale.setScalar(o.pirate==='ghost'?.85:.72);group.add(m);o.model=m;
     sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:0,depthWrite:false}));sprite.scale.set(8,5,1);sprite.position.y=1.5;
@@ -417,7 +551,7 @@ function spawnPirates(){
   }
   G.UI.toast(ghost?'👻 '+t('鬼盜船帶著海盜出現了！'):'🏴‍☠️ '+t('海盜出現了！'));
 }
-function removeMonster(m){ const i=monsters.indexOf(m);if(i>=0)monsters.splice(i,1);if(focus===m)focus=null;scene.remove(m.group);m.sprite.material.dispose();if(m.texture)m.texture.dispose(); }
+function removeMonster(m){ const i=monsters.indexOf(m);if(i>=0)monsters.splice(i,1);if(focus===m)focus=null;if(lock===m)lock=null;scene.remove(m.group);m.sprite.material.dispose();if(m.texture)m.texture.dispose(); }
 function despawnSector(key){ for(const m of monsters.slice())if(m.sector===key)removeMonster(m); }
 
 // ── 狀態異常（敵人）：spawn 飛彈產卵、poison 中毒、bleed 流血、brk 破甲、slow 緩速、weak 傷害下降、aslow 攻速下降、blind 致盲、
@@ -428,7 +562,7 @@ const fv=(m,k)=>m.fx[k]?m.fx[k].v:0;
 function tickFx(m,dt){
   for(const [k,f] of Object.entries(m.fx)){
     f.t-=dt;
-    if(f.dps&&(f.tick-=dt)<=0){f.tick=1;damageEnemy(m,f.dps,false,k==='poison'?'tox':'bleed');}
+    if(f.dps&&(f.tick-=dt)<=0){f.tick=1;damageEnemy(m,f.dps,false,k==='poison'?'tox':'bleed','dot:'+k);}
     if(f.t<=0){delete m.fx[k];if(k==='hook')unchain(m);}
     if(m.hp<=0)return;
   }
@@ -444,7 +578,7 @@ function srcMods(st){
   main.dmg*=1+V('c4','d')/100;main.crit+=V('c1','c')/100+V('c3','c')/100+rhythm/100;main.cd+=V('c3','cd')/100+V('c7','cd')/100+(B.overheat?V('c10','cd')/100:0);
   main.acc+=V('c1','a')/100+V('c7','a')/100;main.aspd+=V('c8','s')/100*nMain+(B.overheat?V('c10','s')/100:0);main.rng+=V('c1','r');main.sure=!!B.overheat;
   gun.dmg*=1+V('m5','g')/100+(alive('melee')?V('d7','g')/100:0);gun.crit+=V('g8','c')/100;gun.acc+=V('g4','a')/100;gun.aspd+=V('g4','s')/100+(alive('melee')?V('d7','s')/100:0);gun.rng+=V('g4','r');
-  missile.dmg*=1+V('m5','d')/100;missile.cd+=V('m5','cd')/100;missile.acc+=V('m4','a')/100;missile.rngK=1+V('m4','r')/100;
+  missile.dmg*=1+V('m5','d')/100;missile.cd+=V('m5','cd')/100;missile.acc+=V('m4','a')/100;missile.rngK=1+V('m4','r')/100;missile.cdr=V('m5','mc');
   drone.dmg=(1+st.dmgP)*(B.gpu?V('d10','x'):1);drone.aspd=st.aspd+(B.gpu?V('d10','s')/100:0);
   mods={main,gun,missile,drone,skill:base()};
 }
@@ -487,7 +621,7 @@ function hit(m,base,src,o={}){
   let def=m.def;if(m.fx.defDown)def*=1-m.fx.defDown.v;if(m.fx.hook)def*=1-m.fx.hook.v;if(m.fx.brk)def*=1-m.fx.brk.v;
   let vul=1+fv(m,'vuln');if(src==='gun'&&m.fx.hook)vul+=m.fx.hook.g||0;
   d*=vul*(o.noDef?1:1-def);
-  damageEnemy(m,d,crit);
+  damageEnemy(m,d,crit,'',o.tag||src);
   if(src==='missile'){if(L('m1')&&Math.random()<V('m1','ch')/100)addFx(m,'spawn',8);if(m.fx.curse)addFx(m,'weak',5,.2);}
   if(src==='main'){if(L('c4')&&Math.random()<V('c4','ch')/100)dot(m,'bleed',5,d*.2);if(m.fx.curse)addFx(m,'vuln',5,.1);}
   if(src==='gun'){if(L('g3'))healShip(d*V('g3','l')/100);if(m.fx.curse)addFx(m,'defDown',5,.25);}
@@ -499,7 +633,11 @@ function splash(point,r,base,src,o={}){ for(const m of monsters.slice())if(m.hp>
 const nearEnemies=(p,r,except)=>monsters.filter(m=>m.hp>0&&m!==except&&dxz(m.group.position,p)<=r).sort((a,b)=>dxz(a.group.position,p)-dxz(b.group.position,p));
 const DEPTH_GAIN={small:4,medium:10,turret:12,pirate:20,ghost:45,boss:60};
 const depthGain=m=>DEPTH_GAIN[m.boss?'boss':m.pirate==='ghost'?'ghost':m.pirate?'pirate':m.turret?'turret':m.small?'small':'medium'];
-function damageEnemy(m,damage,crit,cls){
+function damageEnemy(m,damage,crit,cls,tag){
+  if(m.dummy){ // 第 116 輪：木頭訓練場的木頭人：不會死、只記傷害
+    if(train&&train.run&&damage>0){train.total+=damage;const k=tag||'other',r=train.br[k]||(train.br[k]={sum:0,max:0,n:0});r.sum+=damage;if(!/^dot:/.test(k)){r.max=Math.max(r.max,damage);r.n++;}}
+    floatDamage(damage,m.group.position.clone().add(new T.Vector3(0,5.4,0)),false,crit?'💥'+fmt(damage):null,crit?'crit':cls||'');return;
+  }
   m.aggro=elapsed; // 第 114 輪：被打到就會朝船衝過來反擊
   if(m.hp<=0)return;const before=m.hp;m.hp=Math.max(0,m.hp-damage);
   floatDamage(before-m.hp,m.group.position.clone().add(new T.Vector3(0,m.boss?8:4.6,0)),false,crit?'💥'+fmt(before-m.hp):null,crit?'crit':cls||'');
@@ -521,8 +659,8 @@ function damageEnemy(m,damage,crit,cls){
 function onDeath(m){
   const p=m.group.position.clone().add(new T.Vector3(0,1.5,0));
   if(m.fx.spawn&&L('m1')){ // 飛彈幼崽
-    const n=V('m1','n'),d=atk()*V('m1','d')/100,list=nearEnemies(p,40,m);
-    for(let i=0;i<n&&list.length;i++){const tg=list[i%list.length];missileFx.shoot(p,enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',{fx:x=>L('m1')&&addFx(x,'spawn',8)});},'auto',.7,i*.06,.6);}
+    const n=V('m1','n'),d=atk()*V('m1','d')/100,list=lock&&lock.hp>0&&lock!==m&&dxz(lock.group.position,p)<60?[lock]:nearEnemies(p,40,m);
+    for(let i=0;i<n&&list.length;i++){const tg=list[i%list.length];missileFx.shoot(p,enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',{tag:'m1',fx:x=>L('m1')&&addFx(x,'spawn',8)});},'auto',.7,i*.06,.6);}
   }
   if(m.fx.curse)for(const x of nearEnemies(p,50,m))addFx(x,'curse',m.fx.curse.t||5);
 }
@@ -585,7 +723,7 @@ function hurtDrone(d,v,raw){
   const real=v*(1-g)*(B.gpu?1-V('d10','r')/100:1);d.hp-=real;floatDamage(real,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true);
   if(d.hp<=0){
     scene.remove(d.mesh);missileFx.boom(d.mesh.position,1.2);
-    if(L('d6')){missileFx.boom(d.mesh.position,6);splash(d.mesh.position,14,atk()*V('d6','d')/100,'drone',{noDef:true,fx:m=>addFx(m,'slow',V('d6','t'),V('d6','s')/100)});}
+    if(L('d6')){missileFx.boom(d.mesh.position,6);splash(d.mesh.position,14,atk()*V('d6','d')/100,'drone',{tag:'d6',noDef:true,fx:m=>addFx(m,'slow',V('d6','t'),V('d6','s')/100)});}
   }
 }
 function droneTick(dt,st){
@@ -611,8 +749,8 @@ function droneTick(dt,st){
 }
 
 // ── 鸚鵡螺技能：施放 ───────────────────────────────────────────────────
-function cdOf(id,st){ const s=SD.SKILLS[id];return s.cd*(1-st.cdr)*(s.gunCd?1-V('g8','cd')/100:1); }
-const inRange=r=>{if(focus&&focus.hp>0&&dist(focus)<=r)return focus;return monsters.filter(m=>m.hp>0&&dist(m)<=r).sort((a,b)=>dist(a)-dist(b))[0]||null;};
+function cdOf(id,st){ const s=SD.SKILLS[id];return Math.max(1,s.cd*(1-st.cdr)*(s.gunCd?1-V('g8','cd')/100:1)-(s.tree==='msl'?V('m5','mc'):0)); }
+const inRange=r=>{if(lock&&lock.hp>0&&dist(lock)<=r)return lock;if(focus&&focus.hp>0&&dist(focus)<=r)return focus;return monsters.filter(m=>m.hp>0&&dist(m)<=r).sort((a,b)=>dist(a)-dist(b))[0]||null;};
 const shipPos=(y=2)=>ship.model.position.clone().add(new T.Vector3(0,y,0));
 function minRange(slotsList){ let r=Infinity;for(const s of slotsList)for(const id of A.equipment[s]||[])if(id){const p=parts[id];r=Math.min(r,p.range*.09+(s==='gun'?mods.gun.rng:s==='main'?mods.main.rng:0));}return Number.isFinite(r)?r:20; }
 function hook(m,sec,keep,extra={}){ addFx(m,'hook',sec,V('g1','a')/100||.1,{g:(V('g1','d')||5)/100,keep,...extra});if(!chains.some(c=>c.m===m)){const geo=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]);const line=new T.Line(geo,new T.LineBasicMaterial({color:0xc0c8d0}));scene.add(line);chains.push({m,line});} }
@@ -648,20 +786,24 @@ function cast(id,manual){
 function doCast(id,st){
   const s=SD.SKILLS[id],aM=atk(),aC=aM,aG=aM,mr=85*mods.missile.rngK;
   if(s.drone)return summon(s.drone);
-  const mslAt=(tg,d,o,kind='s_bio',size=1,delay=0)=>missileFx.shoot(shipPos(2.5),enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',o);},kind,size,delay);
+  const mslAt=(tg,d,o,kind='s_bio',size=1,delay=0)=>missileFx.shoot(shipPos(2.5),enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',{tag:id,...o});},kind,size,delay);
   switch(id){
-    case 'm7':{const tg=inRange(mr);if(!tg)return false;const list=[tg,...nearEnemies(tg.group.position,30,tg)];for(let i=0;i<V(id,'n');i++){const x=list[i%list.length];missileFx.shoot(shipPos(2.5),enemyPos(x),p=>{missileFx.boom(p,2.5);splash(p,8,aM*V(id,'d')/100,'missile',{fx:m=>{const tt=V(id,'t');addFx(m,'weak',tt,V(id,'w')/100);addFx(m,'aslow',tt,V(id,'s')/100);addFx(m,'blind',tt,V(id,'b')/100);}});},'s_tri',1,i*.12);}return true;}
-    case 'm8':{const tg=inRange(mr);if(!tg)return false;let done=false;for(let i=0;i<V(id,'n');i++)mslAt(tg,aM*V(id,'d')/100,{fx:m=>{if(done)return;done=true;let tot=0;for(const k of ['poison','bleed'])if(m.fx[k]){tot+=m.fx[k].dps*Math.max(1,m.fx[k].t);delete m.fx[k];}if(tot)damageEnemy(m,tot*V(id,'x'),true);}},'s_drill',1,i*.08);return true;}
-    case 'm9':{const tg=inRange(mr);if(!tg)return false;missileFx.shoot(shipPos(3),enemyPos(tg),p=>{missileFx.boom(p,8);splash(p,18,aM*V(id,'d')/100,'missile',{fx:(m,d)=>{addFx(m,'slow',V(id,'t'),.33);dot(m,'poison',V(id,'t'),d*.15);}});},'s_fat',3.2,0,1.4);return true;}
-    case 'm10':{if(!inRange(mr))return false;const n=V(id,'n');for(let i=0;i<n;i++){const list=monsters.filter(m=>m.hp>0&&dist(m)<=mr);const tg=focus&&focus.hp>0&&Math.random()<.5?focus:list[Math.floor(Math.random()*list.length)];if(!tg)break;mslAt(tg,aM*V(id,'d')/100,{crit:V(id,'c')/100,fx:(m,d)=>{dot(m,'poison',7,d*.12);dot(m,'bleed',7,d*.1);addFx(m,'brk',7,.3);addFx(m,'slow',7,.25);}},KINDS[i%KINDS.length],1,i*3/n);}return true;}
-    case 'c2':{const tg=inRange(70);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>{const p=tg.group.position.clone();missileFx.boom(p,2.5);splash(p,8,aC*V(id,'d')/100,'main',{fx:(m,d)=>dot(m,'bleed',5,d*.2)});},{slot:'main',color:'#ffd23f',big:1.6});return true;}
-    case 'c5':{const tg=inRange(100);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{sureCrit:1}),{slot:'main',color:'#ffffff',big:1.3,speed:120});return true;}
-    case 'c6':{const tg=inRange(V(id,'r'));if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{fx:m=>addFx(m,'curse',V(id,'t'),1,{t:V(id,'t')})}),{slot:'main',color:'#9d6bff',big:1.5});return true;}
-    case 'c9':{const tg=inRange(50);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{fx:m=>addFx(m,'stun',2)}),{slot:'main',color:'#ffeb3b',big:1.5});return true;}
+    case 'm7':{const tg=inRange(mr);if(!tg)return false;const list=tg===lock?[tg]:[tg,...nearEnemies(tg.group.position,30,tg)];for(let i=0;i<V(id,'n');i++){const x=list[i%list.length];missileFx.shoot(shipPos(2.5),enemyPos(x),p=>{missileFx.boom(p,2.5);splash(p,8,aM*V(id,'d')/100,'missile',{tag:id,fx:m=>{const tt=V(id,'t');addFx(m,'weak',tt,V(id,'w')/100);addFx(m,'aslow',tt,V(id,'s')/100);addFx(m,'blind',tt,V(id,'b')/100);}});},'s_tri',1,i*.12);}return true;}
+    case 'm8':{const tg=inRange(mr);if(!tg)return false;let done=false;for(let i=0;i<V(id,'n');i++)mslAt(tg,aM*V(id,'d')/100,{fx:m=>{if(done)return;done=true;let tot=0;for(const k of ['poison','bleed'])if(m.fx[k]){tot+=m.fx[k].dps*Math.max(1,m.fx[k].t);delete m.fx[k];}if(tot)damageEnemy(m,tot*V(id,'x'),true,'','m8');}},'s_drill',1,i*.08);return true;}
+    case 'm9':{const tg=inRange(mr);if(!tg)return false;missileFx.shoot(shipPos(3),enemyPos(tg),p=>{missileFx.boom(p,8);splash(p,18,aM*V(id,'d')/100,'missile',{tag:id,fx:(m,d)=>{addFx(m,'slow',V(id,'t'),.33);dot(m,'poison',V(id,'t'),d*.15);}});},'s_fat',3.2,0,1.4);return true;}
+    case 'm10':{if(!inRange(mr))return false;const n=V(id,'n'),lk=lock&&lock.hp>0&&dist(lock)<=mr?lock:null; // 第 116 輪：從甲板垂直狂射；有鎖定就全部打鎖定的
+      const pick=()=>{if(lk&&lk.hp>0)return lk;const list=monsters.filter(m=>m.hp>0&&dist(m)<=mr);return focus&&focus.hp>0&&Math.random()<.5?focus:list[Math.floor(Math.random()*list.length)]||null;};
+      for(let i=0;i<n;i++){let tg=pick();if(!tg)break;
+        missileFx.rain(()=>shipPos(1.6),()=>{if(!(tg&&tg.hp>0))tg=pick();return tg?enemyPos(tg)():null;},()=>{if(tg&&tg.hp>0)hit(tg,aM*V(id,'d')/100,'missile',{tag:id,crit:V(id,'c')/100,fx:(m,d)=>{dot(m,'poison',7,d*.12);dot(m,'bleed',7,d*.1);addFx(m,'brk',7,.3);addFx(m,'slow',7,.25);}});},KINDS[i%KINDS.length],i*3/n);}
+      return true;}
+    case 'c2':{const tg=inRange(70);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>{const p=tg.group.position.clone();missileFx.boom(p,2.5);splash(p,8,aC*V(id,'d')/100,'main',{tag:id,fx:(m,d)=>dot(m,'bleed',5,d*.2)});},{slot:'main',color:'#ffd23f',big:1.6});return true;}
+    case 'c5':{const tg=inRange(100);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{tag:id,sureCrit:1}),{slot:'main',color:'#ffffff',big:1.3,speed:120});return true;}
+    case 'c6':{const tg=inRange(V(id,'r'));if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{tag:id,fx:m=>addFx(m,'curse',V(id,'t'),1,{t:V(id,'t')})}),{slot:'main',color:'#9d6bff',big:1.5});return true;}
+    case 'c9':{const tg=inRange(50);if(!tg)return false;shot(shipPos(2),enemyPos(tg),()=>hit(tg,aC*V(id,'d')/100,'main',{tag:id,fx:m=>addFx(m,'stun',2)}),{slot:'main',color:'#ffeb3b',big:1.5});return true;}
     case 'c10':B.overheat=6;return true;
     case 'g1':{const tg=inRange(V(id,'r'));if(!tg)return false;hook(tg,8,Math.max(6,minRange(['gun'])*.8));return true;}
     case 'g2':{const tg=inRange(V(id,'r'));if(!tg)return false;const p=tg.group.position,d=Math.max(1,dist(tg));dashDir={x:(p.x-A.x)/d,z:(p.z-A.z)/d};const sp=st.speed*V(id,'s')/100;B.dash=Math.min(V(id,'r'),Math.max(0,d-10))/sp;destination=null;return B.dash>0;}
-    case 'g6':case 'g7':{const tg=inRange(40);if(!tg)return false;const list=[tg,...nearEnemies(tg.group.position,20,tg)];for(let i=0;i<4;i++){const x=list[i%list.length];shot(shipPos(1),enemyPos(x),()=>{if(Math.random()>Math.min(1,.7+mods.gun.acc+V(id,'a')/100))return floatDamage(0,x.group.position.clone().add(new T.Vector3(0,3,0)),false,t('沒打中'));hit(x,aG*V(id,'d')/100*3,'gun',{fx:(m,d)=>{if(id==='g6')addFx(m,'slow',V(id,'t'),V(id,'s')/100);else{dot(m,'poison',10,d*.12);addFx(m,'blind',10,V(id,'b')/100);}}});},{slot:'gun',color:id==='g6'?'#ffd23f':'#7cff4f',speed:90});}return true;}
+    case 'g6':case 'g7':{const tg=inRange(40);if(!tg)return false;const list=tg===lock?[tg]:[tg,...nearEnemies(tg.group.position,20,tg)];for(let i=0;i<4;i++){const x=list[i%list.length];shot(shipPos(1),enemyPos(x),()=>{if(Math.random()>Math.min(1,.7+mods.gun.acc+V(id,'a')/100))return floatDamage(0,x.group.position.clone().add(new T.Vector3(0,3,0)),false,t('沒打中'));hit(x,aG*V(id,'d')/100*3,'gun',{tag:id,fx:(m,d)=>{if(id==='g6')addFx(m,'slow',V(id,'t'),V(id,'s')/100);else{dot(m,'poison',10,d*.12);addFx(m,'blind',10,V(id,'b')/100);}}});},{slot:'gun',color:id==='g6'?'#ffd23f':'#7cff4f',speed:90});}return true;}
     case 'g10':{const tg=inRange(V(id,'r'));if(!tg)return false;const keep=Math.max(6,minRange(weaponSlots)*.8),tt=V(id,'t');for(const m of [tg,...nearEnemies(tg.group.position,V(id,'c'),tg)]){hook(m,tt,keep);addFx(m,'chainAtk',tt,V(id,'a')/100);addFx(m,'chainBlind',tt,V(id,'b')/100);}return true;}
     case 'w1':B.fort=10;return true;case 'w4':B.whale=10;return true;case 'w5':B.escape=5;return true;case 'w7':B.flare=10;missileFx.boom(shipPos(14),3);return true;
     case 'w10':B.wall=V(id,'t');return true;case 'd10':if(!drones.some(d=>d.hp>0))return false;B.gpu=8;return true;
@@ -683,8 +825,8 @@ function fireMissile(kind,mount,target,damage,aoe){
     ports.forEach((p,i)=>{if(Math.random()<split)missileFx.shoot(p,()=>target.hp>0?position(target):null,pt=>landed(target,damage/4,pt),kind,1,.2+i*.14);});
     return;
   }
-  const targets=[target];
-  const locate=i=>{if(!targets[i]?.hp){const act=monsters.filter(m=>m.hp>0&&dist(m)<95);targets[i]=act[i%act.length]||null;}return targets[i]?position(targets[i]):null;};
+  const targets=target===lock?Array(5).fill(target):[target]; // 第 116 輪：鎖定的目標＝5 顆子彈全部打它
+  const locate=i=>{if(!(targets[i]?.hp>0)&&lock&&lock.hp>0&&dist(lock)<95){targets[i]=lock;}if(!targets[i]?.hp){const act=monsters.filter(m=>m.hp>0&&dist(m)<95);targets[i]=act[i%act.length]||null;}return targets[i]?position(targets[i]):null;};
   const from=mount.localToWorld(mount.userData.muzzle.clone());
   missileFx.cluster(from,locate,(i,point)=>landed(targets[i],damage/5,point),kind);
   for(let i=0;i<5;i++)if(Math.random()<split)missileFx.shoot(from.clone().add(new T.Vector3(0,14,0)),()=>locate(i),pt=>landed(targets[i],damage/5,pt),kind,1,.7+i*.05);
@@ -692,6 +834,7 @@ function fireMissile(kind,mount,target,damage,aoe){
 function enemyAI(m,dt,st){
   const p=m.group.position,dx=A.x-p.x,dz=A.z-p.z,d=Math.hypot(dx,dz)||.01;
   const stun=m.fx.stun, slow=1-Math.min(.9,fv(m,'slow')), aspd=1-Math.min(.9,fv(m,'aslow'));
+  if(m.dummy)return;
   if(!stun)m.attack-=dt*aspd;
   if(m.turret){ // 不會動；船進到射程才開火，離開就打不到
     m.head.rotation.y+=Math.atan2(Math.sin(Math.atan2(-dx,-dz)-m.head.rotation.y),Math.cos(Math.atan2(-dx,-dz)-m.head.rotation.y))*Math.min(1,dt*4);
@@ -744,7 +887,11 @@ function combat(dt,st){
     if(d<nd){nearest=m;nd=d;}
     enemyAI(m,dt,st);
   }
-  if(!focus||focus.hp<=0||dist(focus)>65)focus=nd<65?nearest:null;
+  if(lock&&(lock.hp<=0||!monsters.includes(lock)))lock=null;
+  let rMax=20;for(const s of weaponSlots){const M=mods[s];for(const id of A.equipment[s])if(id&&parts[id])rMax=Math.max(rMax,(parts[id].range*.09+M.rng)*M.rngK);}
+  if(lock&&dist(lock)<=rMax)focus=lock; // 鎖定的敵人在射程內就優先打
+  else if(!focus||focus.hp<=0||focus===lock||dist(focus)>65)focus=nd<65?nearest:null;
+  if(train&&!train.run)focus=null; // 訓練場：按「開始」才開打
   for(const s of weaponSlots){const sp=1+(mods[s]?.aspd||0);for(let i=0;i<cooldown[s].length;i++)cooldown[s][i]-=dt*sp;}
   if(focus){
     const p=focus.group.position,d=Math.hypot(p.x-A.x,p.z-A.z);
@@ -752,7 +899,7 @@ function combat(dt,st){
     const fire=(slot,index,mount,mul)=>{
       const part=parts[A.equipment[slot][index]],M=mods[slot];if(!part)return;
       const range=(part.range*0.09+M.rng)*M.rngK;if(d>range||cooldown[slot][index]>0)return;
-      cooldown[slot][index]=part.cd;
+      cooldown[slot][index]=slot==='missile'?Math.max(1,part.cd-(M.cdr||0)):part.cd; // 第 116 輪：飛彈交易 全飛彈冷卻 -秒
       if(!M.sure&&Math.random()>Math.min(1,part.acc+M.acc+.3)){if(slot!=='gun')floatDamage(0,p.clone().add(new T.Vector3(0,3,0)),false,t('沒打中'));return;}
       const tg=focus;
       if(slot==='missile'){const id=A.equipment.missile[index];let aoe=AOE[id]||0;if(L('m6'))aoe=aoe?aoe*(1+V('m6','k')/100):V('m6','r');fireMissile(ship.kinds[index]||'s_swarm',mount,tg,part.dmg*mul*atkK(),aoe);}
@@ -799,7 +946,7 @@ function updateShots(dt){
   }
 }
 function resetField(){
-  focus=null;for(const s of projectiles)scene?.remove(s.mesh);projectiles.length=0;missileFx?.clear();bounceLive=0;
+  focus=null;lock=null;for(const s of projectiles)scene?.remove(s.mesh);projectiles.length=0;missileFx?.clear();bounceLive=0;
   for(const l of damageLabels)l.node.remove();damageLabels.length=0;
   for(const c of chains.slice())unchain(c.m);
   for(const m of monsters.slice())if(m.boss||m.hunter)removeMonster(m);else{m.hp=m.max;m.fx={};m.group.visible=true;m.group.position.set(m.homeX,0,m.homeZ);}
@@ -820,19 +967,25 @@ export function tick(){
     if(A.depth>A.best)A.best=Math.floor(A.depth);
     A.hp=Math.min(st.hp,A.hp+(st.hp*.01*st.repr+st.regen+(B.whale?st.hp*V('w4','h')/100:0)+(B.wall?st.hp*V('w10','h')/100:0))*dt);
     dockCd-=dt;boatCd-=dt;for(const k of Object.keys(skillCd))skillCd[k]-=dt;
-    if(A.autoCast)for(const id of A.bar)if(id&&(skillCd[id]||0)<=0)cast(id,false);
+    if(train&&train.run)train.time+=dt;
+    if(A.autoCast&&(!train||train.run))for(const id of A.bar)if(id&&(skillCd[id]||0)<=0)cast(id,false);
     // 越深 Boss 越多（第 113 輪：上限、頻率都提高）
+    if(!train){
     const bosses=monsters.filter(m=>m.boss&&m.hp>0).length, cap=Math.min(8,Math.floor(A.depth/150));
     bossT-=dt;if(bossT<=0){bossT=cap?Math.max(7,26-A.depth/80)*(0.7+Math.random()*0.6):4;if(bosses<cap)spawnBoss();if(A.depth>700&&bosses+1<cap&&Math.random()<.55)spawnBoss();}
     waveT-=dt;if(waveT<=0){waveT=Math.max(5,16-A.depth/150);if(monsters.filter(m=>m.hunter&&!m.pirate&&m.hp>0).length<10+A.depth/120)spawnWave();}
     pirateT-=dt;if(pirateT<=0){pirateT=Math.max(14,42-A.depth/60)*(0.7+Math.random()*0.6);if(A.depth>=120&&monsters.filter(m=>m.pirate&&m.hp>0).length<Math.min(6,2+A.depth/400))spawnPirates();}
+    }
   }else syncShip(0,0);
   if((saveT+=dt)>8){saveT=0;G.game.save();}
   if(hangarOpen&&preview)angle+=dt*0.62;
   flashTick(dt);
   for(const d of drones)d.mesh.visible=!hangarOpen;
-  world.stream(A.x,A.z,spawnEnemy,despawnSector);
+  if(!train)world.stream(A.x,A.z,spawnEnemy,despawnSector);
+  if(lockRing){lockRing.visible=!!(lock&&lock.hp>0)&&!hangarOpen;if(lockRing.visible){const p=lock.group.position,k=lock.boss?2.1:lock.pirate?1.7:lock.turret?1.4:1;lockRing.position.set(p.x,p.y+.25,p.z);lockRing.scale.setScalar(k*(1+Math.sin(elapsed*6)*.08));lockRing.rotation.z=elapsed*1.5;}}
+  if(train)trainTick();
   const target=new T.Vector3(A.x,hangarOpen?0.7:0,A.z+(hangarOpen?0:innerWidth<=700?-3:-8));
+  if(train&&!hangarOpen){target.x=A.x*.55;target.z=A.z+(train.d-A.z)*.45;} // 訓練場：鏡頭對在船跟木頭人中間，兩邊都看得到
   mapCenter.lerp(target,Math.min(1,dt*5));
   if(scene.fog)scene.fog.density=.0072*Math.min(1,60/Math.max(60,hangarOpen?0:zoom)); // 拉遠時霧變淡，遠處的怪還看得到
   const mob=innerWidth<=700,d=hangarOpen?(mob?40:Math.min(zoom,24)):zoom,side=d*Math.cos(elevation);
@@ -852,7 +1005,7 @@ function updateHud(st=stats(A.equipment)){
   $('abHp').textContent=Math.ceil(A.hp)+' / '+st.hp;$('abHpBar').style.width=(A.hp/st.hp*100)+'%';
   $('abDr').innerHTML=drones.filter(d=>d.hp>0).map(d=>`<i style="--c:${DRONE_COLOR[d.kind]};--w:${Math.round(d.hp/d.max*100)}%"></i>`).join('')+Object.keys(B).filter(k=>!['dash','inv'].includes(k)).map(k=>`<span>${{fort:'🏰',whale:'🐋',escape:'💨',flare:'🎇',wall:'🌊',overheat:'♨',gpu:'🔥'}[k]||''}${Math.ceil(B[k])}</span>`).join('');
   const act=focus&&focus.hp>0;$('abTarget').hidden=!act;
-  if(act){$('abTName').textContent=(focus.boss?'☠ ':focus.pirate?'🏴‍☠️ ':'')+t(focus.name)+' · '+fmt(focus.hp)+' / '+fmt(focus.max);$('abTHp').style.width=(focus.hp/focus.max*100)+'%';}
+  if(act){$('abTName').textContent=(focus===lock?'🔒 ':'')+(focus.dummy?'🪵 ':'')+(focus.boss?'☠ ':focus.pirate?'🏴‍☠️ ':'')+t(focus.name)+' · '+(focus.dummy?'∞':fmt(focus.hp)+' / '+fmt(focus.max));$('abTHp').style.width=(focus.hp/focus.max*100)+'%';}
   if(hangarOpen)$('abHGold').textContent=fmt(G.S.gold);
   // 技能列冷卻
   root.querySelectorAll('#abBar [data-abk]').forEach(b=>{const id=A.bar[+b.dataset.abk];if(!id)return;const cd=skillCd[id]||0,full=cdOf(id,st);b.style.setProperty('--cd',cd>0?Math.min(100,cd/full*100)+'%':'0%');b.querySelector('em').textContent=cd>0?Math.ceil(cd):'';});
@@ -875,6 +1028,10 @@ function drawRadar(){
 const bodyColors=['#3f5f5c','#2f4a4f','#4a5560','#28304a','#3a2346','#5a3a3a','#2b2b2b','#6b6f5a','#c8ccd8','#4a2a22','#b8932a','#6f9ea8'];
 const neonColors=['#ff4d5a','#2fe6ff','#ff4fd8','#ff9a3c','#ffd23f','#7cff4f','#b57bff','#ffffff'];
 const paintFields={hull:'船身塗裝',wpn:'武器',lights:'燈光',glass:'玻璃',glow:'引擎光',flame:'噴火'};
+const skinOf=(s,i)=>mountCounts[s]?((A.skin||{})[s]||[])[i]||null:(A.skin||{})[s]||null;
+function setSkin(s,i,id){ A.skin=A.skin||{};
+  if(mountCounts[s]){const a=A.skin[s]||(A.skin[s]=Array(mountCounts[s]).fill(null));a[i]=id||null;if(!a.some(Boolean))delete A.skin[s];}
+  else if(id)A.skin[s]=id;else delete A.skin[s]; }
 function hangarShow(){ hangarOpen=true;root.classList.add('hangar');destination=null;keys.clear();angle=A.yaw+2.31;elevation=Math.PI/4;$('abHangarBox').hidden=false;drawHangar(); }
 function hangarClose(){ if(!hangarOpen)return;hangarOpen=false;root.classList.remove('hangar');preview=false;previewPart=null;$('abHangarBox').hidden=true;$('abRotate').classList.remove('on');clearFlash();rebuildShip(); }
 // 選砲位時，船上對應的砲位閃 3 下（顏色跟按鈕一樣）
@@ -896,17 +1053,19 @@ function drawHangar(){
   $('abMounts').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{selectedMount=+b.dataset.m;previewPart=null;rebuildShip();drawHangar();flashMount(selected,selectedMount);});
   const un=$('abMounts').querySelector('[data-unm]');if(un)un.onclick=()=>{for(let i=0;i<mc;i++)if(A.equipment[selected][i])equip(selected,null,i);rebuildShip();drawHangar();updateHud();};
   const eqId=mc?A.equipment[selected][selectedMount]:A.equipment[selected];
+  const lookId=skinOf(selected,selectedMount)||eqId; // 第 116 輪：現在船上看到的樣子（有套外觀就是外觀，不然就是裝備本身）
   const scrollY=$('abParts').dataset.key===selected?$('abParts').scrollTop:0;
   $('abParts').innerHTML=listOf(selected).map(id=>{
     const owned=A.owned.includes(id),eq=eqId===id,other=mc?A.equipment[selected].indexOf(id):-1;
     const where=other>=0&&!eq?`<small class="ab-at" style="--mc:${MC[other%MC.length]}">${t('在砲位 {n}',{n:other+1})}</small>`:'';
     return `<article class="ab-part ${eq?'on':''}"><img src="${thumb(selected,id)}" alt=""><div><b>${pname(id)}</b><small>${statLine(id)}</small>${where}</div>
-      <div class="ab-pa"><button class="btn sm ${previewPart?.id===id?'gold':''}" data-pv="${id}">${previewPart?.id===id?'👁 '+t('預覽中'):'👁'}</button>${eq?`<button class="btn sm" disabled>${t('已裝備')}</button>`:owned?`<button class="btn sm gold" data-eq="${id}">${other>=0?t('換過來'):t('裝備')}</button>`:`<button class="btn sm" disabled>🔒 ${t('未擁有')}</button>`}</div></article>`;
+      <div class="ab-pa"><button class="btn sm ab-look ${previewPart?.id===id?'gold':''} ${lookId===id&&!previewPart?'on':''}" data-pv="${id}">${previewPart?.id===id?'👁 '+t('預覽中'):t('外觀')+(lookId===id&&!previewPart?' <i>✔</i>':'')}</button>${eq?`<button class="btn sm" disabled>${t('已裝備')}</button>`:owned?`<button class="btn sm gold" data-eq="${id}">${other>=0?t('換過來'):t('裝備')}</button>`:`<button class="btn sm" disabled>🔒 ${t('未擁有')}</button>`}</div></article>`;
   }).join('');
   $('abParts').dataset.key=selected;$('abParts').scrollTop=scrollY;
   $('abParts').querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const id=b.dataset.pv;
-    // 第 115 輪：已擁有的零件按 👁 直接裝上（不會關掉機庫就變回來）；沒擁有的才是試穿預覽
-    if(A.owned.includes(id)&&(mc?A.equipment[selected][selectedMount]!==id:A.equipment[selected]!==id)){equip(selected,id,selectedMount);previewPart=null;rebuildShip();drawHangar();updateHud();G.UI.toast(t('裝上了「{n}」',{n:pname(id)}));if(mc)flashMount(selected,selectedMount);return;}
+    // 第 116 輪：「外觀」只換船的樣子（能力值照裝備算）；再按一次、或按裝備本身＝還原。沒擁有的只能試看，關掉機庫就變回來
+    if(A.owned.includes(id)){const cur=skinOf(selected,selectedMount),back=cur===id||id===eqId;setSkin(selected,selectedMount,back?null:id);previewPart=null;rebuildShip();drawHangar();G.game.save();
+      G.UI.toast(back?t('外觀還原成裝備本身的樣子'):t('外觀套用「{n}」（只換樣子，能力值不變）',{n:pname(id)}));if(mc)flashMount(selected,selectedMount);return;}
     previewPart=previewPart?.id===id?null:{slot:selected,id,mount:selectedMount};rebuildShip();drawHangar();
     if(previewPart&&!A.owned.includes(id))G.UI.toast(t('試穿預覽：還沒擁有，關掉機庫就會變回來'));});
   $('abParts').querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{equip(selected,b.dataset.eq,selectedMount);previewPart=null;rebuildShip();drawHangar();updateHud();if(mc)flashMount(selected,selectedMount);});
@@ -979,6 +1138,8 @@ addEventListener('pointerup',e=>{
 addEventListener('pointercancel',()=>{if(skDrag&&skDrag.el)skDrag.el.remove();skDrag=null;});
 document.addEventListener('click',e=>{if(Date.now()-skDragAt<350&&e.target.closest&&e.target.closest('.ab-skill')){e.stopPropagation();e.preventDefault();}},true);
 export function skills(tab){ keepScroll('.ab-skill .ab-tree2','sk:'+(tab||''),()=>skillsDraw(tab)); }
+const ptsOf=sk=>Object.entries(sk||{}).reduce((a,[id,v])=>a+(SD.SKILLS[id]?v:0),0);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function skillsDraw(tab){
   A=state();tab=tab||A.treesOn[0]||'msl';const tr=SD.TREES.find(x=>x.id===tab),onT=SD.on(A,tab);
   const ids=Object.keys(SD.SKILLS).filter(id=>SD.SKILLS[id].tree===tab);
@@ -996,13 +1157,33 @@ function skillsDraw(tab){
     <div class="ab-tree2">${rows.map((r,i)=>`<div class="ab-row2"><em>${SD.ROW_PTS[i]?t('需要 {n} 點',{n:SD.ROW_PTS[i]}):''}</em>${r.map(node).join('')}</div>`).join('')}</div>
     <div class="ab-detail"><b>${s.icon} ${t(s.n)}</b> <span class="dim small">${s.p?t('被動'):(s.ult?t('大招'):t('主動'))+' · '+t('冷卻 {n} 秒',{n:+(st?cdOf(skSel,st):s.cd).toFixed(1)})} · Lv ${l}/${SD.SKILL_MAX}</span>
       <p>${SD.desc(skSel,l||1,t)}</p>${HITS.includes(skSel)?`<p class="small">⚔ ${t('以基礎攻擊 {a} 計算：每發約 {n}',{a:fmt(atk()),n:fmt(Math.round(atk()*SD.val(skSel,'d',l||1)/100))})}</p>`:''}${l&&l<SD.SKILL_MAX?`<p class="dim small">${t('下一級')}：${SD.desc(skSel,l+1,t)}</p>`:''}
-      <div class="mbtns"><button class="btn gold" data-sklearn ${why?'disabled':''}>⬆ ${t('升級')}</button>${why?`<span class="dim small">${t(why,{n:SD.ROW_PTS[s.row]})}</span>`:''}</div></div>
+      <div class="mbtns"><button class="btn gold" data-sklearn ${why?'disabled':''}>⬆ ${t('升級')}</button>${why?`<span class="dim small">${t(why,{n:SD.ROW_PTS[s.row]})}</span>`:''}</div>
+      ${!s.p&&l?(A.bar.includes(skSel)?`<div class="ab-barin">✔ ${t('在技能槽第 {n} 格',{n:A.bar.indexOf(skSel)+1})} <button class="btn sm" data-skout>${t('拿下來')}</button></div>`
+        :`<div class="ab-barin"><button class="btn gold" data-skput>＋ ${t('放入技能槽')}</button>${A.bar.includes(null)?'':`<span class="dim small">${t('技能槽滿了，點一格換掉：')}</span>${A.bar.map((id,i)=>`<button class="btn sm" data-skrep="${i}">${i+1} ${SD.SKILLS[id]?.icon||''}</button>`).join('')}`}</div>`):''}</div>
     <div class="ab-th"><b>🎛 ${t('技能列（主動技能放上去才會用，照順序自動施放）')}</b></div>
     <div class="ab-bar6 in">${A.bar.map((id,i)=>{const x=id&&SD.SKILLS[id];const off=x&&!SD.on(A,x.tree);return `<button class="ab-sk ${x?'':'empty'} ${off?'off':''}" data-skslot="${i}" title="${x?t(x.n)+(off?' · '+t('體系關閉中'):''):''}">${x?x.icon:'＋'}<small>${i+1}</small>${off?'<em>💤</em>':''}</button>`;}).join('')}</div>
     <p class="dim small">${t('把學會的主動技能拖進格子就是裝備；格子拖到格子是交換，拖到空白處就是拿掉。沒開啟的體系也可以先加點，開啟後才會生效。')}</p>
     <p class="dim small">${!s.p&&l?t('點技能列的格子：把「{n}」放進去；點已經有技能的格子就拿下來。',{n:t(s.n)}):t('先選一招學過的主動技能，再點技能列的格子放進去。')}</p>
+    <div class="ab-th"><b>💾 ${t('技能組合')}</b><button class="btn sm gold" data-skpsave ${A.presets.length>=PRESET_MAX?'disabled':''}>＋ ${t('紀錄當下組合')}</button></div>
+    <div class="ab-pres">${A.presets.length?A.presets.map((p,i)=>`<div class="ab-pre"><div><b>${esc(p.name||'?')}</b><small>${(p.trees||[]).map(x=>SD.TREES.find(y=>y.id===x)?.icon||'').join('')} · ${t('{n} 點',{n:ptsOf(p.skills)})} · ${(p.bar||[]).map(id=>SD.SKILLS[id]?.icon||'').join('')}</small></div>
+      <button class="btn sm gold" data-skpload="${i}">${t('套用')}</button><button class="btn sm" data-skpover="${i}">${t('覆蓋')}</button><button class="btn sm" data-skpdel="${i}">✕</button></div>`).join('')
+      :`<p class="dim small">${t('把現在的技能點、開啟的體系、技能槽存起來，之後一鍵切換（最多 {n} 組）。',{n:PRESET_MAX})}</p>`}</div>
     <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button></div></div>`);
   const box=document.querySelector('.ab-skill'),again=()=>{G.game.save();skills(tab);if(on)drawBar();};
+  const put=i=>{const j=A.bar.indexOf(skSel);if(j>=0)A.bar[j]=null;A.bar[i]=skSel;G.UI.toast(t('「{n}」放進技能槽第 {i} 格',{n:t(SD.SKILLS[skSel].n),i:i+1}));again();};
+  box.querySelector('[data-skput]')?.addEventListener('click',()=>{const i=A.bar.indexOf(null);if(i<0)return G.UI.toast(t('技能槽 6 格都滿了：點一格換掉'));put(i);});
+  box.querySelectorAll('[data-skrep]').forEach(b=>b.onclick=()=>put(+b.dataset.skrep));
+  box.querySelector('[data-skout]')?.addEventListener('click',()=>{const i=A.bar.indexOf(skSel);if(i>=0)A.bar[i]=null;again();});
+  const snap=name=>({name,skills:{...A.skills},trees:[...A.treesOn],bar:[...A.bar]});
+  box.querySelector('[data-skpsave]').onclick=e=>{if(A.presets.length>=PRESET_MAX)return;const name=G.UI.prompt(t('幫這組技能取個名字'),t('組合 {n}',{n:A.presets.length+1}),e.currentTarget);if(name==null)return;
+    A.presets.push(snap(name.trim().slice(0,20)||t('組合 {n}',{n:A.presets.length+1})));G.UI.toast(t('技能組合存好了'));again();};
+  box.querySelectorAll('[data-skpload]').forEach(b=>b.onclick=()=>{const p=A.presets[+b.dataset.skpload];if(!p)return;
+    const sk={};for(const [id,v] of Object.entries(p.skills||{}))if(SD.SKILLS[id]&&v>0)sk[id]=Math.min(SD.SKILL_MAX,v|0);
+    if(ptsOf(sk)>SD.spTotal(A))return G.UI.toast(t('技能點不夠，套用不了'));
+    A.skills=sk;A.treesOn=(p.trees||[]).filter(x=>SD.TREES.some(y=>y.id===x)).slice(0,SD.TREE_ON_MAX);A.bar=(p.bar||[]).slice();SD.fixBar(A);
+    for(const k of Object.keys(skillCd))delete skillCd[k];G.UI.toast(t('套用了「{n}」',{n:p.name}));skSel=null;again();});
+  box.querySelectorAll('[data-skpover]').forEach(b=>b.onclick=e=>{const i=+b.dataset.skpover,p=A.presets[i];if(!p||!G.UI.confirm(t('用現在的技能覆蓋「{n}」？',{n:p.name}),e.currentTarget))return;A.presets[i]=snap(p.name);G.UI.toast(t('技能組合存好了'));again();});
+  box.querySelectorAll('[data-skpdel]').forEach(b=>b.onclick=e=>{const i=+b.dataset.skpdel,p=A.presets[i];if(!p||!G.UI.confirm(t('刪除「{n}」？',{n:p.name}),e.currentTarget))return;A.presets.splice(i,1);again();});
   box.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>skills(b.dataset.sk));
   box.querySelectorAll('[data-skn]').forEach(b=>b.onclick=()=>{skSel=b.dataset.skn;skills(tab);});
   box.querySelectorAll('[data-skbuy]').forEach(b=>b.onclick=()=>{const n=+b.dataset.skbuy;if(G.S.gold<n*SD.SP_PRICE)return;G.S.gold-=n*SD.SP_PRICE;A.spBought+=n;G.UI.toast(t('買了 {n} 個技能點',{n}));again();});
@@ -1037,4 +1218,4 @@ function upgradesDraw(){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-abx]');if(!b)return;G.UI.closeModal();if(b.dataset.abx==='exit'){G.AD.stop();G.UI.toast(t('回到了新鸚鵡螺號'));}else if(b.dataset.abx==='again'){on=false;startMenu();} });
 
-export const _debug=()=>({A,B,monsters,drones,skillCd,boss:()=>spawnBoss(),pirates:()=>spawnPirates(),wave:()=>spawnWave(),setBossT:v=>{bossT=v;},cast:id=>cast(id,true),stats:()=>stats(A.equipment)}); // 測試用
+export const _debug=()=>({A,B,monsters,drones,skillCd,boss:()=>spawnBoss(),pirates:()=>spawnPirates(),wave:()=>spawnWave(),setBossT:v=>{bossT=v;},cast:id=>cast(id,true),stats:()=>stats(A.equipment),lock:v=>{if(v!==undefined)lock=v;return lock;},train:()=>train,focus:()=>focus,fx:()=>missileFx}); // 測試用

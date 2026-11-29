@@ -229,6 +229,10 @@ export function createWorld(scene) {
       activeIslands.length=0;
       for(const entry of sectors.values())activeIslands.push(...entry.islands);
     },
+    clear(despawn){ // 第 116 輪：木頭訓練場：整片海域清空（下次 stream 會重新生成）
+      for(const [key,entry] of sectors){despawn&&despawn(key);unload(entry);}
+      sectors.clear();activeIslands.length=0;centerX=centerZ=undefined;
+    },
     animate(time,x,z){
       planet.position.x=air.position.x=x;planet.position.z=air.position.z=z;
       surface.uniforms.clock.value=time;

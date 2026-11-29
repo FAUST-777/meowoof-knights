@@ -925,3 +925,22 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* 第 115 輪：打死怪物推進的深度 */
 #abyss .ab-num.depth { color: #4fc3f7; font-size: 16px; }
+/* 第 116 輪：外觀按鈕、放入技能槽、技能組合、木頭訓練場 */
+.ab-look.on { border-color: #2e9e4f; background: #e6f7e6; } .ab-look i { font-style: normal; color: #2e9e4f; font-weight: 900; }
+.ab-barin { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-weight: 700; font-size: 13px; }
+.ab-pres { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 8px; }
+.ab-pre { display: flex; gap: 5px; align-items: center; background: rgba(255,255,255,.55); border: 2px solid #d8c4a0; border-radius: 10px; padding: 4px 6px; }
+.ab-pre > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ab-pre small { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#abyss.train .ab-card { display: none; }
+#abyss .ab-train { background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.25); width: 300px; font-size: 13px; }
+#abyss .ab-trh { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#abyss .ab-trrow { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-weight: 700; flex-wrap: wrap; }
+#abyss .ab-trrow > span { min-width: 56px; } #abyss .ab-trrow input[type=range] { flex: 1; min-width: 90px; }
+#abyss .ab-trstat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-weight: 700; } #abyss .ab-trstat b { color: #0d6e8a; }
+#abyss .ab-train.mini .ab-trb { display: none; } #abyss .ab-train.mini .ab-fold { transform: rotate(-90deg); }
+@media (max-width: 700px) {
+  #abyss .ab-train { width: min(236px, calc(100vw - 150px)); padding: 4px 7px; font-size: 11px; border-width: 2px; }
+  #abyss .ab-train .btn.sm { padding: 2px 6px; font-size: 11px; }
+  #abyss .ab-trrow { margin-top: 3px; gap: 3px; } #abyss .ab-trrow > span { min-width: 0; }
+  #abyss.train .ab-zoom { top: auto; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 130px); }
+}

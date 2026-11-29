@@ -21,9 +21,10 @@ Object.assign(D.PLACES, {
   abKatya: P('卡蒂雅', -21, -1018.4, 1.6),
   abKing: P('小黃', -19.2, -1017.9, 0.8, { labelH: 1.7 }),
   abJohns: P('約翰斯', -16.9, -1018.4, 1.55), // 第 112 輪：跟卡蒂雅、小黃站在一起（武器商店）
-  abGordis: P('歌迪斯', -8, -989, 1.7),
-  abSam: P('山姆', -11.6, -988.4, 1.8),
-  abHans: P('漢斯', -4.4, -988.4, 1.35),
+  // 第 116 輪：歌迪斯三人組搬到黃昏卿右下方，跟約翰斯（左邊）同一排
+  abGordis: P('歌迪斯', 15.4, -1018.4, 1.7),
+  abSam: P('山姆', 11.8, -1017.8, 1.8),
+  abHans: P('漢斯', 19, -1017.8, 1.35),
   // 第 114 輪：拿掉「機殼99課」整隊的名牌（點了沒反應）；改成每個隊員都標名字、跟誰講話都能做潛艇性能優化
 });
 const sqName = id => (G.D.TD_SQUAD?.[id]?.n || id).replace(/^「.*?」/, '');
@@ -159,14 +160,14 @@ NA.enter = id => {
 };
 // 第 112 輪：黃昏卿開始下潛、卡蒂雅賣船體與配件、約翰斯賣武器、歌迪斯打開鸚鵡螺技能
 const EXTRA = {
-  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button><button class="btn" data-na="log">📜 ${t('下潛紀錄')}</button>`,
+  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button><button class="btn" data-na="log">📜 ${t('下潛紀錄')}</button><button class="btn" data-na="train">🪵 ${t('去木頭訓練場')}</button>`,
   abKatya: () => `<button class="btn gold" data-na="shopParts">🛠 ${t('購買船體與配件')}</button>`,
   abJohns: () => `<button class="btn gold" data-na="shopWpn">🔫 ${t('購買武器')}</button>`,
   abGordis: () => `<button class="btn gold" data-na="skills">⚓ ${t('鸚鵡螺技能')}</button>`,
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;

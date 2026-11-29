@@ -65,8 +65,22 @@ export function createMissiles(scene,camera){
       },point=>{hit(point);if(size>1.5)boom(point,size);});
     }});
   }
+  // 第 116 輪：飛彈派對：從甲板垂直往上發射，到高空再俯衝打目標（from 可以是函式＝船會移動）
+  function rain(from,locate,hit,kind='s_swarm',delay=0){
+    queue.push({time:delay,launch(){
+      let goal=locate();if(!goal)return;
+      const start=(from.clone?from.clone():from()).add(new T.Vector3((Math.random()-.5)*2.6,0,(Math.random()-.5)*4));
+      const top=start.clone();top.y+=20+Math.random()*9;top.x+=(Math.random()-.5)*3;top.z+=(Math.random()-.5)*3;
+      fade('missileBurst',start,.9,.9,.22);
+      flight(tex(kind),start,3.4*K,1.9*K,1.15+start.distanceTo(goal)/80,k=>{
+        goal=locate()||goal;
+        if(k<.42){const u=k/.42;return start.clone().lerp(top,1-(1-u)*(1-u));}
+        const v=(k-.42)/.58;return top.clone().lerp(goal,v*v);
+      },point=>hit(point));
+    }});
+  }
   function boom(point,size=1){fade('missileBurst',point,2.4*size,2.4*size,.5);}
-  return {salvo,cluster,shoot,boom,update(dt){
+  return {salvo,cluster,shoot,rain,boom,update(dt){
     queue=queue.filter(item=>{item.time-=dt;if(item.time>0)return true;item.launch();return false;});
     const active=effects;effects=[];
     for(const e of active){
