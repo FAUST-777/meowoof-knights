@@ -603,7 +603,7 @@ function srcMods(st){
   if(L('s4')){if(mv){missile.rng+=V('s4','mr');gun.acc+=V('s4','ga')/100;main.dmg*=1+V('s4','cd')/100;}else{missile.aspd+=V('s4','ms')/100;gun.rng+=V('s4','gr');main.rng+=V('s4','cr');}}
   if(L('s5')&&mv){main.cd+=V('s5','cd')/100;missile.rngK*=.5;missile.dmg*=1+V('s5','md')/100;gun.rng-=5;gun.acc+=.25;}
   if(mv&&alive('jelly')){main.dmg*=1+V('s7','cd')/100;missile.rng+=V('s7','mr');gun.rng+=V('s7','gr');}
-  if(B.flare)for(const [m,g,x] of [[main,gun,missile],[dmain,dgun,dmissile]]){x.dmg*=1+V('w7','d')/100;m.rng+=V('w7','r');g.acc+=V('w7','a')/100;} // 第 118 輪：照明彈改成 飛彈傷害／主炮射程／副炮命中
+  if(B.flare)for(const [m,g,x] of [[main,gun,missile],[dmain,dgun,dmissile]]){x.dmg*=1+V('w7','d')/100;m.rng+=V('w7','r');g.crit+=V('w7','c')/100;} // 第 118 輪：照明彈 飛彈傷害／主炮射程；第 121 輪：副炮命中改成副炮爆擊率
   if(alive('atk')){missile.cdr+=V('d1','mc');main.rng+=V('d1','mr');gun.acc+=V('d1','ga')/100;} // 第 117 輪：攻擊無人艇在場的加成
   drone.dmg=(1+st.dmgP)*gpu;drone.aspd=st.aspd+(B.gpu?V('d10','s')/100:0);
   mods={main,gun,missile,drone,skill:base(),dmain,dgun,dmissile};
@@ -653,6 +653,7 @@ function hit(m,base,src,o={}){
   // 第 118 輪：鬼盜詛咒改成 主炮→防禦 -25%、副炮→受到傷害 +27%、飛彈→攻擊 -25%
   if(src==='missile'){if(L('m1')&&Math.random()<V('m1','ch')/100)addFx(m,'spawn',8);if(m.fx.curse)addFx(m,'weak',5,.25);}
   if(src==='main'){if(L('c4')&&Math.random()<V('c4','ch')/100)dot(m,'bleed',5,d*.2);if(m.fx.curse)addFx(m,'defDown',5,.25);}
+  if(src==='missile'&&B.know)healShip(d*V('s2','l')/100); // 第 121 輪：理解章魚 飛彈吸血
   if(src==='gun'){if(L('g3'))healShip(d*V('g3','l')/100);if(m.fx.curse)addFx(m,'vuln',5,.27);}
   if(o.fx)o.fx(m,d);
   return d;
@@ -692,7 +693,7 @@ function onDeath(m){
     for(let i=0;i<n&&list.length;i++){const tg=list[i%list.length];missileFx.shoot(p,enemyPos(tg),()=>{if(tg.hp>0)hit(tg,d,'missile',{tag:'m1',fx:x=>L('m1')&&addFx(x,'spawn',8)});},'auto',.7,i*.06,.6);}
   }
   if(m.fx.curse)for(const x of nearEnemies(p,50,m))addFx(x,'curse',m.fx.curse.t||5);
-  if(m.mainKill&&L('s9')){m.mainKill=false;missileFx.boom(p,8);splash(p,25,atk()*V('s9','d')/100,'skill',{tag:'s9',noDef:true});} // 第 120 輪：深海鳳梨 屍爆
+  if(m.mainKill&&L('s9')){m.mainKill=false;missileFx.boom(p,V('s9','r')/3);splash(p,V('s9','r'),atk()*V('s9','d')/100,'skill',{tag:'s9',noDef:true});} // 第 120 輪：深海鳳梨 屍爆
 }
 // ── 我方受傷 ───────────────────────────────────────────────────────
 function healShip(v){ const st=stats(A.equipment);A.hp=Math.min(st.hp,A.hp+v); }
@@ -710,6 +711,7 @@ function hurtShip(dmg,st,from,ranged){
   let real=dmg*(1-st.guard)*dr;
   const ds=drones.filter(d=>d.hp>0);
   if(L('d9')&&ds.length){const share=real*V('d9','s')/100;real-=share;for(const d of ds)hurtDrone(d,share/ds.length,true);}
+  const js=sailing()?ds.filter(d=>d.kind==='jelly'):[];if(js.length){const share=real*.4;real-=share;for(const d of js)hurtDrone(d,share/js.length,true);} // 第 121 輪：水母共舞 移動時 40% 分給水母
   const before=A.hp;A.hp=Math.max(0,A.hp-real);
   floatDamage(before-A.hp,ship.model.position.clone().add(new T.Vector3(0,4.3,0)),true);
   if(L('w3')&&dockCd<=0&&A.hp>0){dockCd=V('w3','cd');healShip(st.hp*.05);}
@@ -786,9 +788,6 @@ function droneTick(dt,st){
     }
     if(!tg)return;
     const from=d.mesh.position.clone(),c=DRONE_COLOR[d.kind];
-    if(d.kind==='shark'){if(d.cd<=0&&dxz(tg.group.position,d.mesh.position)<30+V('d8','r')){d.cd=.6;
-      if(Math.random()>Math.min(1,.8+mods.dgun.acc))floatDamage(0,tg.group.position.clone().add(new T.Vector3(0,3,0)),false,t('沒打中'));
-      else shot(from,enemyPos(tg),()=>hit(tg,battery('gun')*V('s6','g')/100,'gun',{drone:1,tag:'s6'}),{slot:'gun',color:c});}return;}
     if(d.kind==='atk'){
       if(d.cd<=0){d.cd=1.6;shot(from,enemyPos(tg),()=>hit(tg,battery('main')*V('d1','m')/100,'main',{drone:1,tag:'d1'}),{slot:'main',color:c,big:.6});}
       if(d.cd2<=0){d.cd2=1;droneMissile(from,tg,battery('missile')*V('d1','s')/100,'d1');} // 第 118 輪：全部無人艇飛彈冷卻 1 秒
@@ -967,7 +966,7 @@ function combat(dt,st){
       const tg=focus;
       if(slot==='missile'){const id=A.equipment.missile[index];let aoe=AOE[id]||0;if(L('m6'))aoe=aoe?aoe*(1+V('m6','k')/100):V('m6','r');fireMissile(ship.kinds[index]||'s_swarm',mount,tg,part.dmg*mul*atkK(),aoe);}
       else if(slot==='gun')gunShot(mount.localToWorld(mount.userData.muzzle.clone()),tg,part.dmg*mul*atkK(),part.fxc,0);
-      else shot(mount.localToWorld(mount.userData.muzzle.clone()),enemyPos(tg),()=>hit(tg,part.dmg*mul*atkK(),'main'),{slot:'main',color:part.fxc||'#7df4ff'});
+      else shot(mount.localToWorld(mount.userData.muzzle.clone()),enemyPos(tg),()=>hit(tg,part.dmg*mul*atkK(),'main'),{slot:'main',color:part.fxc||'#7df4ff',big:B.become?2:1}); // 第 121 輪：成為章魚 主炮子彈 2 倍大
     };
     for(const [i,mount] of ship.mounts.main.entries()){if(!A.equipment.main[i])continue;mount.rotation.y=clamp(aim,-1.22,1.22);fire('main',i,mount,3/mountCounts.main);}
     const side=aim>0?-1:1;

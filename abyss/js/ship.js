@@ -82,6 +82,11 @@ function pipe(g,pts,r,c=warm,clamps=0){
   draw(g,new T.TubeGeometry(curve,Math.max(8,pts.length*6),r,6,false),c,0,0,0);
   for(let i=1;i<=clamps;i++){const p=curve.getPoint(i/(clamps+1));box(g,p.x,p.y,p.z,r*3.2,r*3.2,r*1.6,dark);}
 }
+function horn(g,pts,r0,r1,c,seg=24){ // 第 121 輪：漸細的角（沿曲線從 r0 收到 r1）
+  const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),geo=new T.TubeGeometry(curve,seg,1,7,false),pos=geo.attributes.position,v=new T.Vector3();
+  for(let i=0;i<=seg;i++){const ctr=curve.getPointAt(i/seg),r=r0+(r1-r0)*Math.pow(i/seg,.8);for(let j=0;j<=7;j++){const k=i*8+j;v.fromBufferAttribute(pos,k).sub(ctr).multiplyScalar(r).add(ctr);pos.setXYZ(k,v.x,v.y,v.z);}}
+  geo.computeVertexNormals();return draw(g,geo,c,0,0,0);
+}
 function rails(g,x,y,z,count,color){ for(let i=0;i<count;i++)box(g,x,y,z+i*0.19,0.083,0.11,0.092,color,true); }
 function bolts(g,width,y,zs){ for(const sign of [-1,1])for(const z of zs)tube(g,sign*width,y,z,0.075,0.075,0.052,bolt,'y',6); }
 function solid(g,x,y,z,w,h,d,taper,c){
@@ -403,17 +408,20 @@ function bow(g,id){
   const k=['w_blunt','w_spike','w_drill'].indexOf(id);
   if(k>=0||id==='w_core')solid(g,0,-0.01,0.22,1.93,0.62,1.05,0.67,dark);
   if(k>=0||id==='w_core')for(const s of [-1,1])vents(g,s*.62,.25,.3,.2,.5,3,metal,'z');
-  if(k===0){
-    chamfer(g,0,0.29,-0.5,1.35,0.83,1.56,'#4b4a46',.25);
-    plate(g,0,.72,-.45,1.05,.08,1.2,metal,'#5a5852');
-    chamfer(g,0,-0.1,-1.18,0.78,0.47,0.87,steel,.3);
-    chamfer(g,0,-.12,-1.68,.5,.3,.25,dark,.3);
-    for(const s of [-1,1]){
-      const horn=torus(g,s*0.53,0.59,-0.42,0.48,0.13,'#8a7f6c',s*0.38);horn.rotation.z=s*0.4;
-      neon(g,s*0.32,0.29,-1.02,0.22,0.1,0.14,red);
-      tube(g,s*.48,0,-.6,.05,.05,.9,bolt,'z',6);tube(g,s*.48,0,-.2,.09,.09,.3,dark,'z',6);
-      box(g,s*.69,.3,-.5,.05,.4,1.1,hazard()).userData.keep=true;
+  if(k===0){ // 第 121 輪：鈍頭船首改成衝撞用的白骨羊頭：厚重的額骨、往兩側捲的大羊角
+    const W='#ece7da',W2='#d6cfbd',hole='#1a1512',HN='#cfc5ad';
+    const cr=draw(g,geometry('ramc',()=>new T.IcosahedronGeometry(.62,1)),W,0,.42,-.5);cr.scale.set(1.05,.9,1.05);
+    const fore=solid(g,0,.4,-1.0,.9,.72,.55,.7,W2); // 衝撞用的厚額板
+    const sn=solid(g,0,.12,-1.45,.5,.42,.95,.5,W);sn.rotation.x=.12;
+    for(let n=0;n<3;n++)box(g,0,.62-n*.18,-1.27,.7-n*.08,.05,.08,'#c4bba5');
+    for(const s2 of [-1,1]){
+      draw(g,geometry('ramsock',()=>new T.SphereGeometry(.15,8,6)),hole,s2*.42,.5,-.78).scale.set(.8,1,1.1);
+      draw(g,geometry('ramnos',()=>new T.SphereGeometry(.06,6,4)),hole,s2*.1,.1,-1.92);
+      const pts=[];for(let q=0;q<=20;q++){const t=q/20,a=t*Math.PI*1.65,R=.62-.34*t;pts.push([s2*(.45+t*.55),.75+Math.sin(a)*R,-.45+Math.cos(a)*R*-.1-(1-Math.cos(a))*R*.9+.2]);}
+      horn(g,pts,.26,.05,HN,30); // 捲起來的大羊角
+      for(let n=0;n<3;n++)tube(g,s2*.2,-.06,-1.7+n*.16,.0,.04,.16,'#fffaf0','y',4).rotation.x=Math.PI;
     }
+    const jaw=solid(g,0,-.2,-1.3,.46,.14,1.0,.5,W2);jaw.rotation.x=-.1;
   }else if(k===1||id==='w_core'){
     solid(g,0,0.06,-0.93,1.57,0.53,2.47,0.035,steel);
     solid(g,0,0.06,-1.25,.5,.25,2.2,.02,'#7d868f');
@@ -478,30 +486,34 @@ function bow(g,id){
       torus(g,s2*.27,.86,-.5,.1,.04,W2).rotation.x=Math.PI/2;
     }
     for(let n=0;n<3;n++)box(g,0,.32-n*.06,-1.6+n*.1,.2-n*.04,.05,.05,W2);
-    }else if(id==='w_field'){ // 三角龍船首：白頭骨、大頸盾、兩支長眉角＋鼻角、鸚鵡嘴
-    chevron(g);const W='#ece7da',W2='#d8d0bc',hole='#1a1512';
-    // 第 118 輪：頸盾改成一整片有厚度的扇形骨板（以前是半截圓柱，背面跟側面是空的、看起來透明），邊緣骨刺跟著骨板一起傾斜
-    const fr=new T.Group();fr.position.set(0,.55,-.2);fr.rotation.x=.5;g.add(fr);
-    draw(fr,geometry('frill2',()=>{const sh=new T.Shape(),R=1.2,a0=Math.PI*.72;sh.moveTo(Math.sin(-a0)*R*.45,Math.cos(-a0)*R*.45);for(let k=0;k<=24;k++){const a=-a0+k/24*a0*2;sh.lineTo(Math.sin(a)*R,Math.cos(a)*R);}sh.lineTo(Math.sin(a0)*R*.45,Math.cos(a0)*R*.45);sh.quadraticCurveTo(0,-.1,Math.sin(-a0)*R*.45,Math.cos(-a0)*R*.45);
-      const e=new T.ExtrudeGeometry(sh,{depth:.14,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:1,curveSegments:8});e.translate(0,0,-.07);return e;}),W2,0,0,0);
-    draw(fr,geometry('frill2r',()=>new T.TorusGeometry(1.2,.07,5,26,Math.PI*1.44)),W,0,0,0).rotation.z=Math.PI/2-Math.PI*.72;
-    for(let n=0;n<11;n++){const a=-Math.PI*.7+n/10*Math.PI*1.4;const sp=tube(fr,Math.sin(a)*1.3,Math.cos(a)*1.3,0,.0,.1,.28,W,'y',5);sp.rotation.z=-a;}
-    for(const s2 of [-1,1]){draw(fr,geometry('fhole',()=>new T.SphereGeometry(.2,8,6)),hole,s2*.5,.62,-.1).scale.set(1,1,.3);}
-    const head=draw(g,geometry('trih',()=>new T.IcosahedronGeometry(.55,1)),W,0,.35,-.7);head.scale.set(.95,.9,1.25);
-    const sn=solid(g,0,.12,-1.35,.5,.5,.9,.45,W);
-    const beak=tube(g,0,-.05,-1.85,.0,.2,.42,W2,'z',6);beak.rotation.x=-Math.PI/2-.5;
-    const nh=tube(g,0,.48,-1.45,.0,.1,.45,'#fffaf0','y',6);nh.rotation.x=-.35;
+    }else if(id==='w_field'){ // 第 121 輪：原本三角龍，改成牛頭骨：長臉、深眼窩、兩支往外再往前彎的牛角
+    chevron(g);const W='#ece7da',W2='#d8d0bc',hole='#1a1512',HN='#e9dfc6';
+    const cr=draw(g,geometry('bullc',()=>new T.IcosahedronGeometry(.6,1)),W,0,.45,-.4);cr.scale.set(1.1,.8,.9);
+    const face=solid(g,0,.25,-1.1,.78,.62,1.2,.55,W);face.rotation.x=.08;
+    solid(g,0,.08,-1.75,.48,.36,.4,.6,W2);
+    box(g,0,.62,-.75,.95,.16,.3,W2); // 額頭橫骨（牛角根）
     for(const s2 of [-1,1]){
-      draw(g,geometry('tsock',()=>new T.SphereGeometry(.13,8,6)),hole,s2*.33,.55,-.95);
-      const horn=tube(g,s2*.3,.95,-1.25,.0,.12,1.5,'#fffaf0','y',7);horn.rotation.x=-1.05;horn.rotation.z=-s2*.12;
-      const ch=tube(g,s2*.52,-.05,-.75,.0,.08,.35,W2,'y',5);ch.rotation.z=s2*2.4;
+      draw(g,geometry('bsock',()=>new T.SphereGeometry(.17,8,6)),hole,s2*.36,.45,-.88).scale.set(.85,1,1.1);
+      draw(g,geometry('bnos',()=>new T.SphereGeometry(.07,6,4)),hole,s2*.1,.12,-1.95).scale.set(1,1.3,1);
+      const cheek=solid(g,s2*.36,.05,-1.15,.14,.3,.9,.6,W2);cheek.rotation.y=s2*.12;
+      horn(g,[[s2*.45,.66,-.72],[s2*.85,.74,-.78],[s2*1.12,.86,-1.12],[s2*1.12,.98,-1.6],[s2*.92,1.1,-2.1]],.17,.025,HN,26); // 往外、再往前的牛角
     }
-    }else if(id==='w_athena'){ // 雅典娜：有翅膀的女神像、往前伸的劍
-    chevron(g);
-    solid(g,0,.1,-.6,.45,.9,.4,.6,'#c9c6c0');draw(g,geometry('ahead',()=>new T.SphereGeometry(.18,8,6)),'#d6d3cd',0,.7,-.65);
-    for(const s of [-1,1])for(let n=0;n<4;n++){const f=solid(g,s*(.3+n*.2),.5+n*.15,-.3+n*.08,.14,.05,1.0-n*.1,.25,'#d6d3cd');f.rotation.y=s*(1.1+n*.1);f.rotation.z=s*.6;}
-    const arm=tube(g,.15,.55,-1.0,.04,.05,.6,'#c9c6c0','z',5);
-    tube(g,.15,.55,-1.75,.0,.04,1.0,'#dfe6ee','z',4);box(g,.15,.55,-1.28,.22,.04,.04,brass);
+    for(let n=0;n<4;n++)box(g,0,.48-n*.08,-1.5+n*.12,.3-n*.05,.04,.05,W2);
+    }else if(id==='w_athena'){ // 第 121 輪：原本雅典娜女神像，改成老鷹頭：白頭、黃色鉤喙、紅眼、脖子一圈棕色羽毛
+    chevron(g);const WH='#f2efe8',WH2='#dcd8cf',BR='#5b3a22',BK='#f2b630',BK2='#c98a18';
+    for(let n=0;n<10;n++){const a=n/10*Math.PI*2,f=solid(g,Math.cos(a)*.55,.3+Math.sin(a)*.5,-.15,.32,.08,.8,.2,BR);f.rotation.x=-.5;f.rotation.z=a+Math.PI/2;} // 脖子的羽毛領
+    const hd=draw(g,geometry('eglh',()=>new T.IcosahedronGeometry(.62,2)),WH,0,.45,-.7);hd.scale.set(.9,.85,1.25);
+    for(let n=0;n<5;n++){const f=solid(g,0,.55+n*.07,-.25+n*.12,.7-n*.08,.12,.6,.3,WH2);f.rotation.x=.35;} // 後腦往後翹的羽毛
+    const bk=solid(g,0,.42,-1.45,.42,.4,.6,.45,BK); // 上喙
+    horn(g,[[0,.55,-1.5],[0,.55,-1.85],[0,.38,-2.1],[0,.12,-2.12],[0,-.02,-1.98]],.16,.02,BK2,20); // 往下的鉤
+    solid(g,0,.18,-1.45,.34,.14,.5,.5,BK2); // 下喙
+    box(g,0,.66,-1.25,.42,.06,.18,BK); // 蠟膜
+    for(const s2 of [-1,1]){
+      const brow=solid(g,s2*.34,.78,-1.05,.32,.1,.42,.5,WH2);brow.rotation.z=s2*-.3;brow.rotation.y=s2*.2; // 皺眉的眉骨（兇）
+      draw(g,geometry('egle',()=>new T.SphereGeometry(.16,10,8)),'#ff1a1a',s2*.42,.58,-1.05,true); // 紅眼
+      draw(g,geometry('eglp',()=>new T.SphereGeometry(.06,6,4)),'#111',s2*.52,.58,-1.1);
+      draw(g,geometry('eglnos',()=>new T.SphereGeometry(.035,6,4)),'#3a2a10',s2*.1,.6,-1.5);
+    }
     neon(g,0,-.1,-.45,.3,.04,.04,red);
   }else if(id==='w_shield'){ // 風箏盾：上圓下尖的長盾、紅底、交叉雙劍、金屬框
     chevron(g);
