@@ -37,7 +37,7 @@ function renderTree() {
     const s = D.SKILLS[id], l = SK.lv(S, id), p = pos(id), why = SK.why(S, id), can = !why;
     const locked = !l && (S.lv < SK.reqLv(id) || (s.req || []).some(r => !SK.lv(S, r)));
     return `<button class="tnode ${l ? 'has' : ''} ${locked ? 'lock' : ''} ${can ? 'can' : ''} ${sel === id ? 'sel' : ''} t-${s.type}" data-sk="${id}" style="left:${p.x - NS / 2}px;top:${p.y - NS / 2}px;width:${NS}px;height:${NS}px">
-      <span class="ti">${G.skillIcon(s)}</span><b class="tl">${l}</b>${can ? '<i class="tplus">+</i>' : ''}</button>`;
+      <span class="ti">${G.skillIcon(s)}</span><b class="tl">${l}</b>${can ? '<i class="tplus">+</i>' : ''}${s.type === 'passive' ? `<em class="tpas">${t('被動')}</em>` : ''}</button>`;
   }).join('');
   const rows = D.ROW_LV.map((lv, r) => `<div class="trow ${S.lv >= lv ? '' : 'lock'}" style="top:${OY + r * RH + NS / 2 - 10}px">Lv ${lv}</div>`).join('');
   root.innerHTML = `
@@ -52,8 +52,9 @@ function renderTree() {
       <div class="ttabs">${D.TREES.map(tr => `<button class="ttab ${tr.id === tree ? 'on' : ''} ${SK.on(S, tr.id) ? 'act' : 'off'}" data-tree="${tr.id}">${tr.icon}<span>${t(tr.n)}</span><small>${SK.on(S, tr.id) ? '✅' + t('開啟') : '💤'} ${SK.treePts(S, tr.id)}</small></button>`).join('')}</div>
       <div class="tbar"><b>⚔ ${t('技能列')}</b>${G.UI.barHtml()}</div>
       <div class="tdesc">${t(D.TREES.find(x => x.id === tree).desc)}</div>
-      <div class="tctl"><button class="btn sm ${SK.on(S, tree) ? 'gold' : ''}" data-ttoggle>${SK.on(S, tree) ? '✅ ' + t('已開啟（點一下關閉）') : '💤 ' + t('開啟這個體系')}</button>
+      <div class="tctl"><label class="tree-switch ${SK.on(S, tree) ? 'on' : ''}"><button type="button" class="quest-switch" data-ttoggle role="switch" aria-checked="${SK.on(S, tree)}" aria-label="${t('開啟這個體系')}"><span aria-hidden="true"></span></button><b>${SK.on(S, tree) ? t('體系開啟中') : t('體系關閉中')}</b></label>
         <button class="btn sm" data-tresetone ${spent ? '' : 'disabled'}>${t('重置技能')}</button></div>
+      <div class="tlegend"><span class="lp">● ${t('被動')}：<b>${t('學了就有效')}</b></span><span>◆ ${t('靈氣')}</span><span>■ ${t('主動')}：${t('放進技能列')}</span></div>
       ${SK.on(S, tree) ? '' : `<div class="toffnote">${t('關閉中：點數會保留，但這棵樹的技能不會生效。最多同時開啟 {n} 個體系。', { n: D.TREE_ON_MAX })}</div>`}
       <div class="tcanvas ${SK.on(S, tree) ? '' : 'off'}" style="width:${OX + CW * 3 + 10}px;height:${OY + RH * 4}px">
         <svg width="${OX + CW * 3 + 10}" height="${OY + RH * 4}"><defs>
@@ -104,7 +105,7 @@ function info() {
   const S = G.S, s = D.SKILLS[sel], l = SK.lv(S, sel), why = SK.why(S, sel);
   const reqs = (s.req || []).map(r => `<span class="${SK.lv(S, r) ? 'ok' : 'bad'}">${G.skillIcon(D.SKILLS[r])} ${t(D.SKILLS[r].n)}</span>`).join('、');
   return `<div class="tname">${G.skillIcon(s)} ${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></div>
-    <div class="ttype t-${s.type}">${t(TYPE[s.type])}${s.cd ? `　CD ${SK.cdv(sel, l)}s` : ''}</div>
+    <div class="ttype t-${s.type}">${s.type === 'passive' ? `<span class="pas-badge">${t('被動')}・${t('學了就有效')}</span> ` : ''}${t(TYPE[s.type])}${s.cd ? `　CD ${SK.cdv(sel, l)}s` : ''}</div>
     ${l ? `<div class="tcur"><small>${t('目前')}</small>${SK.desc(sel, l)}</div>` : ''}
     ${l < D.SKILL_MAX ? `<div class="tnext"><small>${l ? t('下一級') : t('學會後')}</small>${SK.desc(sel, l + 1)}</div>` : ''}
     <div class="treq">${t('需要等級')} <b class="${S.lv >= SK.reqLv(sel) ? 'ok' : 'bad'}">${SK.reqLv(sel)}</b>${reqs ? `　${t('前置技能')}：${reqs}` : ''}</div>

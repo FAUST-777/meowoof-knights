@@ -19,7 +19,7 @@ Object.assign(D.PLACES, {
 });
 
 const capitalName = '?????';
-const NAMES = { home: '福爾摩沙鬼島', canal: '運河之都' }; // 第 90 輪：飛過的地方才有名字
+const NAMES = { home: '福爾摩沙鬼島', canal: '運河之都', kaer: '凱莫堡' }; // 第 123 輪：運河之都左下方的凱莫堡 // 第 90 輪：飛過的地方才有名字
 const nameOf = id => NAMES[id] ? t(NAMES[id]) : capitalName;
 const destinations = [
   {id:'home', x:86, y:64, route:true},
@@ -27,11 +27,11 @@ const destinations = [
   {id:'north', x:49, y:26},
   {id:'south', x:66, y:78},
   {id:'east', x:73, y:39},
-  {id:'west', x:18, y:64}
+  {id:'kaer', x:15, y:58, route:true} // 第 123 輪：原本的 west 空站改成凱莫堡（要學院學生證）
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
 const CANAL_ROOMS = ['canalTown', 'canalWest', 'canalEast']; // 第 100 輪：運河之都左右兩邊的淹水淺灘也算運河之都
-const current = () => CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z)) ? 'canal' : 'home';
+const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return r === 'kaer' ? 'kaer' : CANAL_ROOMS.includes(r) ? 'canal' : 'home'; };
 AT.isTown = () => current() === 'canal';
 function showDestination(id, focus = false) {
   const here = current(), selected = destinations.find(d => d.id === id);
@@ -46,10 +46,28 @@ function showDestination(id, focus = false) {
   if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
 }
 AT.open = () => showDestination(current());
-function fly(id, homeDoor = false) {
+// 第 123 輪：凱莫堡要「學院學生證」（貓學派＋狗學派項鏈）；飛行船長把關
+const captainId = () => ({ home: 'airshipStation', canal: 'canalDock', kaer: 'kmDock' })[current()];
+function captain(lines, buttons) {
+  const id = captainId(), img = id === 'kmDock' ? A.npc('canalDock') : A.npc(id);
+  G.UI.modal(`<h2>✈ ${t('飛行船長')}</h2><div class="story talk"><img class="pxi canal-portrait" src="${img.toDataURL()}" alt=""><p>${lines.map(s => `「${t(s)}」`).join('<br>')}</p></div><div class="mbtns">${buttons}</div>`);
+}
+function kaerGate() {
+  if (!G.KM.pass()) {
+    captain(['凱莫堡？那裡是學院的地盤，沒有「學院學生證」可不能載你過去。', '聽說貓學派和狗學派的學生，身上都會掛著學派的項鏈……'], close());
+    return false;
+  }
+  if (!(G.S.seen ||= {}).kaerPass) {
+    captain(['喔？貓學派、狗學派的項鏈你都有了，那就是學院的學生嘛！', '上船吧，我載你過去。到了凱莫堡就乖乖上課，不要再翹課了！'], close() + `<button class="btn gold" data-at-kaer="1">${t('出發')}</button>`);
+    return false;
+  }
+  return true;
+}
+function fly(id, homeDoor = false, ok = false) {
   if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel() || G.DG.active() || G.DJ.active()) return;
+  if (id === 'kaer' && !ok && !kaerGate()) return;
   const station = D.PLACES.airshipStation.door, house = D.PLACES.house.door;
-  const [x,z] = id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
+  const [x,z] = id === 'kaer' ? G.KM.arrival : id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
   G.UI.closeModal();
   G.CB.clearMobs();
   W.teleport(x,z);
@@ -84,6 +102,7 @@ document.addEventListener('click', event => {
   if (!button) return;
   if (button.dataset.atDest) showDestination(button.dataset.atDest, true);
   if (button.dataset.atFly) fly(button.dataset.atFly);
+  if (button.dataset.atKaer) { (G.S.seen ||= {}).kaerPass = 1; fly('kaer', false, true); }
   if (button.dataset.atMayor === 'later') citizen('canalMayor','那就等你準備好了再來。橋上的守衛會先維持巡邏。', close());
   if (button.dataset.atMayor === 'start') G.TD.enter(); // 第 90 輪：湖中女神防衛戰
   if (button.dataset.atHome) fly('home', true);

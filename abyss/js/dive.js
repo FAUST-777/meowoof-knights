@@ -1193,7 +1193,7 @@ let skSel=null, skTab=null, skAgain=null, skDrag=null, skDragAt=0;
 document.addEventListener('pointerdown',e=>{
   const n=e.target.closest&&e.target.closest('.ab-skill [data-skn],.ab-skill [data-skslot]');if(!n||!A)return;
   let id,from=null;
-  if(n.dataset.skslot!=null){from=+n.dataset.skslot;id=A.bar[from];}else{id=n.dataset.skn;if(SD.SKILLS[id].p||!SD.lv(A,id))return;}
+  if(n.dataset.skslot!=null){from=+n.dataset.skslot;id=A.bar[from];}else{id=n.dataset.skn;if(SD.SKILLS[id].p){G.UI.pasWatch(e,'pasTipA');return;}if(!SD.lv(A,id))return;}
   if(id)skDrag={id,from,x:e.clientX,y:e.clientY,started:false};
 },true);
 addEventListener('pointermove',e=>{
@@ -1221,7 +1221,7 @@ function skillsDraw(tab){
   const ids=Object.keys(SD.SKILLS).filter(id=>SD.SKILLS[id].tree===tab);
   if(!skSel||SD.SKILLS[skSel].tree!==tab)skSel=ids[0];
   const pts=SD.treePts(A,tab),rows=[0,1,2,3].map(r=>ids.filter(id=>SD.SKILLS[id].row===r));
-  const node=id=>{const s=SD.SKILLS[id],l=SD.lv(A,id),lock=pts<SD.ROW_PTS[s.row];return `<button class="ab-node2 ${s.p?'pas':'act'} ${skSel===id?'sel':''} ${l?'have':''} ${lock?'lock':''} ${s.ult?'ult':''}" data-skn="${id}"><span>${s.icon}</span><b>${t(s.n)}</b><small>${s.p?t('被動'):s.ult?t('大招'):t('主動')} · ${l}/${SD.SKILL_MAX}</small></button>`;};
+  const node=id=>{const s=SD.SKILLS[id],l=SD.lv(A,id),lock=pts<SD.ROW_PTS[s.row];return `<button class="ab-node2 ${s.p?'pas':'act'} ${skSel===id?'sel':''} ${l?'have':''} ${lock?'lock':''} ${s.ult?'ult':''}" data-skn="${id}"><span>${s.icon}</span><b>${t(s.n)}</b><small>${s.p?t('被動'):s.ult?t('大招'):t('主動')} · ${l}/${SD.SKILL_MAX}</small>${s.p?`<em class="ab-pas">${t('被動')}・${t('學了就有效')}</em>`:''}</button>`;};
   const s=SD.SKILLS[skSel],l=SD.lv(A,skSel),why=SD.why(A,skSel);
   const st=on?stats(A.equipment):null;
   G.UI.modal(`<div class="ab-skill"><h2>⚓ ${t('鸚鵡螺技能')}</h2>
@@ -1229,9 +1229,10 @@ function skillsDraw(tab){
       <span class="ab-buysp">${[1,10,100].map(n=>`<button class="btn sm gold" data-skbuy="${n}" ${G.S.gold<n*SD.SP_PRICE?'disabled':''}>+${n} 💰${fmt(n*SD.SP_PRICE)}</button>`).join('')}</span></div>
     <div class="ab-tabs">${SD.TREES.map(x=>`<button class="btn sm ${x.id===tab?'gold':''}" data-sk="${x.id}">${x.icon} ${t(x.n)}${SD.on(A,x.id)?' ✅':''}</button>`).join('')}</div>
     <div class="ab-th"><b>${tr.icon} ${t(tr.n)}</b>　<span class="dim small">${t('已投入 {n} 點',{n:pts})} · ${t('最多同時開啟 {n} 個體系',{n:SD.TREE_ON_MAX})}</span>
-      <span><button class="btn sm ${onT?'':'gold'}" data-sktog>${onT?t('關閉體系'):t('開啟體系')}</button><button class="btn sm" data-skreset>${t('重置')}</button></span></div>
+      <span class="ab-tog"><label class="tree-switch ${onT?'on':''}"><button type="button" class="quest-switch" data-sktog role="switch" aria-checked="${onT}" aria-label="${t('開啟這個體系')}"><span aria-hidden="true"></span></button><b>${onT?t('體系開啟中'):t('體系關閉中')}</b></label><button class="btn sm" data-skreset>${t('重置')}</button></span></div>
+    <p class="ab-legend"><span class="lp">● ${t('被動')}：<b>${t('學了就有效')}</b>，${t('不用放技能列')}</span>　■ ${t('主動')}／${t('大招')}：${t('放進技能列')}</p>
     <div class="ab-tree2">${rows.map((r,i)=>`<div class="ab-row2"><em>${SD.ROW_PTS[i]?t('需要 {n} 點',{n:SD.ROW_PTS[i]}):''}</em>${r.map(node).join('')}</div>`).join('')}</div>
-    <div class="ab-detail"><b>${s.icon} ${t(s.n)}</b> <span class="dim small">${s.p?t('被動'):(s.ult?t('大招'):t('主動'))+' · '+t('冷卻 {n} 秒',{n:+(st?cdOf(skSel,st):s.cd).toFixed(1)})} · Lv ${l}/${SD.SKILL_MAX}</span>
+    <div class="ab-detail"><b>${s.icon} ${t(s.n)}</b> ${s.p?`<span class="pas-badge">${t('被動')}・${t('學了就有效')}</span> `:''}<span class="dim small">${s.p?t('被動'):(s.ult?t('大招'):t('主動'))+' · '+t('冷卻 {n} 秒',{n:+(st?cdOf(skSel,st):s.cd).toFixed(1)})} · Lv ${l}/${SD.SKILL_MAX}</span>
       <p>${SD.desc(skSel,l||1,t)}</p>${HITS.includes(skSel)?`<p class="small">⚔ ${t('以基礎攻擊 {a} 計算：每發約 {n}',{a:fmt(atk()),n:fmt(Math.round(atk()*SD.val(skSel,'d',l||1)/100))})}</p>`:''}${l&&l<SD.SKILL_MAX?`<p class="dim small">${t('下一級')}：${SD.desc(skSel,l+1,t)}</p>`:''}
       <div class="mbtns"><button class="btn gold" data-sklearn ${why?'disabled':''}>⬆ ${t('升級')}</button>${why?`<span class="dim small">${t(why,{n:SD.ROW_PTS[s.row]})}</span>`:''}</div>
       ${!s.p&&l?(A.bar.includes(skSel)?`<div class="ab-barin">✔ ${t('在技能槽第 {n} 格',{n:A.bar.indexOf(skSel)+1})} <button class="btn sm" data-skout>${t('拿下來')}</button></div>`

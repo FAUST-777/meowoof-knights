@@ -79,7 +79,7 @@ const hunters = {
 const isCompanion = u => !!u?.companion;
 const companions = () => [mate, dragon, ...Object.values(hunters).map(pet => pet.unit)].filter(u => u?.alive);
 const huangHp = () => 1 + ((G.S.huang?.hp || 0) * D.HUANG.hp.v) / 100;
-const companionSpeed = () => 6.2 * (1 + (st0?.move || 0) / 100);
+const companionSpeed = () => 6.2 * (1 + (st0?.move || 0) / 100) * G.FQ.moveMul();
 function mkUnit(o) {
   const u = Object.assign({ id: ++uid, team: 1, x: 0, z: 0, hp: 1, max: 1, atk: 1, def: 0, crit: D.BASE_CRIT, critDmg: 0, dodge: 0, aspd: 0, thorns: 0, leech: 0, regen: 0, blk: 0,
     range: D.MELEE, spd: 4, gap: D.ATK_GAP, t: 0.6 + R() * 0.5, st: [], cds: {}, pose: '', poseT: 0, face: 1, f: 0, ft: R(), alive: true, hurtT: 99, stun: 0, shield: 0, shieldT: 0, aura: {}, h: 1.2 }, o);
@@ -347,7 +347,7 @@ function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max *
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0) + mkN(u) * ((u.mslMk && u.mslMk.dmg) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
 CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
-CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && P.sac.move) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100); // 靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
+CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && P.sac.move) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100) * G.FQ.moveMul(); // 第 123 輪：深海彈藥包 +27%；靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
 let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
@@ -446,7 +446,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (crit) dmg *= (D.CRIT_MUL + (critDmgOf(a) + (opt.critDmg || 0) + sv(d, 'critMe') + mkN(d) * ((d.mslMk && d.mslMk.crit) || 0)) / 100) * (opt.critMul || 1); // 第 56 輪：追蹤標記：受到的暴擊傷害
   let blk = false;
   const bk = blockOf(d); // 第 40 輪：狗與小女孩：全體都能格擋
-  if (bk && !opt.dot && R() * 100 < bk) { dmg *= 0.3; blk = true; if (d.sac && d.sac.boom && !(d.boomT > 0)) sacBoom(d); } // 第 60 輪：獻祭石魔人：格擋時範圍傷害
+  if (bk && !opt.dot && R() * 100 < bk) { dmg *= G.FQ.blockTaken(d); /* 第 123 輪：深海彈藥包 70%→80% */ blk = true; if (d.sac && d.sac.boom && !(d.boomT > 0)) sacBoom(d); } // 第 60 輪：獻祭石魔人：格擋時範圍傷害
   dmg *= takenMul(d) * (1 - drOf(d) / 100);
   dmg = Math.max(1, Math.round(dmg));
   const done = damage(d, dmg, a, { crit, blk, small: opt.small });
@@ -461,7 +461,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (a.bearLeech && done > 0) { if (bcOn(a)) bcGain(done * a.bearLeech / 100); else { const team = allies(a), v = done * a.bearLeech / 100 / team.length; for (const x of team) heal(x, v, true); } } // 第 40 輪：嗜血熊：吸到的血平均分給全體
   // 反彈（只反彈近戰）
   if ((opt.melee || d.reflectAll || has(d, 'refAll')) && a.alive && d.alive !== undefined && !opt.dot) { // 第 40 輪：血荊棘：遠程也反彈 // 第 27 輪：火山巨龜連遠程、技能都反彈
-    const th = thornsOf(d);
+    const th = thornsOf(d) * G.FQ.thornMul(d); // 第 123 輪：深海彈藥包反彈 ×1.7
     if (th > 0) {
       const v = Math.max(1, Math.round(done * th / 100));
       damage(a, v, d, { thorn: true });

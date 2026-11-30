@@ -531,6 +531,19 @@ UI.barHtml = function () {
   return `<div class="bslots">${slots.map(cell).join('')}</div>${selBar}
     ${innerWidth <= 760 ? '' : `<small class="dim">${t('在技能樹把學會的技能直接拖進格子就是裝備（拖到有技能的格子會覆蓋）；把格子裡的技能拖到空白處就是拿掉，格子拖到格子是交換。靈氣放進技能列就會開著，放幾個都有效。')}</small>`}`;
 };
+// 第 123 輪：拖曳被動技能 → 跳出「被動 學了就有效」（騎士、鸚鵡螺各只跳 3 次）
+let pasW = null;
+UI.pasWatch = (e, key) => { if ((G.S.seen?.[key] || 0) < 3) pasW = { x: e.clientX, y: e.clientY, key }; };
+addEventListener('pointermove', e => {
+  if (!pasW || Math.hypot(e.clientX - pasW.x, e.clientY - pasW.y) < 8) return;
+  const seen = (G.S.seen ||= {}), key = pasW.key; pasW = null;
+  seen[key] = (seen[key] || 0) + 1; G.game.save();
+  document.querySelector('.pas-tip')?.remove();
+  const tip = Object.assign(document.createElement('div'), { className: 'pas-tip', innerHTML: `<b>「${t('被動')}」${t('學了就有效')}</b><small>${t('不用拖進技能列')}</small>` });
+  tip.style.left = Math.min(innerWidth - 120, Math.max(120, e.clientX)) + 'px'; tip.style.top = Math.max(60, e.clientY - 20) + 'px';
+  document.body.appendChild(tip); setTimeout(() => tip.remove(), 2400);
+});
+addEventListener('pointerup', () => { pasW = null; });
 // 拖曳
 let bdrag = null, bDragAt = 0;
 document.addEventListener('pointerdown', e => {
@@ -539,7 +552,7 @@ document.addEventListener('pointerdown', e => {
   let id = null, from = null;
   if (src.dataset.bslot != null) { from = +src.dataset.bslot; id = G.SK.slots(G.S)[from]; }
   else if (src.dataset.bpick) id = src.dataset.bpick;
-  else { id = src.dataset.sk; if (!G.SK.slottable(id) || !G.SK.eff(G.S, id)) return; }
+  else { id = src.dataset.sk; if (!G.SK.slottable(id)) { if (D.SKILLS[id]?.type === 'passive') UI.pasWatch(e, 'pasTipK'); return; } if (!G.SK.eff(G.S, id)) return; }
   if (id) bdrag = { id, from, x: e.clientX, y: e.clientY, started: false };
 }, true);
 addEventListener('pointermove', e => {

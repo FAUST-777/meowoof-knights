@@ -125,6 +125,7 @@ NA.leave = () => { if (travel(0, CZ + 9.5)) G.UI.toast(t('傳送到「{n}」', {
 const face = (k, hgt = 72) => `<img class="pxi" style="height:${hgt}px" src="${A.npc(k, 0).toDataURL()}" alt="">`;
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 const say = (k, title, lines, btns = close()) => G.UI.modal(`<h2>${title}</h2><div class="story talk">${face(k)}<p>${lines.map(s => s.startsWith('（') ? `<small class="dim">${t(s)}</small>` : `「${t(s)}」`).join('<br>')}</p></div><div class="mbtns">${btns}</div>`);
+const ammoBtn = () => G.FQ && G.FQ.ammoShow() ? `<button class="btn gold" data-na="ammo">🎒 ${t('兌換 彈藥包 獎勵')}</button>` : ''; // 第 123 輪
 const diveBtn = () => `<button class="btn gold" data-na="dive">🌊 ${t('下潛2萬海里深淵')}</button>`;
 function duskCanal() {
   const seen = G.S.seen ||= {};
@@ -133,10 +134,10 @@ function duskCanal() {
     say('canalDusk', '🌒 ' + t('黃昏卿'), ['……你好，騎士。我是黃昏卿，以前是鸚鵡螺號的船員。',
       '謝謝你把舊鸚鵡螺號裡的怪物清空了。託你的福，我們這些前船員終於能回到舊船上，取回 AI 芯片和航行日誌。',
       '有了這些導航資料，就能把它們繼承給新的鸚鵡螺號了。',
-      '相信你也是閑閑沒事吧？不然就一起出發，反正免費。', '（黃昏卿說道。頭盔上的紅色 X 一閃一閃的。）'], close() + diveBtn());
+      '相信你也是閑閑沒事吧？不然就一起出發，反正免費。', '（黃昏卿說道。頭盔上的紅色 X 一閃一閃的。）'], close() + diveBtn() + ammoBtn());
     return;
   }
-  say('canalDusk', '🌒 ' + t('黃昏卿'), ['新的鸚鵡螺號隨時可以出發。要一起下潛嗎？反正免費。'], close() + diveBtn());
+  say('canalDusk', '🌒 ' + t('黃昏卿'), ['新的鸚鵡螺號隨時可以出發。要一起下潛嗎？反正免費。'], close() + diveBtn() + ammoBtn());
 }
 const TALK = {
   abDusk: ['🌒 黃昏卿', ['歡迎登艦。本次下潛的目標：探索未知的神秘克蘇魯深淵。', '導航資料已經從舊船繼承完畢……深淵底下有什麼，誰也不知道。這才有趣，不是嗎？', '準備好了就說一聲，鸚鵡螺號 II 隨時可以下潛。']],
@@ -160,14 +161,14 @@ NA.enter = id => {
 };
 // 第 112 輪：黃昏卿開始下潛、卡蒂雅賣船體與配件、約翰斯賣武器、歌迪斯打開鸚鵡螺技能
 const EXTRA = {
-  abDusk: () => `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button><button class="btn" data-na="log">📜 ${t('下潛紀錄')}</button><button class="btn" data-na="train">🪵 ${t('去木頭訓練場')}</button>`,
+  abDusk: () => ammoBtn() + `<button class="btn gold" data-na="start">🌊 ${t('開始下潛')}</button><button class="btn" data-na="log">📜 ${t('下潛紀錄')}</button><button class="btn" data-na="train">🪵 ${t('去木頭訓練場')}</button>`,
   abKatya: () => `<button class="btn gold" data-na="shopParts">🛠 ${t('購買船體與配件')}</button>`,
   abJohns: () => `<button class="btn gold" data-na="shopWpn">🔫 ${t('購買武器')}</button>`,
   abGordis: () => `<button class="btn gold" data-na="skills">⚓ ${t('鸚鵡螺技能')}</button>`,
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="ammo"]')) G.FQ.ammoTrade(); if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;

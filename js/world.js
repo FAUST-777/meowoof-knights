@@ -167,6 +167,7 @@ function build() {
   G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
   G.SC.capture('nautilusShip', G.NT.interior); // 第 101 輪：鸚鵡螺號內部
   G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
+  if (G.KM) G.SC.capture('kaer', G.KM.build); // 第 123 輪：凱莫堡
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
@@ -500,7 +501,7 @@ W.marker = function (x, z) {
 };
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
-W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || ['canalTown', 'abyssShip'].includes(G.SC.roomAt(x,z)); // 第 114 輪：新鸚鵡螺號是安全區，也能騎馬
+W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || ['canalTown', 'abyssShip', 'kaer'].includes(G.SC.roomAt(x,z)); // 第 123 輪：凱莫堡也是安全區 // 第 114 輪：新鸚鵡螺號是安全區，也能騎馬
 W.travelHeading = { x:0, z:-1 };
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
@@ -586,7 +587,7 @@ W.tick = function (dt) {
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.AIR.tick(dt);
-  G.AT.tick(dt);
+  G.AT.tick(dt); if (G.KM) G.KM.tick(dt);
   G.TD.tick(dt);
   // 旗子、觀眾
   animT += dt;

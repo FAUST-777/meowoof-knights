@@ -949,3 +949,28 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-node2.act.have { border-color: #ffd54f; background: rgba(255, 213, 79, .16); }
 .ab-node2.pas.have { border-color: #4fc3f7; background: rgba(79, 195, 247, .18); }
 .ab-node2.ult { border-color: #ff8a65; }
+
+/* 第 123 輪：被動技能標示、體系開關改成滑動開關、拖曳被動的提示泡泡 */
+.tnode .tpas { position: absolute; left: 50%; top: -11px; transform: translateX(-50%); padding: 0 5px; border-radius: 8px; background: #1f7a45; border: 1px solid #b9f6ca; color: #eafff1; font-size: 10px; font-style: normal; font-weight: 700; line-height: 15px; white-space: nowrap; pointer-events: none; }
+.tnode.t-passive { box-shadow: inset 0 0 12px #000, 0 0 0 2px #2e9e4f88; }
+.tlegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 6px 0 2px; font-size: 12px; color: #d9c7a6; }
+.tlegend .lp, .ab-legend .lp { color: #b9f6ca; }
+.tlegend .lp b, .ab-legend .lp b { color: #fff; background: #1f7a45; padding: 0 5px; border-radius: 6px; }
+.pas-badge { display: inline-block; padding: 1px 7px; border-radius: 8px; background: #1f7a45; color: #fff; font-size: 12px; font-weight: 700; }
+.ab-node2 { position: relative; }
+.ab-node2 .ab-pas { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; background: #1f7a45; border: 1px solid #b9f6ca; color: #eafff1; font-size: 9.5px; font-style: normal; font-weight: 700; line-height: 14px; white-space: nowrap; pointer-events: none; }
+.ab-row2 { padding-top: 6px; }
+.ab-legend { margin: 4px 0; font-size: 12px; opacity: .92; }
+.tree-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; vertical-align: middle; }
+.tree-switch b { font-size: 13px; color: #9a8c80; }
+.tree-switch.on b { color: #ffd36b; }
+.tree-switch .quest-switch { width: 50px; height: 28px; }
+.tree-switch .quest-switch span { width: 20px; height: 20px; }
+.tree-switch .quest-switch[aria-checked="true"] { background: #2e9e4f; border-color: #1f6e37; }
+.tree-switch .quest-switch[aria-checked="true"] span { transform: translateX(20px); }
+.ab-tog { display: inline-flex; align-items: center; gap: 10px; }
+.ab-skill .tree-switch.on b { color: #ffd54f; } .ab-skill .tree-switch b { color: #9fb7bf; }
+.pas-tip { position: fixed; z-index: 9999; transform: translate(-50%, -100%); display: grid; gap: 2px; text-align: center; padding: 8px 14px; border-radius: 12px; background: #1f7a45; border: 2px solid #b9f6ca; color: #fff; box-shadow: 0 4px 14px #0008; pointer-events: none; animation: pastip 2.4s ease forwards; }
+.pas-tip b { font-size: 15px; } .pas-tip small { font-size: 12px; opacity: .9; }
+@keyframes pastip { 0% { opacity: 0; transform: translate(-50%, -80%); } 10%, 80% { opacity: 1; transform: translate(-50%, -100%); } 100% { opacity: 0; transform: translate(-50%, -110%); } }
+.ab-legend .lp { color: #1f7a45; font-weight: 700; }

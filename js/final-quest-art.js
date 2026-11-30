@@ -172,6 +172,25 @@ const whistle = canvas(36);
   box('#659ac9',8,23,3,3); box('#ddae87',13,24,3,3);
 }
 G.QUEST_ITEM_ART.hunterWhistle = whistle.toDataURL();
+// 第 123 輪：深海彈藥包（戰術小包包：橄欖綠帆布、翻蓋、織帶、扣環、露出黃銅彈頭）
+const pouch = canvas(36);
+{
+  const {box,shape}=paint(pouch), ink='#232a24';
+  box(ink,9,3,3,6); box(ink,24,3,3,6); box('#a8925f',10,4,1,4); box('#a8925f',25,4,1,4);              // 背帶環
+  for (const x of [11,15,19,23]) { shape(ink,[[x-1,9],[x+3,9],[x+3,3],[x+1,1],[x-1,3]]); shape('#d8a64a',[[x,9],[x+2,9],[x+2,4],[x+1,2],[x,4]]); box('#fff0b0',x,4,1,3); } // 子彈
+  shape(ink,[[3,11],[33,11],[34,14],[34,32],[31,35],[5,35],[2,32],[2,14]]);
+  shape('#56653f',[[4,13],[32,13],[32,31],[30,33],[6,33],[4,31]]);
+  shape('#6e7f4d',[[5,14],[31,14],[31,20],[5,20]]);
+  for (let y=22;y<32;y+=3) box('#46542f',5,y,26,1);                                                    // MOLLE 織帶
+  for (const x of [9,18,27]) box('#3a4528',x,21,1,11);
+  shape(ink,[[2,9],[34,9],[33,21],[28,24],[8,24],[3,21]]);                                                // 翻蓋
+  shape('#62734a',[[4,10],[32,10],[31,20],[27,22],[9,22],[5,20]]);
+  shape('#7d8f5a',[[5,11],[31,11],[31,13],[5,13]]);
+  box('#2f3a2a',15,13,6,9); box('#1d2620',14,20,8,6); box('#b9bfb3',15,21,6,4); box('#858d82',16,22,4,2); // 扣環
+  box('#2c6f7c',7,14,6,5); box('#7fd2d6',8,15,4,3); box('#e8f6f2',9,16,2,1);                             // 深海徽章
+  box('#2c6f7c',23,26,6,4); box('#ffd36b',24,27,4,2);
+}
+G.QUEST_ITEM_ART.ammoPack = pouch.toDataURL();
 const projectiles = {};
 for (const kind of ['rocket','dart','trap','vigor']) {
   const c = canvas(20), {box,shape} = paint(c);

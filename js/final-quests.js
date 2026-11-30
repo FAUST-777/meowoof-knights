@@ -18,6 +18,34 @@ D.QUEST_ITEMS.hunterWhistle = {
   desc: '召喚奶茶與珍珠作為夥伴，各同步主角基礎能力的 30%。奶茶的紅色火箭彈造成半徑 5 公尺爆炸傷害，恢復大蜜蟲令全體存活隊員回滿 HP（冷卻 20 秒）。珍珠的飛鏢在 9 公尺內尋找最近的下一個敵人，最多彈射 77 次，每跳傷害降低 1%；麻痺陷阱暈眩直徑 5 公尺內的敵人 1.5 秒（冷卻 20 秒）。',
   lore: '獵人公會的奶茶與珍珠都畢業於美國麻省理工研究所，精通物理、電機、量子、演算法、格鬥和烹飪，是可靠的戰鬥夥伴。'
 };
+// 第 123 輪：深淵下潛最深紀錄 2 萬公尺後，找黃昏卿用鸚鵡螺號鑰匙換「深海彈藥包」
+D.QUEST_ITEMS.ammoPack = {
+  n: '深海彈藥包', final: true,
+  desc: '格擋減傷從 70% 強化為 80%；反彈傷害 ×1.7；走路速度 +27%。',
+  lore: '鸚鵡螺號船員的戰術小包包，防水帆布縫滿了魔鬼氈和織帶，塞得下兩萬公尺深海用的彈藥。黃昏卿說：「舊船的鑰匙已經用不到了，這個比較適合你。」'
+};
+F.AMMO_DEPTH = 20000;
+F.ammoShow = (S = G.S) => (S?.abyss?.best || 0) >= F.AMMO_DEPTH && !S?.qitems?.ammoPack;
+F.blockTaken = u => u?.team === 0 && F.on('ammoPack') ? 0.2 : 0.3; // 格擋後剩下的傷害
+F.thornMul = u => u?.team === 0 && F.on('ammoPack') ? 1.7 : 1;
+F.moveMul = () => F.on('ammoPack') ? 1.27 : 1;
+F.ammoTrade = () => {
+  const items = (G.S.qitems ||= {});
+  if (!F.ammoShow()) return;
+  const face = `<img class="pxi" style="height:72px" src="${A.npc('canalDusk', 0).toDataURL()}" alt="">`;
+  if (!items.nautKey) {
+    G.UI.modal(`<h2>🌒 ${t('黃昏卿')}</h2><div class="story talk">${face}<p>「${t('兩萬公尺的深淵你都下去過了，了不起。拿鸚鵡螺號鑰匙來，我就把船員的彈藥包換給你。')}」</p></div><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
+    return;
+  }
+  if (--items.nautKey <= 0) delete items.nautKey;
+  items.ammoPack = 1;
+  (G.S.finalEffects ||= {}).ammoPack = true;
+  refreshDisplay();
+  G.game.save();
+  G.UI.rewardToast('quest', 'ammoPack');
+  G.UI.modal(`<h2>${t('深海彈藥包')}</h2><div class="story talk">${G.UI.qicon('ammoPack', 72)}<p>${t('黃昏卿收下鸚鵡螺號鑰匙，從船員櫃裡拿出一個塞得鼓鼓的戰術小包包。「舊船的門以後直接為你打開。這個包包陪我下潛過兩萬公尺，現在交給你。」')}</p></div>
+    <p class="dim small">${t('效果已開啟，可到「騎士 → 任務道具」切換。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
+};
 const trades = {
   shuya: { cup: 'hunterProof', reward: 'hunterWhistle', name: '八原秋也',
     line: '你有獵人之證耶？奶茶、珍珠，你們也認得這個徽記嗎？',
