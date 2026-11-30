@@ -149,24 +149,25 @@ KM.build = () => {
   tower(-36, CZ - 4, 2.6, 6.5, 1, false); rubble(-31, CZ + 0.5, 2, 110);
   tower(36, CZ + 21, 2.4, 4.2, 0, false); rubble(32, CZ + 24, 1.8, 120);
   tower(-24, CZ + 30, 2.2, 7.5, 0, true);
-  for (const [x, z, s] of [[-14, CZ - 6, 130], [16, CZ + 4, 140], [-20, CZ + 16, 150], [22, CZ + 28, 160], [10, CZ - 9, 170]]) rubble(x, z, 1.6, s);
+  for (const [x, z, s] of [[-22, CZ - 8, 130], [20, CZ - 9, 140], [-24, CZ + 22, 150], [22, CZ + 28, 160], [14, CZ - 11, 170]]) rubble(x, z, 1.6, s); // 第 124 輪：讓出中間的廣場
   // 倒下的石柱
-  for (const [x, z, a] of [[-10, CZ + 8, 0.3], [12, CZ + 14, -0.5], [-27, CZ - 12, 1.2]]) {
+  for (const [x, z, a] of [[-26, CZ + 12, 0.3], [27, CZ + 16, -0.5], [-27, CZ - 12, 1.2]]) {
     const m = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 5, 10), stoneMat(3, 5, 1)); m.rotation.set(0, a, Math.PI / 2); m.position.set(x, 0.5, z); W.scene.add(m);
     W.solid({ x0: x - 2.4, x1: x + 2.4, z0: z - 0.7, z1: z + 0.7 });
   }
   // 雪松、冰岩、結冰的小池塘
-  W.patch(A.iceFloor(), 24, CZ + 8, 9, 6, [3, 2], 0.014);
+  W.patch(A.iceFloor(), 27, CZ + 6, 7, 5, [3, 2], 0.014);
   for (let i = 0, n = 0; i < 300 && n < 44; i++) {
     const x = room.x0 + 3 + R(i, 51) * (w - 6), z = room.z0 + 26 + R(i, 52) * (d - 34);
-    if (Math.abs(x) < 6 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 24) < 6 && Math.abs(z - CZ - 8) < 4.5)) continue;
+    if (Math.abs(x) < 6 || Math.hypot(x / 1.25, z - CZ - 8) < 17 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 27) < 5 && Math.abs(z - CZ - 6) < 4)) continue;
     n++;
     if (i % 3) { W.spr(A.snowPine(i % 2), 3.4 + R(i, 53) * 1.6, x, z); W.solid({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 }); }
     else { W.spr(A.iceRock(i % 3), 1 + R(i, 54) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
   }
   for (let i = 0; i < 18; i++) { const x = room.x0 + 4 + R(i, 55) * (w - 8), z = room.z0 + 4 + R(i, 56) * 18; if (Math.abs(x) > 30) W.spr(A.snowPine(i % 2), 4.5 + R(i, 57) * 2, x, z); }
   // 雪堆
-  for (let i = 0; i < 16; i++) { const x = room.x0 + 4 + R(i, 58) * (w - 8), z = CZ - 10 + R(i, 59) * 48; if (Math.abs(x) < 5) continue; const m = new T.Mesh(new T.SphereGeometry(1, 10, 6), new T.MeshLambertMaterial({ color: 0xf1f6fb })); m.scale.set(1.2 + R(i, 60) * 1.4, 0.35, 0.9 + R(i, 61)); m.position.set(x, 0, z); W.scene.add(m); }
+  for (let i = 0; i < 16; i++) { const x = room.x0 + 4 + R(i, 58) * (w - 8), z = CZ - 10 + R(i, 59) * 48; if (Math.abs(x) < 5 || Math.hypot(x / 1.25, z - CZ - 8) < 16) continue; const m = new T.Mesh(new T.SphereGeometry(1, 10, 6), new T.MeshLambertMaterial({ color: 0xf1f6fb })); m.scale.set(1.2 + R(i, 60) * 1.4, 0.35, 0.9 + R(i, 61)); m.position.set(x, 0, z); W.scene.add(m); }
+  plaza();
   // 碼頭：停著一台飛空艇
   W.box(-7, 0, CZ + 40, 8, 0.4, 4, 0x777b70); W.solid({ x0: -11, x1: -3, z0: CZ + 38, z1: CZ + 41.2 });
   ship = W.spr(G.AIR.zeppelin(), 3.6, -15, CZ + 39.5, 3.4); W.pickable(ship, 'kmDock');
@@ -180,12 +181,73 @@ KM.tick = dt => {
   for (const [i, m] of torches.entries()) m.scale.y = 0.85 + Math.sin(time * 11 + i * 2) * 0.18;
 };
 
+// ── 第 124 輪：中間的廣場＋雕像（騎馬騎士對戰飛龍，上面積雪）─────────────────
+const PZ = CZ + 8; KM.plazaZ = PZ;
+function plaza() {
+  const g = A.cv(64, 64), c = g.getContext('2d');
+  c.fillStyle = '#8f8a86'; c.beginPath(); c.arc(32, 32, 32, 0, Math.PI * 2); c.fill();
+  for (let r = 6; r < 32; r += 6) { c.strokeStyle = r % 12 ? '#7a7571' : '#a09b96'; c.lineWidth = 2; c.beginPath(); c.arc(32, 32, r, 0, Math.PI * 2); c.stroke(); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; c.strokeStyle = '#7a7571'; c.lineWidth = 1; c.beginPath(); c.moveTo(32 + Math.cos(a) * 6, 32 + Math.sin(a) * 6); c.lineTo(32 + Math.cos(a) * 31, 32 + Math.sin(a) * 31); c.stroke(); }
+  for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(244,248,252,.85)'; c.fillRect(Math.floor(R(i, 81) * 62), Math.floor(R(i, 82) * 62), 3, 2); } // 薄雪
+  const m = new T.Mesh(new T.CircleGeometry(15, 48), new T.MeshLambertMaterial({ map: W.tex(g), transparent: true }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0, 0.013, PZ); W.scene.add(m);
+  statue(0, PZ);
+}
+// 雕像：石座＋騎士騎著前腳揚起的戰馬、舉長矛刺向撲過來的飛龍；整座青銅（綠鏽）色，上面積了雪
+function statue(x, z) {
+  const bronze = new T.MeshLambertMaterial({ color: 0x6f8f7e }), dark = new T.MeshLambertMaterial({ color: 0x4c6658 }), snow = new T.MeshLambertMaterial({ color: 0xf4f8fc });
+  const wingM = new T.MeshLambertMaterial({ color: 0x587a69, side: T.DoubleSide });
+  const grp = new T.Group(); grp.position.set(x, 0, z); W.scene.add(grp);
+  const add = (geo, mat, a, b, c, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(a, b, c); m.rotation.set(rx, ry, rz); grp.add(m); return m; };
+  const limb = (a, b, r, mat = bronze) => { const A_ = new T.Vector3(...a), B_ = new T.Vector3(...b), v = B_.clone().sub(A_), m = new T.Mesh(new T.CylinderGeometry(r, r * .85, v.length(), 8), mat); m.position.copy(A_).lerp(B_, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); grp.add(m); add(new T.SphereGeometry(r, 8, 6), mat, ...b); return m; };
+  const blob = (p, sx, sy, sz, mat = snow) => { const m = add(new T.SphereGeometry(.5, 10, 6), mat, ...p); m.scale.set(sx, sy, sz); return m; };
+  // 石座（兩層＋積雪＋銅牌）
+  add(new T.BoxGeometry(6.4, .8, 4.6), stoneMat(6, 1, 1), 0, .4, 0); add(new T.BoxGeometry(5.4, 1.6, 3.6), stoneMat(5, 2, 0), 0, 1.6, 0);
+  add(new T.BoxGeometry(6.6, .22, 4.8), snow, 0, .84, 0); add(new T.BoxGeometry(5.5, .22, 3.7), snow, 0, 2.48, 0);
+  add(new T.BoxGeometry(2.2, .7, .08), new T.MeshLambertMaterial({ color: 0xc9a24e }), 0, 1.6, 1.82);
+  W.solid({ x0: x - 3.3, x1: x + 3.3, z0: z - 2.4, z1: z + 2.4 });
+  const y = 2.6;
+  // 戰馬：朝右、只用後腳站、前腳揚起
+  limb([-2.1, y + 1.5, 0], [-.6, y + 2.5, 0], .62);                                                         // 身體（斜的）
+  limb([-1.9, y + 1.4, -.35], [-2.2, y + .7, -.35], .22, dark); limb([-2.2, y + .7, -.35], [-1.9, y, -.35], .18, dark); // 後腳
+  limb([-1.9, y + 1.4, .35], [-1.6, y + .7, .35], .22, dark); limb([-1.6, y + .7, .35], [-1.9, y, .35], .18, dark);
+  limb([-.6, y + 2.3, -.3], [.1, y + 2, -.3], .18, dark); limb([.1, y + 2, -.3], [.2, y + 2.6, -.3], .15, dark); // 前腳彎起來
+  limb([-.5, y + 2.3, .3], [.3, y + 2.5, .3], .18, dark); limb([.3, y + 2.5, .3], [.3, y + 3, .3], .15, dark);
+  limb([-.5, y + 2.6, 0], [-.1, y + 3.6, 0], .38);                                                         // 脖子
+  limb([-.1, y + 3.6, 0], [.75, y + 3.35, 0], .26);                                                        // 頭（長臉）
+  add(new T.ConeGeometry(.1, .3, 5), dark, -.15, y + 3.95, .12); add(new T.ConeGeometry(.1, .3, 5), dark, -.15, y + 3.95, -.12); // 耳朵
+  limb([-2.2, y + 1.6, 0], [-2.9, y + .6, 0], .14, dark);                                                   // 尾巴
+  // 騎士：盾牌朝向鏡頭，長矛從身側往右上刺
+  limb([-1.4, y + 2.3, 0], [-1.25, y + 3.4, 0], .36);                                                       // 身體
+  add(new T.SphereGeometry(.3, 10, 8), bronze, -1.2, y + 3.75, 0); add(new T.ConeGeometry(.08, .5, 6), dark, -1.25, y + 4.2, 0, 0, 0, .3); // 頭盔＋羽飾
+  limb([-1.5, y + 2.4, .35], [-1.3, y + 1.6, .55], .14); limb([-1.5, y + 2.4, -.35], [-1.3, y + 1.6, -.55], .14); // 腳跨在馬身兩側
+  limb([-1.2, y + 3.2, .35], [-.5, y + 3.5, .45], .12);                                                     // 拿矛的手
+  limb([-1.9, y + 3.1, .45], [2.1, y + 4.9, .45], .07, dark); add(new T.ConeGeometry(.16, .6, 8), bronze, 2.35, y + 5.02, .45, 0, 0, -Math.PI / 2 + .42); // 長矛
+  add(new T.CylinderGeometry(.55, .55, .1, 14), dark, -1.3, y + 2.95, .52, Math.PI / 2); add(new T.CylinderGeometry(.2, .2, .12, 10), bronze, -1.3, y + 2.95, .58, Math.PI / 2); // 盾
+  limb([-1.4, y + 3.4, -.25], [-2.3, y + 2.2, -.45], .1, dark);                                             // 披風
+  // 飛龍：從右邊撲過來，長脖子伸向騎士，兩片張開的翅膀
+  limb([2.3, y + .4, 0], [1.9, y + 1.9, 0], .58);                                                          // 身體（直立）
+  limb([1.9, y + 1.9, 0], [1.7, y + 3.2, 0], .32); limb([1.7, y + 3.2, 0], [1.25, y + 3.9, 0], .27);        // 脖子
+  limb([1.25, y + 3.9, 0], [.65, y + 3.8, 0], .22, dark);                                                   // 頭（嘴朝騎士）
+  for (const s2 of [-1, 1]) add(new T.ConeGeometry(.07, .45, 5), dark, 1.35, y + 4.25, s2 * .14, 0, 0, .7); // 角
+  const wing = new T.Shape(); wing.moveTo(0, 0); wing.lineTo(.6, 2.6); wing.lineTo(1.4, 1.5); wing.lineTo(2.3, 1.9); wing.lineTo(2.1, .7); wing.lineTo(2.9, .6); wing.lineTo(1.6, -.4); wing.lineTo(.4, -.5);
+  for (const s2 of [-1, 1]) { const w = add(new T.ShapeGeometry(wing), wingM, 2.1, y + 1.9, s2 * .25, 0, s2 * .55, 0); w.scale.set(1.05, 1.05, 1); limb([2.1, y + 1.9, s2 * .25], [2.1 + .6 * Math.cos(s2 * .55), y + 4.5, s2 * .25 - .6 * Math.sin(s2 * .55)], .07, dark); }
+  limb([2.3, y + .5, .4], [2.6, y, .7], .18, dark); limb([2.3, y + .5, -.4], [2.6, y, -.7], .18, dark);       // 腳抓著石座
+  limb([2.4, y + .4, 0], [2.6, y + .05, 1.4], .2); limb([2.6, y + .05, 1.4], [1.2, y + .05, 1.65], .14); limb([1.2, y + .05, 1.65], [.6, y + .2, 1.4], .09); // 尾巴捲在石座上
+  // 積雪：馬背、騎士頭盔與肩膀、龍頭、翅膀上緣、龍背
+  blob([-1.5, y + 2.2, 0], 1.4, .25, .9); blob([-1.2, y + 3.98, 0], .55, .22, .55); blob([-1.25, y + 3.42, 0], .8, .2, .7);
+  blob([.2, y + 3.62, 0], .8, .2, .5); blob([1.5, y + 4.05, 0], .5, .18, .45); blob([1.95, y + 2.15, 0], .9, .2, .8);
+  for (const s2 of [-1, 1]) blob([2.6 + .25, y + 4.35, s2 * .1], .9, .18, .5);
+}
 // ── 對話與地圖 ───────────────────────────────────────────────────────
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 KM.enter = id => {
   if (id === 'kmDock') { G.AT.open(); return true; }
-  if (id === 'kmGate') {
-    G.UI.modal(`<h2>🏰 ${t('凱莫堡城門')}</h2><div class="story talk"><p>${t('（厚重的鐵柵門結滿了冰，門後隱約傳來木劍互擊的聲音。牆上的狼頭旗被風雪撕得破破爛爛。）')}</p><p class="dim small">${t('城堡裡面還在整修，之後再來看看吧。')}</p></div><div class="mbtns">${close()}</div>`);
+  if (id === 'kmGate') { // 第 124 輪：城堡被怪物佔領了，可以進去奪回來
+    const met = (G.S.seen || {}).kmStory;
+    G.UI.modal(`<h2>🏰 ${t('凱莫堡城門')}</h2><div class="story talk"><p>${t('（厚重的鐵柵門結滿了冰，門後傳來奇怪的尖叫聲和狼嚎。牆上的狼頭旗被風雪撕得破破爛爛。）')}</p>
+      <p class="dim small">${met ? t('⚠ 城堡裡的怪物非常強（Lv 96～106），裡面很暗，房間一間一間打過去。') : t('廣場雕像下面的校長好像有話要跟你說……')}</p></div>
+      <div class="mbtns">${close()}${met ? `<button class="btn gold" data-km-in="1">🚪 ${t('進入城堡')}</button>` : ''}</div>`);
     return true;
   }
   return false;
@@ -200,10 +262,11 @@ KM.map = () => {
   g.fillStyle = '#a2b0bb'; for (const [a, b, c, e] of [[-46, CZ - 5, 22, 1.4], [24, CZ - 7, 22, 1.4], [-36.7, CZ + 2, 1.4, 22], [35.3, CZ - 2, 1.4, 20]]) g.fillRect(x(a), z(b), c * 3, e * 3);
   g.fillStyle = '#9fcde6'; g.fillRect(x(19.5), z(CZ + 5), 27, 18);
   g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('🏰', x(0), z(CZ - 24)); g.fillText('⚓', x(-7), z(CZ + 40));
+  g.fillStyle = '#b9b3ad'; g.beginPath(); g.arc(x(0), z(PZ), 45, 0, Math.PI * 2); g.fill(); g.fillStyle = '#000';
+  g.fillText('🏰', x(0), z(CZ - 24)); g.fillText('⚓', x(-7), z(CZ + 40)); g.fillText('🗿', x(0), z(PZ));
   const p = W.pos(); g.beginPath(); g.fillStyle = '#b94f31'; g.arc(x(p.x), z(p.z), 5, 0, Math.PI * 2); g.fill();
 };
-document.addEventListener('click', e => { if (e.target.closest('[data-km-dock]')) G.AT.open(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-km-dock]')) G.AT.open(); if (e.target.closest('[data-km-in]') && G.KC) G.KC.go(); });
 const at0 = G.AT.enter;
 G.AT.enter = id => KM.enter(id) || at0(id);
 })();

@@ -81,7 +81,7 @@ DJ.leave = function () {
   on = false; run = false; pause = false; dummy = null;
   if (autoWas != null) { G.S.autoCast = autoWas; autoWas = null; }
   G.UI.closeModal(); G.CB.clearMobs(); G.CB.clearZones();
-  const d = D.PLACES.dojo.door; G.W.teleport(d[0], d[1] + 0.8);
+  const d = D.PLACES.dojo.door; G.W.teleport(d[0], d[1] + 0.8); if (G.NC) G.NC.back(); // 第 124 輪
   for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = d[0] - 1 - Math.random(); u.z = d[1] + 1.5; }
   G.CB.refresh(); const P = G.CB.player(); P.hp = P.max; show(); G.UI.hud(); G.game.save();
 };

@@ -89,7 +89,7 @@ DG.onKill = function (u) {
 DG.leave = function (msg) {
   if (!run) return;
   run = null; G.BC.ctx = []; G.UI.closeModal(); G.CB.clearMobs();
-  const d = D.PLACES.church.door; G.W.teleport(d[0], d[1] + 0.8);
+  const d = D.PLACES.church.door; G.W.teleport(d[0], d[1] + 0.8); if (G.NC) G.NC.back(); // 第 124 輪：從噴水池／凱莫堡的修女下去的，回到原地
   for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = d[0] - 1 - Math.random(); u.z = d[1] + 1.5; }
   showBar(); G.CB.refresh(); const P = G.CB.player(); P.hp = P.max; G.UI.hud(); G.game.save();
   if (msg) G.UI.toast(msg);

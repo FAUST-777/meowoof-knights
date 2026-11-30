@@ -868,10 +868,10 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #abyss .ab-zoom .ibtn { font-size: 20px; font-weight: 900; }
 .ab-bar6 { display: flex; gap: 6px; align-items: center; }
 #abyss .ab-bar6 { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); }
-.ab-sk { position: relative; width: 46px; height: 46px; border-radius: 12px; border: 3px solid var(--line); background: rgba(255, 248, 231, .94); font-size: 22px; cursor: pointer; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.25); --cd: 0%; }
+.ab-sk { position: relative; width: 46px; height: 46px; border-radius: 12px; border: 2px solid #80643e; background: linear-gradient(145deg,#e1c188,#332922 42%,#111820 74%,#9a7844); font-size: 22px; cursor: pointer; overflow: hidden; box-shadow: inset 0 0 0 1px #f2d9a166, 0 3px 0 rgba(0,0,0,.35); --cd: 0%; padding: 1px; }
 .ab-sk::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cd); background: rgba(40, 30, 20, .55); pointer-events: none; }
 .ab-sk em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; font-size: 16px; color: #fff; text-shadow: 0 1px 2px #000; z-index: 1; pointer-events: none; }
-.ab-sk small { position: absolute; left: 3px; top: 1px; font-size: 10px; font-weight: 900; color: #6d5a4a; }
+.ab-sk small { position: absolute; left: 3px; top: 1px; z-index: 3; font-size: 10px; font-weight: 900; color: #fff2d6; text-shadow: 0 1px 2px #000; }
 .ab-sk.empty { opacity: .45; } .ab-sk.auto { width: 38px; height: 38px; font-size: 18px; opacity: .55; } .ab-sk.auto.on { opacity: 1; background: #fff3c4; }
 #abyss .ab-drones { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; align-items: center; } #abyss .ab-drones:empty { display: none; }
 #abyss .ab-drones i { width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--c) var(--w), #d9c7aa var(--w)); border: 1px solid var(--line); }
@@ -907,7 +907,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-th { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin: 8px 0 4px; } .ab-th > span:last-child { display: flex; gap: 4px; }
 .ab-tree2 { display: flex; flex-direction: column; gap: 8px; background: radial-gradient(circle at 50% 30%, #23435a, #0d1e2a); border-radius: 14px; padding: 10px; border: 3px solid var(--line); max-height: 38vh; overflow-y: auto; }
 .ab-row2 { display: flex; justify-content: center; gap: 8px; position: relative; padding-top: 12px; } .ab-row2 em { position: absolute; left: 4px; top: -2px; font-size: 10px; color: #9fd8e8; font-style: normal; }
-.ab-node2 { width: 118px; min-height: 66px; border-radius: 12px; border: 3px solid #6f9ea8; background: rgba(255,255,255,.08); color: #d6f2fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 3px; }
+.ab-node2 { width: 118px; min-height: 82px; border-radius: 12px; border: 3px solid #6f9ea8; background: rgba(255,255,255,.08); color: #d6f2fa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 3px; }
 .ab-node2 span { font-size: 22px; } .ab-node2 b { font-size: 12px; } .ab-node2 small { font-size: 10px; opacity: .8; }
 .ab-node2.have { border-color: #ffd54f; background: rgba(255, 213, 79, .16); } .ab-node2.sel { outline: 3px solid #fff; } .ab-node2.lock { opacity: .45; } .ab-node2.ult { width: 150px; border-color: #ff8a65; }
 .ab-detail { background: #fff; border: 2px solid #e0c9a6; border-radius: 12px; padding: 8px 10px; margin-top: 8px; } .ab-detail p { margin: 4px 0; font-size: 13px; }
@@ -974,3 +974,25 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .pas-tip b { font-size: 15px; } .pas-tip small { font-size: 12px; opacity: .9; }
 @keyframes pastip { 0% { opacity: 0; transform: translate(-50%, -80%); } 10%, 80% { opacity: 1; transform: translate(-50%, -100%); } 100% { opacity: 0; transform: translate(-50%, -110%); } }
 .ab-legend .lp { color: #1f7a45; font-weight: 700; }
+
+/* 第 124 輪：鸚鵡螺技能徽章（GPT 重繪，abyss/js/skill-icons.js） */
+.naut-sigil { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,.48)); }
+.ab-skill-art { display: inline-flex; flex: 0 0 38px; width: 38px; height: 38px; align-items: center; justify-content: center; vertical-align: middle; }
+.ab-node2 span.ab-skill-art { font-size: 0; }
+.ab-skill-art.large { width: 48px; height: 48px; flex-basis: 48px; margin-right: 5px; }
+.ab-skill-title { display: inline-flex; align-items: center; gap: 3px; }
+.ab-sk .naut-sigil { width: 100%; height: 100%; }
+.bghost .ab-skill-art { width: 28px; height: 28px; }
+.ab-sk.empty { background: rgba(255, 248, 231, .5); color: #6d5a4a; }
+/* 第 124 輪：有功能的 NPC（買賣／強化）名牌：金框 */
+.wlabel.fn-npc { border-color: #ffd54f; box-shadow: 0 0 0 2px rgba(255, 213, 79, .35), 0 2px 6px rgba(0,0,0,.35); }
+/* 第 124 輪：深海島嶼（吸貓嚕狗店長） */
+#abyss.base .ab-card { display: none; }
+#abyss .ab-base { width: 330px; max-height: calc(100vh - 120px); overflow-y: auto; }
+#abyss .ab-bsrow { margin: 4px 0; line-height: 1.4; }
+#abyss .ab-bgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0; }
+#abyss .ab-bbtn { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 3px 2px; border-radius: 10px; border: 2px solid #c9a978; background: #fffaf0; cursor: pointer; font: inherit; }
+#abyss .ab-bbtn span { font-size: 18px; } #abyss .ab-bbtn b { font-size: 11px; } #abyss .ab-bbtn small { font-size: 10px; color: #7a5a3a; }
+#abyss .ab-bbtn.on { border-color: #ffb300; background: #fff1c1; box-shadow: 0 0 0 2px #ffd54f; }
+#abyss .ab-base .ab-bar.hp { height: 8px; }
+@media (max-width: 700px) { #abyss .ab-base { width: min(260px, calc(100vw - 150px)); max-height: 48vh; } #abyss .ab-bbtn span { font-size: 14px; } }

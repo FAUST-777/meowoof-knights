@@ -533,6 +533,7 @@ TD.leave = function (msg) {
   showPanel(); showBar(); G.UI.closeModal();
   const d = D.PLACES.canalMayor.door; G.W.teleport(d[0], d[1] + 1);
   for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = d[0] - 1; u.z = d[1] + 2; }
+  if (G.NC) G.NC.back(); // 第 124 輪：從自宅／凱莫堡的女神進來的，回到原地
   const pl = P(); pl.hp = pl.max; G.UI.hud(); G.game.save();
   if (msg) G.UI.toast(msg);
 };

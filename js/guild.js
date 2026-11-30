@@ -109,16 +109,20 @@ function mpLoad(i) {
   G.CB.refresh(); G.UI.toast(t('套用了「{n}」', { n: t(D.TREES.find(x => x.id === p.tree).n) }));
 }
 
-GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞，還是找個可靠的夥伴？」')}</p>
-  <div class="tabs"><button class="btn sm ${tab === 'bounty' ? 'on' : ''}" data-gd="tab:bounty">📜 ${t('懸賞任務')}</button><button class="btn sm ${tab === 'mate' ? 'on' : ''}" data-gd="tab:mate">🤝 ${t('夥伴')}</button></div>
-  ${tab === 'bounty' ? bountyHtml() : mateHtml()}`;
+// 第 124 輪：夥伴（能力、外觀、技能）搬到騎士面板上方（原本 Boss 卡的位置），公會只剩懸賞
+GD.html = () => `<p class="npc">🧝 ${t('公會櫃台：「歡迎！要接懸賞嗎？」')}</p>
+  <p class="dim small">🤝 ${t('夥伴的能力、外觀、技能改到「騎士」面板上方的「夥伴」按鈕設定。')} <button class="btn sm" data-gomate>🤝 ${t('夥伴')}</button></p>
+  ${bountyHtml()}`;
+GD.mateHtml = () => mateHtml();
 GD.openBounties = region => { bountyRegion = region; tab = 'bounty'; G.UI.openSheet('guild'); };
-GD.openMate = () => { tab = 'mate'; G.UI.openSheet('guild'); }; // 第 48 輪：訓練場的設定直接開夥伴頁
+GD.openMate = () => G.UI.openSheet('mate'); // 第 48 輪：訓練場的設定直接開夥伴頁（第 124 輪：獨立面板）
+GD.mateTag = () => { const m = mateM(); return m.hired ? (m.name || t('夥伴')) : t('未雇用'); };
 GD.afterRender = function () {
   const el = document.getElementById('mateName');
   if (el) { el.oninput = e => { mateM().name = G.game.cleanName(e.target.value); }; el.onchange = () => { G.CB.syncMate(); G.game.save(); }; }
 };
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-gomate]')) { GD.openMate(); return; }
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
   if (k === 'stat') { G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: esc(m.name || t('夥伴')) })}</h2>${G.UI.mateDetail()}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; } // 第 47 輪

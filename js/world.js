@@ -168,6 +168,7 @@ function build() {
   G.SC.capture('nautilusShip', G.NT.interior); // 第 101 輪：鸚鵡螺號內部
   G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
   if (G.KM) G.SC.capture('kaer', G.KM.build); // 第 123 輪：凱莫堡
+  if (G.KC) G.SC.capture('kaerCastle', G.KC.build); // 第 124 輪：凱莫堡城堡內部
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
@@ -322,6 +323,7 @@ W.relabel = function () {
     if (p.nolabel) continue; // 第 26 輪：許願井、EGG、帳篷、小木箱、寶箱不標名字（要自己點才發現）
     const el = document.createElement('div'); el.className = 'wlabel' + (k === 'arena' && !(G.S.seen || {}).arena ? ' blink' : ''); box.appendChild(el);
     el.textContent = k === 'house' ? (G.S.house ? G.t('{n} 的家', { n: G.S.name || '???' }) : G.t('待售的房子') + ' 💰' + D.HOUSE_PRICE) : G.t(p.n);
+    if (p.fn) { el.classList.add('fn-npc'); el.textContent = p.fn + ' ' + el.textContent; } // 第 124 輪：有功能（買賣、強化）的 NPC 名字前面加圖示
     if (k === 'canalMayor') {
       el.classList.add('mayor-label');
       const name = document.createElement('span');
@@ -587,7 +589,7 @@ W.tick = function (dt) {
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.AIR.tick(dt);
-  G.AT.tick(dt); if (G.KM) G.KM.tick(dt);
+  G.AT.tick(dt); if (G.KM) G.KM.tick(dt); if (G.KC) G.KC.tick(dt, performance.now() / 1000); if (G.NC) G.NC.tick(dt); // 第 124 輪
   G.TD.tick(dt);
   // 旗子、觀眾
   animT += dt;
@@ -619,7 +621,7 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  const indoors = currentRoom === 'cargo' || currentRoom === 'lab' || currentRoom === 'nautilusShip' || currentRoom === 'abyssShip'; // 第 109 輪：船艙裡不下雪
+  const indoors = currentRoom === 'cargo' || currentRoom === 'lab' || currentRoom === 'nautilusShip' || currentRoom === 'abyssShip' || currentRoom === 'kaerCastle'; // 第 109 輪：船艙裡不下雪
   const dk = onDeck ? 0.06 : indoors ? 0.16 : A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;

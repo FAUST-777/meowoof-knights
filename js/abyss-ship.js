@@ -17,18 +17,19 @@ const P = (n, x, z, h, o = {}) => Object.assign({ n, x, z, npc: [x, z], door: [x
 Object.assign(D.PLACES, {
   canalDusk: { n: '黃昏卿', x: DUSK[0], z: DUSK[1], door: [DUSK[0], DUSK[1] + 1.4], small: true, talk: true, nolabel: true, labelH: 3.2 },
   abExit: { n: '出口・返回運河之都', x: 0, z: -977.6, door: [0, -978.6], small: true, icon: '🚪', labelH: 2.4 },
-  abDusk: P('黃昏卿', 0, -1027.4, 2.3, { labelH: 3.4 }),
-  abKatya: P('卡蒂雅', -21, -1018.4, 1.6),
+  abDusk: P('黃昏卿', 0, -1027.4, 2.3, { labelH: 3.4, fn: '🌊' }),
+  abKatya: P('卡蒂雅', -21, -1018.4, 1.6, { fn: '🛠' }),
   abKing: P('小黃', -19.2, -1017.9, 0.8, { labelH: 1.7 }),
-  abJohns: P('約翰斯', -16.9, -1018.4, 1.55), // 第 112 輪：跟卡蒂雅、小黃站在一起（武器商店）
+  abJohns: P('約翰斯', -16.9, -1018.4, 1.55, { fn: '🔫' }), // 第 112 輪：跟卡蒂雅、小黃站在一起（武器商店）
   // 第 116 輪：歌迪斯三人組搬到黃昏卿右下方，跟約翰斯（左邊）同一排
-  abGordis: P('歌迪斯', 15.4, -1018.4, 1.7),
+  abGordis: P('歌迪斯', 15.4, -1018.4, 1.7, { fn: '⚓' }),
   abSam: P('山姆', 11.8, -1017.8, 1.8),
   abHans: P('漢斯', 19, -1017.8, 1.35),
+  abShop: P('吸貓嚕狗店長', 28, -1027, 1.8, { labelH: 3, fn: '🏗' }), // 第 124 輪：歌迪斯右邊、圓形艙口正中央；海底實驗室（深海島嶼建設）
   // 第 114 輪：拿掉「機殼99課」整隊的名牌（點了沒反應）；改成每個隊員都標名字、跟誰講話都能做潛艇性能優化
 });
 const sqName = id => (G.D.TD_SQUAD?.[id]?.n || id).replace(/^「.*?」/, '');
-SQUAD.forEach((id, i) => { D.PLACES['abSq_' + id] = P(sqName(id), sqSpots[i][0], sqSpots[i][1], 1.9, { labelH: 2.9 }); });
+SQUAD.forEach((id, i) => { D.PLACES['abSq_' + id] = P(sqName(id), sqSpots[i][0], sqSpots[i][1], 1.9, { labelH: 2.9, fn: '🔧' }); });
 
 // ── 解鎖：打倒遠古深海恐懼（舊存檔：已經拿到血月魔劍也算）─────────────────────
 NA.unlocked = () => !!(G.S.dreadDown || (G.S.swords || []).includes('bloodMoon'));
@@ -91,13 +92,20 @@ const sam = person('sam', { skin: '#e8b892', top: '#3c6e47', wide: 1, legs: '#2f
 const hans = person('hans', { skin: '#efc4a0', top: '#c06a1f', wide: 1, legs: '#c06a1f', shoes: '#3a2a20', h: 25,
   top2: (p, y) => { p(6, y, 2, 3, '#e08b3a'); p(12, y, 2, 3, '#e08b3a'); p(8, y + 3, 4, 3, '#a55716'); },
   hair: (p, y) => { p(5, y + 1, 2, 5, '#7a5236'); p(13, y + 1, 2, 5, '#7a5236'); p(6, y, 8, 1, '#f5d3b5'); p(6, y + 4, 3, 3, '#2b2b2b'); p(11, y + 4, 3, 3, '#2b2b2b'); p(7, y + 5, 1, 1, '#cfe8ff'); p(12, y + 5, 1, 1, '#cfe8ff'); p(9, y + 5, 2, 1, '#2b2b2b'); p(7, y + 8, 6, 1, '#b08060'); } });
+// 第 124 輪：吸貓嚕狗店長（女）：奶茶色長髮、貓耳髮箍、粉紅上衣＋白圍裙（胸前一個肉球）、手上一支扳手
+const shopBoss = person('shopBoss', { skin: '#f6d2b8', top: '#f48fb1', skirt: '#ffffff', shoes: '#8d5a3b', eye: '#5d3a2a', mouth: '#d1495b', h: 30,
+  top2: (p, y) => { p(6, y + 1, 8, 9, '#fffaf2'); p(8, y + 4, 4, 3, '#f8bbd0'); p(8, y + 3, 1, 1, '#f8bbd0'); p(11, y + 3, 1, 1, '#f8bbd0'); p(9, y + 2, 2, 1, '#f8bbd0'); },
+  back: (p, y) => { p(4, y + 2, 12, 12, '#c79a6b'); },
+  hair: (p, y) => { p(5, y, 10, 3, '#c79a6b'); p(5, y + 2, 2, 8, '#c79a6b'); p(13, y + 2, 2, 8, '#c79a6b'); p(7, y + 2, 3, 1, '#c79a6b');
+    p(5, y - 2, 2, 2, '#3b2a33'); p(13, y - 2, 2, 2, '#3b2a33'); p(6, y - 1, 1, 1, '#f48fb1'); p(13, y - 1, 1, 1, '#f48fb1'); p(5, y, 10, 1, '#3b2a33'); },
+  extra: (p, y, ty, w) => { p(16 + w, ty + 6, 1, 5, '#9aa4ad'); p(15 + w, ty + 5, 3, 2, '#9aa4ad'); p(16 + w, ty + 5, 1, 1, '#4a5058'); } });
 const king = f => mk('king' + f, 16, 12, p => {
   const b = f % 2, fur = '#e8b33a', mane = '#b9761f';
   p(4, 5, 9, 5, fur); p(4, 10, 2, 2, fur); p(10, 10, 2, 2, fur); p(13, 4 - b, 1, 3, fur); p(13, 3 - b, 2, 1, '#8a5a1a');   // 身體、腳、尾巴
   p(0, 1, 7, 7, mane); p(1, 2, 5, 5, fur); p(1, 0, 2, 2, mane); p(5, 0, 2, 2, mane);                                        // 頭、鬃毛
   p(2, 3, 1, 1, '#2b1d10'); p(4, 3, 1, 1, '#2b1d10'); p(3, 5, 1, 1, '#5a3410'); p(1, 6, 4, 1, '#f6d88f');
 });
-const ART = { canalDusk: dusk, abDusk: dusk, abKatya: katya, abJohns: johns, abGordis: gordis, abSam: sam, abHans: hans, abKing: king };
+const ART = { canalDusk: dusk, abDusk: dusk, abShop: shopBoss, abKatya: katya, abJohns: johns, abGordis: gordis, abSam: sam, abHans: hans, abKing: king };
 const npc0 = A.npc;
 A.npc = (kind, f = 0) => {
   if (ART[kind]) return ART[kind](f % 2);
@@ -119,7 +127,7 @@ function travel(x, z) {
   G.S.pos = { x, z }; G.game.save(); return true;
 }
 NA.dive = () => { if (travel(...arrival)) { (G.S.seen ||= {}).abyssShip = 1; G.UI.toast(t('登上了新的鸚鵡螺號')); } };
-NA.leave = () => { if (travel(0, CZ + 9.5)) G.UI.toast(t('傳送到「{n}」', { n: t('運河之都') })); };
+NA.leave = () => { if (!travel(0, CZ + 9.5)) return; if (G.NC && G.NC.back()) G.UI.toast(t('回到了原本的地方')); else G.UI.toast(t('傳送到「{n}」', { n: t('運河之都') })); }; // 第 124 輪：從自宅／凱莫堡的黃昏卿上船的，下船回到原地
 
 // ── 對話 ─────────────────────────────────────────────────────────────
 const face = (k, hgt = 72) => `<img class="pxi" style="height:${hgt}px" src="${A.npc(k, 0).toDataURL()}" alt="">`;
@@ -152,10 +160,25 @@ function squadTalk(k) {
   const id = k.startsWith('abSq_') ? k : 'abSq_motoko';
   say(id, '🚓 ' + t(sqName(id.slice(5))) + '・' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）', '潛艇的性能，99 課可以幫你調校。'], close() + (G.AD ? `<button class="btn gold" data-na="upg">🔧 ${t('潛艇性能優化')}</button>` : ''));
 }
+// 第 124 輪：吸貓嚕狗店長：想在深淵蓋海洋研究實驗室 → 島嶼建設與海盜防衛（abyss/js/base.js）
+function shopTalk() {
+  const B = (G.S.abyss ||= {}).base, first = !(B && B.met);
+  if (first) {
+    say('abShop', '🏗 ' + t('吸貓嚕狗店長'), ['你好呀～我是吸貓嚕狗店長！地上的店開得好好的，可是我一直有個夢想……',
+      '在海底深淵蓋一座海洋研究實驗室！研究深海的貓貓狗狗……呃，還有各種奇怪的生物。',
+      '不過那一帶海盜很多，需要有人幫我修建防禦工事。蓋砲台、工廠、碉堡……錢我會照算的！大概吧。',
+      '（她雙手合十，眼睛閃閃發亮。）拜託拜託，幫幫我好不好？'],
+      `<button class="btn" data-close>${t('下次一定')}</button><button class="btn gold" data-na="base">🏗 ${t('好啊來啊')}</button>`);
+    return;
+  }
+  say('abShop', '🏗 ' + t('吸貓嚕狗店長'), ['實驗室那邊還好嗎？海盜又來的話要記得幫我顧好喔！'], close() + `<button class="btn gold" data-na="base">🏝 ${t('前往深海島嶼')}</button>`);
+}
+NA.shopTalk = shopTalk;
 NA.enter = id => {
   if (id === 'canalDusk') { if (NA.unlocked()) duskCanal(); return true; }
   if (id === 'abExit') { NA.leave(); return true; }
   if (id === 'abSquad' || id.startsWith('abSq_')) { squadTalk(id); return true; }
+  if (id === 'abShop') { shopTalk(); return true; }
   if (TALK[id]) { const [title, lines] = TALK[id], [icon, ...n] = title.split(' '); say(id, icon + ' ' + t(n.join(' ')), lines, close() + (G.AD && EXTRA[id] ? EXTRA[id]() : '')); return true; }
   return false;
 };
@@ -168,7 +191,7 @@ const EXTRA = {
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="ammo"]')) G.FQ.ammoTrade(); if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="ammo"]')) G.FQ.ammoTrade(); if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); if (e.target.closest('[data-na="base"]') && G.AD) { const S = G.S.abyss ||= {}; (S.base ||= {}).met = 1; G.game.save(); G.AD.base(); } });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;

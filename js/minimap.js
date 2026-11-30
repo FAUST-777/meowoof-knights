@@ -20,6 +20,7 @@ MM.open = function () {
   const here = G.W.pos(); if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
   if (G.SC.roomAt(here.x, here.z) === 'abyssShip') { G.NA.map(); return; } // 第 109 輪：新鸚鵡螺號
   if (G.SC.roomAt(here.x, here.z) === 'kaer') { G.KM.map(); return; } // 第 123 輪
+  if (G.SC.roomAt(here.x, here.z) === 'kaerCastle') { G.KC.map(); return; } // 第 124 輪
   if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; } // 第 90 輪
   if (G.AT.isTown()) { G.AT.localMap(); return; }
   root = document.getElementById('minimap'); root.hidden = false;

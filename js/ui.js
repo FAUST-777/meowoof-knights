@@ -120,10 +120,10 @@ UI.closeSheet = function () { if (UI.petSel) UI.petSel.clear(); UI.sheet = null;
   $('#sheet').hidden = true; UI.hud(); G.game.save(); };
 function renderSheet() {
   const k = UI.sheet; if (!k) return;
-  const title = { exchange: '📡 ' + t('納斯達克交易所'), cards: '🃏 ' + t('Boss 卡'), guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
+  const title = { exchange: '📡 ' + t('納斯達克交易所'), cards: '🃏 ' + t('Boss 卡'), mate: '🤝 ' + t('夥伴'), guild: '🏰 ' + t('冒險者公會'), smith: '⚒ ' + t('武器盔甲店'), stable: '🐴 ' + t('馬廄'), arena: '🏆 ' + t('比武大會'), pets: '🐾 ' + t('我的貓狗'), shelter: '🏠 ' + t('浪浪動物之家'), knight: '🛡 ' + t('{n} 爵士', { n: esc(G.S.name || '???') }) }[k];
   $('#sheetTitle').textContent = title;
-  $('#sheetBody').innerHTML = { exchange: () => G.EX.html(), cards: () => G.BC.html(), guild: () => G.GD.html(), smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
-  if (k === 'guild') G.GD.afterRender();
+  $('#sheetBody').innerHTML = { exchange: () => G.EX.html(), cards: () => G.BC.html(), mate: () => G.GD.mateHtml(), guild: () => G.GD.html(), smith: smithHtml, stable: stableHtml, arena: arenaHtml, pets: petsHtml, shelter: shelterHtml, knight: knightHtml }[k]();
+  if (k === 'guild' || k === 'mate') G.GD.afterRender();
   if (k === 'shelter') { const n = $('#adName'); if (n) n.oninput = e => { UI.ad.name = e.target.value; }; }
   if (k === 'knight') for (const el of document.querySelectorAll('[data-dollpick]')) el.oninput = e => setDoll(e.target.dataset.dollpick, e.target.value);
 }
@@ -499,12 +499,13 @@ UI.armorAdds = function (st) {
 function knightHtml() {
   const S = G.S, st = K.stats(S), np = UI.newPets(), seen = S.seen || {};
   // 第 66 輪：「技能列」分頁拿掉（技能樹裡有、自動施放在戰鬥技能列的 🤖），改成「任務道具」
-  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['items', '📦 ' + t('任務道具')]];
-  const views = { look: dollHtml, pets: petsHtml, gear: gearHtml, items: itemsHtml }, tab = views[UI.tab.knight] ? UI.tab.knight : 'look';
+  // 第 124 輪：Boss 卡從上方按鈕移到「任務道具」左邊，變成道具區的一個分頁
+  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['cards', `🃏 ${t('Boss 卡')} <small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small>`], ['items', '📦 ' + t('任務道具')]];
+  const views = { look: dollHtml, pets: petsHtml, gear: gearHtml, cards: () => G.BC.html(), items: itemsHtml }, tab = views[UI.tab.knight] ? UI.tab.knight : 'look';
   const body = views[tab]();
-  return `<div class="kquick"><button class="btn gold ${seen.pack ? '' : 'blink'} ${np ? 'dot' : ''}" data-kgo="pack">🧩 ${t('配置盔甲')}<small>${np ? t('新貓狗 {n}', { n: np }) : Math.round(st.fill * 100) + '%'}</small></button><button class="btn ${S.sp ? 'gold dot' : ''}" data-kgo="tree">📜 ${t('技能樹')}<small>${S.sp ? t('技能點 {n}', { n: S.sp }) : 'Lv ' + S.lv}</small></button><button class="btn ${S.cardNew ? 'gold dot' : ''}" data-kgo="cards">🃏 ${t('Boss 卡')}<small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small></button></div>
+  return `<div class="kquick"><button class="btn gold ${seen.pack ? '' : 'blink'} ${np ? 'dot' : ''}" data-kgo="pack">🧩 ${t('配置盔甲')}<small>${np ? t('新貓狗 {n}', { n: np }) : Math.round(st.fill * 100) + '%'}</small></button><button class="btn ${S.sp ? 'gold dot' : ''}" data-kgo="tree">📜 ${t('技能樹')}<small>${S.sp ? t('技能點 {n}', { n: S.sp }) : 'Lv ' + S.lv}</small></button><button class="btn ${S.mate && S.mate.hired ? '' : 'gold'}" data-kgo="mate">🤝 ${t('夥伴')}<small>${esc(G.GD.mateTag())}</small></button></div>
     <div class="kst">${(F => `⚔${F.atk} 🛡${F.def} ❤${F.hp} ⚡+${F.aspd}% 💥${Math.round(F.crit)}%`)(G.CB && G.CB.player() ? G.CB.final(G.CB.player()).f : st)}　<button class="btn sm" data-kstat>📊 ${t('詳細能力值')}</button>　<span class="dim">${t('戰力')} ${K.power(st)}・${t('擊倒')} ${G.S.stats.kill || 0}・${t('救出')} 🐾${G.S.stats.rescue || 0}</span></div>
-    <div class="tabs">${tabs.map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-tab="knight:${k}">${n}</button>`).join('')}</div>${body}`;
+    <div class="tabs">${tabs.map(([k, n]) => `<button class="btn sm ${tab === k ? 'on' : ''} ${k === 'cards' && S.cardNew ? 'dot' : ''}" data-tab="knight:${k}">${n}</button>`).join('')}</div>${body}`;
 }
 // 裝備：只列已經擁有的，點了就換上
 function gearHtml() {
@@ -822,7 +823,7 @@ UI.init = function () {
     if (d.exch != null) exchangeModal();
     if (d.exdo) exDo(d.exdo);
     if (d.ld) loadSet(d.ld);
-    if (d.kgo) { if (!$('#modal').hidden) { closeModal(); UI._prep = null; } if (d.kgo === 'cards') { UI.openSheet('cards'); return; } UI.closeSheet(); UI.kback = true; if (d.kgo === 'pack') G.PK.open(); else G.TR.open(); }
+    if (d.kgo) { if (!$('#modal').hidden) { closeModal(); UI._prep = null; } if (d.kgo === 'cards') { UI.tab.knight = 'cards'; UI.openSheet('knight'); return; } if (d.kgo === 'mate') { UI.openSheet('mate'); return; } UI.closeSheet(); UI.kback = true; if (d.kgo === 'pack') G.PK.open(); else G.TR.open(); }
     if (d.doll != null) { const i = d.doll.indexOf(':'); setDoll(d.doll.slice(0, i), d.doll.slice(i + 1)); }
     if (d.hat != null) {
       const S = G.S, [wearer,id] = d.hat.split(':'), h = D.HATS[id];
