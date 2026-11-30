@@ -2870,5 +2870,6 @@ Object.assign(G.I18N["en"], {
   "🧙 校長 老米": "🧙 Headmaster Old Mi",
   "（厚重的鐵柵門結滿了冰，門後傳來奇怪的尖叫聲和狼嚎。牆上的狼頭旗被風雪撕得破破爛爛。）": "(The heavy portcullis is crusted with ice. From behind it come strange shrieks and wolf howls. The wolf banners are torn to rags by the snow.)",
   "（她雙手合十，眼睛閃閃發亮。）拜託拜託，幫幫我好不好？": "(She clasps her hands, eyes sparkling.) Pretty please, will you help me?",
-  "（已驗收的建築只退一半）": "(verified buildings refund only half)"
+  "（已驗收的建築只退一半）": "(verified buildings refund only half)",
+  "防禦機器人工廠拿掉了，退回 💰{g}": "The Defense Robot Factory was removed. Refunded 💰{g}"
 });

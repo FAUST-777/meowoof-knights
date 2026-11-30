@@ -103,7 +103,17 @@ A.registerMobArt({
 
 // ── 迷宮：哪些牆有門洞 ──────────────────────────────────────────────
 // v[r][c]：第 r 排、第 c 間跟右邊那間之間有門；h[r][c]：第 r 排跟下一排（靠鏡頭）之間、第 c 欄有門
-const v = [[1, 1, 1], [1, 1, 0], [0, 0, 1], [1, 1, 0]], h = [[0, 1, 0, 1], [1, 0, 1, 0], [0, 1, 0, 1]];
+const v = [[1, 1, 1], [1, 1, 0], [0, 1, 1], [1, 1, 1]], h = [[0, 1, 0, 1], [1, 0, 1, 0], [1, 1, 0, 1]];
+// 第 125 輪：上一版入口那排跟其他房間不通 → 換門的配置，載入時檢查：每間至少一個門、從入口走得到全部 16 間
+KC.reach = () => {
+  const seen = new Set([3 * COLS + 1]), q = [[3, 1]];
+  while (q.length) { const [r, c] = q.shift(), nb = [];
+    if (c < COLS - 1 && v[r][c]) nb.push([r, c + 1]); if (c > 0 && v[r][c - 1]) nb.push([r, c - 1]);
+    if (r < ROWS - 1 && h[r][c]) nb.push([r + 1, c]); if (r > 0 && h[r - 1][c]) nb.push([r - 1, c]);
+    for (const [a, b] of nb) if (!seen.has(a * COLS + b)) { seen.add(a * COLS + b); q.push([a, b]); } }
+  return seen.size;
+};
+if (KC.reach() !== ROWS * COLS) console.error('kaerCastle: unreachable rooms', KC.reach());
 const colX = c => hall.x0 + CW * c, rowZ = r => hall.z0 + CD * r;
 const cellOf = (x, z) => [Math.min(COLS - 1, Math.max(0, Math.floor((x - hall.x0) / CW))), Math.min(ROWS - 1, Math.max(0, Math.floor((z - hall.z0) / CD)))];
 const inHall = (x, z) => x > hall.x0 && x < hall.x1 && z > hall.z0 && z < hall.z1;
@@ -141,6 +151,22 @@ function shelf(x, z) { W.box(x, 0, z, 2.6, 2.6, .6, 0x4a3022, true); for (let y 
 function candles(x, z) { W.box(x, 0, z, .14, 1.8, .14, 0x9a8a5a); W.box(x, 1.8, z, .9, .08, .12, 0x9a8a5a); for (const d of [-.4, 0, .4]) { W.box(x + d, 1.88, z, .1, .3, .1, 0xf3ead2); torches.push(W.box(x + d, 2.2, z, .09, .14, .09, 0xffc46a)); } }
 function rubble(x, z, r, seed) { for (let i = 0; i < 6; i++) { const a = R(seed, i) * 6.3, d = R(seed, i + 9) * r, s = .35 + R(seed, i + 19) * .5; const m = new T.Mesh(new T.DodecahedronGeometry(s, 0), new T.MeshLambertMaterial({ color: i % 2 ? 0x5e524f : 0x6b5d5a })); m.position.set(x + Math.cos(a) * d, s * .5, z + Math.sin(a) * d); m.rotation.set(R(seed, i + 2), R(seed, i + 3), 0); W.scene.add(m); } W.solid({ x0: x - r * .6, x1: x + r * .6, z0: z - r * .5, z1: z + r * .5 }); }
 
+// 第 125 輪：門要明顯：雕花紅框（兩根柱子＋上面一道拱楣，金色捲草紋）＋兩邊各一支火把
+const carved = () => cv('kcdoor', 16, 32, g => {
+  px(g, 0, 0, 16, 32, '#8e1b24'); px(g, 0, 0, 2, 32, '#5a0f16'); px(g, 14, 0, 2, 32, '#5a0f16'); px(g, 3, 0, 1, 32, '#d4a640'); px(g, 12, 0, 1, 32, '#d4a640');
+  for (let y = 2; y < 32; y += 8) { px(g, 6, y, 4, 4, '#d4a640'); px(g, 7, y + 1, 2, 2, '#8e1b24'); px(g, 5, y + 5, 1, 2, '#e8c15a'); px(g, 10, y + 5, 1, 2, '#e8c15a'); px(g, 7, y + 6, 2, 1, '#e8c15a'); }
+});
+const lintel = () => cv('kclintel', 32, 8, g => { px(g, 0, 0, 32, 8, '#8e1b24'); px(g, 0, 0, 32, 1, '#d4a640'); px(g, 0, 7, 32, 1, '#d4a640'); for (let x = 2; x < 32; x += 6) { px(g, x, 3, 3, 2, '#e8c15a'); px(g, x + 1, 2, 1, 4, '#d4a640'); } px(g, 14, 2, 4, 4, '#ffd54f'); });
+function doorFrame(x, z, axis) {
+  const along = axis === 'x', m = new T.MeshLambertMaterial({ map: W.tex(carved()) }), ml = new T.MeshLambertMaterial({ map: W.tex(lintel()) });
+  for (const s of [-1, 1]) {
+    const post = new T.Mesh(new T.BoxGeometry(along ? .5 : 1.05, along ? 4 : 3.7, along ? 1.05 : .5), m); post.position.set(x + (along ? s * (DOOR / 2 + .25) : 0), along ? 2 : 1.85, z + (along ? 0 : s * (DOOR / 2 + .25))); W.scene.add(post);
+    for (const f of [-1, 1]) { const tx = x + (along ? s * (DOOR / 2 + 1.1) : f * .55), tz = z + (along ? f * .55 : s * (DOOR / 2 + 1.1)); W.box(tx, 1.5, tz, .14, .75, .14, 0x4a3b2c); W.box(tx, 2.2, tz, .32, .12, .32, 0xc9a24e); torches.push(W.box(tx, 2.3, tz, .26, .4, .26, 0xff9a2e));
+      const glow = new T.Mesh(new T.CircleGeometry(1.4, 16), new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .2, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(tx + (along ? 0 : f * .6), .035, tz + (along ? f * .6 : 0)); W.scene.add(glow); }
+  }
+  if (along) { const top = new T.Mesh(new T.BoxGeometry(DOOR + 1.6, .8, 1.1), [m, m, ml, ml, ml, ml]); top.position.set(x, 4.2, z); W.scene.add(top); } // 左右牆的門不加拱楣（會擋住走過去的主角）
+  const mat = new T.Mesh(new T.PlaneGeometry(along ? DOOR : 3, along ? 3 : DOOR), new T.MeshLambertMaterial({ color: 0x7a1c26 })); mat.rotation.x = -Math.PI / 2; mat.position.set(x, .02, z); W.scene.add(mat); // 門口的紅地毯
+}
 KC.build = () => {
   { const g = new T.Mesh(new T.PlaneGeometry(260, 200), new T.MeshBasicMaterial({ color: 0x0b0a0e })); g.rotation.x = -Math.PI / 2; g.position.set(0, -.02, (hall.z0 + hall.z1) / 2); W.scene.add(g); } // 城堡外面一片黑
   W.patch(floorTex(), 0, (hall.z0 + hall.z1) / 2, hall.x1 - hall.x0, hall.z1 - hall.z0, [24, 20], 0.012);
@@ -152,12 +178,12 @@ KC.build = () => {
   // 內牆（直牆、橫牆，有門的地方留洞＋門框）
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) {
     const x = colX(c + 1), z0 = rowZ(r), z1 = rowZ(r + 1);
-    if (v[r][c]) { const [, dz] = doorV(r, c); wall(x, (z0 + dz - DOOR / 2) / 2, .7, dz - DOOR / 2 - z0); wall(x, (dz + DOOR / 2 + z1) / 2, .7, z1 - dz - DOOR / 2); for (const e of [dz - DOOR / 2, dz + DOOR / 2]) W.box(x, 0, e, .95, 3.7, .35, 0x3a3235); }
+    if (v[r][c]) { const [, dz] = doorV(r, c); wall(x, (z0 + dz - DOOR / 2) / 2, .7, dz - DOOR / 2 - z0); wall(x, (dz + DOOR / 2 + z1) / 2, .7, z1 - dz - DOOR / 2); doorFrame(x, dz, 'z'); }
     else wall(x, (z0 + z1) / 2, .7, z1 - z0);
   }
   for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS; c++) {
     const z = rowZ(r + 1), x0 = colX(c), x1 = colX(c + 1);
-    if (h[r][c]) { const [dx] = doorH(r, c); wall((x0 + dx - DOOR / 2) / 2, z, dx - DOOR / 2 - x0, .7); wall((dx + DOOR / 2 + x1) / 2, z, x1 - dx - DOOR / 2, .7); for (const e of [dx - DOOR / 2, dx + DOOR / 2]) W.box(e, 0, z, .35, 3.7, .95, 0x3a3235); }
+    if (h[r][c]) { const [dx] = doorH(r, c); wall((x0 + dx - DOOR / 2) / 2, z, dx - DOOR / 2 - x0, .7); wall((dx + DOOR / 2 + x1) / 2, z, x1 - dx - DOOR / 2, .7); doorFrame(dx, z, 'x'); }
     else wall((x0 + x1) / 2, z, x1 - x0, .7);
   }
   // 每個房間：火把、破裝潢
@@ -169,7 +195,7 @@ KC.build = () => {
     else if (kind === 1) { shelf(cx - 7, rowZ(r) + 1.4); shelf(cx + 7, rowZ(r) + 1.4); candles(cx, cz - 2); }
     else if (kind === 2) { rubble(cx + 5, cz - 3, 2.2, sd); rubble(cx - 6, cz + 4, 1.6, sd + 3); }
     else { W.patch(carpet(), cx, cz, 4, CD - 6, [1, 2], 0.016); candles(cx - 5, cz); candles(cx + 5, cz); }
-    for (let k = 0; k < 2; k++) { const m = new T.Mesh(new T.PlaneGeometry(1.4, 2.3), new T.MeshLambertMaterial({ map: W.tex(tapestry((sd + k) % 2)), transparent: true, alphaTest: .3 })); m.position.set(cx + (k ? 3 : -3), 2.1, rowZ(r) + .4); W.scene.add(m); } // 破掛毯
+    for (let k = 0; k < 2; k++) { const dx_ = r > 0 && h[r - 1][c] ? 5 : 3; const m = new T.Mesh(new T.PlaneGeometry(1.4, 2.3), new T.MeshLambertMaterial({ map: W.tex(tapestry((sd + k) % 2)), transparent: true, alphaTest: .3 })); m.position.set(cx + (k ? dx_ : -dx_), 2.1, rowZ(r) + .4); W.scene.add(m); } // 破掛毯（後牆有門就往兩邊移）
   }
   // 最深處：Boss 房（之後安排），地上畫一個紅色召喚陣
   const ring = A.cv(64, 64), g = ring.getContext('2d');
@@ -234,6 +260,8 @@ KC.map = () => {
   g.fillStyle = '#5a5250'; g.fillRect(0, 0, 288, 240); g.fillStyle = '#231d22';
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) { const x = X(colX(c + 1)) - 1; if (v[r][c]) { const [, dz] = doorV(r, c); g.fillRect(x, Z(rowZ(r)), 3, Z(dz - DOOR / 2) - Z(rowZ(r))); g.fillRect(x, Z(dz + DOOR / 2), 3, Z(rowZ(r + 1)) - Z(dz + DOOR / 2)); } else g.fillRect(x, Z(rowZ(r)), 3, CD * 3); }
   for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS; c++) { const z = Z(rowZ(r + 1)) - 1; if (h[r][c]) { const [dx] = doorH(r, c); g.fillRect(X(colX(c)), z, X(dx - DOOR / 2) - X(colX(c)), 3); g.fillRect(X(dx + DOOR / 2), z, X(colX(c + 1)) - X(dx + DOOR / 2), 3); } else g.fillRect(X(colX(c)), z, CW * 3, 3); }
+  g.fillStyle = '#d32f2f'; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) if (v[r][c]) { const [dx, dz] = doorV(r, c); g.fillRect(X(dx) - 3, Z(dz - DOOR / 2), 6, DOOR * 3); }
+  for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < COLS; c++) if (h[r][c]) { const [dx, dz] = doorH(r, c); g.fillRect(X(dx - DOOR / 2), Z(dz) - 3, DOOR * 3, 6); }
   g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff8a80';
   g.fillText('🚪', X(-6), Z(hall.z1 - 2)); g.fillText('⛧', X(colX(3) + CW / 2), Z(rowZ(0) + CD / 2));
   const p = W.pos(); g.fillStyle = '#ffdf9e'; g.beginPath(); g.arc(X(p.x), Z(p.z), 4, 0, Math.PI * 2); g.fill();

@@ -17,10 +17,9 @@ export const TYPES = {
   fleet: { n: '艦隊工廠', icon: '⚓', cost: 60000, hp: 3000, desc: '建造一艘「鸚鵡螺-量產機」（體型 -15%）' },
   gas:   { n: '天然氣開採場', icon: '⛽', cost: 25000, hp: 1600, desc: '不在線上也會產生罐罐（每小時 3 罐，最多存 24 小時）' },
   merc:  { n: '傭兵碉堡', icon: '🚓', cost: 40000, hp: 3600, desc: '召喚機殼99課的兩位隊員一起守島' },
-  robot: { n: '防禦機器人工廠', icon: '🤖', cost: 50000, hp: 2600, desc: '製造雙逆足機器人（巨大、射程很遠）' },
   lab:   { n: '防禦工事研究院', icon: '🔬', cost: 35000, hp: 1800, desc: '全部建築 HP +25%、防禦 +8%（最多 3 座有效；建築沒有閃避）' },
 };
-export const ORDER = ['msl', 'gun', 'drone', 'mine', 'fleet', 'gas', 'merc', 'robot', 'lab'];
+export const ORDER = ['msl', 'gun', 'drone', 'mine', 'fleet', 'gas', 'merc', 'lab']; // 第 125 輪：拿掉防禦機器人工廠
 const SQUAD = ['motoko', 'batou', 'togusa', 'saito', 'paz', 'boma', 'ishikawa'];
 const TIER_N = ['弱', '中', '強'];
 export const costOf = b => TYPES[b.type].tiers ? TYPES[b.type].tiers[b.tier || 0].cost : TYPES[b.type].cost;
@@ -31,6 +30,10 @@ export const GAS_RATE = 3, GAS_MAX_H = 24;
 
 export function baseState(A) {
   const B = A.base || (A.base = {});
+  { // 第 125 輪：防禦機器人工廠拿掉了 → 已經蓋的全額退錢
+    const rb = (B.built || []).filter(b => b && b.type === 'robot').length;
+    if (rb) { window.G.S.gold += rb * 50000; B.spent = Math.max(0, (B.spent || 0) - (B.built || []).filter(b => b && b.type === 'robot' && !(B.saved || []).some(x => x.type === 'robot' && x.gx === b.gx && x.gz === b.gz)).length * 50000); setTimeout(() => window.G.UI.toast('🤖 ' + window.G.t('防禦機器人工廠拿掉了，退回 💰{g}', { g: (rb * 50000).toLocaleString() })), 800); }
+  }
   B.built = Array.isArray(B.built) ? B.built.filter(b => b && TYPES[b.type]) : [];
   B.saved = Array.isArray(B.saved) ? B.saved.filter(b => b && TYPES[b.type]) : [];
   B.status = B.status === 'open' ? 'open' : 'build';
