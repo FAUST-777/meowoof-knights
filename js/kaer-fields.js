@@ -31,6 +31,9 @@ Object.assign(D.PLACES, {
   kfEastBack: { n: '← 凱莫堡廣場', x: 52.6, z: GATE.east.z, door: [52, GATE.east.z], small: true, labelH: 3.4 },
   kfSouthBack: { n: '↑ 凱莫堡廣場', x: GATE.south.x, z: Z1 + 2.6, door: [GATE.south.x, Z1 + 2], small: true, labelH: 3.4 },
 });
+// 第 130 輪：狼嚎雪松林右下角的幽暗湖泊（克蘇魯任務：js/cthulhu-quest.js）
+const LAKE = { x: 136, z: CZ + 31, r: 9 }; KF.LAKE = LAKE;
+D.PLACES.kfLake = { n: '幽暗的湖', x: LAKE.x, z: LAKE.z, door: [LAKE.x - LAKE.r - 1.6, LAKE.z], small: true, talk: true, icon: '🌊', labelH: 2.2 };
 const gates = ['kfWestGate', 'kfEastGate', 'kfSouthGate', 'kfWestBack', 'kfEastBack', 'kfSouthBack'];
 const at0 = G.AT.enter; G.AT.enter = id => gates.includes(id) || at0(id);
 KF.here = () => { const p = W.pos(); return Object.keys(rooms).includes(G.SC.roomAt(p.x, p.z)); };
@@ -96,7 +99,21 @@ function buildEast() {
     W.solid({ x0: x - 3, x1: x + 3, z0: z - .8, z1: z + .8 });
   }
   W.patch(A.iceFloor(), 126, CZ - 6, 12, 9, [4, 3], 0.012);
-  scatter(r, 70, 31, (x, z) => lane(x, z, g.x, g.z, true) || (Math.abs(x - 126) < 8 && Math.abs(z - CZ + 6) < 6), (x, z, i) => i % 5 ? pine(x, z, i) : rock(x, z, i));
+  scatter(r, 70, 31, (x, z) => lane(x, z, g.x, g.z, true) || (Math.abs(x - 126) < 8 && Math.abs(z - CZ + 6) < 6) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4, (x, z, i) => i % 5 ? pine(x, z, i) : rock(x, z, i));
+  buildLake();
+}
+// 幽暗的湖：黑綠色湖水（不會結冰）、湖邊冰岩、湖心冒泡；點湖面或名牌觸發對話
+const bubbles = [];
+function buildLake() {
+  const { x, z, r } = LAKE;
+  const rim = new T.Mesh(new T.CircleGeometry(r + 1.1, 40), new T.MeshLambertMaterial({ color: 0x9fb4c0 })); rim.rotation.x = -Math.PI / 2; rim.position.set(x, .02, z); W.scene.add(rim);
+  const water = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshLambertMaterial({ color: 0x0f2a2c, emissive: 0x06221c, transparent: true, opacity: .96 })); water.rotation.x = -Math.PI / 2; water.position.set(x, .05, z); W.scene.add(water);
+  const deep = new T.Mesh(new T.CircleGeometry(r * .55, 32), new T.MeshBasicMaterial({ color: 0x041011, transparent: true, opacity: .75, depthWrite: false })); deep.rotation.x = -Math.PI / 2; deep.position.set(x + 1, .06, z - .5); W.scene.add(deep);
+  const glow = new T.Mesh(new T.RingGeometry(r * .25, r * .32, 24), new T.MeshBasicMaterial({ color: 0x47ff9a, transparent: true, opacity: .25, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(x + 1, .07, z - .5); W.scene.add(glow); bubbles.push({ glow });
+  for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.SphereGeometry(.18 + R(i, 51) * .16, 6, 4), new T.MeshBasicMaterial({ color: 0x9dffd0, transparent: true, opacity: .7 })); b.position.set(x + (R(i, 52) - .5) * r, .1, z + (R(i, 53) - .5) * r); W.scene.add(b); bubbles.push({ b, ph: R(i, 54) * 6, x0: b.position.x, z0: b.position.z }); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + R(i, 55) * .3; if (Math.abs(Math.sin(a)) < .3 && Math.cos(a) < 0) continue; rock(x + Math.cos(a) * (r + 1.6), z + Math.sin(a) * (r + 1.6), i); } // 左邊留空讓人走到湖邊
+  W.pickable(water, 'kfLake');
+  for (let k = -r; k < r; k += 1.5) { const w = Math.sqrt(r * r - k * k) * .95; W.solid({ x0: x - w, x1: x + w, z0: z + k, z1: z + k + 1.5 }); }
 }
 // ── 南：冰湖廢村（結冰的湖、倒塌的小屋、木頭碼頭）─────────────────────
 function buildSouth() {
@@ -125,5 +142,7 @@ KF.map = () => {
 };
 KF.build = { kaerWest: buildWest, kaerEast: buildEast, kaerSouth: buildSouth };
 let time = 0;
-KF.tick = dt => { if (!torches.length) return; time += dt; for (const [i, m] of torches.entries()) m.scale.y = .85 + Math.sin(time * 11 + i * 2) * .18; };
+KF.tick = dt => { if (!torches.length) return; time += dt; for (const [i, m] of torches.entries()) m.scale.y = .85 + Math.sin(time * 11 + i * 2) * .18;
+  const calm = !!(G.S && G.S.cq >= 2); // 打倒古神後湖面平靜
+  for (const o of bubbles) { if (o.glow) { o.glow.material.opacity = calm ? .05 : .18 + Math.sin(time * 2) * .1; o.glow.rotation.z = time * .3; continue; } const k = (time * .5 + o.ph) % 1; o.b.visible = !calm; o.b.position.y = .1 + k * .5; o.b.scale.setScalar(1 - k * .6); } };
 })();

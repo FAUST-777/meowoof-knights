@@ -14,6 +14,7 @@
 - three.js 用 `vendor/three.min.js`（r159 UMD，免 build、可直接開 `index.html`）；不要改成需要 build 的寫法，除非用戶同意。
 - 美術全部用程式畫（`js/art.js`，canvas 像素圖），不放外部圖片；背景音樂在 `js/bgm.js`，Web Audio 即時合成。
 - 用無頭瀏覽器（puppeteer，需 `--use-angle=swiftshader --enable-unsafe-swiftshader`）實際載入 `index.html` 驗證，沒有 page error 才算完成。測試截圖存在 repo 外面。
+- **不用截圖驗證**（用戶 2026-12-01 指定）：更新或上版都不要截圖、不要看截圖比對畫面；驗證只用無頭瀏覽器檢查 page error／console error 與腳本斷言。本檔其他提到截圖、「要看」畫面或部署後像素驗證的步驟，以這條為準。
 - Boss 美術上版前，跑 `node tools/check-boss-art.js`，按 `index.html` 的腳本順序比對核准貼圖與最終渲染入口；此檢查也涵蓋達文西風箏盾。部署後要實際驗證野外、教堂地牢、Boss 卡採用的像素。核對檔案已上傳或角色能出圖，都無法取代像素比對。
 - 更新完不要主動幫用戶開瀏覽器，給網址或檔案路徑就好。
 
@@ -140,3 +141,10 @@
 - `js/kaer-fields.js`（G.KF）：廣場左右下三塊怪物地圖 kaerWest／kaerEast／kaerSouth（Boss 還沒放）；`D.KAER_ROOMS` 跟廣場互相看得到（`SC.linked`，新增相連房間記得加）。廣場邊界缺口位置 `KF.GATE`。
 - 學生 `D.KC_STUDENTS`（npc-cameo.js 畫圖與對話）：`S.kcSaved`；三人救齊找老米／傑克特給 `petDiploma`。
 - 地圖按鈕一律用 `G.AT.mapBtn()`（✈ 飛空艇地圖）。王秒殺加強 `D.BOSS_UP`／`S.bossUp`。騎士搖桿 `#kJoy`（world.js）。
+
+## 湖底古神與魅魔（第 130 輪）
+- 開通類條件記旗標不吃道具：凱莫堡航線 `S.seen.kaerPass`（`KM.pass`）、鸚鵡螺號閘門 `S.seen.nautOpen`。新增「要道具才能去」的地方也照這樣：第一次成功就記旗標。
+- `js/cthulhu-quest.js`（G.CQ，`S.cq` 1/2/3）：傑克特任務、狼嚎雪松林湖泊 `kfLake`（`KF.LAKE`）、魅魔 NPC `kmSucc`（用 `NC.add`）、笛子圖與愛心圖。文字在 `D.CTHULHU`。
+- 古神戰在 `abyss/js/dive.js` `cthulhu()`（`ct` 狀態、`ctCast` 四種紅圈、`ctModel` 3D 模型）；敵人有 `rad` 時 `dist()`／`splash` 量到身體邊緣。
+- 魅魔夥伴：combat.js `succ`／`succHeart()`、狀態 `charm`（`defOf` ×0.73）；圖 `js/succubus-pixels.js`（`G.FQ.succArt(f, pose)`）。
+

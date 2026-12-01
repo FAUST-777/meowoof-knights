@@ -108,7 +108,7 @@ A.registerMobArt({
 });
 
 // ── 進出船艙 ─────────────────────────────────────────────────────────
-const hasKey = () => !!(G.S.qitems && (G.S.qitems.nautKey || G.S.qitems.ammoPack)); // 第 123 輪：鑰匙換成彈藥包後，舊船照樣進得去
+const hasKey = () => !!((G.S.seen || {}).nautOpen || (G.S.qitems && (G.S.qitems.nautKey || G.S.qitems.ammoPack))); // 第 130 輪：閘門開過一次就永久開著 // 第 123 輪：鑰匙換成彈藥包後，舊船照樣進得去
 function travel(x, z) {
   if (G.CB.duel() || G.DG.active() || G.DJ.active() || G.TD.active()) return;
   G.UI.closeModal(); G.CB.clearMobs(); W.teleport(x, z);

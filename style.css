@@ -932,6 +932,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-pre { display: flex; gap: 5px; align-items: center; background: rgba(255,255,255,.55); border: 2px solid #d8c4a0; border-radius: 10px; padding: 4px 6px; }
 .ab-pre > div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ab-pre small { opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #abyss.train .ab-card { display: none; }
+#abyss.ct .ab-card { display: none; } /* 第 130 輪：湖底古神不算下潛深度 */
 #abyss .ab-train { background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.25); width: 300px; font-size: 13px; }
 #abyss .ab-trh { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 #abyss .ab-base .ab-trh { flex-wrap: wrap; justify-content: space-between; cursor: default; }
