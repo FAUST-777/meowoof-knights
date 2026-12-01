@@ -1810,5 +1810,6 @@ EGG 用瓦雷利亞龍笛交換七王國劍術冠軍獎盃。通過教堂地牢�
 - `abyss/js/dive.js`：克蘇魯王的身軀改為暗色外套膜與肋刺，多眼、角刺和裂口尖牙；背部輪廓改為收束的破損鰭膜；8 條大型觸手增為 10 條，增加分節、吸盤、勾刺與抬高包圍姿態。HP 係數由 9 倍降至 4.5 倍，等於現有 HP 再減半。
 - `js/kaer-fields.js`：幽暗湖改成不規則多層冰岸、苔蘚濕地與深水；新增擴散水紋、氣泡、肋骨弧、脊椎、顎骨與骷髏眼窩等湖底遺骸，維持湖面點擊入口與不可行走碰撞。
 - `tools/gen-kaer-field-bosses.js`：精修屍鬼怨靈集成的屍塊、縫線和怨靈臉；補強雙頭狼人的毛束、胸甲與彈藥帶；替邪靈寄居蟹補上顱骨角刺、裂紋、殼面層次與蟹身。保留 80×64、原調色盤索引與站立／走路／攻擊／挨打影格規格，並重新產生 `js/kaer-field-boss-pixels.js`。
+- `index.html`：更新本輪相關資源快取版本為 `r133`。
 
-**驗證**：`node --check`（三個修改中的 JavaScript 檔案）、`node tools/check-boss-art.js`（34 隻 Boss 動畫影格）、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。依需求未截圖驗證。
+**驗證**：`node --check`、`node tools/check-boss-art.js`（34 隻 Boss 動畫影格）、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。部署後確認正式站回應 HTML 已更新到 `r133`；此環境沒有 Playwright／Puppeteer／Chromium，無法執行無頭瀏覽器 console 檢查。依需求未截圖驗證。
