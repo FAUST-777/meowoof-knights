@@ -663,6 +663,7 @@ function shot(from,goal,onHit,{slot='main',color='#7df4ff',speed,enemy=false,big
 const enemyPos=m=>()=>m.hp>0?m.group.position.clone().add(new T.Vector3(0,1.4,0)):null;
 function floatDamage(amount,point,player,txt,cls=''){
   if(!txt&&amount<=0)return;
+  if(G.settings&&G.settings.dmgNum===false&&(amount>0||/^(crit|heal|tox|bleed)$/.test(cls)))return; // 第 129 輪：設定「顯示傷害數字」關掉時，下潛／深海島嶼也不顯示傷害、補血數字
   if(damageLabels.length>70)return;
   const n=document.createElement('span');n.className='ab-num'+(player?' me':'')+(cls?' '+cls:'');n.textContent=txt||'−'+fmt(amount);
   $('abDmg').append(n);damageLabels.push({node:n,point:point.clone(),age:0,spread:(damageLabels.length%5-2)*9});

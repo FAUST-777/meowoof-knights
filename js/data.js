@@ -625,6 +625,8 @@ D.bossChest = lv => ({ cans: Math.round(20 + lv * 1.5), gold: Math.round(150 + l
 D.CHEST_LIFE = 180;       // 噴出來的寶箱幾秒後消失
 // 第 27 輪：大世界的王第一次打倒會掉傳說裝備 [種類, id]
 D.GEAR_DROPS = { thor: ['lance', 'longinus'], mspider: ['sword', 'chain'], cerberus: ['horse', 'zhuahuang'], lich: ['shield', 'davinci'] };
+// 第 129 輪：大世界王被 3 秒內秒殺，下次復活加強一階（幅度同地牢每往下一層：等級 +3；體力、攻擊照地牢倍率 ×1.5），存 S.bossUp[id]
+D.BOSS_UP = { secs: 3, lv: 3, hp: 1.5, atk: 1.5 };
 D.DUNGEON = {
   openingCardFloor: 20, openingCardLimit: 7,
   room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）
@@ -837,6 +839,19 @@ Object.assign(D.MOBS, {
 });
 // 第 66 輪：任務道具（騎士 → 📦 任務道具）。格式：id: { n: '名字', icon: '🗝', desc: '說明' }；玩家擁有的數量存在 S.qitems[id]
 //   第 73 輪：lore＝點道具跳出的講解
+// 第 129 輪：凱莫堡被困的三個學生（城堡裡的 Boss 房）→ 打倒 Boss 道謝、逃到廣場跟校長會合；三個都救出來後找老米或傑克特拿畢業證書
+D.KC_STUDENTS = [
+  { k: 'kcDandy', n: '丹笛', icon: '🪕', boss: 'kcSuccubusQueen', at: [43, -1314.5], plaza: [-6.2, 7.6],
+    thanks: ['呼……那個魅魔皇后一直叫我唱情歌給她聽，我的嗓子都快啞了！', '謝謝你！我叫丹笛，凱莫堡學院的吟遊詩人。這段冒險我一定要寫成一首歌！', '我先逃出去找校長了，廣場見！'],
+    plaza_: ['我正在寫一首叫〈騎士與魅魔皇后〉的歌，副歌是你的名字喔！'] },
+  { k: 'kcBenifa', n: '貝妮法', icon: '🖤', boss: 'kcMountedDarkMage', at: [43, -1294.5], plaza: [6.2, 7.6],
+    thanks: ['……哼，被那個騎馬的暗黑法師用咒語綁住，真是丟臉。', '我是貝妮法，學院的女巫師。這次算我欠你一次。', '我自己走得出去。廣場上見，別讓我等太久。'],
+    plaza_: ['召喚陣是學生畫的，但咒文寫得太差了，才會叫出那一大堆東西。……回頭我得好好上一課。'] },
+  { k: 'kcRuth', n: '露絲', icon: '💙', boss: 'kcGhoulKing', at: [4.5, -1314.5], plaza: [0, 9.6],
+    thanks: ['食屍鬼王終於倒下了……我的治療魔法都快用完了。', '謝謝你！我是露絲，學院的女巫師。你受傷了嗎？我幫你看看。', '我先去廣場找校長，大家一定都很擔心！'],
+    plaza_: ['城堡裡還有好多怪物，進去之前記得來找我，我會幫你祈禱的。'] },
+];
+D.KC_DIPLOMA_TALK = ['三個學生都平安回來了！騎士，真的太感謝你了。', '這是學院的「貓狗學校畢業證書」——你已經比那些翹課的學生還要優秀了。', '拿著它，去把可愛的貓狗們訓練成社會的好公民吧！'];
 D.QUEST_ITEMS = {
   catMedal: { n: '貓學派項鏈', icon: '🐱', desc: '惡魔獵人傑克特送的銀色項鏈，貓頭的眼睛會在妖怪靠近時微微發亮。「以後有機會，一起去狩獵妖怪。」',
     lore: '一隻可愛的貓頭項鍊。傳說是巫妖獵人學院的學派。貓學派注重臨床藥理，發明很多強化藥劑，幫助獵人晚上開 party 很有精神。' },
@@ -854,12 +869,30 @@ D.QUEST_ITEMS = {
   nautKey: { n: '鸚鵡螺號鑰匙', icon: '🗝', desc: '星際快遞船長送的鑰匙，謝謝你清理了貨艙。',
     lore: '據說是傳說詩篇《海底兩萬里》的冒險故事：有一艘鸚鵡螺號，以及船長尼莫在深海的冒險故事。不知道有沒有機會遇到鸚鵡螺號？' },
 };
+D.QUEST_ITEMS.petDiploma = { n: '貓狗學校畢業證書', icon: '📜', desc: '為了訓練可愛的各類寵物學會坐下、握手、去咬他！、量子力學、拓撲學、熱力學……等等技能的教學證書，可以友善地訓練寵物融入社會。',
+    lore: '凱莫堡學院校長老米親手頒發的畢業證書。為了訓練可愛的各類寵物學會坐下、握手、去咬他！、量子力學、拓撲學、熱力學……等等技能的教學證書，可以友善地訓練寵物融入社會。證書右下角蓋著貓掌和狗掌的印章。' };
 // 第 79 輪：四隻任務 Boss 也有 Boss 卡（★5 最大值：閃避 30%、格擋 30%、暴擊 25%、體力 77%）
 Object.assign(D.CARDS, {
   bdragon: { eff: 'dodge', v: 10, step: 5,   skill: '在火山口裡拍著黑色的大翅膀，從遠方吐出紫色毒焰。' },
   bknight: { eff: 'blk',   v: 10, step: 5,   skill: '空蕩蕩的黑盔甲舉著劍和盾，攻擊牠會被反彈傷害，還很會閃。' },
   wdragon: { eff: 'crit',  v: 9,  step: 4,   skill: '白色的龍王吐出冰霜吐息，被打中的人會凍得動作變慢。' },
   tardi:   { eff: 'hpP',   v: 25, step: 13,  skill: '從宇宙漂來的超巨大水熊蟲，皮厚到幾乎打不痛，噴出的光束會讓你看不清楚。' },
+});
+// 第 129 輪：GPT 新增的運河／鸚鵡螺號 8 王＋凱莫堡 5 王也有 Boss 卡（越後面的王，卡片越強）
+Object.assign(D.CARDS, {
+  gshark:      { eff: 'aspd',     v: 16, step: 7,    skill: '背上的飛彈箱每 7 秒一口氣射出 5 枚飛彈，還很會閃。' },             // 攻速 +16～44%
+  plobster:    { eff: 'defP',     v: 15, step: 10,   skill: '黃金甲殼會反彈傷害，巨大的螯往地上一砸，紅圈裡全部受傷。' },       // 防禦 +15～55%
+  soctopus:    { eff: 'regen',    v: 1,  step: 0.25, skill: '噴出墨汁讓你看不清楚，還會叫一群海鱔來幫忙。' },                   // 每秒回復 1～2%
+  seaslug:     { eff: 'leech',    v: 7,  step: 3,    skill: '從遠方噴出冰毒霧，被打中會中毒又變慢。' },                         // 吸血 +7～19%
+  steamClam:   { eff: 'thorns',   v: 30, step: 25,   skill: '守在鸚鵡螺號門口，殼硬到打不動，還會從遠方噴水砲。' },             // 反彈 +30～130%
+  steamCrab:   { eff: 'blk',      v: 12, step: 5,    skill: '蒸氣鉗一夾，紅圈裡全部受傷；碰到牠的殼會被反彈傷害。' },           // 格擋 +12～32%
+  steamMantis: { eff: 'critDmg',  v: 35,             skill: '動作快、出拳最痛的蒸氣龐克螳螂蝦，很會閃。' },                     // 暴擊傷害 +35～105%
+  deepdread:   { eff: 'atkP',     v: 20, step: 10,   skill: '從傘緣裡爬出一群怪物，蛇群撲咬一次落下 7 個紅圈。' },              // 攻擊 +20～60%
+  kcSuccubusQueen:   { eff: 'cdr',      v: 14, step: 5,  skill: '從遠方射出粉紅色魅惑魔法，被打中會看不清楚，身段輕盈很會閃。' }, // 技能冷卻 -14～34%
+  kcGhoulKing:       { eff: 'hpP',      v: 20, step: 12, skill: '一口咬下會中毒，近戰打牠還會被反彈傷害。' },                      // 體力 +20～68%
+  kcMountedDarkMage: { eff: 'skillDmg', v: 45, step: 22, skill: '騎著黑馬從遠方放出紫色雷電，被打中會凍得動作變慢。' },             // 技能傷害 +45～133%
+  kcBullBoneWolf:    { eff: 'crit',     v: 10, step: 4,  skill: '牛骨頭的大狼人，又快又兇，近戰打牠會被反彈大量傷害。' },          // 暴擊率 +10～26%
+  kcCthulhuOctopus:  { eff: 'dodge',    v: 11, step: 5,  skill: '從遠方噴出青綠色的深淵魔力，中毒又變慢。' },                       // 閃避 +11～31%
 });
 D.WORLD_BOSS_HP = 1.65;    // 第 63 輪：大世界的王體力 +65%（不含地牢、比武）
 D.BOSS_SCALE = 2;          // 第 37 輪：所有王的體型 ×2
@@ -888,7 +921,7 @@ D.BOUNTIES.push(
 Object.assign(D.PLACES, {
   huang:  { n: '皮衣老黃', x: -50, z: -38, npc: [-50, -38], door: [-50, -36.6], small: true, talk: true, h: 1.75, icon: '🧥' },
   felyne: { n: '愛嚕嚕貓', x: 61, z: 47, npc: [61, 47], door: [61, 48.4], small: true, talk: true, h: 1.05, icon: '🐱' },
-  hunter: { n: '獵人', x: 58.6, z: 46.6, npc: [58.6, 46.6], door: [58.6, 48], small: true, talk: true, h: 1.8, icon: '🗡' },
+  hunter: { n: '獵人', x: 58.2, z: 46.6, npc: [58.2, 46.6], door: [58.2, 48], small: true, talk: true, h: 1.8, icon: '🗡' },
   viola:  { n: '星際快遞船長', x: -60, z: 49, npc: [-60, 49], door: [-60, 50.4], small: true, talk: true, h: 1.7, icon: '🚀' },
   vgirl:  { n: 'V', x: -57.4, z: 49.4, npc: [-57.4, 49.4], door: [-57.4, 50.8], small: true, talk: true, h: 1.7, icon: '💾' },
 });

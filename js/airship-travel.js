@@ -15,7 +15,7 @@ Object.assign(D.PLACES, {
   canalMayor: place('市長', 5.8, -1, '⛲', 2),
   canalBoatman: place('船伕', -21, -3, '🛶'), // 第 105 輪：從房子中間的窄巷移到左邊運河的河岸（橋的北邊）
   canalFlorist: place('花店老闆', 24, -9, '🌷'),
-  canalGuard: place('守橋衛兵', 9, -16, '🛡')
+  canalGuard: place('守橋衛兵', 12.2, -13.6, '🛡') // 第 129 輪：原本貼著馬廄，往右移到橋頭
 });
 
 const capitalName = '?????';
@@ -31,8 +31,11 @@ const destinations = [
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
 const CANAL_ROOMS = ['canalTown', 'canalWest', 'canalEast']; // 第 100 輪：運河之都左右兩邊的淹水淺灘也算運河之都
-const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return r === 'kaer' ? 'kaer' : CANAL_ROOMS.includes(r) ? 'canal' : 'home'; };
-AT.isTown = () => current() === 'canal';
+const KAER = ['kaer', 'kaerCastle', 'kaerWest', 'kaerEast', 'kaerSouth'], CANALISH = [...CANAL_ROOMS, 'nautilusShip', 'abyssShip']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
+const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return KAER.includes(r) ? 'kaer' : CANALISH.includes(r) ? 'canal' : 'home'; };
+// 第 129 輪：每一張地圖都只有這一顆「飛空艇地圖」按鈕
+AT.mapBtn = (sm = false) => `<button class="btn ${sm ? 'sm ' : ''}gold" data-at-open="1">✈ ${t('飛空艇地圖')}</button>`;
+AT.isTown = () => CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z));
 function showDestination(id, focus = false) {
   const here = current(), selected = destinations.find(d => d.id === id);
   if (!selected) return;
@@ -64,7 +67,11 @@ function kaerGate() {
   return true;
 }
 function fly(id, homeDoor = false, ok = false) {
-  if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel() || G.DG.active() || G.DJ.active()) return;
+  if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel()) return;
+  if (G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
+  if (G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
+  if (G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; }
+  if (id === 'home') homeDoor = true; // 第 129 輪：飛回鬼島一律到自宅門口（有房子的話）
   if (id === 'kaer' && !ok && !kaerGate()) return;
   const station = D.PLACES.airshipStation.door, house = D.PLACES.house.door;
   const [x,z] = id === 'kaer' ? G.KM.arrival : id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
@@ -106,6 +113,7 @@ document.addEventListener('click', event => {
   if (button.dataset.atMayor === 'later') citizen('canalMayor','那就等你準備好了再來。橋上的守衛會先維持巡邏。', close());
   if (button.dataset.atMayor === 'start') G.TD.enter(); // 第 90 輪：湖中女神防衛戰
   if (button.dataset.atHome) fly('home', true);
+  if (button.dataset.atOpen) { if (G.MM) G.MM.close(); AT.open(); }
 });
 
 const portraits = {};
@@ -130,7 +138,7 @@ const water = [], jets = [];
 const bridges = [-12, 1, 15], canals = [-15,15];
 AT.localMap = () => { // 第 100 輪：連左右兩邊的淹水淺灘一起畫
   G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="321" height="147" aria-label="${t('運河之都小地圖')}"></canvas>
-    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}<button class="btn gold" data-at-home="1">✈ ${t('飛回鬼島')}</button>${G.NT ? G.NT.tpButton() : ''}</div>`);
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${AT.mapBtn()}</div>`);
   const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d'), S = 1.5, X0 = -107, Z0 = centerZ - 49;
   const px = x => (x-X0)*S, pz = zz => (zz-Z0)*S;
   g.fillStyle='#24323a'; g.fillRect(0,0,321,147);

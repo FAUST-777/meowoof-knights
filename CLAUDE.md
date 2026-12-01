@@ -133,5 +133,10 @@
 - 第 113 輪深淵下潛擴充：技能資料 abyss/js/skilldata.js（5 體系×10 招、最多開 2 體系、技能列 6 格、技能點＝最深/500＋`A.spBought`；機殼99課升級表 `UPG`→`A.upg`）。dive.js 傷害一律走 `hit()`（來源加成 `srcMods`、敵人狀態 `m.fx`），主動技能 `doCast()`／自動時機 `useful()`，無人艇 `drones`，海盜 `PIRATES`，起始深度 `startMenu()`→`begin()`，紀錄 `A.log`。每把武器只能裝一個砲位（陣列可有 null）。側翼是獨立槽位 `wing`。
 - 王的圖：js/canal-boss-pixels.js（GPT 三格姿勢圖去背、縮小、對齊、63 色調色盤；呼吸／受傷影格載入時才產生）。新的王技能 `ringSk`（combat.js bossSkills：腳下紅圈、delay 秒後範圍傷害）。
 - 房間設 `nav: true` 就會用自己的找路格子（world.js navigationGrid）。
-- 第 102 輪：蒸氣龐克螃蟹 steamCrab、螳螂蝦 steamMantis＝船艙小王，蚌殼精 steamClam＝鸚鵡螺號門口。運河王的 Boss 卡還沒做。
+- 第 102 輪：蒸氣龐克螃蟹 steamCrab、螳螂蝦 steamMantis＝船艙小王，蚌殼精 steamClam＝鸚鵡螺號門口。第 129 輪起這 8 隻和凱莫堡 5 王都有 Boss 卡。
 - [素材與原型](assets/pending-areas/canal-nautilus/README.md)
+
+## 凱莫堡周邊與學生劇情（第 129 輪）
+- `js/kaer-fields.js`（G.KF）：廣場左右下三塊怪物地圖 kaerWest／kaerEast／kaerSouth（Boss 還沒放）；`D.KAER_ROOMS` 跟廣場互相看得到（`SC.linked`，新增相連房間記得加）。廣場邊界缺口位置 `KF.GATE`。
+- 學生 `D.KC_STUDENTS`（npc-cameo.js 畫圖與對話）：`S.kcSaved`；三人救齊找老米／傑克特給 `petDiploma`。
+- 地圖按鈕一律用 `G.AT.mapBtn()`（✈ 飛空艇地圖）。王秒殺加強 `D.BOSS_UP`／`S.bossUp`。騎士搖桿 `#kJoy`（world.js）。

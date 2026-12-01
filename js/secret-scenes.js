@@ -10,9 +10,10 @@ SC.roomAt = (x,z) => roomKeys.find(key => {
   return x > x0 && x < x1 && z > z0 && z < z1;
 });
 
+// 第 100 輪：運河之都和左右淺灘互相看得到；第 129 輪：凱莫堡廣場和左右下三塊怪物地圖也是
+SC.linked = (a, b) => !!a && !!b && [D.CANAL_ROOMS || [], D.KAER_ROOMS || []].some(g => g.includes(a) && g.includes(b));
 SC.visibleRoom = function (active) {
-  const cl = D.CANAL_ROOMS || [], inCl = cl.includes(active); // 第 100 輪：運河之都和左右淺灘互相看得到
-  for (const [key,group] of Object.entries(groups)) group.visible = active === key || (inCl && cl.includes(key));
+  for (const [key,group] of Object.entries(groups)) group.visible = active === key || SC.linked(active, key);
 };
 
 function texture(w, h, draw) {

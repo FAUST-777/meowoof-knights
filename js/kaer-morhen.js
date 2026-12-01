@@ -109,10 +109,16 @@ KM.build = () => {
   W.patch(cobble(), 0, CZ + 12, 6, 54, [2, 18], 0.012);              // 碼頭一路通到城門的石板路（被雪蓋了一半）
   W.patch(cobble(), 0, CZ - 12.5, 14, 6, [5, 2], 0.012);              // 城門前的小廣場
   // 地圖邊界
-  W.solid({ x0: room.x0 - 2, x1: room.x0 + 1, z0: room.z0, z1: room.z1 });
-  W.solid({ x0: room.x1 - 1, x1: room.x1 + 2, z0: room.z0, z1: room.z1 });
+  // 第 129 輪：左、右、下各留一個缺口，通往 G.KF 的三塊怪物地圖
+  const GT = G.KF ? G.KF.GATE : null, gw = GT ? GT.w / 2 : 0;
+  for (const x of [[room.x0 - 2, room.x0 + 1, GT && GT.west.z], [room.x1 - 1, room.x1 + 2, GT && GT.east.z]]) {
+    if (x[2] == null) W.solid({ x0: x[0], x1: x[1], z0: room.z0, z1: room.z1 });
+    else { W.solid({ x0: x[0], x1: x[1], z0: room.z0, z1: x[2] - gw }); W.solid({ x0: x[0], x1: x[1], z0: x[2] + gw, z1: room.z1 }); }
+  }
   W.solid({ x0: room.x0, x1: room.x1, z0: room.z0 - 2, z1: room.z0 + 1 });
-  W.solid({ x0: room.x0, x1: room.x1, z0: room.z1 - 0.6, z1: room.z1 + 2 });
+  if (!GT) W.solid({ x0: room.x0, x1: room.x1, z0: room.z1 - 0.6, z1: room.z1 + 2 });
+  else { W.solid({ x0: room.x0, x1: GT.south.x - gw, z0: room.z1 - 0.6, z1: room.z1 + 2 }); W.solid({ x0: GT.south.x + gw, x1: room.x1, z0: room.z1 - 0.6, z1: room.z1 + 2 }); }
+  const nearGate = (x, z) => GT && (Math.hypot(x - room.x0, z - GT.west.z) < 9 || Math.hypot(x - room.x1, z - GT.east.z) < 9 || Math.hypot(x - GT.south.x, z - room.z1) < 9);
   // 遠方雪山
   for (let i = 0; i < 7; i++) W.spr(mountain(i % 2), 22 + R(i, 41) * 10, -60 + i * 20, room.z0 - 22 - R(i, 42) * 8);
 
@@ -159,7 +165,7 @@ KM.build = () => {
   W.patch(A.iceFloor(), 27, CZ + 6, 7, 5, [3, 2], 0.014);
   for (let i = 0, n = 0; i < 300 && n < 44; i++) {
     const x = room.x0 + 3 + R(i, 51) * (w - 6), z = room.z0 + 26 + R(i, 52) * (d - 34);
-    if (Math.abs(x) < 6 || Math.hypot(x / 1.25, z - CZ - 8) < 17 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 27) < 5 && Math.abs(z - CZ - 6) < 4)) continue;
+    if (Math.abs(x) < 6 || nearGate(x, z) || Math.hypot(x / 1.25, z - CZ - 8) < 17 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 27) < 5 && Math.abs(z - CZ - 6) < 4)) continue;
     n++;
     if (i % 3) { W.spr(A.snowPine(i % 2), 3.4 + R(i, 53) * 1.6, x, z); W.solid({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 }); }
     else { W.spr(A.iceRock(i % 3), 1 + R(i, 54) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
@@ -254,7 +260,7 @@ KM.enter = id => {
 };
 KM.map = () => {
   G.UI.modal(`<h2>${t('凱莫堡')}</h2><canvas class="canal-local-map" width="300" height="270" aria-label="${t('凱莫堡地圖')}"></canvas>
-    <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}<button class="btn gold" data-km-dock="1">✈ ${t('飛空艇世界地圖')}</button></div>`);
+    <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${G.AT.mapBtn()}</div>`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - room.x0) * 3, z = v => (v - room.z0) * 3;
   g.fillStyle = '#e4edf3'; g.fillRect(0, 0, 300, 270);
   g.fillStyle = '#7d848c'; g.fillRect(x(-26), z(CZ - 19.1), 156, 7); g.fillRect(x(-12), z(CZ - 35.5), 72, 33);
@@ -264,6 +270,7 @@ KM.map = () => {
   g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#b9b3ad'; g.beginPath(); g.arc(x(0), z(PZ), 45, 0, Math.PI * 2); g.fill(); g.fillStyle = '#000';
   g.fillText('🏰', x(0), z(CZ - 24)); g.fillText('⚓', x(-7), z(CZ + 40)); g.fillText('🗿', x(0), z(PZ));
+  if (G.KF) { const GT = G.KF.GATE; g.font = '13px sans-serif'; g.fillStyle = '#5a2a20'; g.textAlign = 'left'; g.fillText('← 🪦', 2, z(GT.west.z)); g.textAlign = 'right'; g.fillText('🐺 →', 298, z(GT.east.z)); g.textAlign = 'center'; g.fillText('🧊 ↓', x(GT.south.x), 262); } // 第 129 輪：三個缺口
   const p = W.pos(); g.beginPath(); g.fillStyle = '#b94f31'; g.arc(x(p.x), z(p.z), 5, 0, Math.PI * 2); g.fill();
 };
 document.addEventListener('click', e => { if (e.target.closest('[data-km-dock]')) G.AT.open(); if (e.target.closest('[data-km-in]') && G.KC) G.KC.go(); });

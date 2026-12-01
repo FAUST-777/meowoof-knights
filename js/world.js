@@ -169,6 +169,7 @@ function build() {
   G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
   if (G.KM) G.SC.capture('kaer', G.KM.build); // 第 123 輪：凱莫堡
   if (G.KC) G.SC.capture('kaerCastle', G.KC.build); // 第 124 輪：凱莫堡城堡內部
+  if (G.KF) for (const [k, b] of Object.entries(G.KF.build)) G.SC.capture(k, b); // 第 129 輪：凱莫堡左右下三塊怪物地圖
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
   // 樹、花
@@ -357,7 +358,7 @@ function placeLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, pp = W.pos(), here = G.SC && G.SC.roomAt(pp.x, pp.z);
   for (const l of W.labels) {
     tmpV.copy(l.v).project(camera);
-    const ok = (!l.room || l.room === here || (D.CANAL_ROOMS.includes(l.room) && D.CANAL_ROOMS.includes(here))) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
+    const ok = (!l.room || l.room === here || G.SC.linked(l.room, here)) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
     l.el.style.display = ok ? '' : 'none';
     if (ok) l.el.style.transform = `translate(${(tmpV.x * 0.5 + 0.5) * w}px, ${(-tmpV.y * 0.5 + 0.5) * h}px) translate(-50%, -50%)`;
   }
@@ -459,7 +460,26 @@ W.findPath = function (sx, sz, tx, tz, reach = 0.35) {
   return out;
 };
 function goStray(st) { target = { x: st.x, z: st.z, st }; pending = { type: 'stray', st }; W._stuck = 0; W._flip = false; }
+// 第 129 輪：騎士模式左下角移動搖桿（跟新鸚鵡螺號一樣：手機／窄螢幕才出現）
+let joy = null, joyMul = 1, joyEl = null;
+const touchUI = () => innerWidth <= 700 || matchMedia('(pointer: coarse)').matches;
+function joyInit() {
+  joyEl = document.createElement('div'); joyEl.id = 'kJoy'; joyEl.className = 'k-joy'; joyEl.hidden = true; joyEl.innerHTML = '<i></i>';
+  document.getElementById('app').appendChild(joyEl);
+  const knob = joyEl.firstChild;
+  const jmove = e => { const r = joyEl.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy = { x, y }; knob.style.transform = `translate(${x * R * .55}px,${y * R * .55}px)`; };
+  joyEl.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); joyEl.setPointerCapture(e.pointerId); jmove(e); };
+  joyEl.onpointermove = e => { if (joy) jmove(e); };
+  joyEl.onpointerup = joyEl.onpointercancel = () => { joy = null; knob.style.transform = ''; };
+}
+function joyShow() {
+  if (!joyEl) return;
+  const show = touchUI() && G.S && G.S.story && !document.getElementById('hudL').hidden && !(G.J && G.J.active());
+  if (joyEl.hidden === show) { joyEl.hidden = !show; if (!show) { joy = null; joyEl.firstChild.style.transform = ''; } }
+}
+W.joy = () => joy;
 function input(cv) {
+  joyInit();
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; keys[e.key.toLowerCase()] = true; });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -517,7 +537,9 @@ W.tick = function (dt) {
   if (!(G.UI && G.UI.busy()) && !ctrl) {
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) mz -= 1; if (keys.arrowdown || keys.s) mz += 1;
+    if (!mx && !mz && joy && Math.hypot(joy.x, joy.y) > .15) { mx = joy.x; mz = joy.y; joyMul = Math.min(1, Math.hypot(joy.x, joy.y) * 1.2); } // 第 129 輪：左下角搖桿
   }
+  joyShow();
   if (mx || mz) { target = null; pending = null; if (G.CB) G.CB.manual(); }
   else if (target) {
     if (target.st) { if (!strays.includes(target.st)) { target = null; pending = null; } else { target.x = target.st.x; target.z = target.st.z; } }
@@ -532,12 +554,12 @@ W.tick = function (dt) {
   // 自動戰鬥：沒在操作的時候，走向要打的怪
   let auto = false;
   if (!mx && !mz && !target && G.CB && !ctrl && !(G.UI && G.UI.busy())) { const m = G.CB.wantMove(p.x, p.z); if (m) { const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz); if (d > 0.05) { mx = dx / d; mz = dz / d; auto = true; rem = d; } } }
-  const len = ctrl ? 0 : Math.hypot(mx, mz);
+  const len = ctrl ? 0 : Math.hypot(mx, mz), jm = joyMul; joyMul = 1;
   // 第 75 輪：一步最多只走到目標點。以前速度快（赤兔馬、靈氣）或畫面卡（dt 大）時，一步就超過 0.15 公尺的到達範圍，
   // 會走過頭→轉身→又走過頭，主角在目的地左右狂抖、鏡頭跟著晃
   const canRide = !ctrl && !G.J?.active() && !G.TD?.active() && !G.DG?.active() && !G.DJ?.active();
   const ox = p.x, oz = p.z;
-  const sp = Math.min(6 * (G.CB ? G.CB.speedMul() : 1) * (canRide && W.inRidingTown(p.x,p.z) ? 2 : 1), rem / Math.max(dt, 1e-4));
+  const sp = Math.min(6 * jm * (G.CB ? G.CB.speedMul() : 1) * (canRide && W.inRidingTown(p.x,p.z) ? 2 : 1), rem / Math.max(dt, 1e-4));
   if (len > 0) {
     mx /= len; mz /= len;
     let moved = false;
@@ -589,7 +611,7 @@ W.tick = function (dt) {
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.AIR.tick(dt);
-  G.AT.tick(dt); if (G.KM) G.KM.tick(dt); if (G.KC) G.KC.tick(dt, performance.now() / 1000); if (G.NC) G.NC.tick(dt); // 第 124 輪
+  G.AT.tick(dt); if (G.KM) G.KM.tick(dt); if (G.KC) G.KC.tick(dt, performance.now() / 1000); if (G.NC) G.NC.tick(dt); if (G.KF) G.KF.tick(dt); // 第 124 輪
   G.TD.tick(dt);
   // 旗子、觀眾
   animT += dt;

@@ -484,7 +484,7 @@ function toxBurst(a, d) {
 function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
   if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
-  if (src && src.team === 0 && u.team === 1 && dmg > 0) lastHit = { u, v: dmg };
+  if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && !u.hitT0) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && pp('blame')) {
     const team = companions();
@@ -578,6 +578,12 @@ function otBoom(u) {
   for (let i = 0; i < 10; i++) fxSpr(A.puff(i % 2 ? '#ff6d00' : '#ffd54f'), 0.9, [u.x + (R() - 0.5) * 4, 0.6 + R(), u.z + (R() - 0.5) * 3], 0.6);
   float(u, t('加班爆炸！'), '#ff6d00', true);
 }
+// 第 129 輪：大世界王 3 秒內被秒殺 → 下次復活變強；每一階＝地牢往下一層的幅度（等級 +3、體力 ×1.5、攻擊 ×1.5），打不贏 3 秒就不再往上加
+const bossTier = id => (G.S.bossUp && G.S.bossUp[id]) || 0;
+const bossLv = B => B.lv + D.BOSS_UP.lv * bossTier(B.id);
+function bossUp(b) { const k = bossTier(b.mob); if (!k) return; b.max = b.hp = Math.round(b.max * D.BOSS_UP.hp ** k); b.atk *= D.BOSS_UP.atk ** k; b.upTier = k; }
+CB.bossTier = bossTier;
+CB.bossReset = id => { bossT[id] = 0; }; // 測試用：讓王馬上復活
 function reward(u) {
   const S = G.S, m = D.MOBS[u.mob], mm = (u.minion ? 0.3 : 1) * (u.rw || 1); // 第 92 輪：rw＝防衛戰小怪變 5 倍，每隻獎勵 ×0.2 // 王召喚出來的小怪：獎勵少一點
   const xp = Math.round(D.mobXp(u.lv, m) * mm * (P.mech && P.mech.xp ? 1.25 : 1)), gold = Math.round(D.mobGold(u.lv, m) * mm * (P.mech && P.mech.gold ? 1.25 : 1));
@@ -587,6 +593,8 @@ function reward(u) {
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
   if (m.boss && !u.dg) {
     const B = D.FOREST.bosses.find(b => b.id === u.mob) || D.QUEST_BOSSES.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180;
+    if (B && !u.td && u.hitT0 && performance.now() - u.hitT0 <= D.BOSS_UP.secs * 1000) { const BU = (S.bossUp ||= {}); BU[u.mob] = (BU[u.mob] || 0) + 1; G.UI.toast('⚡ ' + t('{s} 秒內秒殺「{n}」！牠下次復活會更強（第 {k} 階）', { s: D.BOSS_UP.secs, n: t(m.n), k: BU[u.mob] })); } // 第 129 輪
+    if (!m.quest && B && B.room) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; } // 第 129 輪：凱莫堡五王也記打倒次數（救學生用）
     if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; if (G.FR) G.FR.questKill(u.mob); }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
     if (G.RG) G.RG.spawnChest(u.mob, u.lv, u.x, u.z);                     // 第 27 輪：王死掉噴出寶箱
@@ -622,7 +630,7 @@ function playerDown() {
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
   if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 9.5); /* 第 109 輪：噴水池下方站著黃昏卿，往下一點 */ /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
-  else if (['kaer', 'kaerCastle'].includes(G.SC.roomAt(P.x, P.z)) && G.KM) G.W.teleport(...G.KM.arrival); // 第 124 輪：在凱莫堡／城堡裡倒下 → 拖回碼頭
+  else if ([...(D.KAER_ROOMS || ['kaer']), 'kaerCastle'].includes(G.SC.roomAt(P.x, P.z)) && G.KM) G.W.teleport(...G.KM.arrival); // 第 124 輪：在凱莫堡／城堡裡倒下 → 拖回碼頭
   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
@@ -1452,14 +1460,14 @@ function forestTick(dt) {
   for (const u of units.slice()) if (u.kind === 'mob' && !u.td && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
-    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, B.lv, B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, bossLv(B), B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); bossUp(b); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
   }
   // 第 73 輪：任務 Boss 住在隱藏場地裡，走近就出現（體力跟大世界王一樣 ×WORLD_BOSS_HP）
   const room = G.SC && G.SC.roomAt(P.x, P.z);
   for (const Q of D.QUEST_BOSSES) {
     bossT[Q.id] = (bossT[Q.id] || 0) - dt; if (room !== Q.room) continue;
     const [bx, bz] = Q.spawn || D.SECRET_SCENES.rooms[Q.room].bossSpawn, trigger = Q.trigger ?? 30;
-    if (bossT[Q.id] <= 0 && Math.hypot(P.x - bx, P.z - bz) < trigger && !units.some(u => u.boss && u.mob === Q.id)) { const b = spawnMob(Q.id, Q.lv, bx, bz, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP * (Q.hpMult || 1)); b.atk *= Q.atkMult || 1; b.def *= Q.defMult || 1; b.aggro = 14; G.UI.toast('⚠ ' + t('「{n}」出現了！', { n: t(D.MOBS[Q.id].n) })); bossT[Q.id] = 1e9; }
+    if (bossT[Q.id] <= 0 && Math.hypot(P.x - bx, P.z - bz) < trigger && !units.some(u => u.boss && u.mob === Q.id)) { const b = spawnMob(Q.id, bossLv(Q), bx, bz, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP * (Q.hpMult || 1)); b.atk *= Q.atkMult || 1; b.def *= Q.defMult || 1; bossUp(b); b.aggro = 14; G.UI.toast('⚠ ' + t('「{n}」出現了！', { n: t(D.MOBS[Q.id].n) })); bossT[Q.id] = 1e9; }
   }
     // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {
@@ -1850,7 +1858,7 @@ function draw(dt) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
       u.bar = document.createElement('div'); u.bar.className = 'ubar ' + (u.team === 0 ? (u === P ? 'me' : 'ally') : u.boss || u.kind === 'duelist' ? 'boss' : '');
-      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}</b>`) : u.syncRatio ? `<b>${u.name} · ${t('夥伴')}</b>` : u.tdBar ? `<b>${u.tdBar}</b>` : '') + '<i></i><em></em>';
+      u.bar.innerHTML = (u.kind === 'mob' ? (u.dummy ? `<b>🎯 ${t('大木頭人')}（Lv${u.lv} ${t(D.MOBS[u.mob].n)}）</b>` : `<b>${u.boss ? '👑 ' : ''}Lv${u.lv} ${t(D.MOBS[u.mob].n)}${u.upTier ? ' ⚡' + u.upTier : ''}</b>`) : u.syncRatio ? `<b>${u.name} · ${t('夥伴')}</b>` : u.tdBar ? `<b>${u.tdBar}</b>` : '') + '<i></i><em></em>';
       if (u.team === 1) { u.bar.classList.add('tap'); u.bar.addEventListener('pointerdown', e => { if (G.UI.busy() && !duel) return; e.stopPropagation(); e.preventDefault(); focus = u; manualT = 0; G.W.stop(); }); } // 點名字／血條也能選怪
       fxEl.appendChild(u.bar);
     }
