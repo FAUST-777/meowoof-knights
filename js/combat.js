@@ -1458,8 +1458,8 @@ function forestTick(dt) {
   const room = G.SC && G.SC.roomAt(P.x, P.z);
   for (const Q of D.QUEST_BOSSES) {
     bossT[Q.id] = (bossT[Q.id] || 0) - dt; if (room !== Q.room) continue;
-    const [bx, bz] = D.SECRET_SCENES.rooms[Q.room].bossSpawn;
-    if (bossT[Q.id] <= 0 && Math.hypot(P.x - bx, P.z - bz) < 30 && !units.some(u => u.boss && u.mob === Q.id)) { const b = spawnMob(Q.id, Q.lv, bx, bz, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); b.aggro = 14; G.UI.toast('⚠ ' + t('「{n}」出現了！', { n: t(D.MOBS[Q.id].n) })); bossT[Q.id] = 1e9; }
+    const [bx, bz] = Q.spawn || D.SECRET_SCENES.rooms[Q.room].bossSpawn, trigger = Q.trigger ?? 30;
+    if (bossT[Q.id] <= 0 && Math.hypot(P.x - bx, P.z - bz) < trigger && !units.some(u => u.boss && u.mob === Q.id)) { const b = spawnMob(Q.id, Q.lv, bx, bz, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP * (Q.hpMult || 1)); b.atk *= Q.atkMult || 1; b.def *= Q.defMult || 1; b.aggro = 14; G.UI.toast('⚠ ' + t('「{n}」出現了！', { n: t(D.MOBS[Q.id].n) })); bossT[Q.id] = 1e9; }
   }
     // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {

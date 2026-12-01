@@ -10,7 +10,7 @@ import { createWorld, radarRange } from './world.js';
 import { thumb } from './thumbs.js';
 import * as SD from './skilldata.js';
 import { skillIcon } from './skill-icons.js?rev=r124';
-import { createBase } from './base.js?rev=r125'; // 第 126 輪：深海島嶼岩錐、珊瑚礁與蒸汽龐克建築細化
+import { createBase } from './base.js?rev=r127'; // 第 127 輪：量產機、基地和平模式與友軍支援更新
 const T=THREE, G=window.G, D=G.D, t=(s,p)=>G.t(s,p);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const fmt=n=>Math.round(n).toLocaleString();
@@ -286,13 +286,13 @@ export function base(){
   run=null;A.x=0;A.z=-56;A.yaw=0;A.hp=stats(A.equipment).hp;destination=null;
   resetField();clearDrones();for(const m of monsters.slice())removeMonster(m);world.clear(despawnSector);
   rebuildShip();mapCenter.set(0,0,0);zoom=Math.max(zoom,innerWidth<=700?140:100);
-  if(!baseCtl)baseCtl=createBase({T,scene,t,fmt,A:()=>A,monsters,makeMonster,removeMonster,damage:(m,d)=>damageEnemy(m,d,false,'','base'),shot,missileFx,floatDamage,buildShip,buildDrone,PIRATES,enemyPos,equipment,battleCam:()=>{}});
-  baseMode=baseCtl;baseCtl.start(root);
+  if(!baseCtl)baseCtl=createBase({T,scene,t,fmt,A:()=>A,monsters,makeMonster,removeMonster,damage:(m,d)=>damageEnemy(m,d,false,'','base'),shot,missileFx,floatDamage,buildShip,buildDrone,PIRATES,enemyPos,equipment,battleCam:()=>{},shipSpeed:()=>stats(A.equipment).speed,playerMaxHp:()=>stats(A.equipment).hp,playerShip:()=>ship?.model,fireFleet:fleetAttack,fleetSkill:fleetSkill,skillMax:(id,key)=>SD.SKILLS[id]?.v?.[key]?.[1]||0,missileKinds});
+  baseMode=baseCtl;baseCtl.start(root);B.peace=1e9;
   last=performance.now();drawBar();updateHud();
   $('abExit').textContent='🏃 '+t('離開島嶼');
   G.UI.toast(t('深海島嶼：選建築、點島上的格子蓋下去，蓋好按「完成」'));
 }
-function endBase(){ if(!baseMode)return; baseMode.end();baseMode=null;root.classList.remove('base');$('abExit').textContent='⬆ '+t('浮上返回'); }
+function endBase(){ if(!baseMode)return; baseMode.end();baseMode=null;delete B.peace;root.classList.remove('base');$('abExit').textContent='⬆ '+t('浮上返回'); }
 const TAGN={main:'💥 主炮',gun:'⚔ 副炮',missile:'🚀 飛彈',drone:'🛸 無人艇',skill:'✨ 技能','dot:poison':'🟢 中毒','dot:bleed':'🩸 流血',other:'其他'};
 const tagName=k=>SD.SKILLS[k]?SD.SKILLS[k].icon+' '+t(SD.SKILLS[k].n)+(SD.SKILLS[k].ult?`<small class="dim">（${t('大招')}）</small>`:''):(TAGN[k]?TAGN[k].split(' ')[0]+' '+t(TAGN[k].split(' ').slice(1).join(' ')||TAGN[k]):k);
 function trainNear(){ let d=Infinity;for(const m of monsters)if(m.dummy)d=Math.min(d,dist(m));return d; }
@@ -784,7 +784,7 @@ function pruneDrones(){ // 第 117 輪：體系關掉、重置、換技能組合
 }
 function clearDrones(){ for(const d of drones)scene&&scene.remove(d.mesh);drones=[];for(const c of chains.slice())unchain(c.m); }
 function hurtDrone(d,v,raw,ranged){
-  if(d.hp<=0||B.peace)return;
+  if(d.hp<=0||(B.peace&&!baseMode))return;
   if(!raw&&Math.random()<V('d4','e')/100+V('d8','e')/100+(d.kind==='turbo'?V('d5','e')/100:0)+(sailing()?V('m4','e')/100:0)){floatDamage(0,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true,t('閃避'));return;}
   const st=stats(A.equipment),arm=st.armor*.5*(1+V('d4','a')/100+(d.kind==='melee'?V('d7','a')/100:0)),g=raw?0:Math.min(.85,arm/(arm+22));
   const real=v*(1-g)*(B.gpu?1-V('d10','r')/100:1)*(d.kind==='shark'?1-V('s6','dr')/100:1)*(ranged&&!raw&&alive('def')?1-V('d2','rr')/100:1);d.hp-=real;floatDamage(real,d.mesh.position.clone().add(new T.Vector3(0,1.5,0)),true);
@@ -811,7 +811,7 @@ function droneTick(dt,st){
     const sp=1+M.aspd;d.cd-=dt*sp;d.cd2-=dt*sp;
     if(d.kind==='sup'){d.heal-=dt;if(d.heal<=0){d.heal=15;const low=[{hp:A.hp,max:st.hp,me:1},...ds].sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];if(low.hp/low.max<.85){if(low.me)healShip(st.hp*V('d3','h')/100);else low.hp=Math.min(low.max,low.hp+low.max*V('d3','h')/100);floatDamage(0,(low.me?ship.model:low.mesh).position.clone().add(new T.Vector3(0,3,0)),false,'🩹','heal');}}}
     if(d.kind==='shark'){d.heal-=dt;if(d.heal<=0&&!sailing()&&A.hp<st.hp){d.heal=10;healShip(st.hp*.25);floatDamage(0,ship.model.position.clone().add(new T.Vector3(0,3,0)),false,'🦈 +25%','heal');}} // 第 120 輪：鯨鯊不移動時補血
-    if(B.peace)return; // 和平漫遊：不能攻擊
+    if(B.peace&&!baseMode)return; // 和平漫遊停用一般下潛武裝，基地友軍仍可防守
     if((d.kind==='def'||d.kind==='turbo')&&d.cd2<=0){ // 第 117 輪：防禦無人艇、渦輪艇會發射小飛彈（90 公尺）
       const ft=focus&&focus.hp>0&&dxz(focus.group.position,d.mesh.position)<90?focus:nearEnemies(d.mesh.position,90)[0];
       if(ft){d.cd2=1;const sk=DK[d.kind];droneMissile(d.mesh.position,ft,battery('missile')*V(sk,'m')/100,sk);}
@@ -925,11 +925,37 @@ function fireMissile(kind,mount,target,damage,aoe){
   missileFx.cluster(from,locate,(i,point)=>landed(targets[i],damage/5,point),kind);
   for(let i=0;i<5;i++)if(Math.random()<split)missileFx.shoot(from.clone().add(new T.Vector3(0,14,0)),()=>locate(i),pt=>landed(targets[i],damage/5,pt),kind,1,.7+i*.05);
 }
+// 第 127 輪：量產機使用與本船相同的掛載、武器零件、射程、攻速及彈道；技能組固定，不依玩家目前技能欄變動。
+function fleetAttack(a,target,dt){
+  const eq=A.equipment, built=a.ship, model=built?.model;if(!built||!target)return;
+  for(const slot of weaponSlots)for(let i=0;i<(a.weaponCd[slot]||[]).length;i++)a.weaponCd[slot][i]-=dt*(1+(mods[slot]?.aspd||0)+(slot==='main'&&a.skillTimers.c10?SD.SKILLS.c10.v.s[1]/100:0));
+  const p=model.position,tp=target.group.position,d=Math.hypot(tp.x-p.x,tp.z-p.z);if(!d)return;
+  const aimWorld=Math.atan2(-(tp.x-p.x),-(tp.z-p.z)),aim=Math.atan2(Math.sin(aimWorld-model.rotation.y),Math.cos(aimWorld-model.rotation.y));
+  const fire=(slot,index,mount,mul)=>{
+    const id=eq[slot][index],part=parts[id],M=mods[slot];if(!part||!M)return;
+    const range=(part.range*.09+M.rng)*M.rngK;if(d>range||a.weaponCd[slot][index]>0)return;
+    a.weaponCd[slot][index]=slot==='missile'?Math.max(1,part.cd-(M.cdr||0)):part.cd;
+    if(!M.sure&&!flareHit(target)&&Math.random()>Math.min(1,part.acc+M.acc+.3))return;
+    if(slot==='missile'){const aoe=AOE[id]||0;fireMissile(built.kinds?.[index]||'s_swarm',mount,target,part.dmg*mul*atkK(),aoe);}
+    else if(slot==='gun')gunShot(mount.localToWorld(mount.userData.muzzle.clone()),target,part.dmg*mul*atkK(),part.fxc,0);
+    else {const hot=!!a.skillTimers.c10;shot(mount.localToWorld(mount.userData.muzzle.clone()),enemyPos(target),()=>hit(target,part.dmg*mul*atkK(),'main',{sureCrit:hot,critDmg:hot?SD.SKILLS.c10.v.cd[1]/100:0,tag:'fleet'}),{slot:'main',color:part.fxc||'#7df4ff',big:1});}
+  };
+  for(const [i,mount] of built.mounts.main.entries()){if(!eq.main[i])continue;mount.rotation.y=clamp(aim,-1.22,1.22);fire('main',i,mount,3/mountCounts.main);}
+  const side=aim>0?-1:1;
+  for(const mount of built.mounts.gun){const i=mount.userData.mountIndex;if(!eq.gun[i])continue;const out=-mount.userData.side*Math.PI/2,off=Math.atan2(Math.sin(aim-out),Math.cos(aim-out));mount.rotation.y=out+clamp(off,-.74,.74);if(mount.userData.side!==side)continue;fire('gun',i,mount,4/mountCounts.gun);}
+  for(const [i,mount] of built.mounts.missile.entries())if(eq.missile[i])fire('missile',i,mount,3/mountCounts.missile);
+}
+function fleetSkill(a,id,target){
+  if(!target||target.hp<=0)return;const val=(key)=>SD.SKILLS[id]?.v?.[key]?.[1]||0,from=a.mesh.position.clone().add(new T.Vector3(0,3,0));
+  if(id==='m10'){const n=val('n'),dmg=atk()*val('d')/100;for(let i=0;i<n;i++)missileFx.rain(()=>from.clone(),()=>target.hp>0?enemyPos(target)():null,()=>{if(target.hp>0)hit(target,dmg,'missile',{crit:val('c')/100,tag:'m10'});},KINDS[i%KINDS.length],i*3/n);}
+  if(id==='g10'){const radius=val('c');for(const m of monsters)if(m.raid&&m.hp>0&&m.group.position.distanceTo(target.group.position)<=radius){hook(m,val('t'),Math.max(6,Math.min(...Object.values(parts).filter(x=>weaponSlots.includes(x.slot)).map(x=>x.range))*.09*.8),{},0xff3b3b);addFx(m,'chainAtk',val('t'),val('a')/100);addFx(m,'chainBlind',val('t'),val('b')/100);hit(m,atk()*1.5,'gun',{tag:'g10'});}}
+}
 function enemyAI(m,dt,st){
   const tg0=baseMode&&m.raid?baseMode.aim(m):null; // 第 124 輪：島嶼防衛：海盜找最近的建築／友軍／船
   const p=m.group.position,dx=(tg0?tg0.x:A.x)-p.x,dz=(tg0?tg0.z:A.z)-p.z,d=Math.hypot(dx,dz)||.01;
   const stun=m.fx.stun, slow=1-Math.min(.9,fv(m,'slow')), aspd=1-Math.min(.9,fv(m,'aslow'));
-  if(m.dummy||B.peace)return; // 第 120 輪：和平漫遊 隱形，敵人找不到船
+  if(m.dummy||(B.peace&&!baseMode))return; // 第 120 輪：和平漫遊 隱形，敵人找不到船
+  if(baseMode&&B.peace&&!tg0)return; // 島上只讓海盜追擊建築與駐守友軍
   if(!stun)m.attack-=dt*aspd;
   if(m.turret){ // 不會動；船進到射程才開火，離開就打不到
     m.head.rotation.y+=Math.atan2(Math.sin(Math.atan2(-dx,-dz)-m.head.rotation.y),Math.cos(Math.atan2(-dx,-dz)-m.head.rotation.y))*Math.min(1,dt*4);
@@ -1060,7 +1086,8 @@ export function tick(){
   if(!on)return;
   const now=performance.now(),dt=Math.min(0.05,(now-last)/1000||0);last=now;elapsed+=dt;
   const paused=hangarOpen||G.UI.busy();
-  if(!paused)for(const k of Object.keys(B)){B[k]-=dt;if(B[k]<=0)delete B[k];}
+  if(!paused)for(const k of Object.keys(B)){if(baseMode&&k==='peace')continue;B[k]-=dt;if(B[k]<=0)delete B[k];}
+  if(baseMode)B.peace=1e9; // 第 127 輪：深海島嶼中強制維持「和平漫遊」，本船不參戰
   const st=stats(A.equipment);srcMods(st);
   A.hp=Math.min(A.hp,st.hp);
   if(!paused){

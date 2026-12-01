@@ -12,9 +12,9 @@ const CELL = 6, ISLE_R = 40, TOP = 1.2, GRID = 6, LAB_R = 1; // 格子 6 公尺�
 export const TYPES = {
   msl:   { n: '飛彈砲台', icon: '🚀', tiers: [{ cost: 8000, hp: 1300, dmg: 70, rng: 55, cd: 2.4, k: 2 }, { cost: 20000, hp: 2200, dmg: 120, rng: 65, cd: 2.2, k: 3 }, { cost: 45000, hp: 3400, dmg: 190, rng: 75, cd: 2, k: 4 }], desc: '發射飛彈，射程遠' },
   gun:   { n: '主砲砲台', icon: '💥', tiers: [{ cost: 7000, hp: 1500, dmg: 130, rng: 45, cd: 1.8, k: 1 }, { cost: 18000, hp: 2600, dmg: 230, rng: 50, cd: 1.6, k: 2 }, { cost: 40000, hp: 4000, dmg: 380, rng: 56, cd: 1.4, k: 3 }], desc: '單發高傷害，射程中等' },
-  drone: { n: '無人艇工廠', icon: '🛸', cost: 30000, hp: 2200, desc: '一直列印無人艇（最多 3 艘）' },
-  mine:  { n: '水雷工廠', icon: '💣', cost: 22000, hp: 1800, desc: '在島的周圍布水雷（最多 8 顆）' },
-  fleet: { n: '艦隊工廠', icon: '⚓', cost: 60000, hp: 3000, desc: '建造一艘「鸚鵡螺-量產機」（體型 -15%）' },
+  drone: { n: '無人艇工廠', icon: '🛸', cost: 30000, hp: 2200, desc: '最多 3 艘無人艇；每艘每 5 秒為一名友方單位恢復 12% HP，不限距離' },
+  mine:  { n: '水雷工廠', icon: '💣', cost: 22000, hp: 1800, desc: '在島外環布水雷（最多 8 顆；布置圈向外擴大 15 公尺）' },
+  fleet: { n: '艦隊工廠', icon: '⚓', cost: 60000, hp: 3000, desc: '建造鸚鵡螺－量產機；複製本船全部武裝與移速，固定鯨魚堡壘被動與三項主動技能' },
   gas:   { n: '天然氣開採場', icon: '⛽', cost: 25000, hp: 1600, desc: '不在線上也會產生罐罐（每小時 3 罐，最多存 24 小時）' },
   merc:  { n: '傭兵碉堡', icon: '🚓', cost: 40000, hp: 3600, desc: '召喚機殼99課的兩位隊員一起守島' },
   lab:   { n: '防禦工事研究院', icon: '🔬', cost: 35000, hp: 1800, desc: '全部建築 HP +25%、防禦 +8%（最多 3 座有效；建築沒有閃避）' },
@@ -380,18 +380,19 @@ export function createBase(C) {
   function makeAlly(kind, from, extra = {}) {
     let mesh, hp, rng, dmg, cd, r = 46, h = 3;
     if (kind === 'drone') { if (!droneProto) droneProto = C.buildDrone('atk'); mesh = droneProto.clone(); mesh.scale.setScalar(1.4); hp = 900; rng = 40; dmg = 55; cd = 1; r = 44; h = 3.4; }
-    else if (kind === 'fleet') { mesh = C.buildShip(C.equipment(), C.A().look).model; mesh.scale.setScalar(.85); hp = 5000; rng = 50; dmg = 150; cd = 1.2; r = 54; h = 0; }
+    else if (kind === 'fleet') { const built = C.buildShip(C.equipment(), C.A().look); built.kinds = C.missileKinds?.() || []; mesh = built.model; mesh.scale.setScalar(.85); hp = 5000 * (1 + (C.skillMax?.('w2', 'hp') || 0) / 100); rng = 95; dmg = 150; cd = 1.2; r = 54; h = 0; extra.ship = built; extra.skillLoadout = { passives: ['w2', 'w3', 'w6', 'w9'], actives: ['m10', 'c10', 'g10'] }; }
     else if (kind === 'merc') { mesh = squadSprite(extra.sq); hp = 2600; rng = 45; dmg = 120; cd = 1.3; r = 43; h = .6; }
     else { mesh = robotModel(); hp = 4200; rng = 70; dmg = 210; cd = 1.6; r = 31; h = TOP; }
     mesh.position.set(from.x, h, from.z); scene.add(mesh);
     const a = { kind, mesh, hp: hp * hpMul(), max: hp * hpMul(), rng, dmg, cd: Math.random(), cd0: cd, r, h, ang: Math.atan2(from.z, from.x), home: from, ...extra };
+    if (kind === 'fleet') { a.weaponCd = { main: [], gun: [], missile: [] }; for (const slot of Object.keys(a.weaponCd)) a.weaponCd[slot] = (C.equipment()[slot] || []).map(() => 0); a.skillCd = { m10: 18, c10: 20, g10: 20 }; a.skillTimers = {}; a.passiveRanks = Object.fromEntries(['w2', 'w3', 'w6', 'w9'].map(id => [id, 10])); }
     allies.push(a); return a;
   }
   function makeMine(from) {
     const g = new T.Group(); add(g, new T.SphereGeometry(.9, 10, 8), M('#2c3035'), 0, 0, 0);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(g, new T.ConeGeometry(.15, .55, 6), M('#ffd23f'), Math.cos(a) * .95, 0, Math.sin(a) * .95, 0, 0, Math.PI / 2).rotation.y = -a; }
     add(g, new T.SphereGeometry(.2, 8, 6), E('#ff5252', 2), 0, .9, 0);
-    const a = Math.random() * Math.PI * 2, rr = ISLE_R + 6 + Math.random() * 14;
+    const a = Math.random() * Math.PI * 2, rr = ISLE_R + 21 + Math.random() * 14;
     g.position.set(Math.cos(a) * rr, .3, Math.sin(a) * rr); scene.add(g);
     mines.push({ mesh: g, from, t: Math.random() * 6 });
   }
@@ -409,21 +410,27 @@ export function createBase(C) {
   }
   function aim(m) {
     if (!battle) return null;
-    const p = m.group.position, A_ = C.A(); let best = { x: A_.x, z: A_.z, ship: 1 }, bd = Math.hypot(A_.x - p.x, A_.z - p.z) * 1.15; // 稍微偏好打建築
+    const p = m.group.position, A_ = C.A(); let best = B.peace ? null : { x: A_.x, z: A_.z, ship: 1 }, bd = B.peace ? Infinity : Math.hypot(A_.x - p.x, A_.z - p.z) * 1.15; // 和平漫遊時海盜不把本船列為目標
     for (const tg of targets()) { const d = Math.hypot(tg.x - p.x, tg.z - p.z) * (tg.lab ? .8 : 1); if (d < bd) { bd = d; best = tg; } }
     m.baseTg = best; return best;
   }
-  function hurtThing(o, v) {
+  function hurtThing(o, v, attacker) {
     if (!o || o.hp <= 0 || !battle) return;
-    const real = v * 2 * (1 - defOf()); o.hp = Math.max(0, o.hp - real); // 海盜專門攻城：對建築傷害 ×2；建築沒有閃避
+    if (o.invulnT > 0) return;
+    if (o.kind === 'fleet' && attacker) { o.recentRaiders ||= new Map(); o.recentRaiders.set(attacker, battle.t + 3); }
+    const whaleW2 = o.kind === 'fleet' ? (C.skillMax?.('w2', 'a') || 0) / 100 : 0;
+    const whaleW6 = o.kind === 'fleet' ? Math.min(C.skillMax?.('w6', 'm') || 0, (o.recentRaiders?.size || 0) * (C.skillMax?.('w6', 'd') || 0)) / 100 : 0;
+    const real = v * 2 * (1 - Math.min(.85, defOf() + whaleW2 + whaleW6)); o.hp = Math.max(0, o.hp - real); // 海盜專門攻城：對建築傷害 ×2；量產機套用鯨魚堡壘防禦被動
+    if (o.kind === 'fleet' && o.hp > 0 && (o.repairT || 0) <= 0) { o.hp = Math.min(o.max, o.hp + o.max * .05); o.repairT = C.skillMax?.('w3', 'cd') || 6; }
     const pos = o.g ? o.g.position : o.mesh ? o.mesh.position : new T.Vector3();
     C.floatDamage(real, pos.clone().add(new T.Vector3(0, 6, 0)), true);
-    if (o.hp <= 0) down(o);
+    if (o.hp <= 0 && o.kind === 'fleet' && (o.reviveCd || 0) <= 0) { o.hp = o.max * .5; o.reviveCd = C.skillMax?.('w9', 'cd') || 25; o.invulnT = C.skillMax?.('w9', 't') || 2; C.missileFx.boom(o.mesh.position.clone(), 2.4); }
+    else if (o.hp <= 0) down(o);
   }
   function target(m) {
     const tg = m && m.baseTg; if (!battle || !tg || tg.ship) return null;
     const o = tg.o, p = o === lab ? new T.Vector3(0, 6, 0) : o.g ? o.g.position.clone().add(new T.Vector3(0, 2, 0)) : o.mesh.position.clone().add(new T.Vector3(0, 1.5, 0));
-    return { pos: () => (o.hp > 0 ? p.clone() : null), hurt: v => hurtThing(o, v) };
+    return { pos: () => (o.hp > 0 ? p.clone() : null), hurt: (v, attacker) => hurtThing(o, v, attacker) };
   }
   function down(o) {
     C.missileFx.boom((o.g || o.mesh).position.clone().add(new T.Vector3(0, 3, 0)), o === lab ? 4 : 2);
@@ -561,7 +568,7 @@ export function createBase(C) {
       <p class="dim small">${tool === 'remove' ? t('點島上的建築把它拆掉（還沒驗收的全額退錢，已驗收的退一半）。') : t('「{n}」：{d}。點島上的格子蓋下去。', { n: t(TYPES[place.type].n), d: t(TYPES[place.type].desc) })}</p>
       <div class="ab-trrow"><button class="btn sm ${tool === 'remove' ? 'gold' : ''}" data-bs="tool">🔨 ${tool === 'remove' ? t('拆除中') : t('拆除')}</button>
         ${pend || B.status !== 'open' ? `<button class="btn sm gold" data-bs="done">✅ ${t('完成')}</button>` : `<button class="btn sm" data-bs="taunt">😤 ${t('挑釁')}</button>`}</div>
-      <div class="ab-trrow"><label class="tree-switch"><button class="quest-switch ${B.protect ? 'on' : ''}" data-bs="protect" role="switch" aria-checked="${B.protect}"><i></i></button> 💸 ${t('繳保護費')}（💰${fmt(fee(B.wave))}）</label></div>
+      <div class="ab-trrow"><label class="tree-switch"><button type="button" class="quest-switch" data-bs="protect" role="switch" aria-checked="${B.protect}" aria-label="${t('繳保護費')}" title="${t(B.protect ? '保護費已開啟' : '保護費已關閉')}"><span aria-hidden="true"></span></button> 💸 ${t('繳保護費')}（💰${fmt(fee(B.wave))}）</label></div>
       ${pend ? `<p class="dim small">⚠ ${t('還沒驗收的建築花了 💰{g}：按「完成」後海盜會來攻擊，守住才算數。', { g: fmt(B.spent) })}</p>` : ''}
       ${gasFields(B) ? `<p class="dim small">⛽ ${t('天然氣開採場 ×{n}：每小時 🥫{r}（最多存 {h} 小時）', { n: gasFields(B), r: gasFields(B) * GAS_RATE, h: GAS_MAX_H })}</p>` : ''}
       </div>`;
@@ -580,6 +587,17 @@ export function createBase(C) {
 
   // ── 每一幀 ───────────────────────────────────────────────────────
   function bar(o) { const f = Math.max(0, o.hp / o.max); o.bar.back.visible = o.bar.fill.visible = !!battle && o.hp > 0 && f < 1; o.bar.fill.scale.x = Math.max(.001, f); o.bar.fill.position.x = -2 * (1 - f); o.bar.fill.material.color.setHSL(f * .33, .9, .5); }
+  function nearestFriendly() {
+    const player = C.A(), candidates = allies.filter(x => x.hp > 0).map(unit => ({ unit, hp: unit.hp, max: unit.max }));
+    if (player?.hp > 0) candidates.push({ player: true, hp: player.hp, max: C.playerMaxHp?.() || player.hp });
+    return candidates.sort((a, b) => a.hp / a.max - b.hp / b.max)[0] || null;
+  }
+  function healUnit(target) {
+    if (target.player) { const A_ = C.A(), max = C.playerMaxHp?.() || A_.hp; A_.hp = Math.min(max, A_.hp + max * .12); }
+    else target.unit.hp = Math.min(target.unit.max, target.unit.hp + target.unit.max * .12);
+    const mesh = target.player ? C.playerShip?.() : target.unit.mesh;
+    if (mesh) C.floatDamage?.(0, mesh.position.clone().add(new T.Vector3(0, 3, 0)), false, '🩹 +12%', 'heal');
+  }
   const nearRaider = (p, r) => { let best = null, bd = r; for (const m of C.monsters) { if (m.hp <= 0 || !m.raid) continue; const d = Math.hypot(m.group.position.x - p.x, m.group.position.z - p.z); if (d < bd) { bd = d; best = m; } } return best; };
   const hitRaw = (m, d) => C.damage(m, d * (1 - (m.def || 0) * .5));
   function fireAt(from, m, dmg, kind) {
@@ -613,17 +631,21 @@ export function createBase(C) {
     }
     // 友軍：繞著島巡邏、打最近的海盜
     for (const a of allies.slice()) {
+      if (a.kind === 'fleet') { a.reviveCd = Math.max(0, (a.reviveCd || 0) - dt); a.repairT = Math.max(0, (a.repairT || 0) - dt); a.invulnT = Math.max(0, (a.invulnT || 0) - dt); a.hp = Math.min(a.max, a.hp + (C.skillMax?.('w3', 'r') || 0) * dt); if (a.hp <= 0 && a.reviveCd <= 0) { a.hp = a.max * .5; a.reviveCd = C.skillMax?.('w9', 'cd') || 25; a.invulnT = C.skillMax?.('w9', 't') || 2; scene.add(a.mesh); C.missileFx.boom(a.mesh.position.clone(), 2.4); } }
       if (a.hp <= 0) { scene.remove(a.mesh); allies.splice(allies.indexOf(a), 1); continue; }
+      if (a.kind === 'fleet') { a.recentRaiders ||= new Map(); for (const [enemy, until] of a.recentRaiders) if (until <= battle.t || enemy.hp <= 0) a.recentRaiders.delete(enemy); }
+      if (a.kind === 'drone') { a.healCd = (a.healCd ?? 5) - dt; if (a.healCd <= 0) { a.healCd += 5; const unit = nearestFriendly(a); if (unit) healUnit(unit); } }
       a.ang += dt * (a.kind === 'robot' ? .12 : a.kind === 'fleet' ? .1 : .25);
       const m = nearRaider(a.mesh.position, a.rng + 15);
       let gx = Math.cos(a.ang) * a.r, gz = Math.sin(a.ang) * a.r;
       if (m && a.kind !== 'robot') { const mp = m.group.position, d = Math.hypot(mp.x - a.mesh.position.x, mp.z - a.mesh.position.z); if (d > a.rng * .7) { gx = mp.x; gz = mp.z; } else { gx = a.mesh.position.x; gz = a.mesh.position.z; } }
       if (Math.hypot(gx, gz) < ISLE_R + 4 && a.kind !== 'robot') { const k = (ISLE_R + 4) / (Math.hypot(gx, gz) || 1); gx *= k; gz *= k; }
-      const p = a.mesh.position, dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz), sp = (a.kind === 'robot' ? 4 : a.kind === 'fleet' ? 8 : 11) * dt;
+      const p = a.mesh.position, dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz), sp = (a.kind === 'robot' ? 4 : a.kind === 'fleet' ? (C.shipSpeed?.() || 8) : 11) * dt;
       if (d > .3) { p.x += dx / d * Math.min(sp, d); p.z += dz / d * Math.min(sp, d); if (a.kind !== 'merc') a.mesh.rotation.y = Math.atan2(-dx, -dz); }
       p.y = a.h + (a.kind === 'robot' ? Math.abs(Math.sin(elapsed * 4)) * .25 : Math.sin(elapsed * 2 + a.ang) * .3);
       a.cd -= dt;
-      if (m && a.cd <= 0 && m.group.position.distanceTo(p) <= a.rng) { a.cd = a.cd0; const from = p.clone().add(new T.Vector3(0, a.kind === 'robot' ? 8.2 : 2, 0)); fireAt(from, m, a.dmg, a.kind); if (a.kind === 'robot') setTimeout(() => m.hp > 0 && on && fireAt(from, m, a.dmg, 'robot'), 160); }
+      if (a.kind === 'fleet') { C.fireFleet?.(a, m, dt); if (m) { for (const id of Object.keys(a.skillCd)) a.skillCd[id] -= dt; if (a.skillCd.m10 <= 0) { a.skillCd.m10 = 18; C.fleetSkill?.(a, 'm10', m); } if (a.skillCd.c10 <= 0) { a.skillCd.c10 = 20; a.skillTimers.c10 = 7; } if (a.skillCd.g10 <= 0) { a.skillCd.g10 = 20; C.fleetSkill?.(a, 'g10', m); } } for (const id of Object.keys(a.skillTimers)) { a.skillTimers[id] -= dt; if (a.skillTimers[id] <= 0) delete a.skillTimers[id]; } }
+      else if (m && a.cd <= 0 && m.group.position.distanceTo(p) <= a.rng) { a.cd = a.cd0; const from = p.clone().add(new T.Vector3(0, a.kind === 'robot' ? 8.2 : 2, 0)); fireAt(from, m, a.dmg, a.kind); if (a.kind === 'robot') setTimeout(() => m.hp > 0 && on && fireAt(from, m, a.dmg, 'robot'), 160); }
     }
     // 水雷：海盜靠近就爆
     for (const mn of mines.slice()) {

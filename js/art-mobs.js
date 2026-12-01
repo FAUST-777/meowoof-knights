@@ -247,7 +247,7 @@ function bossAttackFrame(id, f, poseTime) {
 // Regional art adds fallback drawings. Approved boss sprites always take priority.
 A.registerMobArt = drawings => Object.assign(MOB, drawings);
 A.mob = (id, f = 0, pose = 'idle', poseTime) =>
-  (pose === 'attack' && bossAttackFrame(id, f, poseTime)) || animatedBoss(id, f, pose, poseTime) || paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2);
+  (pose === 'attack' && bossAttackFrame(id, f, poseTime)) || animatedBoss(id, f, pose, poseTime) || paintedMob(id, f % 2) || (MOB[id] || MOB.slime)(f % 2, pose, poseTime);
 
 // 遠程子彈
 A.orb = col => mk('orb' + col, 8, 8, g => { blob(g, 4, 4, 3, 3, col); px(g, 3, 3, 2, 2, '#fff'); }, null);

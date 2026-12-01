@@ -23,6 +23,19 @@ Object.assign(D.MOBS, {
 });
 const MOBS = ['kcBanshee', 'kcGhoul', 'kcZombie', 'kcSuccubus', 'kcWarlock', 'kcDrowner', 'kcWolf'];
 D.FOREST.zones.push({ n: '凱莫堡城堡內部', icon: '🏰', ...hall, zRev: true, noMap: true, lv: [96, 106], mobs: [...MOBS, 'kcGhoul', 'kcZombie', 'kcWolf'] });
+// 第 127 輪：城堡後側與右側五間王座房，各自近距離觸發，避免穿門時一次引出多王。
+Object.assign(D.MOBS, {
+  kcSuccubusQueen: { n: '魅魔皇后', hp: 9200, atk: 188, def: 66, spd: 4.8, range: 8, gap: 1.15, h: 3.8, boss: true, ranged: '#ff4fa1', blindHit: 34, dodge: 18 },
+  kcGhoulKing: { n: '食屍鬼王', hp: 10800, atk: 218, def: 76, spd: 5.6, range: 2, gap: 1.0, h: 3.5, boss: true, poison: .34, thorns: 28 },
+  kcMountedDarkMage: { n: '暗黑法師（騎馬）', hp: 9600, atk: 205, def: 62, spd: 5.2, range: 10, gap: 1.1, h: 4.1, boss: true, ranged: '#a54bff', chill: .36 },
+  kcBullBoneWolf: { n: '大型牛骨頭狼人', hp: 12500, atk: 246, def: 82, spd: 5.8, range: 2.4, gap: .95, h: 4.2, boss: true, dodge: 14, thorns: 36 },
+  kcCthulhuOctopus: { n: '克蘇魯章魚怪', hp: 14000, atk: 232, def: 90, spd: 3.4, range: 9, gap: 1.25, h: 4.6, boss: true, ranged: '#48c9c2', poison: .28, chill: .22 },
+});
+const bossRooms = [
+  ['kcSuccubusQueen', 3, 0, 116], ['kcGhoulKing', 2, 0, 117],
+  ['kcMountedDarkMage', 3, 1, 118], ['kcBullBoneWolf', 2, 1, 119], ['kcCthulhuOctopus', 3, 2, 120],
+];
+D.QUEST_BOSSES.push(...bossRooms.map(([id, c, r, lv]) => ({ id, room: 'kaerCastle', spawn: [hall.x0 + 24 * c + 12, hall.z0 + 20 * r + 10], trigger: 8, lv, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 })));
 
 // ── 小怪的像素圖（朝右）──────────────────────────────────────────
 const cache = {};
@@ -99,6 +112,50 @@ A.registerMobArt({
     p(11, 1, 9, 9, '#6c727a'); p(18, 5, 6, 4, '#7d848c'); p(23, 5, 1, 1, '#1b1b1b'); p(19, 8, 5, 1, '#2b1f1f'); p(20, 8, 1, 2, '#f5f5dc'); p(22, 8, 1, 2, '#f5f5dc');
     p(16, 3, 2, 2, '#ffd23f'); p(17, 3, 1, 1, '#b71c1c'); p(11, 0, 2, 3, '#5a5f66'); p(14, 0, 2, 2, '#5a5f66');                      // 黃眼睛、耳朵
   }),
+});
+
+// 第 127 輪：五位新王共用城堡既有粗像素輪廓，並依站立／步行／攻擊姿勢切換像素剪影。
+const bossSprite = (id, poseName, f, pose, palette) => mk(`${id}-${poseName}-${f}-${pose}`, 64, 64, p => {
+  const step = pose === 'walk' ? (f ? 2 : -2) : 0, atk = pose === 'attack' ? 1 : 0, [dark, mid, light, glow] = palette;
+  const pixels = (x, y, w, h, color) => p(x, y, w, h, color);
+  if (id === 'kcSuccubusQueen') {
+    pixels(4, 21, 18, 17, dark); pixels(5, 23, 15, 11, mid); pixels(9, 33, 5, 18, dark); pixels(19, 34, 5, 17, dark);
+    pixels(26 + atk * 3, 22, 21, 7, dark); pixels(30 + atk * 3, 19, 15, 7, glow); pixels(31, 24, 13, 3, light);
+    pixels(18, 12, 24, 19, mid); pixels(22, 15, 16, 11, '#f0c1cc'); pixels(21, 21, 18, 4, '#ad315e');
+    pixels(20, 8, 21, 4, dark); pixels(23, 4, 3, 6, light); pixels(29, 1, 3, 9, '#ffd56d'); pixels(36, 4, 3, 6, light); pixels(41, 8, 3, 4, dark);
+    pixels(25, 18, 3, 3, glow); pixels(34, 18, 3, 3, glow); pixels(46, 24, 4, 3, '#f7b6cf');
+  } else if (id === 'kcGhoulKing') {
+    pixels(12, 25 + step, 40, 25, dark); pixels(16, 28 + step, 32, 18, mid); pixels(18, 33, 28, 4, light);
+    for (let x = 19; x < 45; x += 6) pixels(x, 33, 2, 12, '#ede1b9');
+    pixels(18, 14, 29, 17, dark); pixels(21, 16, 23, 13, '#93a37b'); pixels(26, 19, 4, 4, glow); pixels(38, 19, 4, 4, glow);
+    pixels(24, 11, 19, 5, '#8b7438'); pixels(25, 5, 3, 9, '#e3c45f'); pixels(32, 2, 4, 12, '#ffdf72'); pixels(40, 5, 3, 9, '#e3c45f');
+    pixels(7 - atk * 2, 35, 10, 4, '#a7b790'); pixels(48 + atk * 2, 35, 10, 4, '#a7b790'); pixels(4 - atk * 2, 38, 4, 8, light); pixels(57 + atk * 2, 38, 4, 8, light);
+  } else if (id === 'kcMountedDarkMage') {
+    pixels(9, 38 + step, 42, 12, dark); pixels(14, 40 + step, 31, 7, '#594650'); pixels(13, 48 + step, 5, 9, dark); pixels(37, 48 - step, 5, 9, dark);
+    pixels(7, 34, 11, 9, '#352832'); pixels(42, 34, 11, 9, '#352832'); pixels(8, 29, 12, 7, '#69515a'); pixels(43, 29, 12, 7, '#69515a');
+    pixels(21, 20, 23, 21, '#251d32'); pixels(24, 22, 16, 15, mid); pixels(26, 11, 18, 15, dark); pixels(29, 13, 12, 9, '#0c0a13'); pixels(31, 16, 3, 3, glow); pixels(38, 16, 3, 3, glow);
+    pixels(26, 8, 14, 4, '#4b3868'); pixels(47 + atk * 3, 21, 5, 20, '#593c65'); pixels(45 + atk * 3, 16, 9, 7, glow); pixels(48 + atk * 3, 13, 3, 3, light);
+  } else if (id === 'kcBullBoneWolf') {
+    pixels(13, 28 + step, 37, 20, dark); pixels(17, 30 + step, 29, 14, mid); pixels(19, 34, 25, 4, light);
+    for (let x = 21; x < 44; x += 5) pixels(x, 34, 2, 10, '#eee0bd');
+    pixels(40, 18, 16, 16, dark); pixels(45, 21, 13, 10, '#cbbf9c'); pixels(53, 25, 10, 6, light); pixels(54, 27, 3, 2, glow);
+    pixels(42, 16, 5, 7, '#e9dfc4'); pixels(54, 14, 5, 10, '#e9dfc4'); pixels(40, 15, 4, 3, '#e9dfc4'); pixels(56, 13, 4, 3, '#e9dfc4');
+    pixels(18, 43 + step, 6, 15, dark); pixels(39, 43 - step, 6, 15, dark); pixels(14, 55, 13, 4, light); pixels(35, 55, 13, 4, light);
+    pixels(7 - atk * 3, 34, 9, 5, '#a5ad9c'); pixels(1 - atk * 3, 36, 5, 7, light); pixels(45 + atk * 3, 32, 7, 5, '#a5ad9c');
+  } else {
+    pixels(10, 38, 43, 11, dark); pixels(15, 40, 34, 6, mid); pixels(13, 47 + step, 5, 14, dark); pixels(22, 46 - step, 5, 15, dark); pixels(38, 46 + step, 5, 15, dark); pixels(47, 44 - step, 5, 15, dark);
+    pixels(21, 18, 24, 25, mid); pixels(25, 22, 16, 16, '#589398'); pixels(27, 27, 12, 9, dark); pixels(30, 29, 7, 5, glow);
+    pixels(23, 14, 20, 5, dark); pixels(26, 10, 14, 7, light); pixels(30, 12, 8, 4, '#e7f6df');
+    for (let i = 0; i < 5; i++) { const swing = atk ? (i % 2 ? 7 : -6) : step; pixels(4 + i * 11, 31 + (i % 2) * 5 + swing, 5, 20 - (i % 3) * 3, i % 2 ? '#4a888e' : '#58a4a0'); pixels(3 + i * 11, 48 + swing, 7, 5, '#b0d5c6'); }
+    pixels(27, 7, 4, 4, glow); pixels(39, 7, 4, 4, glow);
+  }
+});
+A.registerMobArt({
+  kcSuccubusQueen: (f, pose) => bossSprite('kcSuccubusQueen', 'queen', f, pose, ['#392036', '#a53268', '#f6d0ca', '#ff589e']),
+  kcGhoulKing: (f, pose) => bossSprite('kcGhoulKing', 'king', f, pose, ['#384133', '#879a72', '#ded8be', '#ffdc53']),
+  kcMountedDarkMage: (f, pose) => bossSprite('kcMountedDarkMage', 'mage', f, pose, ['#21192e', '#72568b', '#c8b4dc', '#cf74ff']),
+  kcBullBoneWolf: (f, pose) => bossSprite('kcBullBoneWolf', 'wolf', f, pose, ['#33343a', '#747982', '#eee5cd', '#ff473f']),
+  kcCthulhuOctopus: (f, pose) => bossSprite('kcCthulhuOctopus', 'cthulhu', f, pose, ['#193c45', '#4a888e', '#b0d5c6', '#8effef']),
 });
 
 // ── 迷宮：哪些牆有門洞 ──────────────────────────────────────────────
