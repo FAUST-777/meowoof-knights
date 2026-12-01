@@ -60,6 +60,7 @@ export function state(){
 // ── 船的能力：零件（星際快遞數值）＋機殼99課優化＋鸚鵡螺技能（被動、增益）──────────────
 const L=id=>A?SD.eff(A,id):0, V=(id,k)=>SD.val(id,k,L(id)), U=k=>A?SD.upg(A,k):0;
 const PRESET_MAX=8;
+const tea=()=>!!(G.FQ&&G.FQ.on('leviTea')), TEA=()=>D.BOBA.tea; // 第 138 輪：利維坦珍珠奶茶（完結道具，凱莫堡珍奶店）
 const B={}; // 增益剩餘秒數：fort 堡壘、whale 鯨魚、escape 逃逸、flare 照明、wall 盾牆、overheat 過熱、gpu 超載、dash 衝刺、inv 無敵
 let drones=[],sailT=0; // sailT：最近有在移動（第 119 輪：衛星鎖定、渦輪艇「移動的時候」）
 const sailing=()=>sailT>0;
@@ -70,13 +71,13 @@ export function stats(eq=A.equipment){
   const nMain=count(eq,'main'), nGun=count(eq,'gun');
   const armor=(h.armor||0)+(b.armor||0)+(br.armor||0)+(e.armor||0)+(c.armor||0)+(w.armor||0)+(b.rock||0)/10+U('armor');
   const still=!sailing(); // 第 120 輪：海綿與海星 很多效果分「移動／不移動」
-  const defP=V('w2','a')/100+V('c8','a')/100*nMain+(alive('def')?V('d2','a')/100:0)+(B.fort?V('w1','a')/100:0)+(B.know?V('s2','a')/100:0)+(still?V('s5','a')/100:0);
+  const defP=V('w2','a')/100+V('c8','a')/100*nMain+(alive('def')?V('d2','a')/100:0)+(B.fort?V('w1','a')/100:0)+(B.know?V('s2','a')/100:0)+(still?V('s5','a')/100:0)+(tea()&&still?TEA().stillDef/100:0);
   const armorEff=armor*(1+defP);
   const hpP=U('hp')+V('g3','hp')/100+V('g5','hp')/100*nGun+V('w2','hp')/100;
   const eva=(h.eva||0)+(b.eva||0)+(br.eva||0)+(w.eva||0);
   const spdK=(b.spdK||0)+(w.spdK||0)+U('spd')+(alive('turbo')?V('d5','s')/100:0)+(B.escape?V('w5','s')/100:0)+(B.fort?V('w1','s')/100:0)+(still?0:V('s5','sp')/100);
   return {
-    hp:Math.round((h.hp||150)*(1+(b.hpF||0)/100)*(1+hpP)),
+    hp:Math.round((h.hp||150)*(1+(b.hpF||0)/100)*(1+hpP)*(tea()?TEA().hp:1)),
     armor:armorEff, guard:Math.min(.85,armorEff/(armorEff+22)),
     dodge:Math.min(.75,eva*.04+U('dodge')+V('g5','e')/100*nGun+(B.escape?V('w5','e')/100:0)+(sailing()?V('m4','e')/100:0)+(still?V('s5','e')/100:0)+(B.become&&!still?V('s3','e')/100:0)),
     acc:(br.acc||0)+U('acc'),
@@ -855,6 +856,7 @@ const nearEnemies=(p,r,except)=>monsters.filter(m=>m.hp>0&&m!==except&&dxz(m.gro
 const DEPTH_GAIN={small:4,medium:10,turret:12,pirate:20,ghost:45,boss:60};
 const depthGain=m=>DEPTH_GAIN[m.boss?'boss':m.pirate==='ghost'?'ghost':m.pirate?'pirate':m.turret?'turret':m.small?'small':'medium'];
 function damageEnemy(m,damage,crit,cls,tag){
+  if(tea()&&damage>0)damage*=TEA().dmg*(sailing()?1+TEA().moveDmg/100:1); // 第 138 輪：珍奶傷害 ×1.7、移動再 +25%
   if(m.dummy){ // 第 116 輪：木頭訓練場的木頭人：不會死、只記傷害
     m.trainSum=(m.trainSum||0)+damage;if(train&&train.run&&damage>0){train.total+=damage;const k=tag||'other',r=train.br[k]||(train.br[k]={sum:0,max:0,n:0});r.sum+=damage;if(!/^dot:/.test(k)){r.max=Math.max(r.max,damage);r.n++;}}
     floatDamage(damage,m.group.position.clone().add(new T.Vector3(0,5.4,0)),false,crit?'💥'+fmt(damage):null,crit?'crit':cls||'');return;
@@ -894,6 +896,7 @@ function hurtShip(dmg,st,from,ranged){
   if(Math.random()<st.dodge){floatDamage(0,ship.model.position.clone().add(new T.Vector3(0,4.3,0)),true,t('閃避'));return;}
   if(from)attackers.set(from,elapsed);
   let dr=1;
+  if(tea())dr*=1-TEA().dr/100; // 第 138 輪：珍奶額外減傷
   if(B.dash)dr*=1-V('g2','dr')/100;
   if(B.whale)dr*=1-V('w4','dr')/100;
   if(B.wall)dr*=1-V('w10','dr')/100;
@@ -1267,7 +1270,7 @@ export function tick(){
     const moving=move(dt,st);sailT=moving?.4:Math.max(0,sailT-dt);combat(dt,st);if(!on)return;
     droneTick(dt,st);
     if(A.depth>A.best)A.best=Math.floor(A.depth);
-    A.hp=Math.min(st.hp,A.hp+(st.hp*.01*st.repr+st.regen+(B.whale?st.hp*V('w4','h')/100:0)+(B.wall?st.hp*V('w10','h')/100:0)
+    A.hp=Math.min(st.hp,A.hp+(st.hp*.01*st.repr+st.regen+(tea()?st.hp*(TEA().regen+(sailing()?0:TEA().stillRegen))/100:0)+(B.whale?st.hp*V('w4','h')/100:0)+(B.wall?st.hp*V('w10','h')/100:0)
       +(B.know&&!sailing()?st.hp*V('s2','h')/100:0)+(B.become&&sailing()?st.hp*V('s3','h')/100:0)+(sailing()?drones.filter(d=>d.kind==='jelly'&&d.hp>0).length*V('s7','h'):0))*dt); // 第 120 輪：理解／成為章魚、水母
     dockCd-=dt;boatCd-=dt;for(const k of Object.keys(skillCd))skillCd[k]-=dt;
     if(train&&train.run)train.time+=dt;

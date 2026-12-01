@@ -3048,5 +3048,21 @@ Object.assign(G.I18N["en"], {
   "隱藏通道": "Hidden Passage",
   "需要什麼就說吧。": "Tell me if you need anything.",
   "（卡蒂雅愣了一下，把胸前的藍色墜子拿出來，跟寶石放在一起。兩顆寶石同時微微亮了起來。）": "(Katya freezes, then takes out the blue pendant on her chest and holds it beside the gem. Both gems begin to glow faintly.)",
-  "（湖中女神捧起寶石，湖水般的光在她手心流動。）": "(The Lady of the Lake cradles the gem; light like lake water flows in her palms.)"
+  "（湖中女神捧起寶石，湖水般的光在她手心流動。）": "(The Lady of the Lake cradles the gem; light like lake water flows in her palms.)",
+  "一顆湖水藍綠色的高精度科技寶石，是湖中女神用亞特蘭提斯寶石加工而成的。在守女神的戰役中可以吸取所有力量增強自己的實力。": "A lake-teal, high-precision tech gem the Lady of the Lake crafted from an Atlantean gem. In the Goddess Defense it absorbs all power to strengthen you.",
+  "亞特蘭提斯之淚：砲台和傭兵的力量都吸進了寶石！主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}、女神 HP +{h}%": "Tear of Atlantis: the turrets' and mercenaries' power was drawn into the gem! Hero damage ×{a}, companions ×{b}, summons ×{c}, Goddess HP +{h}%",
+  "利維坦珍珠奶茶": "Leviathan Bubble Tea",
+  "利維坦珍珠奶茶還好喝嗎？開船的時候記得喝喔！": "How's the Leviathan Bubble Tea? Remember to drink it while sailing!",
+  "啊……金幣好像不太夠耶。下次再來喔！": "Ah... looks like you're short on gold. Come again next time!",
+  "守女神模式專用（效果開啟時，一進防衛戰就生效）：全部砲台＋傭兵（機殼99課）被吸進寶石成為力量，這次防衛戰不再出現；主角任何傷害 ×7、夥伴傷害 ×17、召喚物傷害 ×17、湖中女神最大 HP +70%。": "Goddess Defense only (when the effect is on, it activates as soon as you enter): every turret and mercenary (Section 99) is drawn into the gem and won't appear this run; all hero damage ×7, companion damage ×17, summon damage ×17, Lady of the Lake max HP +70%.",
+  "店員熟練地搖了搖杯子，插上一根粗吸管遞給你：「一杯利維坦珍珠奶茶！開船的時候喝，保證精神百倍～」": "The clerk shakes the cup like a pro, pokes in a fat straw and hands it over: \"One Leviathan Bubble Tea! Drink it while sailing and you'll be wide awake~\"",
+  "手搖飲店員": "Tea Shop Clerk",
+  "本店招牌是「利維坦珍珠奶茶」，珍珠是從很深很深的海底撈上來的喔。": "Our signature is the 'Leviathan Bubble Tea' — the pearls are scooped up from the very, very deep sea.",
+  "歡迎光臨～今天也是全糖去冰嗎？": "Welcome~ Full sugar, no ice again today?",
+  "歡迎光臨～冰天雪地也要喝珍奶！": "Welcome~ Bubble tea even in the snow!",
+  "珍珠奶茶飲料店": "Bubble Tea Shop",
+  "神秘的飲料，據說開船的時候喝了可以提神。杯底的珍珠黑得發亮，吸管一插下去，好像聽到深海傳來低沉的吼聲。": "A mysterious drink said to keep you alert while sailing. The pearls at the bottom gleam jet-black; when you stab the straw in, you seem to hear a low roar from the deep sea.",
+  "聽說開船的時候喝一杯，整個人都醒了！要來一杯嗎？": "They say one cup while sailing wakes you right up! Want one?",
+  "購買 利維坦珍珠奶茶": "Buy Leviathan Bubble Tea",
+  "鸚鵡螺號潛航（深淵下潛、木頭訓練場）時：潛艇 HP ×2、每秒恢復 HP 5%、傷害 ×1.7、額外減傷 20%；移動時傷害再 +25%；靜止不動時防禦再 +77%、每秒恢復 HP 再 +7%。": "While diving in the Nautilus (abyss dive and wooden training ground): sub HP ×2, regen 5% HP/s, damage ×1.7, extra 20% damage reduction; +25% more damage while moving; while standing still, +77% defense and +7% HP/s regen."
 });

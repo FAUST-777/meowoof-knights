@@ -510,7 +510,8 @@ function damage(u, dmg, src, info = {}) {
       for (const ally of team) damage(ally, cut / team.length, src, { small: true, share: true });
     }
   } // 第 48 輪：推託甩鍋
-  if (u.kind === 'summon' && src && src.team !== u.team && src.alive) { u.revenge = src; u.revT = 6; } // 第 38 輪：召喚物被打（就算是遠程）會跑過去反擊
+  if (u.kind === 'summon' && src && src.team !== u.team && src.alive) { u.revenge = src; u.revT = 6; }
+  if (u.kind === 'mob' && dmg > 0 && src && src.team !== u.team && src.alive && !src.fixed && u.spd > 0 && !u.dummy) { const reach = (u.range || 1.5) + 1; if (dist(u, src) > reach && (!u.tg || !u.tg.alive || dist(u, u.tg) > reach)) { u.atkBy = src; u.atkT = 6; } } // 第 138 輪：被遠程打到 → 6 秒內往攻擊者衝過去（不會站著被打）；防禦塔（fixed）除外 // 第 38 輪：召喚物被打（就算是遠程）會跑過去反擊
   if (u.ps && dmg > 0 && src && src.team !== u.team && !info.thorn) {
     if (u.ps.firewall) { // 第 38 輪：防火牆協議：扣掉的傷害平均分給召喚物
       const sm = units.filter(x => x.owner === u && x.alive);
@@ -611,7 +612,7 @@ function reward(u) {
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
   if (m.boss && !u.dg) {
     const B = D.FOREST.bosses.find(b => b.id === u.mob) || D.QUEST_BOSSES.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180;
-    if (B && !u.td && u.hitT0 && performance.now() - u.hitT0 <= D.BOSS_UP.secs * 1000) { const BU = (S.bossUp ||= {}); BU[u.mob] = (BU[u.mob] || 0) + 1; G.UI.toast('⚡ ' + t('{s} 秒內秒殺「{n}」！牠下次復活會更強（第 {k} 階）', { s: D.BOSS_UP.secs, n: t(m.n), k: BU[u.mob] })); } // 第 129 輪
+    if (B && !u.td && u.hitT0 && performance.now() - u.hitT0 <= D.BOSS_UP.secs * 1000) { const BU = (S.bossUp ||= {}); BU[u.mob] = (BU[u.mob] || 0) + (D.BOSS_UP.step || 1); /* 第 138 輪：一次 +10 階 */ G.UI.toast('⚡ ' + t('{s} 秒內秒殺「{n}」！牠下次復活會更強（第 {k} 階）', { s: D.BOSS_UP.secs, n: t(m.n), k: BU[u.mob] })); } // 第 129 輪
     if (!m.quest && B && B.room) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; } // 第 129 輪：凱莫堡五王也記打倒次數（救學生用）
     if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; if (G.FR) G.FR.questKill(u.mob); }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
@@ -1312,7 +1313,8 @@ function unitAI(u, dt) {
   u.t -= dt;
   let tg = null;
   if (u.kind === 'mob' || u.kind === 'duelist') {
-    if (u.kind === 'mob' && !u.td && dist(u, u.home) > 22) { u.tg = null; u.leash = true; }
+    if (u.atkT > 0) { u.atkT -= dt; if (!u.atkBy || !u.atkBy.alive) u.atkT = 0; }
+    if (u.kind === 'mob' && !u.td && dist(u, u.home) > (u.atkT > 0 ? 45 : 22)) { u.tg = null; u.leash = true; u.atkT = 0; }
     if (u.leash) { if (!stepTo(u, u.home.x, u.home.z, dt * 1.5, 0.5)) { u.leash = false; u.hp = u.max; } else return; }
     const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     const nearbyCompanion = () => companions().find(ally => dist(u, ally) < (u.aggro || 8) + 6);
@@ -1326,7 +1328,8 @@ function unitAI(u, dt) {
     else if (u.kind === 'mob' && sqLv('al_ult') && !units.some(x => x.alive && x.team === 0 && x.kind === 'summon') && (tg = nearbyCompanion())) { u.tg = tg; } // 第 40 輪：真理之門：只剩主角和夥伴，先打夥伴
     else if (u.kind === 'mob' && awayOn() && (tg = nearestSummon(u, (u.aggro || 8) + 4))) u.tg = tg; // 第 38 輪：我不在家：先打召喚物
     else {
-      if (u.tg && (!u.tg.alive || dist(u, u.tg) > 14)) u.tg = null;
+      if (u.atkT > 0 && u.atkBy && u.atkBy.alive) u.tg = u.atkBy; // 第 138 輪：被遠程打的怪追向攻擊者
+      if (u.tg && (!u.tg.alive || (dist(u, u.tg) > 14 && !(u.atkT > 0)))) u.tg = null;
       if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u, (u.aggro || 4.5) + 2); if (tw) u.tg = tw; } // 第 100 輪：經過的塔順手打
       if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;

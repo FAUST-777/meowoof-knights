@@ -3,7 +3,7 @@
 //   往上是 4 欄 × 3 排、跟城堡一樣格式的房間，只有一條路線：依序走過 12 間（門洞＋雕花紅框＋火把）
 //   怪物密度是一般地圖的 6 倍（D.KAER_DEEP.dens，combat.js forestTick 看 zone.dens）
 //   第 12 間：歐木的研究室（灰色長袍兜帽法師）→ 買「迷之湖水綠寶石」
-//   寶石劇情：鸚鵡螺號的卡蒂雅「藍綠寶石之謎？」→ 湖中女神加工成「亞特蘭提斯之淚」→ 守女神模式使用（tower-defense.js TD.tear）
+//   寶石劇情：鸚鵡螺號的卡蒂雅「藍綠寶石之謎？」→ 湖中女神加工成「亞特蘭提斯之淚」→ 完結道具（有開關），開著進守女神就直接生效（tower-defense.js run.tear／TD.tearMul）
 window.G = window.G || {};
 (function () {
 const { A, D, W, KC } = G, T = window.THREE, KD = G.KD = {}, t = (s, p) => G.t(s, p), px = A.px, R = (i, k) => A.hash(i, k, 137);
@@ -218,10 +218,10 @@ KD.godTalk = () => {
 };
 function forge() {
   const S = G.S, Q = (S.qitems ||= {}); if (!(Q.atlanGem > 0)) return;
-  delete Q.atlanGem; Q.atlanTear = 1;
+  delete Q.atlanGem; Q.atlanTear = 1; (S.finalEffects ||= {}).atlanTear = true;
   G.game.save(); G.UI.hud(); G.UI.render && G.UI.render(); G.UI.rewardToast('quest', 'atlanTear');
   G.UI.modal(`<h2>💧 ${t('亞特蘭提斯之淚')}</h2><div class="story talk">${G.UI.qicon('atlanTear', 72)}<p>${t(TK.godGive)}</p></div>
-    <p class="dim small">${t('守女神模式（整備或開打中）上方會出現「💧 亞特蘭提斯之淚」按鈕。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('謝謝女神！')}</button></div>`);
+    <p class="dim small">${t('效果已開啟，可到「騎士 → 任務道具」切換。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('謝謝女神！')}</button></div>`);
 }
 // 對話視窗打開之後，把按鈕加進去（卡蒂雅、三個地方的湖中女神）
 const addBtn = html => { if (!html) return; const box = document.querySelector('#modal .mbtns'); if (box && !document.getElementById('modal').hidden) box.insertAdjacentHTML('beforeend', html); };

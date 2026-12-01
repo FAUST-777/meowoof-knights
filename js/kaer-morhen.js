@@ -187,18 +187,19 @@ KM.build = () => {
     const m = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 5, 10), stoneMat(3, 5, 1)); m.rotation.set(0, a, Math.PI / 2); m.position.set(x, 0.5, z); W.scene.add(m);
     W.solid({ x0: x - 2.4, x1: x + 2.4, z0: z - 0.7, z1: z + 0.7 });
   }
+  if (KM.extra) KM.extra(); // 第 138 輪：珍珠奶茶飲料店（js/kaer-boba.js），要在種樹之前蓋好
   // 雪松、冰岩、結冰的小池塘
   W.patch(A.iceFloor(), 27, CZ + 6, 7, 5, [3, 2], 0.014);
   for (let i = 0, n = 0; i < 300 && n < 44; i++) {
     const x = room.x0 + 3 + R(i, 51) * (w - 6), z = room.z0 + 26 + R(i, 52) * (d - 34);
-    if (Math.abs(x) < 6 || nearGate(x, z) || Math.hypot(x / 1.25, z - CZ - 8) < 17 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 27) < 5 && Math.abs(z - CZ - 6) < 4)) continue;
+    if (Math.abs(x) < 6 || nearGate(x, z) || (KM.keepOut && KM.keepOut(x, z)) || Math.hypot(x / 1.25, z - CZ - 8) < 17 || (Math.abs(x + 7) < 6 && z > CZ + 34) || W.blocked(x, z) || (Math.abs(x - 27) < 5 && Math.abs(z - CZ - 6) < 4)) continue;
     n++;
     if (i % 3) { W.spr(A.snowPine(i % 2), 3.4 + R(i, 53) * 1.6, x, z); W.solid({ x0: x - 0.45, x1: x + 0.45, z0: z - 0.35, z1: z + 0.35 }); }
     else { W.spr(A.iceRock(i % 3), 1 + R(i, 54) * 0.8, x, z); W.solid({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.35, z1: z + 0.35 }); }
   }
   for (let i = 0; i < 18; i++) { const x = room.x0 + 4 + R(i, 55) * (w - 8), z = room.z0 + 4 + R(i, 56) * 18; if (Math.abs(x) > 30) W.spr(A.snowPine(i % 2), 4.5 + R(i, 57) * 2, x, z); }
   // 雪堆
-  for (let i = 0; i < 16; i++) { const x = room.x0 + 4 + R(i, 58) * (w - 8), z = CZ - 10 + R(i, 59) * 48; if (Math.abs(x) < 5 || Math.hypot(x / 1.25, z - CZ - 8) < 16) continue; const m = new T.Mesh(new T.SphereGeometry(1, 10, 6), new T.MeshLambertMaterial({ color: 0xf1f6fb })); m.scale.set(1.2 + R(i, 60) * 1.4, 0.35, 0.9 + R(i, 61)); m.position.set(x, 0, z); W.scene.add(m); }
+  for (let i = 0; i < 16; i++) { const x = room.x0 + 4 + R(i, 58) * (w - 8), z = CZ - 10 + R(i, 59) * 48; if (Math.abs(x) < 5 || Math.hypot(x / 1.25, z - CZ - 8) < 16 || (KM.keepOut && KM.keepOut(x, z))) continue; const m = new T.Mesh(new T.SphereGeometry(1, 10, 6), new T.MeshLambertMaterial({ color: 0xf1f6fb })); m.scale.set(1.2 + R(i, 60) * 1.4, 0.35, 0.9 + R(i, 61)); m.position.set(x, 0, z); W.scene.add(m); }
   plaza();
   // 碼頭：停著一台飛空艇
   W.box(-7, 0, CZ + 40, 8, 0.4, 4, 0x777b70); W.solid({ x0: -11, x1: -3, z0: CZ + 38, z1: CZ + 41.2 });

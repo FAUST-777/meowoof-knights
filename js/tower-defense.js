@@ -367,7 +367,7 @@ function squadSkill(u, tg) {
 function godState() { const tree = SV().tree, skills = {}; for (const [id, s] of Object.entries(D.SKILLS)) if (s.tree === tree) skills[id] = D.SKILL_MAX; return { skills, treesOn: [tree] }; }
 function godStats(w) {
   const pl = P(), M = godState(), ps = G.SK.passive(M);
-  return { M, ps, max: Math.round(Math.max(800, pl.max) * D.TD.godHp * (1 + (ps.hpP || 0) / 100) * (1 + 0.04 * (w - 1))), def: pl.def * 1.8 * (1 + (ps.defP || 0) / 100), atk: pl.atk * 0.6 };
+  return { M, ps, max: Math.round(Math.max(800, pl.max) * D.TD.godHp * (1 + (ps.hpP || 0) / 100) * (1 + 0.04 * (w - 1)) * (run && run.tear ? 1 + D.KAER_DEEP.tear.godHp / 100 : 1)), def: pl.def * 1.8 * (1 + (ps.defP || 0) / 100), atk: pl.atk * 0.6 };
 }
 function mkGoddess() {
   const st = godStats(startW), M = st.M;
@@ -433,8 +433,10 @@ TD.enter = function () {
   startW = S.max + 1; // 第 95 輪：預設從最高的一波開始
   G.W.teleport(0, CZ + 9);
   for (const u of G.CB.units) if (u.owner || u === G.CB.mate()) { u.x = (Math.random() - 0.5) * 3; u.z = CZ + 10; }
-  for (const o of S.towers) mkTower(o);
+  run.tear = !!(G.FQ && G.FQ.on('atlanTear')); // 第 138 輪：亞特蘭提斯之淚是完結道具，開著進來就直接生效（不蓋塔、不能雇隊員）
+  if (!run.tear) for (const o of S.towers) mkTower(o);
   mkGoddess(); applyCards();
+  if (run.tear) setTimeout(() => { const pl = P(); if (pl) api().float(pl, '💧 ' + t('亞特蘭提斯之淚！'), '#7ff0e2', true); G.UI.toast('💧 ' + t('亞特蘭提斯之淚：砲台和傭兵的力量都吸進了寶石！主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}、女神 HP +{h}%', { a: D.KAER_DEEP.tear.hero, b: D.KAER_DEEP.tear.mate, c: D.KAER_DEEP.tear.summon, h: D.KAER_DEEP.tear.godHp })); }, 400);
   prep();
   if (!S.met) { S.met = 1; G.game.save(); story(); }
 };
@@ -604,23 +606,13 @@ const sqDesc = id => { const s = D.TD_SQUAD[id]; return `${t(s.gun)}｜${t('射�
 
 // ── 介面 ───────────────────────────────────────────────────────────
 // 第 137 輪：亞特蘭提斯之淚——全部砲台＋機殼99課被吸進寶石（這次防衛戰不再出現），主角 ×5、夥伴 ×7、召喚物 ×17
-function tearBtn() {
+function tearBtn() { // 第 138 輪：改成完結道具開關，這裡只顯示狀態（還有交給女神加工的捷徑）
   if (!run) return '';
   const Q = G.S.qitems || {};
-  if (Q.atlanTear > 0) return run.tear ? `<span class="small" title="${t('亞特蘭提斯之淚')}">💧×${D.KAER_DEEP.tear.hero}</span>` : `<button class="btn sm gold" data-tdbar="tear">💧 ${t('亞特蘭提斯之淚')}</button>`;
+  if (run.tear) return `<span class="small" title="${t('亞特蘭提斯之淚')}">💧×${D.KAER_DEEP.tear.hero}</span>`;
   if (Q.atlanGem > 0 && (G.S.seen || {}).katyaGem) return `<button class="btn sm gold" data-tdbar="forge">💠 ${t('交給女神加工')}</button>`;
   return '';
 }
-TD.tear = () => {
-  if (!run || run.tear || !((G.S.qitems || {}).atlanTear > 0)) return;
-  run.tear = true; sel = null;
-  const pl = P();
-  for (const o of SV().towers) { if (o.u) api().float({ x: o.u.x, z: o.u.z, h: 1.8 }, '💧', '#7ff0e2', true); dropTower(o); }
-  for (const q of run.squad) { if (q.u) { api().float({ x: q.u.x, z: q.u.z, h: 1.8 }, '💧', '#7ff0e2', true); api().removeUnit(q.u); } q.u = null; q.dead = 0; }
-  if (pl) api().float(pl, '💧 ' + t('亞特蘭提斯之淚！'), '#7ff0e2', true);
-  G.UI.toast('💧 ' + t('砲台和傭兵的力量被吸進了寶石！主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}', { a: D.KAER_DEEP.tear.hero, b: D.KAER_DEEP.tear.mate, c: D.KAER_DEEP.tear.summon }));
-  showBar(); showPanel();
-};
 TD.tearMul = src => {
   if (!run || !run.tear) return 1;
   const M = D.KAER_DEEP.tear;
@@ -637,7 +629,7 @@ function stopAuto() { // 停止連戰：這一波打完會照常問要不要整�
 function showBar() {
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'tdbar'; document.getElementById('app').appendChild(bar);
-    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'tear') { if (G.UI.confirm(t('使用亞特蘭提斯之淚？全部砲台和機殼99課會被吸進寶石（這次防衛戰不再出現），主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}。', { a: D.KAER_DEEP.tear.hero, b: D.KAER_DEEP.tear.mate, c: D.KAER_DEEP.tear.summon }), b)) TD.tear(); return; } if (b.dataset.tdbar === 'forge') { G.KD && G.KD.godTalk(); return; } if (b.dataset.tdbar === 'out' && G.UI.confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'), b)) TD.leave(t('回到運河之都了')); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'forge') { G.KD && G.KD.godTalk(); return; } if (b.dataset.tdbar === 'out' && G.UI.confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'), b)) TD.leave(t('回到運河之都了')); });
   }
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
