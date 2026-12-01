@@ -39,8 +39,8 @@ AT.isTown = () => CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z));
 function showDestination(id, focus = false) {
   const here = current(), selected = destinations.find(d => d.id === id);
   if (!selected) return;
-  const thisPort = selected.id === here, available = !thisPort && selected.route;
-  const state = thisPort ? '目前位置' : available ? '航線開放' : '目前站台整修，無法過去';
+  const thisPort = selected.id === here, available = selected.route;
+  const state = thisPort ? '可飛回當地停靠點' : available ? '航線開放' : '目前站台整修，無法過去';
   G.UI.modal(`<section class="air-atlas"><header><h2>${t('飛空艇世界地圖')}</h2><span>${t('目前位置')} · ${nameOf(here)}</span></header>
     <div class="air-atlas-map"><img src="assets/airship-world-map-small.jpg" alt="${t('飛空艇世界地圖')}">
     ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
@@ -67,7 +67,7 @@ function kaerGate() {
   return true;
 }
 function fly(id, homeDoor = false, ok = false) {
-  if (id === current() || !destinations.some(d => d.id === id && d.route) || G.CB.duel()) return;
+  if (!destinations.some(d => d.id === id && d.route) || G.CB.duel()) return;
   if (G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
   if (G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
   if (G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; }

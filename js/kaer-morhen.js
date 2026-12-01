@@ -119,6 +119,32 @@ KM.build = () => {
   if (!GT) W.solid({ x0: room.x0, x1: room.x1, z0: room.z1 - 0.6, z1: room.z1 + 2 });
   else { W.solid({ x0: room.x0, x1: GT.south.x - gw, z0: room.z1 - 0.6, z1: room.z1 + 2 }); W.solid({ x0: GT.south.x + gw, x1: room.x1, z0: room.z1 - 0.6, z1: room.z1 + 2 }); }
   const nearGate = (x, z) => GT && (Math.hypot(x - room.x0, z - GT.west.z) < 9 || Math.hypot(x - room.x1, z - GT.east.z) < 9 || Math.hypot(x - GT.south.x, z - room.z1) < 9);
+  // 第 130 輪：安全區外圍改成完整可見的城牆，只在三個戰鬥區入口留城門。
+  const borderH = 4.8;
+  const borderWallX = (x, z0, z1) => {
+    for (let z = z0 + 2; z < z1; z += 4) {
+      const d0 = Math.min(4.1, z1 - z + 2);
+      block(x, 0, z, 1.7, borderH, d0, 1, false); snowCap(x, borderH, z, 1.7, d0);
+    }
+  };
+  const borderWallZ = (z, x0, x1) => {
+    for (let x = x0 + 2; x < x1; x += 4) {
+      const w0 = Math.min(4.1, x1 - x + 2);
+      block(x, 0, z, w0, borderH, 1.7, 1, false); snowCap(x, borderH, z, w0, 1.7);
+    }
+    crenels((x0 + x1) / 2, borderH, z, x1 - x0, 0.65, 1, 0.08);
+  };
+  const gateTower = (x, z) => tower(x, z, 1.8, 7.2, 1, false);
+  if (GT) {
+    borderWallX(room.x0 + 0.8, room.z0, GT.west.z - gw); borderWallX(room.x0 + 0.8, GT.west.z + gw, room.z1);
+    borderWallX(room.x1 - 0.8, room.z0, GT.east.z - gw); borderWallX(room.x1 - 0.8, GT.east.z + gw, room.z1);
+    borderWallZ(room.z1 - 0.8, room.x0, GT.south.x - gw); borderWallZ(room.z1 - 0.8, GT.south.x + gw, room.x1);
+    gateTower(room.x0 + 1.4, GT.west.z - gw - 1.8); gateTower(room.x0 + 1.4, GT.west.z + gw + 1.8);
+    gateTower(room.x1 - 1.4, GT.east.z - gw - 1.8); gateTower(room.x1 - 1.4, GT.east.z + gw + 1.8);
+    gateTower(GT.south.x - gw - 1.8, room.z1 - 1.4); gateTower(GT.south.x + gw + 1.8, room.z1 - 1.4);
+  } else {
+    borderWallX(room.x0 + 0.8, room.z0, room.z1); borderWallX(room.x1 - 0.8, room.z0, room.z1); borderWallZ(room.z1 - 0.8, room.x0, room.x1);
+  }
   // 遠方雪山
   for (let i = 0; i < 7; i++) W.spr(mountain(i % 2), 22 + R(i, 41) * 10, -60 + i * 20, room.z0 - 22 - R(i, 42) * 8);
 
