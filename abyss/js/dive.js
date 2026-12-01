@@ -10,7 +10,7 @@ import { createWorld, radarRange } from './world.js';
 import { thumb } from './thumbs.js';
 import * as SD from './skilldata.js';
 import { skillIcon } from './skill-icons.js?rev=r124';
-import { createBase } from './base.js?rev=r125'; // 第 124 輪：吸貓嚕狗店長的深海島嶼 // 第 124 輪：GPT（codex/nautilus-skill-icons）重繪的技能徽章
+import { createBase } from './base.js?rev=r125'; // 第 126 輪：深海島嶼岩錐、珊瑚礁與蒸汽龐克建築細化
 const T=THREE, G=window.G, D=G.D, t=(s,p)=>G.t(s,p);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const fmt=n=>Math.round(n).toLocaleString();

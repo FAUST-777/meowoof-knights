@@ -69,10 +69,56 @@ export function createBase(C) {
   }
   function buildIsle() {
     isle = new T.Group();
-    add(isle, new T.CylinderGeometry(ISLE_R, ISLE_R - 8, 14, 48), M('#4b5b5a'), 0, TOP - 7.05, 0);                  // 岩壁
+    // 岩土改為層理明顯的倒三角島錐，保留上方建造平台的原尺寸。
+    const layers = [
+      { y: TOP - 1.2, r: ISLE_R + .4, c: '#59645e' },
+      { y: TOP - 5.5, r: ISLE_R - 4, c: '#485653' },
+      { y: TOP - 12, r: ISLE_R - 12, c: '#35494a' },
+      { y: TOP - 20, r: ISLE_R - 22, c: '#293c42' },
+      { y: TOP - 28, r: 3.2, c: '#202f39' },
+      { y: TOP - 31, r: .18, c: '#17252f' },
+    ];
+    for (let i = 0; i < layers.length - 1; i++) {
+      const a = layers[i], b = layers[i + 1];
+      add(isle, new T.CylinderGeometry(a.r, b.r, a.y - b.y, 48, 1, false), M(a.c), 0, (a.y + b.y) / 2, 0);
+      add(isle, new T.TorusGeometry(a.r + .12, i < 2 ? .38 : .26, 6, 56), M(i % 2 ? '#79806d' : '#987a56'), 0, a.y - .08, 0, Math.PI / 2);
+    }
     add(isle, new T.CylinderGeometry(ISLE_R + .2, ISLE_R + .2, .3, 48), new T.MeshStandardMaterial({ map: sandTex(), roughness: .95 }), 0, TOP - .15, 0); // 沙地
-    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + (i % 3) * .1, r = ISLE_R - .5 + (i % 4); const rk = add(isle, new T.DodecahedronGeometry(2 + (i % 5) * .5, 0), M(i % 2 ? '#56656a' : '#3f4d52'), Math.cos(a) * r, TOP - 1.5 - (i % 3), Math.sin(a) * r); rk.scale.y = .6; }
-    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + .3, r = ISLE_R - 3; const cc = ['#ff7a9a', '#ffb74d', '#9575cd', '#4dd0e1'][i % 4]; for (let j = 0; j < 3; j++) tube(isle, [Math.cos(a) * r, TOP - .1, Math.sin(a) * r], [Math.cos(a) * r + (j - 1) * .5, TOP + 1 + j * .3, Math.sin(a) * r + .3], .16, cc); }
+    // 火山岩露頭、金屬加固箍與鉚釘沿島緣分布，將人工基地嵌入天然岩層。
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * Math.PI * 2 + (i % 3) * .1, r = ISLE_R - .6 + (i % 4), y = TOP - 1.4 - (i % 4) * .8;
+      const rk = add(isle, new T.DodecahedronGeometry(1.7 + (i % 5) * .55, 0), M(i % 2 ? '#56656a' : '#3f4d52'), Math.cos(a) * r, y, Math.sin(a) * r);
+      rk.scale.set(.85 + (i % 3) * .15, .6 + (i % 4) * .18, 1.05);
+      rk.rotation.set((i % 5) * .13, a, (i % 4) * .11);
+      const bolt = add(isle, new T.SphereGeometry(.25, 8, 6), M('#c39251'), Math.cos(a) * (ISLE_R - 1), TOP - 1, Math.sin(a) * (ISLE_R - 1));
+      bolt.scale.set(1.35, .75, 1.35);
+    }
+    // 島緣與水下岩壁長出成簇珊瑚；亮色枝體、珠光端點和散落藤壺增加近景層次。
+    const reef = ['#ff7a9a', '#ffb74d', '#9575cd', '#4dd0e1', '#68d6a0'];
+    for (let i = 0; i < 25; i++) {
+      const a = i / 25 * Math.PI * 2 + .17, r = ISLE_R - 2 + (i % 3) * 1.2;
+      const root = new T.Group(); root.position.set(Math.cos(a) * r, TOP - 1.2 - (i % 4) * 1.1, Math.sin(a) * r); root.rotation.y = -a; isle.add(root);
+      const color = reef[i % reef.length], coralM = M(color), pearl = E(color, .48), branchCount = 4 + i % 4;
+      for (let j = 0; j < branchCount; j++) {
+        const side = (j - (branchCount - 1) / 2) * .36, h = 1.8 + ((i * 7 + j * 3) % 6) * .42;
+        tube(root, [0, 0, 0], [side, h, .14 * (j % 2 ? 1 : -1)], .12 + (j % 2) * .035, coralM);
+        add(root, new T.SphereGeometry(.19, 8, 6), pearl, side, h, .14 * (j % 2 ? 1 : -1));
+      }
+      for (let j = 0; j < 3; j++) {
+        const shell = add(root, new T.DodecahedronGeometry(.36 + .12 * j, 0), M(j % 2 ? '#d3b77b' : '#627b79'), (j - 1) * .55, .18, .34);
+        shell.scale.y = .65;
+      }
+    }
+    // 垂掛的珊瑚與海綿沿倒錐下半段錯落生長，強化俯視和遠景輪廓。
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * Math.PI * 2, y = TOP - 8 - (i % 5) * 3.2, r = ISLE_R - 8 - (i % 5) * 5.4;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, c = reef[(i + 2) % reef.length];
+      for (let j = 0; j < 3; j++) {
+        const h = 1.3 + ((i + j) % 4) * .55, dx = (j - 1) * .35;
+        tube(isle, [x, y, z], [x + dx, y - h, z + .3], .11, c);
+        add(isle, new T.SphereGeometry(.17, 7, 5), E(c, .55), x + dx, y - h, z + .3);
+      }
+    }
     // 碼頭：在島的下方（靠鏡頭那一邊）
     box(isle, 6, .5, 9, '#7a5a3a', 0, TOP - .4, -ISLE_R - 3);
     scene.add(isle);
@@ -89,7 +135,93 @@ export function createBase(C) {
   }
 
   // ── 建築模型 ────────────────────────────────────────────────────
-  const TIER_C = ['#7d8a8f', '#b07a3c', '#3a3540'], TIER_E = ['#9fe8ff', '#ffd23f', '#ff4060'];
+  const TIER_C = ['#68624e', '#95613a', '#38333a'], TIER_E = ['#78d9e2', '#ffd06a', '#ff6670'];
+  function steampunkTrim(g, type) {
+    const lab = type === 'mainLab', half = lab ? 7.9 : type === 'msl' || type === 'gun' ? 2.65 : 2.85;
+    const h = lab ? 7.5 : type === 'gas' || type === 'fleet' ? 4.2 : 3.2;
+    const brass = M('#bd9259'), dark = M('#343c40'), blue = E('#6de7e2', .75), amber = E('#ffb84c', .7);
+    // 外露的銅管、接頭、卡箍與角落鉚釘，統一九款建築的蒸汽機械語彙。
+    for (const s of [-1, 1]) {
+      const x = s * (half - .32);
+      tube(g, [x, .3, -half + .28], [x, h, -half + .28], lab ? .24 : .14, brass);
+      for (const y of lab ? [1.1, 4.1, 7.2] : [1, h - .45]) {
+        const band = add(g, new T.TorusGeometry(lab ? .28 : .18, .075, 5, 10), dark, x, y, -half + .28, Math.PI / 2);
+        band.scale.set(1, 1, 1.5);
+      }
+      for (const z of [-half + .3, half - .3]) {
+        const bolt = add(g, new T.SphereGeometry(.16, 8, 6), brass, x, .3, z);
+        bolt.scale.set(1.2, .72, 1.2);
+      }
+    }
+    if (lab) {
+      // 研究院的環形觀測窗、分段裝甲與艙外冷光標記。
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2, x = Math.cos(a) * 7.04, z = Math.sin(a) * 7.04;
+        add(g, new T.TorusGeometry(.58, .13, 7, 16), brass, x, 2.45, z, Math.PI / 2, -a);
+        add(g, new T.SphereGeometry(.45, 10, 7), blue, x * 1.003, 2.45, z * 1.003);
+        for (let j = 0; j < 4; j++) add(g, new T.SphereGeometry(.075, 6, 5), dark, x + Math.cos(a) * .45, 2.45 + (j - 1.5) * .14, z + Math.sin(a) * .45);
+      }
+      for (const y of [1.35, 3.55, 5.65]) add(g, new T.TorusGeometry(7.08, .105, 6, 48), brass, 0, y, 0, Math.PI / 2);
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2, x = Math.cos(a) * 7.3, z = Math.sin(a) * 7.3;
+        add(g, new T.SphereGeometry(.17, 8, 6), i % 2 ? blue : amber, x, 4.45, z);
+      }
+      // 實驗室外側壓力錶與雙層散熱格柵。
+      const gauge = add(g, new T.TorusGeometry(.72, .13, 7, 20), brass, 7.4, 6.1, 1.7, 0, Math.PI / 2);
+      add(g, new T.CircleGeometry(.58, 16), M('#d9dfd3'), 7.4, 6.1, 1.72, 0, Math.PI / 2);
+      tube(g, [7.42, 5.75, 1.76], [7.42, 6.45, 1.76], .045, dark);
+      gauge.userData.gauge = 1;
+      for (let i = 0; i < 5; i++) box(g, 2.4, .12, .18, dark, -3.4 + i * .62, 5.3, -7.05);
+      return;
+    }
+    if (type !== 'msl' && type !== 'gun') {
+      const frameH = type === 'gas' || type === 'fleet' ? 6.7 : 4.4;
+      // 外骨架以四根銅合金柱和雙層橫樑包住設備，保留格子內佔地。
+      for (const x of [-2.45, 2.45]) for (const z of [-2.45, 2.45]) {
+        tube(g, [x * .82, .22, z * .82], [x, frameH, z], .13, brass);
+        for (const y of [1.05, frameH * .52, frameH - .22]) {
+          const ring = add(g, new T.TorusGeometry(.19, .065, 5, 10), dark, x, y, z, Math.PI / 2);
+          ring.scale.z = 1.45;
+        }
+        add(g, new T.SphereGeometry(.16, 7, 5), amber, x, .24, z);
+      }
+      for (const y of [1.1, frameH - .18]) {
+        for (const s of [-1, 1]) {
+          tube(g, [-2.45, y, s * 2.45], [2.45, y, s * 2.45], .09, dark);
+          tube(g, [s * 2.45, y, -2.45], [s * 2.45, y, 2.45], .09, dark);
+        }
+      }
+      // 可讀的維修面板：黃銅邊框、色帶和三枚不同狀態燈。
+      box(g, 1.6, .72, .12, '#28353a', 0, frameH * .68, 2.53);
+      for (let i = 0; i < 3; i++) {
+        box(g, .36, .09, .15, i === 1 ? '#c7914f' : '#3b4647', (i - 1) * .43, frameH * .72, 2.62);
+        add(g, new T.SphereGeometry(.11, 7, 5), [blue, amber, E('#ff7291', .8)][i], (i - 1) * .43, frameH * .82, 2.64);
+      }
+    }
+    // 建築正面的小型舷窗、保護框、壓力錶和狀態燈。
+    const w = type === 'msl' || type === 'gun' ? .42 : .48;
+    for (const x of [-1.55, 1.55]) {
+      add(g, new T.TorusGeometry(w, .1, 6, 14), brass, x, 1.65, half, 0, 0, 0);
+      add(g, new T.SphereGeometry(w * .72, 9, 7), blue, x, 1.65, half + .025);
+      for (let i = 0; i < 4; i++) add(g, new T.SphereGeometry(.07, 6, 5), dark, x + (i % 2 ? 1 : -1) * .3, 1.65 + (i < 2 ? .3 : -.3), half + .05);
+    }
+    const gauge = add(g, new T.TorusGeometry(.48, .11, 6, 16), brass, 0, h, half + .05);
+    add(g, new T.CircleGeometry(.36, 12), M('#d8ddd1'), 0, h, half + .065);
+    tube(g, [-.22, h - .15, half + .09], [.15, h + .12, half + .09], .035, dark);
+    gauge.userData.gauge = 1;
+    for (let i = 0; i < 3; i++) {
+      box(g, .62, .12, .16, dark, (i - 1) * .78, .62, half + .03);
+      add(g, new T.SphereGeometry(.12, 7, 5), i === 1 ? amber : blue, (i - 1) * .78, .7, half + .15);
+    }
+    // 分層護板與排氣短管，依建築類型調整位置避開原有主要結構。
+    for (const y of [.34, .58]) box(g, 4.7, .09, .12, y === .34 ? brass : dark, 0, y, -half - .02);
+    if (type !== 'fleet' && type !== 'gas') {
+      for (const s of [-1, 1]) {
+        tube(g, [s * 2.55, .8, -1.8], [s * 2.55, 2.7, -1.8], .1, brass);
+        add(g, new T.TorusGeometry(.16, .06, 5, 10), dark, s * 2.55, 2.2, -1.8, Math.PI / 2);
+      }
+    }
+  }
   function labModel() { // 蒸氣龐克海洋研究實驗室：銅色圓筒主體、玻璃穹頂、培養皿、機器吊臂、煙囪與管線、齒輪
     const g = new T.Group(), brass = M('#b78a53'), dark = M('#3f4348'), glass = new T.MeshStandardMaterial({ color: '#7fe3d0', transparent: true, opacity: .45, roughness: .1, metalness: .1 });
     cyl(g, 8, 8.6, 1.2, dark, 0, 0, 0, 24); cyl(g, 7, 7, 6, '#8a6038', 0, 1.2, 0, 24);
@@ -110,12 +242,19 @@ export function createBase(C) {
     tube(g, [-6, 9, -4], [-2, 9, -6.5], .3, '#98623b'); tube(g, [6.8, 2, -3], [6.8, 6.5, -3], .3, '#98623b');
     for (const [x, y, z, r] of [[7.2, 3.6, 2, 1.6], [7.4, 5.2, -.6, 1.1]]) { const gear = add(g, new T.TorusGeometry(r, .3, 6, 12), brass, x, y, z, 0, Math.PI / 2); gear.userData.spin = .6; }
     box(g, 3, 3.2, .4, '#2a2d35', 0, 1.2, 7.05); box(g, 3.4, .4, .6, brass, 0, 4.4, 7.1); // 大門
+    // 正門增加雙層拱框、琺瑯銘牌與門側管線。
+    add(g, new T.TorusGeometry(2.1, .2, 7, 24, Math.PI), brass, 0, 4.3, 7.18, 0, 0, Math.PI);
+    box(g, 2.2, .42, .18, dark, 0, 5.1, 7.22); box(g, 1.75, .13, .2, E('#ffcf72', .8), 0, 5.22, 7.33);
+    for (const s of [-1, 1]) { tube(g, [s * 2.4, 1.1, 7.15], [s * 2.4, 5.6, 7.15], .13, brass); for (let y = 1.5; y < 5.6; y += .75) add(g, new T.SphereGeometry(.11, 7, 5), E('#7fe6d1', .6), s * 2.4, y, 7.22); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(g, new T.SphereGeometry(.11, 7, 5), brass, Math.cos(a) * 7.4, 3.35, Math.sin(a) * 7.4); }
+    for (const [x, z] of [[-5, 5], [5, 5], [-5, -5], [5, -5]]) { box(g, 1.2, .55, 1.2, dark, x, 0, z); add(g, new T.TorusGeometry(.48, .12, 6, 14), brass, x, .58, z, Math.PI / 2); }
+    steampunkTrim(g, 'mainLab');
     g.userData.glow = g.children.filter(m => m.material && m.material.emissive && m.material.emissiveIntensity > 1);
     return g;
   }
   function turretModel(type, tier) {
-    const g = new T.Group(), body = M(TIER_C[tier]), trim = M('#c9a24e'), s = 1 + tier * .18;
-    cyl(g, 2.2 * s, 2.5 * s, 1, '#5d6b6f', 0, 0, 0, 10); add(g, new T.TorusGeometry(2.25 * s, .1, 6, 20), trim, 0, 1, 0, Math.PI / 2);
+    const g = new T.Group(), body = M(TIER_C[tier]), trim = M('#d0a05c'), s = 1 + tier * .18;
+    cyl(g, 2.2 * s, 2.5 * s, 1, '#343a3a', 0, 0, 0, 10); add(g, new T.TorusGeometry(2.25 * s, .1, 6, 20), trim, 0, 1, 0, Math.PI / 2);
     const head = new T.Group(); head.position.y = 1.1; g.add(head); g.userData.head = head;
     if (type === 'msl') {
       box(head, 2.6 * s, 1.6 * s, 2.6 * s, body, 0, 0, 0);
@@ -128,40 +267,64 @@ export function createBase(C) {
       for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * .55 * s, b = add(head, new T.CylinderGeometry(.2 * s, .26 * s, 3.4 * s, 8), M('#2d3a40'), x, .65 * s, -1.9 * s, Math.PI / 2); add(head, new T.TorusGeometry(.24 * s, .07, 6, 10), trim, x, .65 * s, -3.6 * s); b.userData.barrel = 1; }
       add(head, new T.SphereGeometry(.38, 10, 8), E(TIER_E[tier], 1.3), 0, 1.3 * s, 0);
     }
+    steampunkTrim(g, type);
     return g;
   }
   function factoryModel(type) {
     const g = new T.Group();
     if (type === 'drone') { // 機庫：半圓頂＋天線＋紅燈
-      box(g, 5, .4, 5, '#4a5258', 0, 0, 0);
-      add(g, new T.CylinderGeometry(2.2, 2.2, 4.6, 16, 1, false, 0, Math.PI), M('#8d99a0'), 0, .4, 0, 0, 0, Math.PI / 2).position.y = .4;
+      box(g, 5, .4, 5, '#394346', 0, 0, 0);
+      add(g, new T.CylinderGeometry(2.2, 2.2, 4.6, 16, 1, false, 0, Math.PI), M('#76543a'), 0, .4, 0, 0, 0, Math.PI / 2).position.y = .4;
       box(g, 3.2, 2, .2, '#1d2228', 0, .4, 2.3); cyl(g, .08, .08, 3, '#333', 1.8, 2.4, -1.5); add(g, new T.SphereGeometry(.22, 8, 6), E('#ff5252'), 1.8, 5.5, -1.5);
+      for (const x of [-1.7, 0, 1.7]) { box(g, .12, 1.5, .12, '#bd9259', x, 1.3, 2.42); add(g, new T.SphereGeometry(.18, 8, 6), E(x ? '#6de7e2' : '#ffb84c', .8), x, 2.15, 2.5); }
+      for (const s of [-1, 1]) { tube(g, [s * 2.15, 1, -1.8], [s * 2.15, 3.2, -1.8], .12, '#bd9259'); for (let y = 1.25; y < 3; y += .4) box(g, .42, .08, .16, '#30383c', s * 2.15, y, -1.62); }
+      add(g, new T.TorusGeometry(2.25, .14, 6, 32, Math.PI), M('#bd9259'), 0, .48, 0, 0, 0, Math.PI / 2);
     } else if (type === 'mine') { // 矮圓桶＋頂上一顆刺球
-      cyl(g, 2.2, 2.4, 2, '#5b6368', 0, 0, 0); cyl(g, 2.3, 2.3, .25, '#c9a24e', 0, 2, 0);
+      cyl(g, 2.2, 2.4, 2, '#414447', 0, 0, 0); cyl(g, 2.3, 2.3, .25, '#d0a05c', 0, 2, 0);
       const ball = add(g, new T.SphereGeometry(1.1, 12, 10), M('#2c3035'), 0, 3.3, 0);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(g, new T.ConeGeometry(.18, .7, 6), M('#ffd23f'), Math.cos(a) * 1.2, 3.3, Math.sin(a) * 1.2, 0, 0, -Math.PI / 2).rotation.y = -a; }
+      for (const y of [.55, 1.4, 2.05]) add(g, new T.TorusGeometry(2.27, .12, 6, 24), M(y === 1.4 ? '#273239' : '#bd9259'), 0, y, 0, Math.PI / 2);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(g, new T.SphereGeometry(.12, 7, 5), i % 3 ? E('#6de7e2', .7) : E('#ffb84c', .8), Math.cos(a) * 2.32, 1.15, Math.sin(a) * 2.32); }
+      for (const s of [-1, 1]) tube(g, [s * 1.5, .35, -1.5], [s * .8, 2.5, -.8], .11, '#bd9259');
     } else if (type === 'fleet') { // 船塢：兩道長牆＋龍門吊
-      for (const s of [-1, 1]) box(g, .8, 2.4, 5.4, '#606a70', s * 2.2, 0, 0);
-      box(g, 5.2, .3, 5.4, '#3a5a6a', 0, 0, 0);
-      for (const s of [-1, 1]) cyl(g, .18, .18, 5, '#c9a24e', s * 2.2, 2.4, -2);
-      box(g, 5, .4, .5, '#c9a24e', 0, 7, -2); tube(g, [0, 7, -2], [0, 4.4, -1], .06, '#333');
-      box(g, 1.6, .7, 3.4, '#8ea7b3', 0, .3, .6);
+      for (const s of [-1, 1]) box(g, .8, 2.4, 5.4, '#454645', s * 2.2, 0, 0);
+      box(g, 5.2, .3, 5.4, '#4a4138', 0, 0, 0);
+      for (const s of [-1, 1]) cyl(g, .18, .18, 5, '#d0a05c', s * 2.2, 2.4, -2);
+      box(g, 5, .4, .5, '#d0a05c', 0, 7, -2); tube(g, [0, 7, -2], [0, 4.4, -1], .06, '#34383a');
+      box(g, 1.6, .7, 3.4, '#6b5540', 0, .3, .6);
+      for (const s of [-1, 1]) { const wheel = add(g, new T.TorusGeometry(.58, .16, 6, 14), M('#bd9259'), s * 2.2, 6.72, -2, Math.PI / 2); wheel.userData.spin = s * .5; add(g, new T.SphereGeometry(.16, 8, 6), E('#ffb84c', .8), s * 2.2, 6.72, -2); }
+      for (let i = 0; i < 7; i++) box(g, .5, .09, .12, i % 2 ? '#30363a' : '#f0b94b', -1.6 + i * .52, .23, 2.68);
+      for (const s of [-1, 1]) { add(g, new T.SphereGeometry(.17, 8, 6), E('#6de7e2', .9), s * 2.2, .65, 2.3); tube(g, [s * 2.2, .5, 2.15], [s * 2.2, 1.6, 2.15], .1, '#bd9259'); }
     } else if (type === 'gas') { // 鑽油井架（格子塔）＋火焰
       for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) tube(g, [x, 0, z], [x * .25, 7.5, z * .25], .14, '#a0522d');
       for (let y = 1.5; y < 7; y += 1.5) { const r = 1.6 * (1 - y / 7.5 * .75); for (const [a, b] of [[[-r, -r], [r, -r]], [[r, -r], [r, r]], [[r, r], [-r, r]], [[-r, r], [-r, -r]]]) tube(g, [a[0], y, a[1]], [b[0], y, b[1]], .07, '#c97b3a'); }
       cyl(g, 1.4, 1.6, 1.2, '#5b6368', 2.2, 0, 2.2); const fl = add(g, new T.ConeGeometry(.45, 1.6, 8), E('#ffa53c', 2), 0, 8.4, 0); fl.userData.flame = 1;
+      cyl(g, 1.55, 1.75, 3.5, '#4a5153', -2.7, 0, 2.5); add(g, new T.TorusGeometry(1.58, .15, 6, 20), M('#bd9259'), -2.7, 1.2, 2.5, Math.PI / 2); add(g, new T.TorusGeometry(1.58, .15, 6, 20), M('#bd9259'), -2.7, 3.6, 2.5, Math.PI / 2);
+      tube(g, [-2.7, 3.5, 2.5], [-1.6, 6.8, 0], .16, '#bd9259'); tube(g, [-2.7, 2.4, 2.5], [1.3, 2.4, 0], .13, '#bd9259');
+      add(g, new T.TorusGeometry(.6, .1, 6, 16), M('#bd9259'), 2.2, 3.2, 2.2); add(g, new T.CircleGeometry(.45, 14), M('#d3ded1'), 2.2, 3.2, 2.25); tube(g, [2.2, 3.2, 2.29], [2.45, 3.55, 2.29], .04, '#30383c');
+      for (let i = 0; i < 4; i++) box(g, .3, .16, .18, i % 2 ? '#293337' : '#d5a44e', -1.9 + i * 1.25, 4.4, 1.7);
     } else if (type === 'merc') { // 碉堡：低矮水泥＋射擊孔＋99 課藍色旗
-      box(g, 5, 2.2, 5, '#7a7f80', 0, 0, 0); box(g, 5.4, .4, 5.4, '#5d6264', 0, 2.2, 0);
+      box(g, 5, 2.2, 5, '#50504b', 0, 0, 0); box(g, 5.4, .4, 5.4, '#9a7049', 0, 2.2, 0);
       for (const s of [-1, 1]) box(g, 1.6, .3, .2, '#111', s * 1.2, 1.3, 2.52);
       cyl(g, .07, .07, 3, '#ddd', 2, 2.6, -2); box(g, 1.4, .8, .05, '#1e88e5', 2.7, 4.6, -2); box(g, .5, .3, .06, '#fff', 2.7, 4.85, -1.98);
+      for (const s of [-1, 1]) { box(g, .2, 2.7, 5.45, '#bd9259', s * 2.6, .3, 0); for (let y = .65; y < 2.6; y += .55) { box(g, .92, .18, .18, '#20272b', s * 1.15, y, 2.62); add(g, new T.SphereGeometry(.09, 6, 5), E('#ffb84c', .6), s * 1.15, y + .08, 2.73); } }
+      for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) add(g, new T.BoxGeometry(.42, .45, .42), M('#bd9259'), x, 2.8, z);
+      box(g, 2.2, .28, .22, '#26333a', 0, 2.8, 2.68); for (let i = 0; i < 5; i++) box(g, .25, .12, .24, i % 2 ? '#252d31' : '#e4b64c', -.8 + i * .4, 2.87, 2.83);
     } else if (type === 'robot') { // 工廠：方盒＋齒輪＋黃黑警示條
-      box(g, 5, 3, 5, '#56606a', 0, 0, 0); for (let i = 0; i < 5; i++) box(g, 1, .4, .1, i % 2 ? '#111' : '#ffd23f', -2 + i, .2, 2.55);
-      const gear = add(g, new T.TorusGeometry(1.1, .35, 6, 10), M('#c9a24e'), 0, 3.6, 0, Math.PI / 2); gear.userData.spin = 1.2;
+      box(g, 5, 3, 5, '#4c4b45', 0, 0, 0); for (let i = 0; i < 5; i++) box(g, 1, .4, .1, i % 2 ? '#252b2d' : '#dcae52', -2 + i, .2, 2.55);
+      const gear = add(g, new T.TorusGeometry(1.1, .35, 6, 10), M('#d0a05c'), 0, 3.6, 0, Math.PI / 2); gear.userData.spin = 1.2;
+      for (const s of [-1, 1]) { box(g, .7, 1.4, .2, '#bd9259', s * 2.15, 1.15, 2.57); for (let i = 0; i < 3; i++) box(g, .46, .1, .24, '#293238', s * 2.15, .65 + i * .42, 2.7); }
+      for (let i = 0; i < 4; i++) { const vent = box(g, .18, 1.1, .5, '#333b40', -1.35 + i * .9, 3, -2.2); vent.rotation.z = -.12; }
+      add(g, new T.TorusGeometry(.72, .13, 6, 18), M('#bd9259'), 0, 4.1, 2.58); add(g, new T.SphereGeometry(.49, 8, 6), E('#7df4ff', 1), 0, 4.1, 2.6);
     } else if (type === 'lab') { // 研究院：白色建築＋雷達碟＋發光環
-      box(g, 4.4, 3.4, 4.4, '#e6e9ec', 0, 0, 0); box(g, 4.8, .3, 4.8, '#9aa6ad', 0, 3.4, 0);
-      const dish = add(g, new T.SphereGeometry(1.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M('#cfd8dc'), 0, 4.6, 0, 2.3); dish.userData.spin = .4;
+      box(g, 4.4, 3.4, 4.4, '#5a5c55', 0, 0, 0); box(g, 4.8, .3, 4.8, '#c09155', 0, 3.4, 0);
+      const dish = add(g, new T.SphereGeometry(1.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M('#7c7d72'), 0, 4.6, 0, 2.3); dish.userData.spin = .4;
       const ring = add(g, new T.TorusGeometry(2.6, .1, 6, 30), E('#7df4ff', 1.6), 0, 1.8, 0, Math.PI / 2); ring.userData.glow = 1;
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = Math.cos(a) * 2.05, z = Math.sin(a) * 2.05; box(g, .46, 3.7, .46, '#bd9259', x, 0, z); for (let y = .65; y < 3.6; y += .85) add(g, new T.SphereGeometry(.1, 7, 5), E(i % 2 ? '#6de7e2' : '#ffb84c', .65), x, y, z); }
+      for (let i = 0; i < 5; i++) box(g, .42, .16, .16, i % 2 ? '#263237' : '#e2b44e', -1.2 + i * .6, .45, 2.3);
     }
+    // 九類可建設設施共用蒸汽龐克舷窗、鉚釘、銅管和狀態燈細節。
+    steampunkTrim(g, type);
     return g;
   }
   function hpBar(g, y) {
