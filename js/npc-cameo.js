@@ -173,6 +173,7 @@ NC.add = add; NC.say = say; NC.entry = k => L.find(e => e.k === k); NC.allSaved 
   const mi = L.find(e => e.k === 'kmMimi'), ja = L.find(e => e.k === 'kmJakt'), m0 = mi.enter, j0 = ja.enter;
   const left = () => D.KC_STUDENTS.filter(s => !saved(s.k)).map(s => t(s.n)).join('、');
   mi.enter = () => {
+    if (!(G.S.seen || {}).kaerTp) { (G.S.seen ||= {}).kaerTp = 1; G.S.seen.kaerPass = 1; G.game.save(); G.UI.toast('🗺 ' + t('校長老米已開啟凱莫堡回村傳送點！')); }
     if (allSaved()) return diploma('🧙 ' + t('校長 老米'), mimi);
     if ((G.S.seen || {}).kmStory && D.KC_STUDENTS.some(s => saved(s.k))) return say('🧙 ' + t('校長 老米'), mimi, ['謝謝你把學生帶回來！', t('還有 {n} 被困在城堡後面的房間裡……拜託你了。', { n: left() })], close() + `<button class="btn gold" data-nc="kmMimi:gate">🏰 ${t('去城門')}</button>`);
     return m0();

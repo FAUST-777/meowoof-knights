@@ -59,7 +59,7 @@ function jakt(prev) {
 const lakeImg = () => `<div class="center" style="font-size:42px;line-height:1">🌊🐙</div>`;
 function lake() {
   const s = stage();
-  if (s >= 2) return G.UI.modal(`<h2>🌊 ${t('幽暗的湖')}</h2><p>${t(D.CTHULHU.lakeDone)}</p><div class="mbtns">${close()}</div>`);
+  if (s >= 2) return G.UI.modal(`<h2>🌊 ${t('幽暗的湖')}</h2><p>${t(D.CTHULHU.lakeDone)}</p><p>${t('要重溫對戰回憶嗎？')}</p><div class="mbtns">${close()}<button class="btn gold" data-cq="dive">🌊 ${t('是，再挑戰一次')}</button></div>`);
   if (!s) return G.UI.modal(`<h2>🌊 ${t('幽暗的湖')}</h2><p>${t(D.CTHULHU.lake0)}</p><div class="mbtns">${close()}</div>`);
   if (!hasSub()) return G.UI.modal(`<h2>🌊 ${t('幽暗的湖')}</h2>${lakeImg()}<p>${t(D.CTHULHU.lakeNoSub)}</p><p class="dim small">${t('（傑克特說：潛艇跟星際貨運有關，在運河之都右邊的淺灘。）')}</p><div class="mbtns">${close()}</div>`);
   G.UI.modal(`<h2>🌊 ${t('幽暗的湖')}</h2>${lakeImg()}<p>${t(D.CTHULHU.lakeShake)}</p><p class="dim small">${t('⚠ 湖底的東西非常強：體力很厚、防禦很高，紅圈是牠要攻擊的範圍，被打到很痛。')}</p>

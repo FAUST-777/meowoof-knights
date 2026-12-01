@@ -383,7 +383,7 @@ function finalEffects(dt) {
     if (!dragon && dragonRevive <= 0) {
       const {x, z} = G.W.pos();
       dragon = mkUnit({ team: 0, kind: 'dragonCompanion', companion: true, syncRatio: 0.5, lvOf: () => 0, ps: {}, name: t('黑色小飛龍'), x: x + 2.2, z: z + 0.9,
-        max, hp: max, h: 2.05, range: 10, gap: P.gap, fly: true, ranged: '#ff6d35', art: G.FQ.dragonArt });
+        max, hp: max, h: 2.05 * 0.85, range: 10, gap: P.gap, fly: true, ranged: '#ff6d35', art: G.FQ.dragonArt }); // 第 134 輪：夥伴外觀縮小 15%，能力不變
       dragon.s.position.y = 1.0;
       float(dragon, dragon.name, '#ffc98a', true);
     }
@@ -419,7 +419,7 @@ function finalEffects(dt) {
     if (!pet.unit && pet.revive <= 0) {
       const {x,z} = G.W.pos();
       pet.unit = mkUnit({ team: 0, kind: 'hunterCompanion', companion: true, hunter: id, syncRatio: 0.3, lvOf: () => 0, ps: {}, name: t(pet.name),
-        x: x + pet.side * 2.2, z: z + 1.5, max, hp: max, h: 1.55, range: 8, gap: P.gap, art: G.FQ.hunterArt(id) });
+        x: x + pet.side * 2.2, z: z + 1.5, max, hp: max, h: 1.55 * 0.85, range: 8, gap: P.gap, art: G.FQ.hunterArt(id) }); // 第 134 輪：貓狗外觀縮小 15%，能力不變
       float(pet.unit, pet.unit.name, '#ffe5a4', true);
     }
     if (pet.unit) syncEffectCompanion(pet.unit, max, boosts);

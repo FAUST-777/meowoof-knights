@@ -1813,3 +1813,17 @@ EGG 用瓦雷利亞龍笛交換七王國劍術冠軍獎盃。通過教堂地牢�
 - `index.html`：更新本輪相關資源快取版本為 `r133`。
 
 **驗證**：`node --check`、`node tools/check-boss-art.js`（34 隻 Boss 動畫影格）、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。部署後確認正式站回應 HTML 已更新到 `r133`；此環境沒有 Playwright／Puppeteer／Chromium，無法執行無頭瀏覽器 console 檢查。依需求未截圖驗證。
+
+## 第 134 輪：凱莫堡回村傳送、湖底古神重戰、夥伴縮小、Boss 卡美術鐵則（2026-12-01）
+
+**需求**：校長可開啟凱莫堡回村傳送；凱莫堡小地圖可飛回村莊；已打敗湖中章魚王後可選擇重戰；奶茶、珍珠、黑色小飛龍外觀縮小 15%；凱莫堡三王必須重製成 Boss 卡本身的細緻風格，並把此要求標記為所有 Boss 美術的鐵則。
+
+**做法**：
+- `js/npc-cameo.js`：首次跟校長老米說話時存 `S.seen.kaerTp`、永久開通航線並提示已啟用傳送點。`js/kaer-morhen.js` 凱莫堡小地圖新增「回到村莊」直飛按鈕；`KM.pass()` 接受校長開通旗標。
+- `js/cthulhu-quest.js`：完成任務後點幽暗的湖，顯示「要重溫對戰回憶嗎？」；選「是，再挑戰一次」可重新進入戰鬥，重戰不重複發放任務獎勵。
+- `js/combat.js`：獵人貓狗 h 1.55→1.3175、黑色小飛龍 h 2.05→1.7425（縮小 15%）；只變更外觀高度，能力值與技能不變。
+- Boss 美術全套重製：以遊戲既有 Boss 卡原圖為樣式基準，為屍鬼怨靈集成、雙頭狼人、邪靈寄居蟹各製作 4×2 透明姿勢原畫表（idle／walk／attack／hurt 各 2 格），放在 `assets/kaer-field-bosses/`。`tools/gen-kaer-field-bosses.js` 讀取原畫、保留透明背景並量化到 60 色索引，輸出 80×64 `js/kaer-field-boss-pixels.js`，保持 Boss 卡與戰鬥共用 `A.mob()` 貼圖入口；完全取代先前的簡化程序繪圖。
+- `CLAUDE.md` 新增不可違反的 Boss 美術鐵則：所有新圖或重製都要直接符合既有 Boss 卡原畫的像素密度、材質、明暗、輪廓與顆粒，不得只修飾舊簡化圖；最終貼圖須通過同一 Boss 卡／戰鬥渲染檢查。
+- `index.html` 更新本輪 JavaScript 與語言資源快取版本為 `r134`；更新 `lang/en.js` 並重產 `lang/zh-CN.js`。
+
+**驗證**：`node tools/gen-kaer-field-bosses.js` 成功讀取透明 4×2 原畫並產生 60 色索引貼圖；`node tools/check-boss-art.js` 通過（34 隻 Boss、攻擊影格與最終渲染入口）；修改檔案 `node --check`、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。未截取遊戲畫面。

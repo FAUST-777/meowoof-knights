@@ -97,8 +97,12 @@
 - 「+N%」指在原值上增加 N%，例如最大 HP 100、+77% 後為 177。機率欄位標示「+N 個百分點」時直接相加，照既有上限規則結算。固定裝備數值直接加到屬性。
 - 道具開關需同步更新戰鬥、已開啟的能力面板與存檔。切換最大 HP 加成時保留當前血量比例，避免切換時補血或扣除額外血量。
 
-## Boss 美術規格（第 128 輪）
-- 新 Boss 必須沿用 Boss 卡現有的細緻像素風格與 `G.BOSS_ANIMATIONS` 貼圖格式（調色盤索引圖；idle／walk／attack／hurt 至少各兩格），並透過 `A.mob()` 同時供 Boss 卡與戰鬥畫面使用。不可用簡化方塊剪影代替 Boss 貼圖；更新後跑 `node tools/check-boss-art.js`。
+## 🔒 Boss 美術鐵則（不可違反；第 134 輪重申）
+- 所有新 Boss、重製 Boss、以及任何 Boss 美術修改，都必須直接以遊戲內既有 Boss 卡上的實際像素圖為風格標準：密集細節、材質像素、明暗層次、輪廓與像素顆粒尺度均須一致。先看 `G.BOSS_ANIMATIONS`／`G.BOSS_PIXELS` 對應的 Boss 卡原圖，再製作新圖。
+- **不可**只把舊的簡化 Boss 圖加細節、換色或補裝飾，假稱已符合 Boss 卡風格；若現有圖不合規，必須重新製作整套姿勢貼圖，使它看起來就是同一批 Boss 卡原畫。
+- 新圖必須存為透明背景像素素材，採用 `G.BOSS_ANIMATIONS` 調色盤索引格式；idle／walk／attack／hurt 至少各兩格，透過 `A.mob()` 同時供 Boss 卡與戰鬥畫面使用。不得以簡化方塊、幾何程序草圖、平滑插畫或低細節剪影替代。
+- 上版前必須用 `node tools/check-boss-art.js` 驗證最終渲染貼圖，並按遊戲腳本實際載入順序核對 Boss 卡和戰鬥共用的是同一份合規素材。未符合卡片風格就不能上版。
+- 凱莫堡周邊三王第 134 輪重製原畫在 `assets/kaer-field-bosses/`；由 `tools/gen-kaer-field-bosses.js` 量化輸出。PNG 僅作美術來源與轉檔用途，不由遊戲執行時載入。後續編輯先改原畫，不可回退到舊的程式逐像素簡化圖。
 
 ## 湖中女神防衛戰（第 90 輪）
 - 檔案：js/tower-defense.js（G.TD），要在 secret-scenes.js 之前載入（註冊 D.SECRET_SCENES.rooms.lakeTD）。場景用 G.SC.capture('lakeTD', G.TD.build)。
