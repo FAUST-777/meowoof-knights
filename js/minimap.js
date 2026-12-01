@@ -52,6 +52,7 @@ MM.open = function () {
   if (G.SC.roomAt(here.x, here.z) === 'abyssShip') { G.NA.map(); return; } // 第 109 輪：新鸚鵡螺號
   if (G.SC.roomAt(here.x, here.z) === 'kaer') { G.KM.map(); return; } // 第 123 輪
   if (G.KF && G.KF.here()) { G.KF.map(); return; } // 第 129 輪：凱莫堡左右下的怪物地圖
+  if (G.SC.roomAt(here.x, here.z) === 'kaerDeep' && G.KD) { G.KD.map(); return; } // 第 137 輪
   if (G.SC.roomAt(here.x, here.z) === 'kaerCastle') { G.KC.map(); return; } // 第 124 輪
   if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; } // 第 90 輪
   if (G.AT.isTown()) { G.AT.localMap(); return; }

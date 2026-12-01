@@ -8,6 +8,7 @@ const { A, D, W } = G, T = window.THREE, KC = G.KC = {}, t = (s, p) => G.t(s, p)
 const hall = { x0: -48, x1: 48, z0: -1330, z1: -1250 }, arrival = [-6, -1254];
 const COLS = 4, ROWS = 4, CW = (hall.x1 - hall.x0) / COLS, CD = (hall.z1 - hall.z0) / ROWS, DOOR = 4.4;
 KC.room = hall; KC.arrival = arrival;
+KC.SECRET = [36, 1.3]; // 第 137 輪：隱藏通道 x 中心、半寬（右上角房間兩支火把 x=30、42 的正中間）
 D.SECRET_SCENES.rooms.kaerCastle = { room: hall, spawn: arrival, nav: true };
 D.PLACES.kcExit = { n: '出口・返回凱莫堡廣場', x: -6, z: -1251.2, door: [-6, -1252.4], small: true, icon: '🚪', labelH: 2.3 };
 
@@ -145,7 +146,7 @@ const tapestry = k => cv('tap' + k, 12, 20, g => { px(g, 0, 0, 12, 20, k ? '#2b4
 // ── 場景 ─────────────────────────────────────────────────────────
 const mats = {};
 const brickMat = (w, hh) => { const key = Math.round(w) + ':' + Math.round(hh); return mats[key] || (mats[key] = new T.MeshLambertMaterial({ map: W.tex(brick(), [Math.max(1, w / 2.4), Math.max(1, hh / 2.4)]) })); };
-function wall(x, z, w, d, hh = 3.4) { const m = new T.Mesh(new T.BoxGeometry(w, hh, d), brickMat(Math.max(w, d), hh)); m.position.set(x, hh / 2, z); W.scene.add(m); W.solid({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); W.box(x, hh, z, w + .1, .22, d + .1, 0x3a3235); }
+function wall(x, z, w, d, hh = 3.4, solid = true) { const m = new T.Mesh(new T.BoxGeometry(w, hh, d), brickMat(Math.max(w, d), hh)); m.position.set(x, hh / 2, z); W.scene.add(m); if (solid) W.solid({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }); W.box(x, hh, z, w + .1, .22, d + .1, 0x3a3235); }
 const torches = [];
 function torch(x, z, face = 1) { W.box(x, 1.6, z, .16, .7, .16, 0x4a3b2c); W.box(x, 2.25, z, .3, .12, .3, 0x6b5a3a); torches.push(W.box(x, 2.32, z, .24, .34, .24, 0xffa53c)); const g = new T.Mesh(new T.CircleGeometry(1.6, 16), new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .14, depthWrite: false })); g.rotation.x = -Math.PI / 2; g.position.set(x, .03, z + face * .9); W.scene.add(g); }
 function table(x, z, broken, seed) {
@@ -179,7 +180,9 @@ KC.build = () => {
   W.patch(floorTex(), 0, (hall.z0 + hall.z1) / 2, hall.x1 - hall.x0, hall.z1 - hall.z0, [24, 20], 0.012);
   // 外牆
   for (const x of [hall.x0 + .4, hall.x1 - .4]) wall(x, (hall.z0 + hall.z1) / 2, .8, hall.z1 - hall.z0);
-  wall(0, hall.z0 + .4, hall.x1 - hall.x0, .8, 4.2);
+  // 第 137 輪：魅魔皇后房（右上角）後牆兩支火把中間是隱藏通道：牆照樣畫，但這一段沒有碰撞，可以直接穿過去（js/kaer-deep.js）
+  wall(0, hall.z0 + .4, hall.x1 - hall.x0, .8, 4.2, false);
+  W.solid({ x0: hall.x0, x1: KC.SECRET[0] - KC.SECRET[1], z0: hall.z0, z1: hall.z0 + .8 }); W.solid({ x0: KC.SECRET[0] + KC.SECRET[1], x1: hall.x1, z0: hall.z0, z1: hall.z0 + .8 });
   wall((hall.x0 + -8.4) / 2, hall.z1 - .4, -8.4 - hall.x0, .8, 2.2); wall((-3.6 + hall.x1) / 2, hall.z1 - .4, hall.x1 + 3.6, .8, 2.2); // 前面的牆壓低（鏡頭在這邊）
   W.box(-6, 0, hall.z1 - .2, 4.4, 2.4, .2, 0x15121a);
   // 內牆（直牆、橫牆，有門的地方留洞＋門框）
@@ -232,12 +235,13 @@ function buildShades() {
 }
 KC.fog = (P, units, dt) => {
   if (!shades.length) return;
-  const pm = mask(P.x, P.z), on = pm >= 0, pr = on ? cellOf(P.x, P.z)[1] : 0;
+  let pm = mask(P.x, P.z); if (pm < 0 && KC.ext) pm = KC.ext(P.x, P.z); // 第 137 輪：人在隱藏迴廊裡 → 城堡整個蓋起來（通道口只看得到魅魔皇后房）
+  const on = pm >= 0, pr = on ? cellOf(P.x, P.z)[1] : 0;
   shades.forEach((m, i) => {
     const want = on && !(pm & (1 << i)) ? .92 : 0; m.material.opacity += (want - m.material.opacity) * Math.min(1, dt * 6); m.visible = m.material.opacity > .01;
     m.scale.y = m.userData.rc[0] < pr ? 8 : 3.6;   // 比較深（離鏡頭遠）的房間整個蓋住；同一排或前面的壓低，不擋到玩家
   });
-  if (on) for (const u of units) if (u.team === 1 && u.s) { const vis = KC.see(P, u); if (u.s.visible !== vis && u.alive) { u.s.visible = vis; if (u.sh) u.sh.visible = vis; } }
+  if (on) for (const u of units) if (u.team === 1 && u.s) { const vis = (G.NT ? G.NT.see : KC.see)(P, u); if (u.s.visible !== vis && u.alive) { u.s.visible = vis; if (u.sh) u.sh.visible = vis; } }
 };
 // 接到鸚鵡螺號的視線／遮罩（combat.js 只呼叫 G.NT.see／G.NT.fog）
 if (G.NT) {
@@ -245,6 +249,7 @@ if (G.NT) {
   G.NT.see = (a, b) => see0(a, b) && KC.see(a, b);
   G.NT.fog = (P, units, dt) => { if (fog0) fog0(P, units, dt); KC.fog(P, units, dt); };
 }
+KC.kit = { wall, torch, table, shelf, candles, rubble, doorFrame, tapestry, floorTex, carpet, brick, torches, DOOR }; // 第 137 輪：隱藏迴廊共用
 KC.tick = (dt, time) => { if (!torches.length) return; for (const [i, m] of torches.entries()) m.scale.y = .8 + Math.sin(time * 11 + i * 1.7) * .2; };
 KC.here = () => { const p = W.pos(); return G.SC.roomAt(p.x, p.z) === 'kaerCastle'; };
 

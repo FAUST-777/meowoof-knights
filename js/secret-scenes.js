@@ -11,7 +11,7 @@ SC.roomAt = (x,z) => roomKeys.find(key => {
 });
 
 // 第 100 輪：運河之都和左右淺灘互相看得到；第 129 輪：凱莫堡廣場和左右下三塊怪物地圖也是
-SC.linked = (a, b) => !!a && !!b && [D.CANAL_ROOMS || [], D.KAER_ROOMS || []].some(g => g.includes(a) && g.includes(b));
+SC.linked = (a, b) => !!a && !!b && [D.CANAL_ROOMS || [], D.KAER_ROOMS || [], D.KC_ROOMS || []] /* 第 137 輪：城堡＋隱藏迴廊 */.some(g => g.includes(a) && g.includes(b));
 SC.visibleRoom = function (active) {
   for (const [key,group] of Object.entries(groups)) group.visible = active === key || SC.linked(active, key);
 };

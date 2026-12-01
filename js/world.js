@@ -169,6 +169,7 @@ function build() {
   G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
   if (G.KM) G.SC.capture('kaer', G.KM.build); // 第 123 輪：凱莫堡
   if (G.KC) G.SC.capture('kaerCastle', G.KC.build); // 第 124 輪：凱莫堡城堡內部
+  if (G.KD) G.SC.capture('kaerDeep', G.KD.build); // 第 137 輪：凱莫堡隱藏迴廊
   if (G.KF) for (const [k, b] of Object.entries(G.KF.build)) G.SC.capture(k, b); // 第 129 輪：凱莫堡左右下三塊怪物地圖
   G.SC.capture('canalWest', () => G.SH.build(-1)); G.SC.capture('canalEast', () => G.SH.build(1)); // 第 100 輪：運河之都左右兩邊的淹水淺灘
   G.SC.capture('lakeTD', G.TD.build); // 第 90 輪：湖中女神防衛戰
@@ -417,10 +418,10 @@ const GR = 0.5, GX0 = -(D.SIDE.x1 + 1), GZ0 = -46, GW = Math.ceil((D.SIDE.x1 + 1
 const grids = new Map();
 function navigationGrid(sx, sz) {
   const rid = G.SC.roomAt(sx, sz), own = rid && D.SECRET_SCENES.rooms[rid].nav; // 第 101 輪：房間標 nav 就用自己的格子找路（鸚鵡螺號有隔艙牆）
-  const canal = D.CANAL_ROOMS.includes(rid), key = canal ? 'canalTown' : own ? rid : 'world'; // 第 100 輪：運河之都＋左右淺灘一起找路
+  const canal = D.CANAL_ROOMS.includes(rid), RR = own && D.SECRET_SCENES.rooms[rid], key = canal ? 'canalTown' : own ? (RR.navKey || rid) : 'world'; // 第 137 輪：navKey／navRoom＝幾個房間共用一張找路格子 // 第 100 輪：運河之都＋左右淺灘一起找路
   if (grids.has(key)) return grids.get(key);
   const room = canal ? { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 }
-    : own ? D.SECRET_SCENES.rooms[rid].room : null;
+    : own ? (RR.navRoom || RR.room) : null;
   const x0 = room?.x0 ?? GX0, z0 = room?.z0 ?? GZ0;
   const w = room ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = room ? Math.ceil((room.z1 - room.z0) / GR) : GH;
   const cells = new Uint8Array(w * h);
@@ -643,7 +644,7 @@ W.tick = function (dt) {
     } else if (!target) pending = null;
   }
   if (mark && mark.visible) { mark.userData.t -= dt; mark.material.opacity = Math.max(0, mark.userData.t / 0.6) * 0.8; mark.scale.setScalar(1 + (0.6 - mark.userData.t)); if (mark.userData.t <= 0) mark.visible = false; }
-  const indoors = currentRoom === 'cargo' || currentRoom === 'lab' || currentRoom === 'nautilusShip' || currentRoom === 'abyssShip' || currentRoom === 'kaerCastle'; // 第 109 輪：船艙裡不下雪
+  const indoors = currentRoom === 'cargo' || currentRoom === 'lab' || currentRoom === 'nautilusShip' || currentRoom === 'abyssShip' || currentRoom === 'kaerCastle' || currentRoom === 'kaerDeep'; // 第 109 輪：船艙裡不下雪
   const dk = onDeck ? 0.06 : indoors ? 0.16 : A.terrainAtmosphere(p.x, p.z);
   if (G.RG) G.RG.tick(dt, p);
   W.dark = dk;

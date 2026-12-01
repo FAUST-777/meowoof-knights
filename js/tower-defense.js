@@ -445,9 +445,9 @@ function story() {
 function prep() {
   run.state = 'prep'; sel = null; startW = SV().max + 1; // 第 95 輪：每次整備預設最高波
   if (gridMesh) gridMesh.visible = true;
-  for (const o of SV().towers) { if (!o.u?.alive) { if (o.u) api().removeUnit(o.u); mkTower(o); } syncTower(o, true); } // 整備：壞掉的塔、倒下的隊員馬上修好歸隊
+  if (!run.tear) for (const o of SV().towers) { if (!o.u?.alive) { if (o.u) api().removeUnit(o.u); mkTower(o); } syncTower(o, true); } // 第 137 輪：用了亞特蘭提斯之淚 → 這次防衛戰塔不再出現 // 整備：壞掉的塔、倒下的隊員馬上修好歸隊
   godRefresh(startW, true);
-  for (const q of run.squad) if (!q.u?.alive) { q.dead = 0; mkSquad(q); }
+  if (!run.tear) for (const q of run.squad) if (!q.u?.alive) { q.dead = 0; mkSquad(q); }
   resyncSquad(); for (const q of run.squad) if (q.u?.alive) q.u.hp = q.u.max;
   const pl = P(); pl.hp = pl.max;
   showPanel(); showBar();
@@ -499,7 +499,7 @@ function fightTick(dt) {
 function clear() {
   const S = G.S, w = run.wave, gold = D.TD.gold(w), xp = D.TD.xp(w);
   run.state = 'clear'; SV().max = Math.max(SV().max, w); clearFx();
-  for (const o of SV().towers) if (o.dead > 0) { hide(o, 'dead', 0); mkTower(o); api().float(o.u, '🛠 ' + t('修好了'), '#a5d6a7', true); } // 第 98 輪：打完一波，壞掉的塔全部修好
+  if (!run.tear) for (const o of SV().towers) if (o.dead > 0) { hide(o, 'dead', 0); mkTower(o); api().float(o.u, '🛠 ' + t('修好了'), '#a5d6a7', true); } // 第 98 輪：打完一波，壞掉的塔全部修好
   S.gold += gold; const up = G.SK.gainXp(S, xp);
   if (up) { G.CB.refresh(); G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); }
   const g = run.god; if (g && g.alive) g.hp = Math.min(g.max, g.hp + g.max * 0.3);
@@ -549,6 +549,7 @@ TD.tap = function (x, z) {
     if (sq) { squadAsk(sq); return true; }
     return false;
   }
+  if (run.tear && sel.k !== 'move') { G.UI.toast('💧 ' + t('砲台和傭兵的力量都在亞特蘭提斯之淚裡了，這次防衛戰不能再蓋或雇用')); return true; }
   if (!cellOk(i, j)) { G.UI.toast(t('這裡不能蓋（女神的湖邊和傳送門旁邊要留空）')); return true; }
   if (have || sq) { if (!have && sel.k === 'move' && sq.id === sel.id) { sel = null; showPanel(); return true; } G.UI.toast(t('這一格已經有東西了')); return true; }
   const G_ = G.S;
@@ -602,6 +603,32 @@ TD.towerDesc = towerDesc;
 const sqDesc = id => { const s = D.TD_SQUAD[id]; return `${t(s.gun)}｜${t('射程 {r} 公尺', { r: s.rg })}｜${t('生存')}：${t(s.life)}<br>✨ ${t(s.sk)}`; };
 
 // ── 介面 ───────────────────────────────────────────────────────────
+// 第 137 輪：亞特蘭提斯之淚——全部砲台＋機殼99課被吸進寶石（這次防衛戰不再出現），主角 ×5、夥伴 ×7、召喚物 ×17
+function tearBtn() {
+  if (!run) return '';
+  const Q = G.S.qitems || {};
+  if (Q.atlanTear > 0) return run.tear ? `<span class="small" title="${t('亞特蘭提斯之淚')}">💧×${D.KAER_DEEP.tear.hero}</span>` : `<button class="btn sm gold" data-tdbar="tear">💧 ${t('亞特蘭提斯之淚')}</button>`;
+  if (Q.atlanGem > 0 && (G.S.seen || {}).katyaGem) return `<button class="btn sm gold" data-tdbar="forge">💠 ${t('交給女神加工')}</button>`;
+  return '';
+}
+TD.tear = () => {
+  if (!run || run.tear || !((G.S.qitems || {}).atlanTear > 0)) return;
+  run.tear = true; sel = null;
+  const pl = P();
+  for (const o of SV().towers) { if (o.u) api().float({ x: o.u.x, z: o.u.z, h: 1.8 }, '💧', '#7ff0e2', true); dropTower(o); }
+  for (const q of run.squad) { if (q.u) { api().float({ x: q.u.x, z: q.u.z, h: 1.8 }, '💧', '#7ff0e2', true); api().removeUnit(q.u); } q.u = null; q.dead = 0; }
+  if (pl) api().float(pl, '💧 ' + t('亞特蘭提斯之淚！'), '#7ff0e2', true);
+  G.UI.toast('💧 ' + t('砲台和傭兵的力量被吸進了寶石！主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}', { a: D.KAER_DEEP.tear.hero, b: D.KAER_DEEP.tear.mate, c: D.KAER_DEEP.tear.summon }));
+  showBar(); showPanel();
+};
+TD.tearMul = src => {
+  if (!run || !run.tear) return 1;
+  const M = D.KAER_DEEP.tear;
+  if (src === P()) return M.hero;
+  if (src.kind === 'summon') return M.summon;
+  if (src.companion) return M.mate;
+  return 1;
+};
 function stopAuto() { // 停止連戰：這一波打完會照常問要不要整備
   if (!run || !run.auto) return; run.auto = false; G.UI.toast('⏸ ' + t('這一波打完就停下來'));
   if (run.state === 'clear') clearModal(run.wave, D.TD.gold(run.wave), D.TD.xp(run.wave));
@@ -610,16 +637,16 @@ function stopAuto() { // 停止連戰：這一波打完會照常問要不要整�
 function showBar() {
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'tdbar'; document.getElementById('app').appendChild(bar);
-    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'out' && G.UI.confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'), b)) TD.leave(t('回到運河之都了')); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-tdbar]'); if (!b) return; e.stopPropagation(); if (b.dataset.tdbar === 'stop') { stopAuto(); return; } if (b.dataset.tdbar === 'tear') { if (G.UI.confirm(t('使用亞特蘭提斯之淚？全部砲台和機殼99課會被吸進寶石（這次防衛戰不再出現），主角傷害 ×{a}、夥伴 ×{b}、召喚物 ×{c}。', { a: D.KAER_DEEP.tear.hero, b: D.KAER_DEEP.tear.mate, c: D.KAER_DEEP.tear.summon }), b)) TD.tear(); return; } if (b.dataset.tdbar === 'forge') { G.KD && G.KD.godTalk(); return; } if (b.dataset.tdbar === 'out' && G.UI.confirm(t('要離開防衛戰回運河之都嗎？（防禦塔會保留）'), b)) TD.leave(t('回到運河之都了')); });
   }
   bar.hidden = !run; if (!run) return;
   const g = run.god, hp = g ? Math.max(0, g.hp / g.max * 100) : 0, left = run.queue + G.CB.units.filter(u => u.td && u.alive && u.team === 1).length;
   const st = run.state === 'prep' ? '🛠 ' + t('整備中') : run.state === 'fight' ? '⚔ ' + t('第 {n} 波', { n: run.wave }) + ` · 👾${left}` : '🌊 ' + t('第 {n} 波', { n: run.wave });
   // 第 96 輪：以前每 0.25 秒整條重畫，按鈕在手指按下／放開之間被換掉 → 點「離開」常常沒反應。現在按鈕只在有變化時才重畫，其他只改文字
-  const key = (run.auto ? 1 : 0) + G.lang;
+  const tb = tearBtn(), key = (run.auto ? 1 : 0) + G.lang + tb;
   if (bar.dataset.k !== key) {
     bar.dataset.k = key;
-    bar.innerHTML = `<b class="tdst"></b><span class="tdhpw"><span class="tdhl">💧${t('女神HP')}</span><span class="tdhp" title="${t('湖中女神')}"><i></i></span><small></small></span><span class="tdgold"></span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
+    bar.innerHTML = `<b class="tdst"></b><span class="tdhpw"><span class="tdhl">💧${t('女神HP')}</span><span class="tdhp" title="${t('湖中女神')}"><i></i></span><small></small></span><span class="tdgold"></span>${run.auto ? `<button class="btn sm gold" data-tdbar="stop">⏸ ${t('停止連戰')}</button>` : ''}${tb}<button class="btn sm" data-tdbar="out">${t('離開')}</button>`;
   }
   bar.querySelector('.tdst').textContent = st;
   bar.querySelector('.tdhp i').style.width = hp + '%';

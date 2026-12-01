@@ -501,6 +501,7 @@ function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
   if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
   if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && !u.hitT0) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
+  if (dmg > 0 && src && src.team === 0 && u.team === 1 && G.TD.tearMul) dmg *= G.TD.tearMul(src); // 第 137 輪：亞特蘭提斯之淚（守女神模式）主角 ×5、夥伴 ×7、召喚物 ×17
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && pp('blame')) {
     const team = companions();
@@ -647,7 +648,7 @@ function playerDown() {
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
   if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 9.5); /* 第 109 輪：噴水池下方站著黃昏卿，往下一點 */ /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
-  else if ([...(D.KAER_ROOMS || ['kaer']), 'kaerCastle'].includes(G.SC.roomAt(P.x, P.z)) && G.KM) G.W.teleport(...G.KM.arrival); // 第 124 輪：在凱莫堡／城堡裡倒下 → 拖回碼頭
+  else if ([...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'].includes(G.SC.roomAt(P.x, P.z)) && G.KM) G.W.teleport(...G.KM.arrival); // 第 124 輪：在凱莫堡／城堡裡倒下 → 拖回碼頭
   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
   if (mate) { const p = G.W.pos(); mate.x = p.x - 1.2; mate.z = p.z + 0.6; }
@@ -1515,12 +1516,13 @@ function forestTick(dt) {
   bossSkills(dt);
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
-  if (units.filter(u => u.kind === 'mob').length >= F.max) return;
-  for (let k = 0; k < 8; k++) {
+  const dens = F.zones[zi].dens || 1; // 第 137 輪：凱莫堡隱藏迴廊怪物密度 ×6（同時上限、每次補的數量都 ×dens）
+  let room_ = units.filter(u => u.kind === 'mob').length; if (room_ >= F.max * dens) return;
+  for (let k = 0, made = 0; k < 8 * dens && made < dens && room_ < F.max * dens; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-    const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
+    const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || (q.skip && q.skip(x, z)) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
     const depth = q.depthZ ? (z - q.z0) / (q.z1 - q.z0) : q.zRev ? (q.z1 - z) / (q.z1 - q.z0) /* 第 101 輪：鸚鵡螺號越往裡面越強 */ : q.dx ? (Math.abs(x) - q.dx[0]) / (q.dx[1] - q.dx[0]) : q.x0 != null ? (Math.abs(x) - D.SIDE.x0) / (D.SIDE.x1 - D.SIDE.x0) : (z - q.z0) / (q.z1 - q.z0), lv = Math.round(q.lv[0] + (q.lv[1] - q.lv[0]) * Math.max(0, Math.min(1, depth + (R() - 0.5) * 0.3)));
-    spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); break;
+    spawnMob(q.mobs[Math.floor(R() * q.mobs.length)], lv, x, z); made++; room_++;
   }
 }
 

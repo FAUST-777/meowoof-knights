@@ -31,7 +31,7 @@ const destinations = [
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
 const CANAL_ROOMS = ['canalTown', 'canalWest', 'canalEast']; // 第 100 輪：運河之都左右兩邊的淹水淺灘也算運河之都
-const KAER = ['kaer', 'kaerCastle', 'kaerWest', 'kaerEast', 'kaerSouth'], CANALISH = [...CANAL_ROOMS, 'nautilusShip', 'abyssShip']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
+const KAER = ['kaer', 'kaerCastle', 'kaerDeep', 'kaerWest', 'kaerEast', 'kaerSouth'], CANALISH = [...CANAL_ROOMS, 'nautilusShip', 'abyssShip']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
 const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return KAER.includes(r) ? 'kaer' : CANALISH.includes(r) ? 'canal' : 'home'; };
 // 第 129 輪：每一張地圖都只有這一顆「飛空艇地圖」按鈕
 AT.mapBtn = (sm = false) => `<button class="btn ${sm ? 'sm ' : ''}gold" data-at-open="1">✈ ${t('飛空艇地圖')}</button>`;
