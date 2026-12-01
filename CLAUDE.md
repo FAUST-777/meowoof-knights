@@ -96,6 +96,9 @@
 - 「+N%」指在原值上增加 N%，例如最大 HP 100、+77% 後為 177。機率欄位標示「+N 個百分點」時直接相加，照既有上限規則結算。固定裝備數值直接加到屬性。
 - 道具開關需同步更新戰鬥、已開啟的能力面板與存檔。切換最大 HP 加成時保留當前血量比例，避免切換時補血或扣除額外血量。
 
+## Boss 美術規格（第 128 輪）
+- 新 Boss 必須沿用 Boss 卡現有的細緻像素風格與 `G.BOSS_ANIMATIONS` 貼圖格式（調色盤索引圖；idle／walk／attack／hurt 至少各兩格），並透過 `A.mob()` 同時供 Boss 卡與戰鬥畫面使用。不可用簡化方塊剪影代替 Boss 貼圖；更新後跑 `node tools/check-boss-art.js`。
+
 ## 湖中女神防衛戰（第 90 輪）
 - 檔案：js/tower-defense.js（G.TD），要在 secret-scenes.js 之前載入（註冊 D.SECRET_SCENES.rooms.lakeTD）。場景用 G.SC.capture('lakeTD', G.TD.build)。
 - 塔／隊員／女神都是 combat.js 的 unit，AI 走 u.tdAI；戰鬥函式從 G.CB.api 拿。怪物 u.td=true、u.dg=true（不觸發大世界王的掉落）。

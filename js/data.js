@@ -924,6 +924,14 @@ D.QUEST_BOSSES = [
   { id: 'wdragon', room: 'lab',         lv: 60, respawn: 400, drop: ['sword', 'moonlight'] },    // 水晶實驗室（迷霧沼澤右上角的地洞）
   { id: 'tardi',   room: 'cargo',       lv: 58, respawn: 380, drop: ['horse', 'redhare'] },      // 飛船貨艙（點薇歐拉旁邊的飛船）
 ];
+// 第 128 輪：凱莫堡後側五個 Boss 房交由全域任務 Boss 與 Boss 卡系統載入。
+D.QUEST_BOSSES.push(
+  { id: 'kcSuccubusQueen', room: 'kaerCastle', spawn: [36, -1320], trigger: 8, lv: 116, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
+  { id: 'kcGhoulKing', room: 'kaerCastle', spawn: [12, -1320], trigger: 8, lv: 117, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
+  { id: 'kcMountedDarkMage', room: 'kaerCastle', spawn: [36, -1300], trigger: 8, lv: 118, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
+  { id: 'kcBullBoneWolf', room: 'kaerCastle', spawn: [12, -1300], trigger: 8, lv: 119, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
+  { id: 'kcCthulhuOctopus', room: 'kaerCastle', spawn: [36, -1280], trigger: 8, lv: 120, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
+);
 // 第 74 輪：第一次打倒黑騎士 → 盔甲裡是空的，頸部鑲著一片晶片 → 拔下來得到「TSMC晶片」
 D.BKNIGHT_CHIP = ['黑騎士的盔甲「哐啷」一聲倒在地上……', '你掀開頭盔往裡面看——盔甲裡面是空的，什麼人都沒有。', '只有在頸部的位置，鑲嵌著一片還在微微發光的晶片。'];
 // 愛嚕嚕貓的委託（跟愛嚕嚕貓聊完送貓之後，再找她）：火山豬被黑龍抓走了；入口不提示，讓玩家自己找

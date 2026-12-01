@@ -174,6 +174,11 @@ const bossAttacks = {
   angler:     ['snap',    'glint',  .76, .37, 13, '#ffba4c', '#fff5a8'],
   golem:      ['swing',   'slash',  .78, .45, 15, '#d7ccc8', '#fff8e1'], // 第 84 輪：遠古遺跡
   cwhale:     ['pulse',   'bubble', .84, .50, 14, '#ab47bc', '#f3e5f5'],
+  kcSuccubusQueen: ['cast', 'rune', .80, .38, 14, '#e84d9b', '#ffd0ee'],
+  kcGhoulKing: ['slam', 'ground', .72, .76, 16, '#8caa67', '#eff3ad'],
+  kcMountedDarkMage: ['cast', 'bolt', .83, .34, 14, '#a54bff', '#e8c7ff'],
+  kcBullBoneWolf: ['claw', 'slash', .77, .52, 15, '#d65452', '#ffe3aa'],
+  kcCthulhuOctopus: ['pulse', 'bubble', .80, .48, 16, '#45c9bd', '#c6fff3'],
 };
 const attackMotion = {
   // Forward shift, vertical shift, then movement concentrated in the upper/front section.

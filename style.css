@@ -934,6 +934,9 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #abyss.train .ab-card { display: none; }
 #abyss .ab-train { background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.25); width: 300px; font-size: 13px; }
 #abyss .ab-trh { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#abyss .ab-base .ab-trh { flex-wrap: wrap; justify-content: space-between; cursor: default; }
+#abyss .ab-build-toggle { flex: 0 0 auto; border: 2px solid #b77c36; border-radius: 999px; padding: 5px 10px; background: linear-gradient(#fff2c5,#f6d887); color: #543714; font: inherit; font-size: 12px; font-weight: 700; box-shadow: 0 2px 0 #bf8a43; cursor: pointer; }
+#abyss .ab-build-toggle:hover { filter: brightness(1.04); transform: translateY(-1px); }
 #abyss .ab-trrow { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-weight: 700; flex-wrap: wrap; }
 #abyss .ab-trrow > span { min-width: 56px; } #abyss .ab-trrow input[type=range] { flex: 1; min-width: 90px; }
 #abyss .ab-trstat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 5px; font-weight: 700; } #abyss .ab-trstat b { color: #0d6e8a; }

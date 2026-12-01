@@ -1718,3 +1718,16 @@ EGG 用瓦雷利亞龍笛交換七王國劍術冠軍獎盃。通過教堂地牢�
 - `index.html`、`js/abyss-dive.js`、`abyss/js/dive.js`：更新載入版本到 `r127`，清除舊快取引用。
 
 **驗證**：`node tools/check-boss-art.js` 通過（既有 Boss 貼圖與最終渲染器檢查）；本輪修改的 ES module／classic scripts 均通過 Node 語法檢查，`git diff --check` 通過。
+
+## 第 128 輪：深海島嶼鏡頭／建造切換與凱莫堡 Boss 卡風格重製（2026-12-01）
+
+**需求**：和平漫遊不要閃爍，改成船體變小魚；島嶼建造清單新增清楚的展開／收合按鈕，並拉遠鏡頭；凱莫堡五王的美術參照既有 Boss 卡細節風格，未來 Boss 也沿用同規格。
+
+**做法**：
+- `abyss/js/dive.js`：和平漫遊改隱藏鸚鵡螺模型、顯示平滑擺尾的小魚模型，移除依時間閃爍船體與無人艇；深海島嶼進場距離提高到桌機 150／手機 195，鏡頭上限提高到桌機 180／手機 230。
+- `abyss/js/base.js`、`style.css`：建造面板標題列加上獨立的金色「展開建造項目／收合建造項目」按鈕，點擊後同步更新標籤與 `aria-expanded`；補英文翻譯並重產簡中語系。
+- `js/kaer-castle-boss-pixels.js`：以現有 Boss 卡像素素材為風格參照，重繪五王，輸出 80×64、48 色調色盤索引貼圖，各有待機／走路／攻擊／受擊影格；透過 `G.BOSS_ANIMATIONS` 與 `A.mob()` 同時供卡片和戰鬥使用。五王的攻擊各自加入揮擊、重擊、符文、閃電與脈衝效果。
+- 五王任務 Boss 設定移到 `js/data.js`，讓卡片與美術檢查共用同一份清單；移除 `js/kaer-castle.js` 的簡化方塊繪圖。`tools/check-boss-art.js` 現在也檢查這五王四種姿勢與攻擊影格。
+- `CLAUDE.md` 加入後續 Boss 必須沿用既有 Boss 卡細緻像素風、調色盤索引貼圖格式與四種動畫姿勢的規格；更新快取版本至 `r128`。
+
+**驗證**：`node tools/check-boss-art.js` 通過（31 隻 Boss 的四格攻擊檢查）；`node tools/i18n.js --missing` 缺漏 0；改動的 classic script／ES module 語法檢查及 `git diff --check` 通過；本機預覽載入鸚鵡螺下潛畫面。

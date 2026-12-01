@@ -10,7 +10,7 @@ import { createWorld, radarRange } from './world.js';
 import { thumb } from './thumbs.js';
 import * as SD from './skilldata.js';
 import { skillIcon } from './skill-icons.js?rev=r124';
-import { createBase } from './base.js?rev=r127'; // 第 127 輪：量產機、基地和平模式與友軍支援更新
+import { createBase } from './base.js?rev=r128'; // 第 128 輪：和平漫遊小魚、島嶼建造收合與遠景鏡頭
 const T=THREE, G=window.G, D=G.D, t=(s,p)=>G.t(s,p);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const fmt=n=>Math.round(n).toLocaleString();
@@ -119,7 +119,7 @@ function keepScroll(sel,key,draw){
 const pname=id=>id?t(parts[id].n):t('空砲位');
 
 // ── 3D 場景 ─────────────────────────────────────────────────────────
-let root,view,renderer,scene,camera,world,missileFx,ship=null,A=null,on=false,last=0,elapsed=0,uiTimer=0;
+let root,view,renderer,scene,camera,world,missileFx,ship=null,peaceFish=null,A=null,on=false,last=0,elapsed=0,uiTimer=0;
 let angle=Math.PI,elevation=Math.PI/4,zoom=40,destination=null,focus=null,lock=null,lockRing=null,pointer=null,hangarOpen=false,preview=false,previewPart=null,selected='hull',selectedMount=0;
 const keys=new Set(), monsters=[], projectiles=[], damageLabels=[], chains=[], cooldown=Object.fromEntries(weaponSlots.map(s=>[s,Array(mountCounts[s]).fill(0)]));
 const mapCenter=new T.Vector3(), ray=new T.Raycaster(), origin=new T.Vector3(), flightPlane=new T.Plane(new T.Vector3(0,1,0),0);
@@ -137,7 +137,7 @@ const skillCd={}, attackers=new Map();
 let viewShift=false, dashDir=null, dashTg=null, flashT=0, flashSel=null, flashMarks=[];
 
 function $(id){return root.querySelector('#'+id);}
-const zMax=()=>innerWidth<=700?150:115; // 第 114 輪：鏡頭可以拉更遠（手機更遠）
+const zMax=()=>innerWidth<=700?230:180; // 第 128 輪：深海島嶼鏡頭可再拉遠
 function buildDom(){
   root=document.createElement('div');root.id='abyss';
   root.innerHTML=`<canvas id="abView" tabindex="0"></canvas>
@@ -168,8 +168,23 @@ function init(){
   scene=new T.Scene();camera=new T.PerspectiveCamera(48,1,0.15,3100);
   missileFx=createMissiles(scene,camera);
   world=createWorld(scene);
+  peaceFish=buildPeaceFish();scene.add(peaceFish);peaceFish.visible=false;
   lockRing=new T.Mesh(new T.RingGeometry(3,3.7,6),new T.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false,fog:false}));lockRing.rotation.x=-Math.PI/2;lockRing.renderOrder=15;lockRing.visible=false;scene.add(lockRing);
   resize();addEventListener('resize',resize);controls();bindUI();
+}
+function buildPeaceFish(){
+  const g=new T.Group(), mat=(color)=>new T.MeshStandardMaterial({color,roughness:.62,metalness:.03});
+  const body=new T.Mesh(new T.SphereGeometry(.56,8,6),mat(0x58c6d0));body.scale.set(.82,.58,1.22);g.add(body);
+  const belly=new T.Mesh(new T.SphereGeometry(.39,7,5),mat(0xc7f0dd));belly.position.set(0,-.17,.08);belly.scale.set(.72,.35,.92);g.add(belly);
+  const snout=new T.Mesh(new T.SphereGeometry(.2,6,4),mat(0x82d9dc));snout.position.set(0,-.02,.62);snout.scale.set(.8,.7,.8);g.add(snout);
+  const eyeMat=new T.MeshBasicMaterial({color:0x182a37}), shine=new T.MeshBasicMaterial({color:0xffffff});
+  for(const side of [-1,1]){const eye=new T.Mesh(new T.SphereGeometry(.055,5,4),eyeMat);eye.position.set(side*.29,.14,.3);g.add(eye);const glint=new T.Mesh(new T.SphereGeometry(.018,4,3),shine);glint.position.set(side*.30,.16,.34);g.add(glint);}
+  const finMat=mat(0x339cae), finLight=mat(0x72d5d9);
+  const tail=new T.Group();tail.position.z=-.61;
+  const tailFin=new T.Mesh(new T.ConeGeometry(.25,.55,4),finMat);tailFin.rotation.x=Math.PI/2;tailFin.position.z=-.23;tail.add(tailFin);g.add(tail);g.userData.tail=tail;
+  const dorsal=new T.Mesh(new T.ConeGeometry(.2,.38,4),finLight);dorsal.position.set(0,.34,-.03);dorsal.rotation.x=-Math.PI/2;g.add(dorsal);
+  for(const side of [-1,1]){const fin=new T.Mesh(new T.ConeGeometry(.16,.42,4),finMat);fin.rotation.z=side*.78;fin.rotation.x=Math.PI/2;fin.position.set(side*.34,-.11,-.02);g.add(fin);}
+  return g;
 }
 const touchUI=()=>innerWidth<=700||matchMedia('(pointer: coarse)').matches;
 function resize(){ if(!renderer||!on)return; const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;viewShift=null;camera.clearViewOffset();root.classList.toggle('touch',touchUI()); }
@@ -285,7 +300,7 @@ export function base(){
   root.hidden=false;on=true;resize();root.classList.add('base');
   run=null;A.x=0;A.z=-56;A.yaw=0;A.hp=stats(A.equipment).hp;destination=null;
   resetField();clearDrones();for(const m of monsters.slice())removeMonster(m);world.clear(despawnSector);
-  rebuildShip();mapCenter.set(0,0,0);zoom=Math.max(zoom,innerWidth<=700?140:100);
+  rebuildShip();mapCenter.set(0,0,0);zoom=Math.max(zoom,innerWidth<=700?195:150);
   if(!baseCtl)baseCtl=createBase({T,scene,t,fmt,A:()=>A,monsters,makeMonster,removeMonster,damage:(m,d)=>damageEnemy(m,d,false,'','base'),shot,missileFx,floatDamage,buildShip,buildDrone,PIRATES,enemyPos,equipment,battleCam:()=>{},shipSpeed:()=>stats(A.equipment).speed,playerMaxHp:()=>stats(A.equipment).hp,playerShip:()=>ship?.model,fireFleet:fleetAttack,fleetSkill:fleetSkill,skillMax:(id,key)=>SD.SKILLS[id]?.v?.[key]?.[1]||0,missileKinds});
   baseMode=baseCtl;baseCtl.start(root);B.peace=1e9;
   last=performance.now();drawBar();updateHud();
@@ -1110,8 +1125,10 @@ export function tick(){
   if((saveT+=dt)>8){saveT=0;G.game.save();}
   if(hangarOpen&&preview)angle+=dt*0.62;
   flashTick(dt);
-  const ghost=!!B.peace&&Math.floor(elapsed*10)%3!==0; // 第 120 輪：和平漫遊 隱形（閃爍）
-  for(const d of drones)d.mesh.visible=!hangarOpen&&!ghost;if(ship)ship.model.visible=!ghost;
+  const peaceful=!!B.peace&&!hangarOpen;
+  for(const d of drones)d.mesh.visible=!hangarOpen;
+  if(ship)ship.model.visible=!B.peace;
+  if(peaceFish){peaceFish.visible=peaceful;if(peaceful){peaceFish.position.set(A.x,1.15+Math.sin(elapsed*2.2)*.09,A.z);peaceFish.rotation.y=A.yaw;peaceFish.userData.tail.rotation.y=Math.sin(elapsed*7)*.25;}}
   if(!train&&!baseMode)world.stream(A.x,A.z,spawnEnemy,despawnSector);
   if(baseMode&&!paused)baseMode.tick(dt,elapsed);
   if(lockRing){lockRing.visible=!!(lock&&lock.hp>0)&&!hangarOpen;if(lockRing.visible){const p=lock.group.position,k=lock.boss?2.1:lock.pirate?1.7:lock.turret?1.4:1;lockRing.position.set(p.x,p.y+.25,p.z);lockRing.scale.setScalar(k*(1+Math.sin(elapsed*6)*.08));lockRing.rotation.z=elapsed*1.5;}}

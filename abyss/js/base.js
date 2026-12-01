@@ -560,7 +560,9 @@ export function createBase(C) {
     const pend = pending(B), due = B.status === 'open' && B.next ? when(B.next) : '';
     const btn = (type) => { const T_ = TYPES[type], sel = place.type === type && tool === 'place', cost = T_.tiers ? T_.tiers[sel ? place.tier : 0].cost : T_.cost;
       return `<button class="ab-bbtn ${sel ? 'on' : ''}" data-bs="pick:${type}" title="${t(T_.desc)}"><span>${T_.icon}</span><b>${t(T_.n)}</b><small>💰${fmt(cost)}${cnt[type] ? ' ·×' + cnt[type] : ''}</small></button>`; };
-    box_.innerHTML = `<div class="ab-trh" data-bs="fold"><b>🏝 ${t('深海島嶼')}・${B.status === 'open' ? t('營業中') : t('建設中')}</b><i class="ab-fold">▾</i></div>
+    const folded = box_.classList.contains('mini');
+    const foldLabel = folded ? `＋ ${t('展開建造項目')}` : `－ ${t('收合建造項目')}`;
+    box_.innerHTML = `<div class="ab-trh"><b>🏝 ${t('深海島嶼')}・${B.status === 'open' ? t('營業中') : t('建設中')}</b><button type="button" class="ab-build-toggle" data-bs="fold" aria-expanded="${!folded}">${foldLabel}</button></div>
       <div class="ab-trb">
       <div class="ab-bsrow">🌊 ${t('下一波：第 {w} 波（海盜 ×{n}）', { w: B.wave, n: W.n + W.ghost })}${due ? `<br>⏰ ${t('下次海盜進攻：{t}', { t: due })}` : ''}</div>
       <div class="ab-bgrid">${ORDER.map(btn).join('')}</div>
@@ -575,7 +577,7 @@ export function createBase(C) {
   }
   function act(k, el) {
     const [a, v] = k.split(':');
-    if (a === 'fold') { root.querySelector('#abBase').classList.toggle('mini'); return; }
+    if (a === 'fold') { root.querySelector('#abBase').classList.toggle('mini'); panel(); return; }
     if (a === 'pick') { place = { type: v, tier: place.type === v ? place.tier : 0 }; tool = 'place'; }
     if (a === 'tier') place.tier = +v;
     if (a === 'tool') tool = tool === 'remove' ? 'place' : 'remove';
