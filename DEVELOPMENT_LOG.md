@@ -1827,3 +1827,15 @@ EGG 用瓦雷利亞龍笛交換七王國劍術冠軍獎盃。通過教堂地牢�
 - `index.html` 更新本輪 JavaScript 與語言資源快取版本為 `r134`；更新 `lang/en.js` 並重產 `lang/zh-CN.js`。
 
 **驗證**：`node tools/gen-kaer-field-bosses.js` 成功讀取透明 4×2 原畫並產生 60 色索引貼圖；`node tools/check-boss-art.js` 通過（34 隻 Boss、攻擊影格與最終渲染入口）；修改檔案 `node --check`、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。未截取遊戲畫面。
+
+## 第 135 輪：修正凱莫堡小地圖回村傳送點（2026-12-01）
+
+**問題**：第 134 輪的「回到村莊」按鈕誤用了飛空艇的 home 航線，從凱莫堡會被送到鬼島路線。需求是玩家在凱莫堡開啟小地圖時，能在校長老米所在位置直接點傳送點回村。
+
+**修正**：
+- `js/kaer-morhen.js`：移除底部飛空艇 `data-at-fly="home"` 按鈕；校長開通後，在其小地圖位置（x=0、z=CZ+13.6）顯示可點擊的「浪浪動物之家」傳送圖示。
+- `js/minimap.js`：抽出共用 `MM.teleport()`，區域小地圖與世界小地圖均透過已解鎖的 `D.PLACES.home` 門口座標傳送，沿用一般傳送限制、存檔、HUD 與提示流程；不再呼叫飛空艇航線。
+- `style.css`：讓傳送圖示定位在凱莫堡小地圖上方。
+- `index.html`：相關腳本與樣式快取版本更新為 `r135`。
+
+**驗證**：`node --check js/minimap.js`、`node --check js/kaer-morhen.js`、`node tools/i18n.js --missing`（0 缺漏）、`git diff --check` 通過。未截取遊戲畫面。

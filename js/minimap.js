@@ -16,6 +16,20 @@ const TP = () => [
   ...(G.S.felyneGift ? [{ k: 'felyne', icon: '🐱', n: t('愛嚕嚕貓') }] : []),                      // 第 45 輪：跟愛嚕嚕貓聊完就能傳送
   ...(G.S.jaktTp ? [{ k: 'jakt', icon: '⚔', n: t('惡魔獵人傑克特') }] : []),                     // 第 72 輪：黑暗森林深處
 ];
+// 共用小地圖上的實體傳送點邏輯；區域小地圖（例如凱莫堡校長傳送點）也呼叫這裡。
+MM.teleport = (key, label) => {
+  const entry = TP().find(p => p.k === key), pl = entry && (entry.at || D.PLACES[key]);
+  if (!pl) return false;
+  if (G.CB && G.CB.duel()) return false;
+  if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return false; }
+  if (G.DJ && G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return false; }
+  G.W.teleport(pl.door[0], pl.door[1] + 0.8);
+  MM.close();
+  G.S.pos = { x: pl.door[0], z: pl.door[1] + 0.8 };
+  G.game.save(); G.UI.hud();
+  G.UI.toast(t('傳送到「{n}」', { n: label || entry.n }));
+  return true;
+};
 MM.open = function () {
   const here = G.W.pos(); if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
   if (G.SC.roomAt(here.x, here.z) === 'abyssShip') { G.NA.map(); return; } // 第 109 輪：新鸚鵡螺號
@@ -36,12 +50,7 @@ MM.open = function () {
     if (e.target === root || e.target.closest('[data-mmclose]')) { MM.close(); return; }
     const b = e.target.closest('[data-mmtp]'); if (!b) return;
     if (b.dataset.mmtp === 'canal') { MM.close(); G.NT.toCanal(); return; } // 第 103 輪
-    const pl = D.PLACES[b.dataset.mmtp];
-    if (G.CB && G.CB.duel()) return;
-    if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return; }
-    if (G.DJ && G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return; }
-    G.W.teleport(pl.door[0], pl.door[1] + 0.8); MM.close();
-    G.UI.toast(t('傳送到「{n}」', { n: b.querySelector('small').textContent }));
+    MM.teleport(b.dataset.mmtp, b.querySelector('small')?.textContent);
   };
 };
 MM.close = function () { if (root) { root.hidden = true; root.innerHTML = ''; } clearInterval(timer); };
