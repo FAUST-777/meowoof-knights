@@ -2959,7 +2959,7 @@ Object.assign(G.I18N["en"], {
   "古神沉入湖底的黑暗中，發出最後一聲低吼。": "The Old One sinks into the darkness of the lake bed with one last growl.",
   "古神盯上你了！": "The Old One has its eyes on you!",
   "古神舉起觸手……": "The Old One raises its tentacles...",
-  "召喚魅魔永久成為夥伴，基礎能力即時同步主角的 70%。遠程丟出愛心，射程與小飛龍相同（10）；愛心會在射程內索敵彈射 7 次，每彈一次傷害 +77%、爆擊率 +7 個百分點。命中必定掛上「魅惑脫衣」：敵人防禦再額外 -27%（跟其他降低防禦的效果分開計算）。": "Summons the Succubus as a permanent companion with 70% of the hero's base stats, synced live. She throws hearts at range (10, same as the little dragon); each heart bounces to 7 more targets within range, +77% damage and +7 crit points per bounce. Every hit applies \"Charmed & Stripped\": enemy defense an extra -27% (calculated separately from other defense reductions).",
+  "召喚魅魔永久成為夥伴，基礎能力即時同步主角的 70%。遠程丟出愛心，射程與小飛龍相同（10）；愛心會在射程內索敵彈射 7 次，每彈一次傷害 +27%、爆擊率 +7 個百分點。命中必定掛上「魅惑脫衣」：敵人防禦再額外 -27%（跟其他降低防禦的效果分開計算）。": "Summons the Succubus as a permanent companion with 70% of the hero's base stats, synced live. She throws hearts at range (10, same as the little dragon); each heart bounces to 7 more targets within range, +27% damage and +7 crit points per bounce. Every hit applies \"Charmed & Stripped\": enemy defense an extra -27% (calculated separately from other defense reductions).",
   "回到凱莫堡廣場，傑克特下方好像多了一個人……": "Back at Kaer Morhen square, someone seems to be standing below Jakt...",
   "墨汁衝擊": "Ink Torrent",
   "她開心地抱著證書轉了一圈，把一支粉紅色的笛子塞進你手裡：「這是魅魔召喚笛！想我的時候吹一下，我就會來幫你打架～」話一說完，她就化成一陣粉紅色的煙消失了。": "She spins around hugging the diploma and presses a pink flute into your hand: \"This is the Succubus Summoning Flute! Blow it when you miss me and I'll come fight for you~\" And with that, she vanishes in a puff of pink smoke.",

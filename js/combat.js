@@ -1267,12 +1267,12 @@ function hunterDart(u, target, power, remaining, seen, from = u) {
     hunterDart(u, next, power * 0.99, remaining - 1, seen, target);
   });
 }
-// 第 130 輪：魅魔的愛心：在射程內索敵彈射 7 次，每彈一次傷害 +77%、爆擊率 +7 個百分點；命中必定「魅惑脫衣」（防禦 -27%，5 秒）
+// 第 130 輪：魅魔的愛心：在射程內索敵彈射 7 次，每彈一次傷害 +27%（第 131 輪：77%→27%）、爆擊率 +7 個百分點；命中必定「魅惑脫衣」（防禦 -27%，5 秒）
 function succHeart(u, target, n, seen, from = u) {
   const s = G.W.spr(G.FQ.heartArt, 0.6, from.x, from.z, 1.1); s.center.set(0.5, 0.5);
   projs.push({ s, u, tg: target, x: from.x, z: from.z, y: 1.1, t: 0, dur: Math.max(0.12, dist(from, target) / 20), kind: 'heart', onHit: () => {
     if (!u.alive) return;
-    if (target.alive) { const r = hit(u, target, 1 + n * 0.77, { critAdd: n * 7 }); if (r && !r.miss && target.alive) { if (!has(target, 'charm')) float(target, t('魅惑脫衣！'), '#ff7ac8'); actor = u; try { addSt(target, 'charm', 1, 5, u); } finally { actor = null; } } }
+    if (target.alive) { const r = hit(u, target, 1 + n * 0.27, { critAdd: n * 7 }); if (r && !r.miss && target.alive) { if (!has(target, 'charm')) float(target, t('魅惑脫衣！'), '#ff7ac8'); actor = u; try { addSt(target, 'charm', 1, 5, u); } finally { actor = null; } } }
     if (n >= 7) return;
     const next = foes(u).filter(e => !seen.has(e) && dist(e, target) <= u.range).sort((a, b) => dist(a, target) - dist(b, target))[0];
     if (!next) return;

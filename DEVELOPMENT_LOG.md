@@ -1778,3 +1778,11 @@ EGG 用瓦雷利亞龍笛交換七王國劍術冠軍獎盃。通過教堂地牢�
 4. `D.KC_STUDENTS` 露絲 plaza ↔ 貝妮法 plaza。
 
 **驗證**：`mk/t130.js`（KM.pass 只有 kaerPass 也通過、廣場座標交換、debuffMul 0.5、沒潛艇時傑克特／湖的提示、有潛艇時湖出現下潛按鈕、湖心擋路、下潛後古神 HP 989,885／防禦 0.55、四種紅圈都生成並把船打沉 → 再挑戰、打倒 → `S.cq=2`、魅魔換笛子 → `succubusFlute` 有、證書沒了、`S.cq=3`、魅魔夥伴上場、狼嚎雪松林打怪敵人身上有 charm）；0 page error／console error；`node tools/i18n.js --missing` 0；`node tools/check-boss-art.js` 通過。
+
+## 第 131 輪：魅魔彈射傷害、古神 HP 調整（2026-12-01）
+
+**需求**：彈射 77% 改 27%／古神 HP -50%／魅魔召喚笛 OK，改完上版
+
+**做法**：`js/combat.js` `succHeart()` 第 n 彈傷害 ×(1+0.27n)（最後一彈 ×2.89）；說明文字（final-quests.js、en）同步。`abyss/js/dive.js` `cthulhu()` 古神 HP 從同深度一般 Boss 18 倍改 9 倍。
+
+**驗證**：`mk/t130.js` 全流程通過，古神 HP 989,885 → 494,943（最深 3000 的存檔）；0 page error；i18n 缺漏 0。
