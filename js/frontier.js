@@ -111,6 +111,7 @@ function finish(k) {
 }
 // 第 73 輪：送任務道具
 function giveItem(id, who, title) {
+  if (G.QI.traded(id)) { G.UI.closeModal(); return; } // 第 136 輪：已經換成別的道具了，不再發
   const S = G.S, it = D.QUEST_ITEMS[id], Qi = (S.qitems ||= {}), newItem = !Qi[id];
   Qi[id] = Math.max(1, Qi[id] || 0); done();
   if (newItem) G.UI.rewardToast('quest', id);

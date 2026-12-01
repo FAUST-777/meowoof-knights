@@ -286,7 +286,7 @@ KM.enter = id => {
 };
 KM.map = () => {
   G.UI.modal(`<h2>${t('凱莫堡')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="300" height="270" aria-label="${t('凱莫堡地圖')}"></canvas>
-    ${G.S.seen?.kaerTp ? `<button class="mmtp km-map-tp" data-km-tp="home" title="${t('傳送到「{n}」', { n: t(D.PLACES.home.n) })}" style="left:50%;top:65.1%">🌀<small>${t(D.PLACES.home.n)}</small></button>` : ''}</div>
+    ${D.TOWN_TP.kaer.ok(G.S) ? `<button class="mmtp km-map-tp" data-mm-town="kaer" title="${t('傳送到「{n}」', { n: t(D.TOWN_TP.kaer.n) })}" style="left:50%;top:65.1%">🧙<small>${t(D.TOWN_TP.kaer.n)}</small></button>` : ''}</div>
     <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${G.AT.mapBtn()}</div>`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - room.x0) * 3, z = v => (v - room.z0) * 3;
   g.fillStyle = '#e4edf3'; g.fillRect(0, 0, 300, 270);
@@ -303,7 +303,6 @@ KM.map = () => {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-km-dock]')) G.AT.open();
   if (e.target.closest('[data-km-in]') && G.KC) G.KC.go();
-  if (e.target.closest('[data-km-tp="home"]') && G.MM) { G.UI.closeModal(); G.MM.teleport('home'); }
 });
 const at0 = G.AT.enter;
 G.AT.enter = id => KM.enter(id) || at0(id);

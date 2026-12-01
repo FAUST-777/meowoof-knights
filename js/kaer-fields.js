@@ -147,7 +147,7 @@ function buildSouth() {
 KF.map = () => {
   const t = (s, p) => G.t(s, p), S = 1.4, X0 = -150, ZT = Z0, w = 300 * S, h = (Z1 + 70 - Z0) * S;
   G.UI.modal(`<h2>${t('凱莫堡周邊')}</h2><canvas class="canal-local-map" width="${w}" height="${h}" style="max-width:100%" aria-label="${t('凱莫堡周邊')}"></canvas>
-    <p class="dim small">🪦 ${t('結冰的學院墓園')}　🐺 ${t('狼嚎雪松林')}　🧊 ${t('冰湖廢村')}　🏰 ${t('凱莫堡廣場')}　● ${t('目前位置')}</p><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${G.AT.mapBtn()}</div>`);
+    <p class="dim small">🪦 ${t('結冰的學院墓園')}　🐺 ${t('狼嚎雪松林')}　🧊 ${t('冰湖廢村')}　🏰 ${t('凱莫堡廣場')}　● ${t('目前位置')}</p><div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${G.MM.townBtn('kaer')}${G.AT.mapBtn()}</div>`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - X0) * S, Z = z => (z - ZT) * S;
   g.fillStyle = '#15131a'; g.fillRect(0, 0, w, h);
   const fill = (r, c) => { g.fillStyle = c; g.fillRect(X(r.x0), Z(r.z0), (r.x1 - r.x0) * S, (r.z1 - r.z0) * S); };

@@ -981,6 +981,22 @@ D.QUEST_BOSSES.push(
   { id: 'kcBullBoneWolf', room: 'kaerCastle', spawn: [12, -1300], trigger: 8, lv: 119, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
   { id: 'kcCthulhuOctopus', room: 'kaerCastle', spawn: [36, -1280], trigger: 8, lv: 120, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
 );
+// 第 136 輪：任務道具交換鏈（A 換成 B）。已經有 B 的話，A 不會再發、手上的 A 也會自動消失（G.QI.clean，存檔時執行）
+//   新增「拿 A 去換 B」的任務，一定要加到這裡
+D.QUEST_TRADES = {
+  nautKey: 'ammoPack',        // 鸚鵡螺號鑰匙 → 深海彈藥包（黃昏卿）
+  hunterProof: 'hunterWhistle', // 獵人之證 → 獵人貓狗笛（八原秋也）
+  duelCup: 'dragonFlute',     // 劍術比武冠軍獎盃 → 瓦雷利亞龍笛（EGG）
+  joustCup: 'redJacket',      // 騎馬衝鋒冠軍獎盃 → 復興商工 紅外套（修女）
+  petDiploma: 'succubusFlute', // 貓狗學校畢業證書 → 魅魔召喚笛（魅魔）
+};
+// 第 136 輪：每個地區的小地圖可以傳回「該地區的村子」（G.MM.townBtn／MM.toTown）
+//   新城鎮照這個格式加一筆：rooms＝屬於這個地區的房間（G.SC.roomAt 的名字）、at＝傳送到哪、ok＝什麼時候開放
+//   該地區的小地圖在按鈕列放 G.MM.townBtn()（G.NT.mapBtns() 已經包含）
+D.TOWN_TP = {
+  kaer: { n: '校長位置', icon: '🧙', rooms: () => [...(D.KAER_ROOMS || ['kaer']), 'kaerCastle'], at: () => { const p = D.PLACES.kmMimi; return [p.x, p.z + 1.6]; }, ok: S => !!(S.seen || {}).kaerTp },
+  canal: { n: '運河之都噴水池', icon: '⛲', rooms: () => ['canalTown', 'canalWest', 'canalEast', 'nautilusShip', 'abyssShip'], at: () => { const p = D.PLACES.canalMayor; return [p.x, p.z + 2.2]; }, ok: () => true },
+};
 // 第 132 輪：凱莫堡周邊三王（廣場左／右／下的怪物地圖，Lv 介於周邊小怪 96～106 跟城堡五王 116～120 之間）
 Object.assign(D.MOBS, {
   kcCorpseSpider: { n: '屍鬼怨靈集成', hp: 8200, atk: 160, def: 58, spd: 3.6, range: 2.4, gap: 1.2, h: 3.8, boss: true, poison: .22,

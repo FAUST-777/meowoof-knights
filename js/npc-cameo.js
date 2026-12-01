@@ -155,13 +155,13 @@ for (const st of D.KC_STUDENTS) {
       G.UI.toast('🏃 ' + t('{n}逃出了城堡，去廣場跟校長老米會合了！', { n: t(st.n) }));
     } });
   add(st.k + 'Pz', KS(st.n, '', st.plaza[0], st.plaza[1], art, () => say(st.icon + ' ' + t(st.n), art,
-    allSaved() && !(G.S.qitems || {}).petDiploma ? ['大家都回來了！快去跟校長老米說吧，他有東西要給你。'] : st.plaza_), { cond: () => saved(st.k), h: 1.75 }));
+    allSaved() && !G.QI.owned('petDiploma') ? ['大家都回來了！快去跟校長老米說吧，他有東西要給你。'] : st.plaza_), { cond: () => saved(st.k), h: 1.75 }));
   delete D.PLACES[st.k].fn; delete D.PLACES[st.k + 'Pz'].fn;
 }
 function diploma(who, art) {
-  const S = G.S, first = !(S.qitems || {}).petDiploma;
+  const S = G.S, first = !G.QI.owned('petDiploma'), traded = G.QI.traded('petDiploma'); // 第 136 輪：換成魅魔召喚笛之後不會再發
   if (first) { (S.qitems ||= {}).petDiploma = 1; G.game.save(); }
-  G.UI.modal(`<h2>📜 ${t('貓狗學校畢業證書')}</h2><div class="story talk">${face(art)}<p><b>${who}</b><br>${(first ? D.KC_DIPLOMA_TALK : ['證書收好了嗎？記得要友善地訓練寵物喔。']).map(l => `「${t(l)}」`).join('<br>')}</p></div>
+  G.UI.modal(`<h2>📜 ${t('貓狗學校畢業證書')}</h2><div class="story talk">${face(art)}<p><b>${who}</b><br>${(first ? D.KC_DIPLOMA_TALK : traded ? ['聽說你把證書送給了那個翹課的魅魔學生？……也好，她總算能畢業了。'] : ['證書收好了嗎？記得要友善地訓練寵物喔。']).map(l => `「${t(l)}」`).join('<br>')}</p></div>
     ${first ? `<p class="center">${G.UI.qicon('petDiploma', 56)}<br><b>${t('獲得任務道具「{n}」！', { n: t(D.QUEST_ITEMS.petDiploma.n) })}</b><br><small class="dim">${t(D.QUEST_ITEMS.petDiploma.desc)}</small></p>` : ''}
     <div class="mbtns">${close()}</div>`);
   if (first) G.UI.rewardToast('quest', 'petDiploma');

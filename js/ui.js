@@ -597,6 +597,7 @@ function barClick(d) {
 }
 // 第 66 輪：任務道具（S.qitems＝{ 道具 id: 數量 }，道具資料在 D.QUEST_ITEMS；之後做任務時加進去）
 function itemsHtml() {
+  if (G.QI) G.QI.clean(); // 第 136 輪
   const own = Object.entries(G.S.qitems || {}).filter(([id, n]) => n > 0 && D.QUEST_ITEMS[id]);
   if (!own.length) return `<div class="kitems empty"><div class="kiempty">📦</div><b>${t('還沒有任務道具')}</b><small class="dim">${t('接任務、打倒王或探索地圖拿到的特殊道具會放在這裡。')}</small></div>`;
   return `<div class="kitems">${own.map(([id, n]) => { const it = D.QUEST_ITEMS[id]; return `<div class="row qitem" data-qitem="${id}"><span class="emo">${UI.qicon(id, 40)}</span><div class="rmain"><b>${t(it.n)}${n > 1 ? ` ×${n}` : ''}</b><small>${t(it.desc || '')}</small></div>${it.final ? G.FQ.button(id) : it.lore ? `<span class="qmore">🔍</span>` : ''}</div>`; }).join('')}</div>`;

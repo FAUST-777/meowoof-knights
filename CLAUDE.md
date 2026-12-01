@@ -152,3 +152,7 @@
 - 古神戰在 `abyss/js/dive.js` `cthulhu()`（`ct` 狀態、`ctCast` 四種紅圈、`ctModel` 3D 模型）；敵人有 `rad` 時 `dist()`／`splash` 量到身體邊緣。
 - 魅魔夥伴：combat.js `succ`／`succHeart()`、狀態 `charm`（`defOf` ×0.73）；圖 `js/succubus-pixels.js`（`G.FQ.succArt(f, pose)`）。
 
+## 任務道具交換鏈與地區村子傳送（第 136 輪，以後都照做）
+- **任務道具 A 換 B**：一定要加進 `D.QUEST_TRADES`（data.js）。發 A 之前用 `G.QI.owned(A)`／`G.QI.traded(A)` 判斷（不要只看 `S.qitems[A]`）；已經有 B 的 A 會在存檔、讀檔時被 `G.QI.clean()` 自動拿掉。
+- **新城鎮／新地區**：在 `D.TOWN_TP` 加一筆（`rooms` 該地區所有房間、`at` 村子傳送點、`ok` 開放條件），該地區小地圖的按鈕列放 `G.MM.townBtn()`；小地圖只能傳回該地區的村子，不要接到鬼島的 `MM.teleport('home')`。
+

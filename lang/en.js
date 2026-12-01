@@ -3004,5 +3004,8 @@ Object.assign(G.I18N["en"], {
   "背著大骷髏頭當殼，電鋸大鉗砸出紅圈，近戰打牠會被反彈傷害。": "Wears a giant skull as its shell. Its chainsaw claws slam red circles, and melee attacks get reflected.",
   "邪靈寄居蟹": "Evil Spirit Hermit Crab",
   "雙頭狼人": "Two-Headed Werewolf",
-  "電鋸大鉗！": "Chainsaw claws!"
+  "電鋸大鉗！": "Chainsaw claws!",
+  "校長位置": "Headmaster's Spot",
+  "聽說你把證書送給了那個翹課的魅魔學生？……也好，她總算能畢業了。": "I heard you gave your diploma to that class-skipping succubus student? ...Well, at least she can finally graduate.",
+  "運河之都噴水池": "Canal Capital Fountain"
 });

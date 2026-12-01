@@ -30,6 +30,23 @@ MM.teleport = (key, label) => {
   G.UI.toast(t('傳送到「{n}」', { n: label || entry.n }));
   return true;
 };
+// 第 136 輪：地區村子傳送（D.TOWN_TP）：在某個地區（凱莫堡、運河之都…）打開小地圖，只能傳回「該地區的村子」，不會傳回鬼島
+MM.town = () => { const p = G.W.pos(), r = G.SC.roomAt(p.x, p.z); return Object.keys(D.TOWN_TP).find(k => D.TOWN_TP[k].rooms().includes(r)) || null; };
+MM.townBtn = (k = MM.town()) => { const T = k && D.TOWN_TP[k]; return T && T.ok(G.S) ? `<button class="btn gold" data-mm-town="${k}">${T.icon} ${t('傳送到「{n}」', { n: t(T.n) })}</button>` : ''; };
+MM.toTown = k => {
+  const T = D.TOWN_TP[k]; if (!T || !T.ok(G.S)) return false;
+  if (G.CB && G.CB.duel()) return false;
+  if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return false; }
+  if (G.DJ && G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return false; }
+  if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return false; }
+  const [x, z] = T.at();
+  G.UI.closeModal(); MM.close(); G.CB.clearMobs(); G.W.teleport(x, z);
+  for (const [i, u] of G.CB.units.filter(u => u.owner || u.companion).entries()) { const s = G.W.freeNear(x + (i % 2 ? 1 : -1) * (1.2 + (i % 3) * .4), z + 1, 3); if (s) { u.x = s.x; u.z = s.z; u.tg = null; } }
+  G.S.pos = { x, z }; G.game.save(); G.UI.hud();
+  G.UI.toast(t('傳送到「{n}」', { n: t(T.n) }));
+  return true;
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-mm-town]'); if (b) MM.toTown(b.dataset.mmTown); });
 MM.open = function () {
   const here = G.W.pos(); if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
   if (G.SC.roomAt(here.x, here.z) === 'abyssShip') { G.NA.map(); return; } // 第 109 輪：新鸚鵡螺號

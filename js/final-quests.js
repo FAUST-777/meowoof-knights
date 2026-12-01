@@ -2,6 +2,11 @@
 window.G = window.G || {};
 (function () {
 const { D, A } = G, F = G.FQ = {}, t = (...args) => G.t(...args);
+// 第 136 輪：任務道具交換鏈（D.QUEST_TRADES）。owned(A)＝A 或 A 換成的東西已經在手上；clean＝已經有 B 就把 A 拿掉
+const QI = G.QI = {};
+QI.owned = (id, S = G.S, seen = new Set()) => { const Q = S?.qitems || {}; if (Q[id] > 0) return true; const b = D.QUEST_TRADES[id]; if (!b || seen.has(b)) return false; seen.add(b); return QI.owned(b, S, seen); };
+QI.traded = (id, S = G.S) => !(S?.qitems?.[id] > 0) && QI.owned(id, S); // 已經換掉了（手上沒有 A，但有 B）
+QI.clean = (S = G.S) => { const Q = S?.qitems; if (!Q) return 0; let n = 0; for (const a of Object.keys(D.QUEST_TRADES)) if (Q[a] && QI.owned(D.QUEST_TRADES[a], S)) { delete Q[a]; n++; } return n; };
 D.QUEST_ITEMS.dragonFlute = {
   n: '瓦雷利亞龍笛', final: true,
   desc: '召喚黑色小飛龍夥伴，火焰射程 10，移動速度與騎士夥伴相同，可接受夥伴技能增益。基礎能力即時同步主角的 50%。幼龍氣息：小飛龍在場時，全隊暴擊率 +15 個百分點。',

@@ -138,7 +138,7 @@ const water = [], jets = [];
 const bridges = [-12, 1, 15], canals = [-15,15];
 AT.localMap = () => { // 第 100 輪：連左右兩邊的淹水淺灘一起畫
   G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="321" height="147" aria-label="${t('運河之都小地圖')}"></canvas>
-    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${AT.mapBtn()}</div>`);
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${G.MM.townBtn('canal')}${AT.mapBtn()}</div>`);
   const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d'), S = 1.5, X0 = -107, Z0 = centerZ - 49;
   const px = x => (x-X0)*S, pz = zz => (zz-Z0)*S;
   g.fillStyle='#24323a'; g.fillRect(0,0,321,147);

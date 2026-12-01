@@ -168,7 +168,7 @@ NT.toHome = () => {
   if (G.MM) G.MM.close(); travel(x, z); G.S.pos = { x, z }; G.UI.toast(t('回到了福爾摩沙鬼島'));
 };
 // 第 129 輪：不管在哪張地圖，統一只放一顆「飛空艇地圖」（不再分回到鬼島／傳送到運河之都）
-NT.mapBtns = () => G.AT.mapBtn();
+NT.mapBtns = () => (G.MM ? G.MM.townBtn() : '') + G.AT.mapBtn(); // 第 136 輪：加上該地區的村子傳送
 const at0 = G.AT.enter;
 G.AT.enter = id => {
   if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟運河之都傳送點。')), 400); }

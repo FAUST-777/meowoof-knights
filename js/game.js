@@ -28,6 +28,7 @@ game.load = function () {
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
   if (S.pos && ((S.pos.z < -46 && !G.SC.roomAt(S.pos.x, S.pos.z)) || !isFinite(S.pos.x))) S.pos = { x: D.PLACES.church.door[0], z: D.PLACES.church.door[1] + 0.8 }; // 在地牢裡關掉遊戲 → 回到教堂
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
+  if (G.QI) G.QI.clean(S); // 第 136 輪：舊存檔裡已經換過的道具清掉
   if (!D.ARMORS[S.armor]) S.armor = 'scare'; if (!D.LANCES[S.lance]) S.lance = 'wood'; if (!D.SWORDS[S.sword]) S.sword = 'wood'; if (!D.HORSES[S.horse]) S.horse = 'donkey'; if (!D.SHIELDS[S.shield]) S.shield = 'wood';
   for (const [id, P] of Object.entries(S.custom || {})) { if (!P || !Array.isArray(P.shape) || !P.look) { delete S.custom[id]; continue; } P.n = game.cleanName(P.n) || '???'; D.ridToStats(P); D.PETS[id] = P; }
   S.doll = Object.assign({}, D.DOLL_DEFAULT, S.doll || {});
@@ -56,7 +57,8 @@ game.exchange = function (dir, n) {
   game.save(); return true;
 };
 game.exchangeMax = dir => (dir === 'toCan' ? Math.floor(G.S.gold / D.CAN_RATE) : Math.floor(G.S.cans));
-game.save = function () { if (game.locked) return; if (G.S) G.S.lastSeen = Date.now(); try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
+game.save = function () { if (game.locked) return; if (G.S) { G.S.lastSeen = Date.now(); if (G.QI) G.QI.clean(G.S); } // 第 136 輪：已經換到 B 的 A 自動消失
+  try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
 game.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
 game.importCode = function (txt) {
   const S = JSON.parse(decodeURIComponent(escape(atob(txt.trim()))));
