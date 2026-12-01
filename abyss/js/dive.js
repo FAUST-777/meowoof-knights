@@ -325,33 +325,47 @@ function ctTentacle(n,len,r0,mat,sucker){ // 一節一節巢狀的觸手（每�
   return {root,segs};
 }
 function ctModel(){
-  const g=new T.Group(), skin=ctMat(0x2f5a46,{emissive:0x07140e}), dark=ctMat(0x1f3d31), pale=ctMat(0x9fc7a4), wing=new T.MeshStandardMaterial({color:0x3a2547,roughness:.8,side:T.DoubleSide,flatShading:true,emissive:0x12061a});
+  const g=new T.Group(), skin=ctMat(0x263f3c,{emissive:0x080b16}), dark=ctMat(0x111f28), pale=ctMat(0x7f9a83), violet=ctMat(0x453044,{emissive:0x170819}), wing=new T.MeshStandardMaterial({color:0x35273c,roughness:.9,side:T.DoubleSide,flatShading:true,emissive:0x100818});
   const eye=new T.MeshBasicMaterial({color:0xff2a2a}), tents=[];
   // 半沉在水裡的身軀（像一座島）＋藤壺
   const hump=new T.Mesh(new T.SphereGeometry(CT_R*.95,20,12,0,Math.PI*2,0,Math.PI/2),dark);hump.scale.set(1,.5,1);g.add(hump);
   for(let i=0;i<26;i++){const a=i*2.4,r=CT_R*(.35+(i%5)*.12),b=new T.Mesh(new T.ConeGeometry(.7+(i%3)*.3,1.4,6),pale);b.position.set(Math.cos(a)*r,CT_R*.5*Math.sqrt(Math.max(0,1-(r/CT_R/.95)**2))+.2,Math.sin(a)*r);g.add(b);}
   // 胸口＋頭（章魚頭，朝 -z 是臉）
-  const chest=new T.Mesh(new T.SphereGeometry(6.5,16,12),skin);chest.position.set(0,8.5,0);chest.scale.set(1.25,1,1);g.add(chest);
+  const chest=new T.Mesh(new T.SphereGeometry(7.4,16,12),skin);chest.position.set(0,8.5,0);chest.scale.set(1.35,1,1.15);g.add(chest);
+  const mantle=new T.Mesh(new T.SphereGeometry(8.1,16,10),violet);mantle.position.set(0,12,2.1);mantle.scale.set(1.14,.63,1.1);g.add(mantle);
+  for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2, rib=new T.Mesh(new T.ConeGeometry(.42,5.2,5),pale);rib.position.set(Math.cos(a)*7.2,10+Math.sin(a)*2,Math.sin(a)*6.5);rib.rotation.z=Math.cos(a)*.48;rib.rotation.x=Math.sin(a)*.5;g.add(rib);}
   const head=new T.Group();head.position.set(0,15.5,-1);g.add(head);
   const skull=new T.Mesh(new T.SphereGeometry(6,18,14),skin);skull.scale.set(1,1.3,1.05);head.add(skull);
   const back=new T.Mesh(new T.SphereGeometry(5,14,10),dark);back.position.set(0,3.2,3);back.scale.set(1,1.2,1.1);head.add(back);
   for(const s of [-1,1]){
     const brow=new T.Mesh(new T.BoxGeometry(3.2,.9,1.2),dark);brow.position.set(s*2.2,1.6,-5.2);brow.rotation.z=s*.35;head.add(brow);
     const e=new T.Mesh(new T.SphereGeometry(.9,10,8),eye);e.position.set(s*2.2,.6,-5.6);head.add(e);
-    const e2=new T.Mesh(new T.SphereGeometry(.5,8,6),eye);e2.position.set(s*3.9,-.6,-4.6);head.add(e2);
+    const e2=new T.Mesh(new T.SphereGeometry(.72,8,6),eye);e2.position.set(s*3.9,-.6,-4.6);head.add(e2);
+    const e3=new T.Mesh(new T.SphereGeometry(.48,8,6),eye);e3.position.set(s*1.1,-2.2,-5.25);head.add(e3);
+    const horn=new T.Mesh(new T.ConeGeometry(1.05,4.2,6),dark);horn.position.set(s*4.1,5.1,-1.5);horn.rotation.z=-s*.42;head.add(horn);
   }
+  const maw=new T.Mesh(new T.SphereGeometry(2.4,10,8),dark);maw.scale.set(1.45,.65,.5);maw.position.set(0,-3.1,-5.05);head.add(maw);
+  for(let i=0;i<7;i++){const tooth=new T.Mesh(new T.ConeGeometry(.33,1.15,5),pale);tooth.position.set(-2.1+i*.7,-3.4,-5.5);tooth.rotation.x=Math.PI;head.add(tooth);}
   const eyes=head.children.filter(c=>c.material===eye);
   // 臉上的觸鬚（下垂）
   for(let i=0;i<6;i++){const tt=ctTentacle(9,1.5,.9,skin,pale);tt.root.position.set((i-2.5)*1.25,-4.2,-4.2+Math.abs(i-2.5)*.4);tt.root.rotation.x=Math.PI*.92;tt.root.rotation.z=(i-2.5)*.08;head.add(tt.root);tents.push({...tt,amp:.18,sp:1.6,ph:i*.9,bx:.06,face:1});}
-  // 背上的蝙蝠翅膀
+  // 背部破損的鰭狀外套膜，收在身體兩側，避免蝙蝠翅膀輪廓
   const wings=[];
   for(const s of [-1,1]){
-    const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(s*14,9);sh.lineTo(s*12,4);sh.lineTo(s*17,1);sh.lineTo(s*12,-1.5);sh.lineTo(s*14,-6);sh.lineTo(s*6,-2);sh.lineTo(0,-3);
-    const w=new T.Mesh(new T.ShapeGeometry(sh),wing);const p=new T.Group();p.position.set(s*3,13,4.5);p.add(w);p.rotation.y=s*.5;g.add(p);wings.push({p,s});
-    const bone=new T.Mesh(new T.CylinderGeometry(.35,.5,15,6),dark);bone.position.set(s*7,4.5,0);bone.rotation.z=-s*1.1;p.add(bone);
+    const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(s*7,5);sh.lineTo(s*8,1);sh.lineTo(s*6,-1);sh.lineTo(s*7,-4);sh.lineTo(s*2,-2);
+    const w=new T.Mesh(new T.ShapeGeometry(sh),wing);const p=new T.Group();p.position.set(s*5,12,3.5);p.add(w);p.rotation.y=s*.75;g.add(p);wings.push({p,s});
+    const bone=new T.Mesh(new T.CylinderGeometry(.22,.38,9,6),dark);bone.position.set(s*3.5,1,0);bone.rotation.z=-s*.8;p.add(bone);
   }
-  // 從水裡伸出來的大觸手（圍一圈）
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,tt=ctTentacle(12,2.1,1.6,i%2?skin:dark,pale);tt.root.position.set(Math.cos(a)*CT_R*.92,-.5,Math.sin(a)*CT_R*.92);tt.root.rotation.y=-a+Math.PI/2;tt.root.rotation.z=0;g.add(tt.root);tents.push({...tt,amp:.16,sp:.9+i%3*.2,ph:i*1.3,bx:-.18,ring:1});}
+  // 從水中伸出的粗長觸手：分節肌肉、吸盤與勾爪，前方觸手抬高包圍玩家
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2+.12,front=Math.cos(a)<-.15,tt=ctTentacle(front?15:13,front?2.05:2.25,front?2.05:1.8,i%3?skin:dark,pale);
+    tt.root.position.set(Math.cos(a)*CT_R*.88,-.3,Math.sin(a)*CT_R*.88);
+    tt.root.rotation.y=-a+Math.PI/2;
+    tt.root.rotation.z=front?-.34:((i%2)?-.12:.12);
+    if(front)tt.root.rotation.x=-.22;
+    g.add(tt.root);tents.push({...tt,amp:front?.24:.2,sp:.72+i%4*.16,ph:i*1.17,bx:front?-.24:-.12,ring:1});
+    const barb=new T.Mesh(new T.ConeGeometry(.75,2.1,5),violet);barb.position.set(Math.cos(a)*CT_R*.88,1,Math.sin(a)*CT_R*.88);barb.rotation.z=-.5;g.add(barb);
+  }
   // 水面泡沫圈
   const foam=new T.Mesh(new T.RingGeometry(CT_R*.9,CT_R*1.15,40),new T.MeshBasicMaterial({color:0xbfeee0,transparent:true,opacity:.35,side:T.DoubleSide,depthWrite:false}));foam.rotation.x=-Math.PI/2;foam.position.y=.15;g.add(foam);
   g.userData={head,eyes,eye,tents,wings,foam};
@@ -369,7 +383,7 @@ export function cthulhu(cb={}){
   run=null;A.x=0;A.z=-44;A.yaw=Math.PI;A.hp=stats(A.equipment).hp;destination=null;
   for(const k of Object.keys(B))delete B[k];for(const k of Object.keys(skillCd))delete skillCd[k];
   resetField();clearDrones();for(const m of monsters.slice())removeMonster(m);world.clear(despawnSector);ctClear();
-  const k=1+Math.max(2000,A.best||0)/420, hp=Math.round(3600*k**1.3*9); // 第 131 輪：HP -50%（18 倍→9 倍）
+  const k=1+Math.max(2000,A.best||0)/420, hp=Math.round(3600*k**1.3*4.5); // 第 133 輪：再減半（9 倍→4.5 倍）
   const group=new T.Group();ctAdd(group);
   const model=ctModel();group.add(model);
   const sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:0,depthWrite:false}));sprite.scale.set(26,26,1);sprite.position.y=10;group.add(sprite);

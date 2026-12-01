@@ -2,6 +2,7 @@
 //   西：結冰的學院墓園　東：狼嚎雪松林　南：冰湖廢村
 //   怪物跟城堡內部一樣（女妖、食屍鬼、殭屍、魅魔、邪惡術師、女水鬼、狼人），離廣場越遠越強
 //   第 132 輪：三王（data.js D.QUEST_BOSSES）：西＝屍鬼怨靈集成、東＝雙頭狼人、南＝邪靈寄居蟹
+//   第 133 輪：湖底古神改為多眼、長觸手邪神；幽暗湖加入自然岸線與巨獸骨骸；周邊三王加強 Boss 卡像素細節
 //   跟廣場無縫相連（D.KAER_ROOMS 互相看得到），廣場邊界在三個方向各開一個缺口，兩邊石柱＋火把當門
 window.G = window.G || {};
 (function () {
@@ -107,13 +108,28 @@ function buildEast() {
 const bubbles = [];
 function buildLake() {
   const { x, z, r } = LAKE;
-  const rim = new T.Mesh(new T.CircleGeometry(r + 1.1, 40), new T.MeshLambertMaterial({ color: 0x9fb4c0 })); rim.rotation.x = -Math.PI / 2; rim.position.set(x, .02, z); W.scene.add(rim);
-  const water = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshLambertMaterial({ color: 0x0f2a2c, emissive: 0x06221c, transparent: true, opacity: .96 })); water.rotation.x = -Math.PI / 2; water.position.set(x, .05, z); W.scene.add(water);
-  const deep = new T.Mesh(new T.CircleGeometry(r * .55, 32), new T.MeshBasicMaterial({ color: 0x041011, transparent: true, opacity: .75, depthWrite: false })); deep.rotation.x = -Math.PI / 2; deep.position.set(x + 1, .06, z - .5); W.scene.add(deep);
-  const glow = new T.Mesh(new T.RingGeometry(r * .25, r * .32, 24), new T.MeshBasicMaterial({ color: 0x47ff9a, transparent: true, opacity: .25, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(x + 1, .07, z - .5); W.scene.add(glow); bubbles.push({ glow });
-  for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.SphereGeometry(.18 + R(i, 51) * .16, 6, 4), new T.MeshBasicMaterial({ color: 0x9dffd0, transparent: true, opacity: .7 })); b.position.set(x + (R(i, 52) - .5) * r, .1, z + (R(i, 53) - .5) * r); W.scene.add(b); bubbles.push({ b, ph: R(i, 54) * 6, x0: b.position.x, z0: b.position.z }); }
-  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + R(i, 55) * .3; if (Math.abs(Math.sin(a)) < .3 && Math.cos(a) < 0) continue; rock(x + Math.cos(a) * (r + 1.6), z + Math.sin(a) * (r + 1.6), i); } // 左邊留空讓人走到湖邊
-  W.pickable(water, 'kfLake');
+  const blob = (radius, color, y, emissive = 0) => {
+    const s = new T.Shape();
+    for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, wobble = 1 + .055 * Math.sin(a * 3 + .4) + .035 * Math.cos(a * 5 - .8), px = Math.cos(a) * radius * wobble, pz = Math.sin(a) * radius * wobble * .83; if (!i) s.moveTo(px, pz); else s.lineTo(px, pz); }
+    s.closePath(); const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshLambertMaterial({ color, emissive, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); W.scene.add(m); return m;
+  };
+  // 湖岸由融雪冰、水浸苔蘚與泥灘層疊，輪廓不再是規則圓形
+  blob(r + 2.5, 0x82969a, .015); blob(r + .95, 0x667e77, .025); blob(r + .15, 0x243c38, .035);
+  const water = blob(r, 0x102a2b, .055, 0x04100d); water.material.transparent = true; water.material.opacity = .96; W.pickable(water, 'kfLake');
+  const deep = new T.Mesh(new T.CircleGeometry(r * .57, 40), new T.MeshBasicMaterial({ color: 0x02090e, transparent: true, opacity: .78, depthWrite: false })); deep.rotation.x = -Math.PI / 2; deep.scale.set(1.12,.86,1); deep.position.set(x + 1.2, .065, z - .6); W.scene.add(deep);
+  for (let i = 0; i < 3; i++) { const ring = new T.Mesh(new T.RingGeometry(r * (.23 + i * .12), r * (.245 + i * .12), 40), new T.MeshBasicMaterial({ color: i ? 0x558d73 : 0x78d89a, transparent: true, opacity: .13 - i * .025, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(x + 1.2, .075 + i * .002, z - .6); W.scene.add(ring); if (!i) bubbles.push({ glow: ring }); }
+  for (let i = 0; i < 11; i++) { const a = R(i, 51) * Math.PI * 2, d = r * (.18 + R(i, 52) * .6), b = new T.Mesh(new T.SphereGeometry(.12 + R(i, 53) * .17, 7, 5), new T.MeshBasicMaterial({ color: i % 3 ? 0x9dffd0 : 0x9fc5bb, transparent: true, opacity: .62 })); b.position.set(x + Math.cos(a) * d, .1, z + Math.sin(a) * d * .8); W.scene.add(b); bubbles.push({ b, ph: R(i, 54) * 6, x0: b.position.x, z0: b.position.z }); }
+  // 多年沉在湖邊與淺水中的巨獸遺骸：肋骨弧、脊椎、顎骨和空洞眼窩
+  const boneM = new T.MeshStandardMaterial({ color: 0xc5b99b, roughness: .96, transparent: true, opacity: .78 });
+  const boneDark = new T.MeshStandardMaterial({ color: 0x625f52, roughness: 1 });
+  const shaft = (ax, az, bx, bz, radius = .18, material = boneM, y = .13) => { const dx = bx-ax, dz = bz-az, len = Math.hypot(dx,dz), m = new T.Mesh(new T.CylinderGeometry(radius*.8, radius, len, 6), material); m.position.set((ax+bx)/2,y,(az+bz)/2); m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(dx/len,0,dz/len)); W.scene.add(m); return m; };
+  const rib = (cx, cz, size, rot, alpha = .78) => { const m = new T.Mesh(new T.TorusGeometry(size, .2, 5, 12, Math.PI), boneM); m.material = boneM.clone(); m.material.opacity = alpha; m.rotation.set(Math.PI/2,0,rot); m.position.set(cx,.18,cz); W.scene.add(m); };
+  for (let i = 0; i < 8; i++) { const side = i % 2 ? 1 : -1, bx = x + side * (2.2 + (i % 4) * 1.25), bz = z + (i - 3.5) * 1.75; rib(bx,bz,1.25+(i%3)*.18,side*.18); shaft(bx-.7,bz-.4,bx+1.4,bz+.45,.17); shaft(bx-.5,bz+.4,bx+1.1,bz+1.25,.13); }
+  // 兩組脊椎骨與碎裂顎骨，部分被水面遮住
+  for (let group = 0; group < 3; group++) { const bx=x-4+group*4.1,bz=z+(group%2?4.4:-5.2); for(let j=0;j<6;j++){const px=bx+j*.58,pz=bz+Math.sin(j*.55)*.28; const v=new T.Mesh(new T.SphereGeometry(.3,7,5),boneM);v.position.set(px,.11,pz);W.scene.add(v); if(j<5)shaft(px,pz,bx+(j+1)*.58,bz+Math.sin((j+1)*.55)*.28,.22,boneM,.11); } }
+  const skull=new T.Mesh(new T.SphereGeometry(1.35,10,7),boneM);skull.scale.set(1.2,.65,.8);skull.position.set(x+4.3,.2,z+1.2);W.scene.add(skull);
+  for(const s of [-1,1]){const socket=new T.Mesh(new T.SphereGeometry(.34,7,5),boneDark);socket.position.set(x+4.3+s*.48,.32,z+.67);W.scene.add(socket);}
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + R(i, 55) * .25; if (Math.abs(Math.sin(a)) < .3 && Math.cos(a) < 0) continue; rock(x + Math.cos(a) * (r + 1.4 + R(i, 56)), z + Math.sin(a) * (r * .83 + 1.4), i); }
   for (let k = -r; k < r; k += 1.5) { const w = Math.sqrt(r * r - k * k) * .95; W.solid({ x0: x - w, x1: x + w, z0: z + k, z1: z + k + 1.5 }); }
 }
 // ── 南：冰湖廢村（結冰的湖、倒塌的小屋、木頭碼頭）─────────────────────

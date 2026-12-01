@@ -85,6 +85,12 @@ make('kcCorpseSpider', (g, pose, f) => {
   // 怨氣：紫色、青色的鬼火
   const wisps = [[14, 14], [24, 10], [34, 13], [44, 8], [8, 22], [70, 18]];
   wisps.forEach(([x, y], i) => { const dy = ((f + i) % 3) - 1 - (pose === 'attack' ? 2 : 0); g.set(x + ox, y + dy, i % 2 ? CY : GH[1]); g.set(x + ox, y + dy - 1, GH[0]); if (i % 3 === 0) g.set(x + 1 + ox, y + dy + 1, GH[1]); });
+  // 加厚屍塊與尖刺輪廓：讓多層縫合的腹部、鬼臉和蛛形八肢在縮圖中更清楚
+  for (const [x,y] of [[13,25],[22,20],[33,22],[18,43],[36,42],[46,25]]) { g.ell(x+ox,y+oy,2.4,2.1,SKD); g.set(x+ox,y-1+oy,PALE); }
+  for (let k=0;k<5;k++) { const x=17+k*7+ox; g.limb(x,45+oy,x+2,50+oy,1.15,k%2?SKD:SK); g.set(x+2,51+oy,NAIL); }
+  for (let k=0;k<4;k++) { const x=14+k*9+ox; g.line(x,30+oy,x+5,35+oy,SEAM); g.line(x+5,35+oy,x+2,39+oy,SEAM); }
+  // 怨靈臉加深眼窩和裂齒，攻擊時張口露出冷色鬼火
+  g.rect(56+ox,32+oy+fy,8,2,'#7665ad'); for(let k=0;k<4;k++)g.set(57+k*2+ox,34+oy+fy,k%2?PALE:GH[2]);
   if (atk === 1 || atk === 2) for (let k = 0; k < 7; k++) g.set(58 + k * 3, 60 - (k % 2) * 2, k % 2 ? CY : GH[1]); // 砸地衝擊
   if (pose === 'hurt' && f) for (let k = 0; k < 8; k++) g.set(20 + k * 6 + ox, 30 + (k % 3) * 4, '#ffffff');
 });
@@ -139,6 +145,13 @@ make('kcTwinWolf', (g, pose, f) => {
     g.ell(x + 4, y - 1, 2.4, 2.2, STEEL); g.rect(x + 6, y - 2, 9, 2, STEEL[1]); g.rect(x + 6, y - 2, 9, 1, STEEL[2]); g.set(x + 14, y - 3, STEEL[0]); g.set(x + 3, y + 1, STEEL[0]);
     if (atk === 2) { g.ell(x + 17, y - 1, 2.6, 2.2, ['#ff8f1f', '#ffd23f', '#fff6c0']); g.set(x + 20, y - 3, '#ffd23f'); g.set(x + 20, y + 1, '#ffd23f'); g.set(x + 21, y - 1, '#ff8f1f'); } }
   if (atk === 1) for (let k = 0; k < 6; k++) g.set(60 + k * 2, 8 + k * 3, k % 2 ? '#e3e8ee' : '#ffffff'); // 揮鋸的軌跡
+  // 毛束高光、胸甲皮革與彈藥帶：讓雙頭、武器和軀幹層次分離
+  g.ell(38+ox,32+oy,8,9,[FURD[0],FUR[1],FUR[2]]); g.ell(40+ox,31+oy,4,6,[FUR[0],BELLY,FUR[2]]);
+  for(let k=0;k<6;k++){const x=20+k*5+ox;g.set(x,26+oy,k%2?FUR[2]:BELLY);g.set(x+1,27+oy,FURD[0]);}
+  g.poly([[28+ox,38+oy],[38+ox,38+oy],[40+ox,45+oy],[30+ox,44+oy]],PANT[0]);
+  g.line(29+ox,39+oy,38+ox,39+oy,STEEL[1]);g.set(34+ox,42+oy,WOOD[2]);
+  for(let k=0;k<5;k++){const x=25+k*4+ox;g.set(x,47+oy,WOOD[1]);g.set(x+1,47+oy,STEEL[0]);}
+  if(atk===3){g.set(68,14,'#ffd23f');g.set(72,11,'#ff8f1f');g.set(75,9,'#fff6c0');}
   if (pose === 'hurt' && f) for (let k = 0; k < 6; k++) g.set(32 + k * 4 + ox, 26 + (k % 3) * 5, '#ffffff');
 });
 
@@ -181,10 +194,16 @@ make('kcSkullCrab', (g, pose, f) => {
   const rev = f % 2, raise = atk === 0 ? -.7 : atk === 1 ? .05 : atk === 2 ? .12 : -.25;
   chainsaw(60 + ox, 52 + oy, 15, atk >= 0 ? raise + .3 : .2 + (pose === 'idle' ? f * .05 : 0), true, rev + 1);
   chainsaw(61 + ox, 41 + oy, atk === 1 || atk === 2 ? 18 : 16, atk >= 0 ? raise : -.25 - (pose === 'walk' ? f * .1 : 0), false, rev);
+  // 骨殼層次、顱頂角刺與裂隙陰影；紅黑蟹身從顱骨下探出
+  g.ell(25+ox,19+oy,13,5,[BONED,BONE[1],BONE[2]]);g.ell(18+ox,29+oy,5,8,[BONED,BONE[0],BONE[1]]);
+  for(const [x,y] of [[18,12],[28,7],[38,13],[12,22],[31,17]]){g.poly([[x+ox,y+oy],[x+3+ox,y-7+oy],[x+5+ox,y+oy]],BONE[2]);g.line(x+3+ox,y-5+oy,x+4+ox,y-1+oy,BONED);}
+  g.line(23+ox,19+oy,31+ox,25+oy,BONED);g.line(31+ox,25+oy,27+ox,32+oy,BONE[0]);g.line(19+ox,35+oy,30+ox,39+oy,BONED);
+  g.ell(55+ox,48+oy,5,3,[CRAB[0],CRAB[1],CRAB[2]]);for(let k=0;k<4;k++){g.set(52+k*3+ox,45+oy,CRAB[2]);g.set(53+k*3+ox,49+oy,CRAB[0]);}
+  if(atk===3){g.set(76,24,'#baff57');g.set(73,27,'#baff57');}
   // 邪靈：眼窩冒出綠色鬼火
   for (let k = 0; k < 5; k++) { const dy = (k + f) % 3; g.set(36 + k * 3 + ox, 18 - dy - k + oy, k % 2 ? GLOW : GLOWD); }
   if (pose === 'hurt' && f) for (let k = 0; k < 7; k++) g.set(14 + k * 6 + ox, 20 + (k % 3) * 6, '#ffffff');
 });
 
-const js = `// 第 132 輪：凱莫堡周邊三王（程式產生的 Boss 卡風格像素圖，80×64 調色盤索引；idle/walk/attack/hurt）\n//   屍鬼怨靈集成 kcCorpseSpider（西：結冰的學院墓園）、雙頭狼人 kcTwinWolf（東：狼嚎雪松林）、邪靈寄居蟹 kcSkullCrab（南：冰湖廢村）\n//   產生器：node tools/gen-kaer-field-bosses.js js/kaer-field-boss-pixels.js（改圖改產生器，不要手改這個檔）\nwindow.G=window.G||{};(function(G){G.BOSS_ANIMATIONS=G.BOSS_ANIMATIONS||{};Object.assign(G.BOSS_ANIMATIONS,${JSON.stringify(out)});})(window.G);\n`;
+const js = `// 第 133 輪：凱莫堡周邊三王精修（程式產生的 Boss 卡風格像素圖，80×64 調色盤索引；idle/walk/attack/hurt）\n//   屍鬼怨靈集成 kcCorpseSpider（西：結冰的學院墓園）、雙頭狼人 kcTwinWolf（東：狼嚎雪松林）、邪靈寄居蟹 kcSkullCrab（南：冰湖廢村）\n//   產生器：node tools/gen-kaer-field-bosses.js js/kaer-field-boss-pixels.js（改圖改產生器，不要手改這個檔）\nwindow.G=window.G||{};(function(G){G.BOSS_ANIMATIONS=G.BOSS_ANIMATIONS||{};Object.assign(G.BOSS_ANIMATIONS,${JSON.stringify(out)});})(window.G);\n`;
 fs.writeFileSync(process.argv[2], js);
