@@ -14,6 +14,7 @@
 - three.js 用 `vendor/three.min.js`（r159 UMD，免 build、可直接開 `index.html`）；不要改成需要 build 的寫法，除非用戶同意。
 - 美術全部用程式畫（`js/art.js`，canvas 像素圖），不放外部圖片；背景音樂在 `js/bgm.js`，Web Audio 即時合成。
 - 用無頭瀏覽器（puppeteer，需 `--use-angle=swiftshader --enable-unsafe-swiftshader`）實際載入 `index.html` 驗證，沒有 page error 才算完成。測試截圖存在 repo 外面。
+- **不用截圖驗證**（用戶 2026-12-01 指定）：更新或上版都不要截圖、不要看截圖比對畫面；驗證只用無頭瀏覽器檢查 page error／console error 與腳本斷言。本檔其他提到截圖、「要看」畫面或部署後像素驗證的步驟，以這條為準。
 - Boss 美術上版前，跑 `node tools/check-boss-art.js`，按 `index.html` 的腳本順序比對核准貼圖與最終渲染入口；此檢查也涵蓋達文西風箏盾。部署後要實際驗證野外、教堂地牢、Boss 卡採用的像素。核對檔案已上傳或角色能出圖，都無法取代像素比對。
 - 更新完不要主動幫用戶開瀏覽器，給網址或檔案路徑就好。
 
