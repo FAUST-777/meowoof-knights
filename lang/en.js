@@ -2991,5 +2991,6 @@ Object.assign(G.I18N["en"], {
   "魅惑脫衣！": "Charmed & Stripped!",
   "魅魔召喚笛": "Succubus Summoning Flute",
   "鸚鵡螺號 II 被古神擊沉了": "Nautilus II was sunk by the Old One",
-  "（傑克特說：潛艇跟星際貨運有關，在運河之都右邊的淺灘。）": "(Jakt said: the submarine has to do with Star Freight, in the shallows right of the Canal Capital.)"
+  "（傑克特說：潛艇跟星際貨運有關，在運河之都右邊的淺灘。）": "(Jakt said: the submarine has to do with Star Freight, in the shallows right of the Canal Capital.)",
+  "可飛回當地停靠點": "Fly back to the local dock"
 });
