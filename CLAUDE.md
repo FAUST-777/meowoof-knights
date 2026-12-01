@@ -141,3 +141,10 @@
 - `js/kaer-fields.js`（G.KF）：廣場左右下三塊怪物地圖 kaerWest／kaerEast／kaerSouth（Boss 還沒放）；`D.KAER_ROOMS` 跟廣場互相看得到（`SC.linked`，新增相連房間記得加）。廣場邊界缺口位置 `KF.GATE`。
 - 學生 `D.KC_STUDENTS`（npc-cameo.js 畫圖與對話）：`S.kcSaved`；三人救齊找老米／傑克特給 `petDiploma`。
 - 地圖按鈕一律用 `G.AT.mapBtn()`（✈ 飛空艇地圖）。王秒殺加強 `D.BOSS_UP`／`S.bossUp`。騎士搖桿 `#kJoy`（world.js）。
+
+## 湖底古神與魅魔（第 130 輪）
+- 開通類條件記旗標不吃道具：凱莫堡航線 `S.seen.kaerPass`（`KM.pass`）、鸚鵡螺號閘門 `S.seen.nautOpen`。新增「要道具才能去」的地方也照這樣：第一次成功就記旗標。
+- `js/cthulhu-quest.js`（G.CQ，`S.cq` 1/2/3）：傑克特任務、狼嚎雪松林湖泊 `kfLake`（`KF.LAKE`）、魅魔 NPC `kmSucc`（用 `NC.add`）、笛子圖與愛心圖。文字在 `D.CTHULHU`。
+- 古神戰在 `abyss/js/dive.js` `cthulhu()`（`ct` 狀態、`ctCast` 四種紅圈、`ctModel` 3D 模型）；敵人有 `rad` 時 `dist()`／`splash` 量到身體邊緣。
+- 魅魔夥伴：combat.js `succ`／`succHeart()`、狀態 `charm`（`defOf` ×0.73）；圖 `js/succubus-pixels.js`（`G.FQ.succArt(f, pose)`）。
+

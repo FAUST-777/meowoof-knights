@@ -21,7 +21,7 @@ D.QUEST_ITEMS.hunterWhistle = {
 // 第 123 輪：深淵下潛最深紀錄 2 萬公尺後，找黃昏卿用鸚鵡螺號鑰匙換「深海彈藥包」
 D.QUEST_ITEMS.ammoPack = {
   n: '深海彈藥包', final: true,
-  desc: '格擋減傷從 70% 強化為 80%；反彈傷害 ×1.7；走路速度 +27%。',
+  desc: '格擋減傷從 70% 強化為 80%；反彈傷害 ×1.7；走路速度 +27%；負面狀態持續時間 -50%。',
   lore: '鸚鵡螺號船員的戰術小包包，防水帆布縫滿了魔鬼氈和織帶，塞得下兩萬公尺深海用的彈藥。黃昏卿說：「舊船的鑰匙已經用不到了，這個比較適合你。」'
 };
 F.AMMO_DEPTH = 20000;
@@ -29,6 +29,13 @@ F.ammoShow = (S = G.S) => (S?.abyss?.best || 0) >= F.AMMO_DEPTH && !S?.qitems?.a
 F.blockTaken = u => u?.team === 0 && F.on('ammoPack') ? 0.2 : 0.3; // 格擋後剩下的傷害
 F.thornMul = u => u?.team === 0 && F.on('ammoPack') ? 1.7 : 1;
 F.moveMul = () => F.on('ammoPack') ? 1.27 : 1;
+F.debuffMul = u => u?.team === 0 && F.on('ammoPack') ? 0.5 : 1; // 第 130 輪：我方身上的負面狀態時間 -50%
+// 第 130 輪：魅魔召喚笛（凱莫堡廣場的魅魔用畢業證書交換）
+D.QUEST_ITEMS.succubusFlute = {
+  n: '魅魔召喚笛', final: true,
+  desc: '召喚魅魔永久成為夥伴，基礎能力即時同步主角的 70%。遠程丟出愛心，射程與小飛龍相同（10）；愛心會在射程內索敵彈射 7 次，每彈一次傷害 +77%、爆擊率 +7 個百分點。命中必定掛上「魅惑脫衣」：敵人防禦再額外 -27%（跟其他降低防禦的效果分開計算）。',
+  lore: '粉紅色的骨笛，笛尾掛著一顆愛心吊飾，吹起來是甜甜的旋律。凱莫堡學院魅惑學系的學生——因為曠課太多畢不了業——用你的貓狗學校畢業證書換來的。'
+};
 F.ammoTrade = () => {
   const items = (G.S.qitems ||= {});
   if (!F.ammoShow()) return;

@@ -12,7 +12,7 @@ Object.assign(D.PLACES, {
   kmGate: { n: '凱莫堡城門', x: 0, z: CZ - 16.6, door: [0, CZ - 15.2], small: true, talk: true, icon: '🏰', labelH: 7.4 },
 });
 KM.here = () => { const p = W.pos(); return G.SC.roomAt(p.x, p.z) === 'kaer'; };
-KM.pass = (S = G.S) => !!(S?.qitems?.catMedal && S?.qitems?.dogMedal); // 學院學生證＝貓學派＋狗學派項鏈
+KM.pass = (S = G.S) => !!(S?.seen?.kaerPass || (S?.qitems?.catMedal && S?.qitems?.dogMedal)); // 學院學生證＝貓學派＋狗學派項鏈（第 130 輪：開通過一次就永久有效，項鏈之後換掉也能飛）
 
 // ── 材質 ─────────────────────────────────────────────────────────────
 const cache = {};

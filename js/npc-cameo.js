@@ -167,6 +167,8 @@ function diploma(who, art) {
   if (first) G.UI.rewardToast('quest', 'petDiploma');
 }
 NC.diploma = diploma;
+// 第 130 輪：給克蘇魯任務（js/cthulhu-quest.js）加 NPC、改傑克特對話用
+NC.add = add; NC.say = say; NC.entry = k => L.find(e => e.k === k); NC.allSaved = allSaved;
 {
   const mi = L.find(e => e.k === 'kmMimi'), ja = L.find(e => e.k === 'kmJakt'), m0 = mi.enter, j0 = ja.enter;
   const left = () => D.KC_STUDENTS.filter(s => !saved(s.k)).map(s => t(s.n)).join('、');
