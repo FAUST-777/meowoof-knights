@@ -981,6 +981,25 @@ D.QUEST_BOSSES.push(
   { id: 'kcBullBoneWolf', room: 'kaerCastle', spawn: [12, -1300], trigger: 8, lv: 119, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
   { id: 'kcCthulhuOctopus', room: 'kaerCastle', spawn: [36, -1280], trigger: 8, lv: 120, respawn: 420, hpMult: 1.45, atkMult: 1.18, defMult: 1.12 },
 );
+// 第 132 輪：凱莫堡周邊三王（廣場左／右／下的怪物地圖，Lv 介於周邊小怪 96～106 跟城堡五王 116～120 之間）
+Object.assign(D.MOBS, {
+  kcCorpseSpider: { n: '屍鬼怨靈集成', hp: 8200, atk: 160, def: 58, spd: 3.6, range: 2.4, gap: 1.2, h: 3.8, boss: true, poison: .22,
+    summon: ['kcGhoul'], sumN: 30, sumMax: 30, sumCd: 30, sumTxt: '屍堆裡爬出 {n} 隻食屍鬼！' },                                   // 西：一次叫 30 隻食屍鬼
+  kcTwinWolf: { n: '雙頭狼人', hp: 8800, atk: 178, def: 60, spd: 5.4, range: 2.2, gap: 1.0, h: 4.1, boss: true, dodge: 12,
+    gunSk: { cd: 6, n: 6, range: 12, mul: .55, txt: '左輪連射！' } },                                                                 // 東：鋸子近戰＋左輪槍連射
+  kcSkullCrab: { n: '邪靈寄居蟹', hp: 10500, atk: 168, def: 84, spd: 3.0, range: 2.4, gap: 1.3, h: 3.6, boss: true, thorns: 30,
+    ringSk: { cd: 8, n: 4, mul: 1.5, r: 2.6, delay: 1.1, txt: '電鋸大鉗！' } },                                                       // 南：很硬、反彈、電鋸砸紅圈
+});
+D.QUEST_BOSSES.push(
+  { id: 'kcCorpseSpider', room: 'kaerWest', spawn: [-75, -1183], trigger: 12, lv: 106, respawn: 360, hpMult: 1.25, atkMult: 1.1, defMult: 1.05 },
+  { id: 'kcTwinWolf', room: 'kaerEast', spawn: [126, -1181], trigger: 12, lv: 108, respawn: 360, hpMult: 1.25, atkMult: 1.1, defMult: 1.05 },
+  { id: 'kcSkullCrab', room: 'kaerSouth', spawn: [-14, -1088], trigger: 12, lv: 110, respawn: 360, hpMult: 1.25, atkMult: 1.1, defMult: 1.05 },
+);
+Object.assign(D.CARDS, {
+  kcCorpseSpider: { eff: 'leech', v: 6, step: 3, skill: '死人手臂拼成腳的大蜘蛛，一次從屍堆裡叫出 30 隻食屍鬼，被抓到會中毒。' }, // 吸血 +6～18%
+  kcTwinWolf:     { eff: 'aspd', v: 14, step: 6, skill: '兩顆狼頭的狼人，一手揮鋸子、一手拿左輪槍連射，很會閃。' },             // 攻速 +14～38%
+  kcSkullCrab:    { eff: 'defP', v: 14, step: 9, skill: '背著大骷髏頭當殼，電鋸大鉗砸出紅圈，近戰打牠會被反彈傷害。' },       // 防禦 +14～50%
+});
 // 第 74 輪：第一次打倒黑騎士 → 盔甲裡是空的，頸部鑲著一片晶片 → 拔下來得到「TSMC晶片」
 D.BKNIGHT_CHIP = ['黑騎士的盔甲「哐啷」一聲倒在地上……', '你掀開頭盔往裡面看——盔甲裡面是空的，什麼人都沒有。', '只有在頸部的位置，鑲嵌著一片還在微微發光的晶片。'];
 // 愛嚕嚕貓的委託（跟愛嚕嚕貓聊完送貓之後，再找她）：火山豬被黑龍抓走了；入口不提示，讓玩家自己找

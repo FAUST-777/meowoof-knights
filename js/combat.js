@@ -400,7 +400,7 @@ function finalEffects(dt) {
     if (!succ && succRevive <= 0) {
       const {x, z} = G.W.pos();
       succ = mkUnit({ team: 0, kind: 'succCompanion', companion: true, syncRatio: 0.7, lvOf: () => 0, ps: {}, name: t('魅魔'), x: x - 2.2, z: z + 0.9,
-        max, hp: max, h: 1.9, range: 10, gap: P.gap, succ: true, art: G.FQ.succArt });
+        max, hp: max, h: 2.6, range: 10, gap: P.gap, succ: true, /* 第 132 輪：跟主角一樣大 */ art: G.FQ.succArt });
       float(succ, succ.name, '#ff9ad5', true);
     }
     if (succ) syncEffectCompanion(succ, max, boosts);
@@ -1572,6 +1572,21 @@ function bossSkills(dt) {
               for (const f of foes(u)) if (f.alive && Math.hypot(f.x - x, f.z - z) < S.r + (f.rad || 0)) hit(u, f, S.mul, {});
             }, (S.delay + i * 0.08) * 1000);
           }
+        }
+      }
+    }
+    if (mm.gunSk) { // 第 132 輪：雙頭狼人的左輪槍：對射程內的目標連射 n 發
+      const S = mm.gunSk; u.gunT = (u.gunT ?? 3) - dt * slow;
+      if (u.gunT <= 0) {
+        const e = u.tg && u.tg.alive && dist(u, u.tg) < S.range ? u.tg : foes(u).find(x => dist(u, x) < S.range);
+        u.gunT = e ? S.cd : 1;
+        if (e) {
+          face(u, e); u.pose = 'attack'; u.poseT = 0.5; float(u, t(S.txt), '#ffd54f', true);
+          for (let i = 0; i < S.n; i++) setTimeout(() => {
+            if (!u.alive || !e.alive) return;
+            const s = G.W.spr(A.orb('#ffd54f'), 0.35, u.x, u.z, 1.6);
+            projs.push({ s, u, tg: e, x: u.x, z: u.z, y: 1.6, t: 0, dur: Math.max(0.1, dist(u, e) / 30), onHit: () => { if (e.alive) hit(u, e, S.mul, {}); } });
+          }, i * 130);
         }
       }
     }

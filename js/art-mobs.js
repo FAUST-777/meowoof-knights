@@ -179,6 +179,9 @@ const bossAttacks = {
   kcMountedDarkMage: ['cast', 'bolt', .83, .34, 14, '#a54bff', '#e8c7ff'],
   kcBullBoneWolf: ['claw', 'slash', .77, .52, 15, '#d65452', '#ffe3aa'],
   kcCthulhuOctopus: ['pulse', 'bubble', .80, .48, 16, '#45c9bd', '#c6fff3'],
+  kcCorpseSpider: ['slam', 'ground', .78, .9, 14, '#b7a8ff', '#eef0ff'], // 第 132 輪：凱莫堡周邊三王
+  kcTwinWolf: ['swing', 'slash', .75, .4, 15, '#c8cfd6', '#ffffff'],
+  kcSkullCrab: ['claw', 'spark', .86, .68, 13, '#ff8f1f', '#ffd23f'],
 };
 const attackMotion = {
   // Forward shift, vertical shift, then movement concentrated in the upper/front section.

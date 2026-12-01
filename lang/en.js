@@ -2992,5 +2992,14 @@ Object.assign(G.I18N["en"], {
   "魅魔召喚笛": "Succubus Summoning Flute",
   "鸚鵡螺號 II 被古神擊沉了": "Nautilus II was sunk by the Old One",
   "（傑克特說：潛艇跟星際貨運有關，在運河之都右邊的淺灘。）": "(Jakt said: the submarine has to do with Star Freight, in the shallows right of the Canal Capital.)",
-  "可飛回當地停靠點": "Fly back to the local dock"
+  "可飛回當地停靠點": "Fly back to the local dock",
+  "兩顆狼頭的狼人，一手揮鋸子、一手拿左輪槍連射，很會閃。": "A two-headed werewolf swinging a saw in one hand and firing a revolver with the other. Hard to hit.",
+  "屍堆裡爬出 {n} 隻食屍鬼！": "{n} ghouls crawl out of the corpse pile!",
+  "屍鬼怨靈集成": "Corpse Wraith Amalgam",
+  "左輪連射！": "Revolver barrage!",
+  "死人手臂拼成腳的大蜘蛛，一次從屍堆裡叫出 30 隻食屍鬼，被抓到會中毒。": "A giant spider whose legs are dead men's arms. Summons 30 ghouls from the corpse pile at once; its grab poisons.",
+  "背著大骷髏頭當殼，電鋸大鉗砸出紅圈，近戰打牠會被反彈傷害。": "Wears a giant skull as its shell. Its chainsaw claws slam red circles, and melee attacks get reflected.",
+  "邪靈寄居蟹": "Evil Spirit Hermit Crab",
+  "雙頭狼人": "Two-Headed Werewolf",
+  "電鋸大鉗！": "Chainsaw claws!"
 });

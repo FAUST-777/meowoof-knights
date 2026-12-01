@@ -138,7 +138,7 @@
 - [素材與原型](assets/pending-areas/canal-nautilus/README.md)
 
 ## 凱莫堡周邊與學生劇情（第 129 輪）
-- `js/kaer-fields.js`（G.KF）：廣場左右下三塊怪物地圖 kaerWest／kaerEast／kaerSouth（Boss 還沒放）；`D.KAER_ROOMS` 跟廣場互相看得到（`SC.linked`，新增相連房間記得加）。廣場邊界缺口位置 `KF.GATE`。
+- `js/kaer-fields.js`（G.KF）：廣場左右下三塊怪物地圖 kaerWest／kaerEast／kaerSouth；第 132 輪三王 kcCorpseSpider／kcTwinWolf／kcSkullCrab（data.js `D.QUEST_BOSSES`，美術由 `node tools/gen-kaer-field-bosses.js js/kaer-field-boss-pixels.js` 產生，改圖改產生器；狼人的 `gunSk` 在 combat.js bossSkills）；`D.KAER_ROOMS` 跟廣場互相看得到（`SC.linked`，新增相連房間記得加）。廣場邊界缺口位置 `KF.GATE`。
 - 學生 `D.KC_STUDENTS`（npc-cameo.js 畫圖與對話）：`S.kcSaved`；三人救齊找老米／傑克特給 `petDiploma`。
 - 地圖按鈕一律用 `G.AT.mapBtn()`（✈ 飛空艇地圖）。王秒殺加強 `D.BOSS_UP`／`S.bossUp`。騎士搖桿 `#kJoy`（world.js）。
 
