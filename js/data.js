@@ -17,11 +17,12 @@ D.START_CANS = 30;
 D.CAN_RATE = 10;                     // 固定匯率：10 金幣 = 1 罐罐（兩個方向一樣，照天空裂洞的金幣⇄雲晶）
 // 作者其他遊戲（設定、抖內視窗下方）
 D.OTHER_GAMES = [
-  { i: '☁️', n: '天空裂洞物語', url: 'https://sky-rift-idle.vercel.app' },
   { i: '🐱', n: '喵汪星人吸貓擼狗店', url: 'https://meowoof-shop-2.vercel.app' },
-  { i: '🧟', n: '殭屍之王', url: 'https://zombie-king.vercel.app' },
-  { i: '🏝', n: '死前去一趟馬爾地夫', url: 'https://maldives-before-i-die.vercel.app' },
   { i: '🚀', n: '星際貨運', url: 'https://star-freight-game.vercel.app' },
+  { i: '🏝️', n: '死前去一趟馬爾地夫', url: 'https://maldives-before-i-die.vercel.app' },
+  { i: '🧟', n: '殭屍之王', url: 'https://zombie-king.vercel.app' },
+  { i: '☁️', n: '天空裂洞物語', url: 'https://sky-rift-idle.vercel.app' },
+  { i: '🚢', n: '浮空國度', url: 'https://floating-kingdom.vercel.app' },
 ];
 // 天氣：自動變化時每段持續秒數、各種天氣的機率
 D.WEATHER = { min: 70, max: 150, odds: { clear: 0.4, rain: 0.2, snow: 0.2, petal: 0.2 }, icon: { clear: '☀️', rain: '🌧', snow: '❄️', petal: '🌸' } };

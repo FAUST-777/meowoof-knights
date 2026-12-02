@@ -1,6 +1,7 @@
 // English
 window.G = window.G || {}; G.I18N = G.I18N || {};
 G.I18N.en = {
+  "浮空國度": "Floating Kingdom",
   "可愛貓貓頭": "Cute Cat Hood",
   "可愛狗狗頭": "Cute Dog Hood",
   "可愛狐狸頭": "Cute Fox Hood",
