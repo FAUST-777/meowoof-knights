@@ -70,7 +70,7 @@ document.addEventListener('click', e => {
   if (k === 'talk') BC.wes();
   if (k === 'up') {
     const c = own()[id]; if (!c || c.lv >= D.CARD_MAX) return;
-    const cost = D.cardUpCost(c.lv); if (S.gold < cost) { G.UI.toast(t('金幣不夠')); return; }
+    const cost = D.cardUpCost(c.lv); if (S.gold < cost) { G.UI.goldShort(cost); return; }
     S.gold -= cost; c.lv++; G.game.save(); G.UI.hud();
     BC.wes(t('（砰！）好了，「{n}」現在是 ★{l}。', { n: t(D.MOBS[id].n), l: c.lv }));
   }

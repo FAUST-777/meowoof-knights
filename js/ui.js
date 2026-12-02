@@ -9,7 +9,30 @@ UI.toast = function (m, cls) {
   const box = $('#toast'), el = document.createElement('div'); el.className = cls || ''; el.textContent = m;
   box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => el.remove(), 3000);
+  return el;
 };
+// 第 139 輪：提示訊息搬到 body 底下，才會蓋在對話視窗上面（原本在 #app 裡，被 #modal 擋住、點不到）
+if ($('#toast') && $('#toast').parentNode !== document.body) document.body.appendChild($('#toast'));
+// 第 139 輪：金幣不夠的提示——先算罐罐夠不夠補差額，夠的話土司可以點，直接打開兌換
+UI.goldShort = function (need) {
+  const S = G.S, R = D.CAN_RATE, short = Math.ceil((+need || 0) - S.gold);
+  if (!(short > 0)) return false;
+  const c = Math.ceil(short / R);
+  if (S.cans >= c) {
+    const el = UI.toast(t('💰 金幣不夠，還差 {s}！你有 🥫{h} 罐罐，換 🥫{c} 就夠了——點這裡兌換', { s: short, h: S.cans, c }), 'gshort');
+    el.onclick = () => { el.remove(); exchangeModal(); };
+    setTimeout(() => el.remove(), 5500);
+  } else UI.toast(t('💰 金幣不夠，還差 {s}（罐罐也不夠換）', { s: short }));
+  return true;
+};
+// 灰色（disabled）的購買按鈕也能按：從 data-cost 或按鈕上的「💰數字」讀價格，金幣不夠就跳上面的提示
+const costOf = b => { if (b.dataset.cost) return +b.dataset.cost; const m = /💰\s*([\d,]+)/.exec(b.textContent || ''); return m ? +m[1].replace(/,/g, '') : 0; };
+let shortAt = 0;
+addEventListener('pointerup', e => {
+  const b = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.matches && x.matches('button:disabled, button[aria-disabled="true"]'));
+  if (!b || !G.S || Date.now() - shortAt < 400) return;
+  const cost = costOf(b); if (cost > G.S.gold) { shortAt = Date.now(); UI.goldShort(cost); }
+}, true);
 function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.lock = !!lock; }
 function closeModal() { $('#modal').hidden = true; UI.lock = false; }
 UI.modal = modal; UI.closeModal = closeModal;
@@ -712,7 +735,7 @@ function dollHtml() {
 function buy(type, id) {
   const S = G.S, tbl = { armor: D.ARMORS, lance: D.LANCES, sword: D.SWORDS, horse: D.HORSES, shield: D.SHIELDS }[type], it = tbl[id];
   if (!it || it.pendingStory) return;
-  if (S.gold < it.price) { UI.toast(t('金幣不夠')); return; }
+  if (S.gold < it.price) { UI.goldShort(it.price); return; }
   S.gold -= it.price; S[type + 's'].push(id); S[type] = id;
   UI.toast(t('買下了 {n}！', { n: t(it.n) }));
   if (type === 'horse') G.W.syncStable();
@@ -830,7 +853,7 @@ UI.init = function () {
       const S = G.S, [wearer,id] = d.hat.split(':'), h = D.HATS[id];
       if ((wearer !== 'doll' && (wearer !== 'mate' || !S.mate?.hired)) || (id && !h)) return;
       if (h && !S.hats.includes(id)) {
-        if (S.gold < h.price) { UI.toast(t('金幣不夠')); return; }
+        if (S.gold < h.price) { UI.goldShort(h.price); return; }
         S.gold -= h.price; S.hats.push(id); UI.toast(t('買下了 {n}！', { n: t(h.n) }));
       }
       S[wearer].hat = id;

@@ -195,7 +195,7 @@ function omuTalk() {
 }
 function buyGem() {
   const S = G.S; if (owned('atlanGem')) return;
-  if (S.gold < price) { G.NC.say('🔮 ' + t('歐木'), omuArt, [TK.omuPoor]); return; }
+  if (S.gold < price) { G.NC.say('🔮 ' + t('歐木'), omuArt, [TK.omuPoor]); G.UI.goldShort(price); return; }
   S.gold -= price; (S.qitems ||= {}).atlanGem = 1;
   G.game.save(); G.UI.hud(); G.UI.render && G.UI.render(); G.UI.rewardToast('quest', 'atlanGem');
   G.UI.modal(`<h2>💠 ${t('迷之湖水綠寶石')}</h2><div class="story talk">${G.UI.qicon('atlanGem', 72)}<p>「${t(TK.omuSell)}」</p></div><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);

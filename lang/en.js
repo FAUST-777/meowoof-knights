@@ -3064,5 +3064,12 @@ Object.assign(G.I18N["en"], {
   "神秘的飲料，據說開船的時候喝了可以提神。杯底的珍珠黑得發亮，吸管一插下去，好像聽到深海傳來低沉的吼聲。": "A mysterious drink said to keep you alert while sailing. The pearls at the bottom gleam jet-black; when you stab the straw in, you seem to hear a low roar from the deep sea.",
   "聽說開船的時候喝一杯，整個人都醒了！要來一杯嗎？": "They say one cup while sailing wakes you right up! Want one?",
   "購買 利維坦珍珠奶茶": "Buy Leviathan Bubble Tea",
-  "鸚鵡螺號潛航（深淵下潛、木頭訓練場）時：潛艇 HP ×2、每秒恢復 HP 5%、傷害 ×1.7、額外減傷 20%；移動時傷害再 +25%；靜止不動時防禦再 +77%、每秒恢復 HP 再 +7%。": "While diving in the Nautilus (abyss dive and wooden training ground): sub HP ×2, regen 5% HP/s, damage ×1.7, extra 20% damage reduction; +25% more damage while moving; while standing still, +77% defense and +7% HP/s regen."
+  "鸚鵡螺號潛航（深淵下潛、木頭訓練場）時：潛艇 HP ×2、每秒恢復 HP 5%、傷害 ×1.7、額外減傷 20%；移動時傷害再 +25%；靜止不動時防禦再 +77%、每秒恢復 HP 再 +7%。": "While diving in the Nautilus (abyss dive and wooden training ground): sub HP ×2, regen 5% HP/s, damage ×1.7, extra 20% damage reduction; +25% more damage while moving; while standing still, +77% defense and +7% HP/s regen.",
+  "「深海屠夫」從深淵裡衝出來了！牠又快又狠——小心！": "The Deep Butcher bursts out of the abyss! It's fast and brutal — watch out!",
+  "屠宰": "Butcher",
+  "想讓鸚鵡螺號變得更強？船的技能交給我來教。技能點不夠的話，一點 7 金幣跟我買！": "Want to make the Nautilus stronger? I'll teach you the ship's skills. Short on skill points? Buy them from me — 7 gold each!",
+  "深海屠夫": "Deep Butcher",
+  "這次下潛推進了 {d} 公尺，深度獎勵 💰+{g}": "Pushed {d} m deeper this dive — depth bonus 💰+{g}",
+  "💰 金幣不夠，還差 {s}！你有 🥫{h} 罐罐，換 🥫{c} 就夠了——點這裡兌換": "💰 Not enough gold — {s} short! You have 🥫{h} cans; trading 🥫{c} covers it — tap here to exchange",
+  "💰 金幣不夠，還差 {s}（罐罐也不夠換）": "💰 Not enough gold — {s} short (not enough cans to trade either)"
 });

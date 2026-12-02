@@ -138,7 +138,7 @@ document.addEventListener('click', e => {
     }
   }
   if (k === 'drop') delete Q()[a];
-  if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.toast(t('金幣不夠')); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
+  if (k === 'hire') { if (S.gold < D.MATE_PRICE) { G.UI.goldShort(D.MATE_PRICE); return; } S.gold -= D.MATE_PRICE; m.hired = true; G.CB.syncMate(); G.UI.toast(t('雇用了夥伴！幫牠取個名字、選個技能體系吧')); }
   if (k === 'look') { m[a] = c; G.CB.syncMate(); }
   if (k === 'tree') { if (m.tree !== a) { m.tree = a; m.skills = {}; m.bar = []; G.CB.refresh(); } }
   if (k === 'reset') { m.skills = {}; m.bar = []; G.CB.refresh(); }

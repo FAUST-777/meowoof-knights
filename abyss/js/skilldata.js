@@ -1,7 +1,7 @@
 // 鸚鵡螺技能（第 113 輪；第 120 輪加第 6 個「海綿與海星」）：6 大體系 × 10 招，每招 1～10 級
 //   數值寫成 [1 級, 10 級]，中間照等級平均；最多同時開 2 個體系（關掉的點數保留但不生效）
 //   主動技能要放進 6 格技能列才會用（照順序自動施放，也可以自己按）；被動技能學了就生效
-export const SKILL_MAX = 10, TREE_ON_MAX = 2, BAR_MAX = 6, SP_PRICE = 727, ROW_PTS = [0, 3, 8, 15];
+export const SKILL_MAX = 10, TREE_ON_MAX = 2, BAR_MAX = 6, SP_PRICE = 7, ROW_PTS = [0, 3, 8, 15];
 export const TREES = [
   { id: 'msl', n: '飛彈胎教', icon: '🚀' },
   { id: 'drone', n: '加班列印', icon: '🖨' },

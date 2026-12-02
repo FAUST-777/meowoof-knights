@@ -46,7 +46,7 @@ EX.html = () => `<p class="ex-wallet">💰 ${t('可用金幣')} <b>${G.S.gold.to
     <dl>${stat('持有股數',r.shares)}${stat('平均買入價',r.shares ? fmt(r.cost/r.shares) : '—')}${stat('持倉買入總額',fmt(r.cost))}
     ${stat('目前市值',fmt(value))}${stat('未實現損益',signed(pnl),gain(pnl))}${stat('已實現損益',signed(r.realized),gain(r.realized))}
     ${stat('累計買入金額',fmt(r.spent))}</dl>
-    <div class="brow">${[1,10].map(n => `<button class="btn sm gold" data-ex-trade="buy:${f.id}:${n}" ${G.S.gold < Math.ceil(r.price*n) ? 'disabled' : ''}>${t('買入 {n} 股',{n})}</button>`).join('')}
+    <div class="brow">${[1,10].map(n => `<button class="btn sm gold" data-ex-trade="buy:${f.id}:${n}" data-cost="${Math.ceil(r.price*n)}" ${G.S.gold < Math.ceil(r.price*n) ? 'disabled' : ''}>${t('買入 {n} 股',{n})}</button>`).join('')}
     ${[1,10].map(n => `<button class="btn sm" data-ex-trade="sell:${f.id}:${n}" ${r.shares<n ? 'disabled' : ''}>${t('賣出 {n} 股',{n})}</button>`).join('')}</div>
   </article>`;
 }).join('')}</div>`;

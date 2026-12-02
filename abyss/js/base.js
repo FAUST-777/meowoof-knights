@@ -531,7 +531,7 @@ export function createBase(C) {
       G.S.gold += back; G.UI.toast('🔨 ' + t('拆除「{n}」，退回 💰{g}', { n: t(TYPES[old.type].n), g: fmt(back) }) + (saved ? t('（已驗收的建築只退一半）') : ''));
     } else {
       const b = { type: place.type, gx: c.gx, gz: c.gz }; if (TYPES[b.type].tiers) b.tier = place.tier;
-      const cost = costOf(b); if (G.S.gold < cost) { G.UI.toast(t('金幣不夠（要 💰{g}）', { g: fmt(cost) })); return true; }
+      const cost = costOf(b); if (G.S.gold < cost) { G.UI.goldShort(cost); return true; }
       G.S.gold -= cost; B.spent += cost; B.built.push(b);
     }
     syncBlds(); G.game.save(); panel(); return true;

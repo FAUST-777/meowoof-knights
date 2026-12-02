@@ -66,7 +66,7 @@ function talk() {
 }
 function buy() {
   const S = G.S; if (has()) return;
-  if (S.gold < D.BOBA.price) { G.NC.say('🧋 ' + t('手搖飲店員'), clerkArt, [D.BOBA.poor]); return; }
+  if (S.gold < D.BOBA.price) { G.NC.say('🧋 ' + t('手搖飲店員'), clerkArt, [D.BOBA.poor]); G.UI.goldShort(D.BOBA.price); return; }
   S.gold -= D.BOBA.price; (S.qitems ||= {}).leviTea = 1; (S.finalEffects ||= {}).leviTea = true;
   G.CB.refresh(); G.UI.hud(); G.UI.render(); G.game.save(); G.UI.rewardToast('quest', 'leviTea');
   G.UI.modal(`<h2>🧋 ${t('利維坦珍珠奶茶')}</h2><div class="story talk">${G.UI.qicon('leviTea', 72)}<p>${t(D.BOBA.give)}</p></div>

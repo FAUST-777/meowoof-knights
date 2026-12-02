@@ -49,7 +49,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #actions { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 10; }
 #actions .act { animation: bob 1.2s ease-in-out infinite; white-space: nowrap; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
-#toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 520px); }
+#toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 520px); }
+#toast div.gshort { pointer-events: auto; cursor: pointer; background: rgba(150, 92, 20, .95); outline: 2px solid #ffd54f; }
 #toast div { background: rgba(74, 50, 38, .9); color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 14px; animation: tin .25s ease; text-align: center; }
 @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
 

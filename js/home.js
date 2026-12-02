@@ -133,7 +133,7 @@ function fits(id, x, y) {
 function place(x, y, back) {
   const S = G.S, F = D.FURN[hold.t];
   if (!fits(hold.t, x, y)) { if (!back) G.UI.toast(t('那裡放不下')); return false; }
-  if (hold.isNew) { if (S.gold < F.price) { G.UI.toast(t('金幣不夠')); return false; } S.gold -= F.price; G.UI.toast(t('買了 {n}！', { n: t(F.n) })); }
+  if (hold.isNew) { if (S.gold < F.price) { G.UI.goldShort(F.price); return false; } S.gold -= F.price; G.UI.toast(t('買了 {n}！', { n: t(F.n) })); }
   S.home.furn.push({ t: hold.t, x, y });
   const keep = hold.isNew && S.gold >= F.price ? hold.t : null;
   hold = keep ? { t: keep, isNew: true } : null; G.game.save();
