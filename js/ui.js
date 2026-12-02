@@ -7,7 +7,7 @@ const UI = G.UI = { sheet: null, tab: {} };
 
 UI.toast = function (m, cls) {
   const box = $('#toast'), el = document.createElement('div'); el.className = cls || ''; el.textContent = m;
-  box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+  box.appendChild(el); const max = (innerWidth <= 700 || matchMedia('(pointer: coarse)').matches) ? 2 : 4; while (box.children.length > max) box.firstChild.remove(); // 第 142 輪：手機最多 2 個
   setTimeout(() => el.remove(), 3000);
   return el;
 };

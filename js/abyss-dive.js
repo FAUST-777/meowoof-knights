@@ -6,7 +6,7 @@ window.G = window.G || {};
 (function () {
 const AD = G.AD = {}, t = (s, p) => G.t(s, p);
 let mod = null, loading = null;
-const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r141').then(m => (mod = m)));
+const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r142').then(m => (mod = m)));
 AD.active = () => !!(mod && mod.active());
 AD.tick = () => mod && mod.tick();
 AD.mood = () => mod ? mod.mood() : 'arena';

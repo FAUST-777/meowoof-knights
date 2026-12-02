@@ -178,7 +178,7 @@ function buildDom(){
   <div class="ab-r"><button class="ibtn" id="abHangar" title="${t('機庫整備')}">🔧</button><button class="ibtn" id="abSkill" title="${t('鸚鵡螺技能')}">⚓</button><button class="ibtn" id="abSet" title="${t('設定')}">⚙</button><button class="btn sm gold" id="abExit">⬆ ${t('浮上返回')}</button></div>
   <div class="ab-radar"><div class="ab-rh">📡 ${t('聲納')}</div><canvas id="abRadar" width="156" height="134"></canvas><div id="abTarget" hidden><span id="abTName"></span><div class="ab-bar"><i id="abTHp"></i></div></div></div>
   <div class="ab-zoom"><button class="ibtn" id="abZin">＋</button><button class="ibtn" id="abZout">－</button></div>
-  <div class="ab-hull"><div>🚢 <span class="ab-hl">${t('船體')} </span><b id="abHp"></b></div><div class="ab-bar hp"><i id="abHpBar"></i></div><div id="abFleetHp"></div><div id="abDr" class="ab-drones"></div></div>
+  <div class="ab-hull"><button class="ab-hfold" id="abHFold" title="${t('摺疊')}">▼</button><div>🚢 <span class="ab-hl">${t('船體')} </span><b id="abHp"></b></div><div class="ab-bar hp"><i id="abHpBar"></i></div><div id="abFleetHp"></div><div id="abDr" class="ab-drones"></div></div>
   <div class="ab-bar6" id="abBar"></div>
   <div class="ab-ctrl"><span class="chip">${t('點擊航行・WASD 移動・拖曳旋轉・滾輪縮放・1～6 放技能')}</span></div>
   <div class="ab-joy" id="abJoy"><i id="abKnob"></i></div>
@@ -649,6 +649,8 @@ function bindUI(){
   $('abTrain').addEventListener('change',e=>{if(!e.target.matches('[data-trd]')||!train)return;train.d=+e.target.value;A.trainCfg.d=train.d;train.run=false;trainReset();trainSpawn();trainPanel();});
   $('abExit').onclick=()=>G.AD.stop();
   $('abSet').onclick=()=>G.UI.settings&&G.UI.settings();
+  const fold=v=>{root.classList.toggle('hfold',v);$('abHFold').textContent=v?'▲':'▼';}; // 第 142 輪：手機版艦隊 HP 摺疊（只留本船）
+  $('abHFold').onclick=e=>{e.stopPropagation();A.hullFold=!A.hullFold;fold(A.hullFold);G.game.save();};fold(!!(G.S.abyss&&G.S.abyss.hullFold));
   $('abSkill').onclick=()=>skills();
   $('abHangar').onclick=()=>hangarOpen?hangarClose():hangarShow();
   $('abHClose').onclick=hangarClose;
@@ -783,7 +785,8 @@ function spawnBoss(){
 }
 // 第 139 輪：深海屠夫——強度＝這個深度一般 Boss 的 15 倍；速度＝目前最快的 Boss（近戰、滿速）再快 15%
 const BOSS_TOP=(7.5+3+4)*1.8;
-function spawnButcher(){
+function spawnButcher(forced){
+  if(run&&!forced)run.carrierN=0; // 第 142 輪：屠夫單獨出現＝航母連續次數歸零
   const k=tier(), [x,z]=around(70,90), K=15;
   const m=makeMonster({id:'butcher',boss:1,butcher:1,rad:10.5,x,z,homeX:x,homeZ:z,hp:Math.round(3600*k**1.3*K),reward:Math.round(4200*k*K),damage:24*k*K,name:'深海屠夫',speed:BOSS_TOP*1.15,def:.3});
   m.max=m.hp;m.aggro=elapsed;
@@ -799,6 +802,8 @@ function startBig(kind,now){
 }
 function bigDied(){ if(run&&run.bigQ&&run.bigQ.length&&!bigBusy())startBig(run.bigQ.shift(),true); }
 function spawnCarrier(){
+  // 第 142 輪：航母連續第 5 次（中間沒有單獨出現過屠夫）→ 強制把深海屠夫一起叫出來
+  if(run){run.carrierN=(run.carrierN||0)+1;if(run.carrierN>=5){run.carrierN=0;if(run.bigQ)run.bigQ=run.bigQ.filter(k=>k!=='butcher');run.butcher=1;spawnButcher(true);G.UI.toast('☠ '+t('海盜航母連續第 5 次來襲——深海屠夫也一起出現了！'));}}
   const k=tier(), [x,z]=around(75,95), K=15;
   const m=makeMonster({id:'carrier',pirate:'carrier',carrier:1,boss:1,rad:8,x,z,homeX:x,homeZ:z,hp:Math.round(3600*k**1.3*K*.5), /* 第 141 輪：HP -50% */reward:Math.round(4200*k*K),damage:24*k*K,name:'海盜航空母艦',speed:9,def:.3});
   m.max=m.hp;m.aggro=elapsed;m.cMain=2;m.cGun=1;m.cMsl=3;m.cChain=5;
@@ -963,7 +968,7 @@ function hit(m,base,src,o={}){
 function splash(point,r,base,src,o={}){ for(const m of monsters.slice())if(m.hp>0&&dxz(m.group.position,point)-(m.rad||0)<=r)hit(m,base,src,o); }
 const nearEnemies=(p,r,except)=>monsters.filter(m=>m.hp>0&&m!==except&&dxz(m.group.position,p)-(m.rad||0)<=r).sort((a,b)=>dxz(a.group.position,p)-dxz(b.group.position,p));
 const DEPTH_GAIN={small:4,medium:10,turret:12,pirate:20,ghost:45,boss:60};
-const depthGain=m=>DEPTH_GAIN[m.boss?'boss':m.pirate==='ghost'?'ghost':m.pirate?'pirate':m.turret?'turret':m.small?'small':'medium'];
+const depthGain=m=>(m.carrier||m.butcher)?666:DEPTH_GAIN[m.boss?'boss':m.pirate==='ghost'?'ghost':m.pirate?'pirate':m.turret?'turret':m.small?'small':'medium'];
 function damageEnemy(m,damage,crit,cls,tag){
   if(tag!=='teaBlast'&&tea()&&damage>0)damage*=TEA().dmg*(sailing()?1+TEA().moveDmg/100:1); // 第 138 輪：珍奶傷害 ×1.7、移動再 +25%
   if(m.dummy){ // 第 116 輪：木頭訓練場的木頭人：不會死、只記傷害

@@ -51,7 +51,7 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
 #toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 520px); }
 #toast div.gshort { pointer-events: auto; cursor: pointer; background: rgba(150, 92, 20, .95); outline: 2px solid #ffd54f; }
-#toast div { background: rgba(74, 50, 38, .9); color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 14px; animation: tin .25s ease; text-align: center; }
+#toast div { background: rgba(74, 50, 38, .55); text-shadow: 0 1px 2px #000; /* 第 142 輪：更透明，不擋畫面 */ color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 14px; animation: tin .25s ease; text-align: center; }
 @keyframes tin { from { opacity: 0; transform: translateY(-6px); } }
 
 /* 面板（桌機右側、手機下方）*/
@@ -1027,3 +1027,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ab-looks > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .ab-lslot { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: #fff; border: 1px solid #d9bf98; border-radius: 8px; padding: 3px 6px; }
 .ab-lslot i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0004; display: inline-block; }
+/* 第 142 輪：手機版船體 HP 可摺疊（只留本船 HP） */
+#abyss .ab-hfold { display: none; position: absolute; top: -14px; right: 6px; width: 30px; height: 20px; padding: 0; border: 2px solid var(--line); border-radius: 8px; background: #fff8e7; font-size: 12px; line-height: 14px; cursor: pointer; }
+#abyss.touch .ab-hfold { display: block; }
+#abyss.touch.hfold #abFleetHp, #abyss.touch.hfold #abDr { display: none; }
+@media (max-width: 700px) { #toast div { font-size: 12px; padding: 4px 10px; background: rgba(74, 50, 38, .45); } }

@@ -3124,5 +3124,7 @@ Object.assign(G.I18N["en"], {
   "4號船": "Ship No.4",
   "5號船": "Ship No.5",
   "6號船": "Ship No.6",
-  "2～6 號船的船體、零件、武器全部跟本船一樣（本船換什麼，它們就跟著換），鸚鵡螺技能也一樣（共用技能樹、技能列，各自冷卻、各自召喚無人艇／列印召喚物）。只有外觀不同：到 🔧 機庫整備切換船，就能各自換外觀、配色、存外觀紀錄。": "Ships No.2–6 always use the flagship's hull, parts and weapons (change the flagship and they follow), and the same Nautilus skills (shared tree and skill bar, own cooldowns, own drones / printed summons). Only the looks differ: switch ships in 🔧 Hangar to change each one's look, paint and saved looks."
+  "2～6 號船的船體、零件、武器全部跟本船一樣（本船換什麼，它們就跟著換），鸚鵡螺技能也一樣（共用技能樹、技能列，各自冷卻、各自召喚無人艇／列印召喚物）。只有外觀不同：到 🔧 機庫整備切換船，就能各自換外觀、配色、存外觀紀錄。": "Ships No.2–6 always use the flagship's hull, parts and weapons (change the flagship and they follow), and the same Nautilus skills (shared tree and skill bar, own cooldowns, own drones / printed summons). Only the looks differ: switch ships in 🔧 Hangar to change each one's look, paint and saved looks.",
+  "摺疊": "Collapse",
+  "海盜航母連續第 5 次來襲——深海屠夫也一起出現了！": "The Pirate Carrier attacks for the 5th time in a row — and the Deep Butcher comes with it!"
 });
