@@ -3064,7 +3064,7 @@ Object.assign(G.I18N["en"], {
   "神秘的飲料，據說開船的時候喝了可以提神。杯底的珍珠黑得發亮，吸管一插下去，好像聽到深海傳來低沉的吼聲。": "A mysterious drink said to keep you alert while sailing. The pearls at the bottom gleam jet-black; when you stab the straw in, you seem to hear a low roar from the deep sea.",
   "聽說開船的時候喝一杯，整個人都醒了！要來一杯嗎？": "They say one cup while sailing wakes you right up! Want one?",
   "購買 利維坦珍珠奶茶": "Buy Leviathan Bubble Tea",
-  "鸚鵡螺號潛航（深淵下潛、木頭訓練場）時：潛艇 HP ×2、每秒恢復 HP 5%、傷害 ×1.7、額外減傷 20%；移動時傷害再 +25%；靜止不動時防禦再 +77%、每秒恢復 HP 再 +7%。": "While diving in the Nautilus (abyss dive and wooden training ground): sub HP ×2, regen 5% HP/s, damage ×1.7, extra 20% damage reduction; +25% more damage while moving; while standing still, +77% defense and +7% HP/s regen.",
+  "鸚鵡螺號潛航（深淵下潛、木頭訓練場）時：潛艇 HP ×2、每秒恢復 HP 5%、傷害 ×1.7、額外減傷 20%；移動時傷害再 +25%；靜止不動時防禦再 +77%、每秒恢復 HP 再 +7%；打倒的敵人會自爆，對周圍 90 公尺內其他敵人造成「牠們目前 HP 7%」的傷害。": "While diving in the Nautilus (abyss dive and wooden training ground): sub HP ×2, regen 5% HP/s, damage ×1.7, extra 20% damage reduction; +25% more damage while moving; while standing still, +77% defense and +7% HP/s regen; defeated enemies self-destruct, dealing 7% of their current HP to every other enemy within 90 m.",
   "「深海屠夫」從深淵裡衝出來了！牠又快又狠——小心！": "The Deep Butcher bursts out of the abyss! It's fast and brutal — watch out!",
   "屠宰": "Butcher",
   "想讓鸚鵡螺號變得更強？船的技能交給我來教。技能點不夠的話，一點 7 金幣跟我買！": "Want to make the Nautilus stronger? I'll teach you the ship's skills. Short on skill points? Buy them from me — 7 gold each!",
@@ -3113,5 +3113,16 @@ Object.assign(G.I18N["en"], {
   "艦隊還順利嗎？": "How's the fleet doing?",
   "購買{n}": "Buy {n}",
   "返回": "Back",
-  "💥 90m 爆炸": "💥 90m blast"
+  "💥 90m 爆炸": "💥 90m blast",
+  "2～6 號船的零件、武器跟本船一樣，請切到「本船」換裝": "Ships No.2–6 use the flagship's parts and weapons — switch to \"Flagship\" to change gear",
+  "已經強化到最高 90%": "Already upgraded to the 90% maximum",
+  "再多一艘船，下潛會更安心喔！最多可以買到 6 號船！": "One more ship and your dives will feel much safer! You can buy up to Ship No.6!",
+  "五艘護航船都在你身邊了，真是威風的大艦隊！": "All five escort ships are with you — what a mighty armada!",
+  "想讓護航船更強的話，我也可以幫你強化，最高到本船的 90%！（70% 以上要花更多錢喔）": "If you want your escorts stronger, I can upgrade them — up to 90% of the flagship! (Past 70% it costs a lot more.)",
+  "2～6 號船的船體、零件、武器、技能都跟本船一模一樣——本船裝什麼，它們就裝什麼，只有外觀可以不同。": "Ships No.2–6 share the flagship's hull, parts, weapons and skills — whatever the flagship equips, they equip too. Only their looks can differ.",
+  "能力是本船的 60%，之後還能在我這裡強化到 90%。一艘 💰777,777……很貴，但絕對值得！": "They have 60% of the flagship's power, upgradable here up to 90%. 💰777,777 each… pricey, but totally worth it!",
+  "4號船": "Ship No.4",
+  "5號船": "Ship No.5",
+  "6號船": "Ship No.6",
+  "2～6 號船的船體、零件、武器全部跟本船一樣（本船換什麼，它們就跟著換），鸚鵡螺技能也一樣（共用技能樹、技能列，各自冷卻、各自召喚無人艇／列印召喚物）。只有外觀不同：到 🔧 機庫整備切換船，就能各自換外觀、配色、存外觀紀錄。": "Ships No.2–6 always use the flagship's hull, parts and weapons (change the flagship and they follow), and the same Nautilus skills (shared tree and skill bar, own cooldowns, own drones / printed summons). Only the looks differ: switch ships in 🔧 Hangar to change each one's look, paint and saved looks."
 });

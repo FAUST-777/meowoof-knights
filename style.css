@@ -845,8 +845,8 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 #abyss .ab-bar { height: 10px; background: #e8d9c0; border: 2px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 3px; } #abyss .ab-bar i { display: block; height: 100%; width: 100%; background: #e2735a; }
 #abyss .ab-bar.hp i { background: linear-gradient(90deg, #2e9e4f, #7ed957); }
 #abyss .ab-hull { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(255, 248, 231, .94); border: 3px solid var(--line); border-radius: 14px; padding: 6px 12px; width: min(300px, 60vw); font-weight: 700; font-size: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
-#abyss #abEscortHp { margin-top: 5px; font-size: 11px; }
-#abyss #abEscortHp .ab-bar { height: 7px; margin-top: 2px; }
+#abyss .ab-fhp { margin-top: 5px; font-size: 11px; }
+#abyss .ab-fhp .ab-bar { height: 7px; margin-top: 2px; }
 #abyss .ab-ctrl { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; }
 #abDmg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #abyss .ab-num { position: absolute; left: 0; top: 0; font-weight: 900; font-size: 18px; color: #ffe066; text-shadow: 0 2px 0 #4a3226, 0 0 4px #000; white-space: nowrap; } #abyss .ab-num.me { color: #ff6b6b; }
