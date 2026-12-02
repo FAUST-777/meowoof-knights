@@ -1,7 +1,7 @@
 // 第 124 輪：固定班底 NPC 分身（G.NC）——同一個 NPC 也出現在別的地圖，對話直接帶你去
 //   運河之都噴水池旁：修女（下地牢）、武道訓練場的黃衣光頭教練（進訓練場）
 //   鬼島自宅右邊：湖中女神（守女神打過 10 波）→ 防衛戰；黃昏卿（開了新鸚鵡螺號）→ 新鸚鵡螺號；從這裡進去的，出來也回到自宅
-//   凱莫堡廣場：雕像外圍＝女神／黃昏卿／吸貓嚕狗店長（照條件出現）＋裝備店／馬廄／冒險者公會／修女／訓練場（一定在）
+//   凱莫堡廣場：雕像外圍＝女神／黃昏卿（照條件出現）＋裝備店／馬廄／冒險者公會／修女／訓練場（一定在）
 //              雕像下方＝傑克特、卡莉、校長 老米（白髮惡魔獵人、銀色背心＋綠色衣服）：講凱莫堡學院被怪物佔領的故事
 window.G = window.G || {};
 (function () {
@@ -89,7 +89,6 @@ const npc = k => f => A.npc(k, f);
 const goddess = f => G.TD.goddessArt(f);
 const godOk = () => !!(G.CF && G.CF.unlocked());
 const duskOk = () => !!(G.NA && G.NA.unlocked());
-const shopOk = () => !!(G.S.abyss && G.S.abyss.base && G.S.abyss.base.met);
 const goDG = (x, z) => () => { G.UI.closeModal(); NC.from(x, z); G.DG.menu(); };
 const goDJ = (x, z) => () => { G.UI.closeModal(); NC.from(x, z); G.DJ.menu(); };
 const goTD = (x, z) => () => { G.UI.closeModal(); NC.from(x, z); G.TD.enter(); };
@@ -116,7 +115,7 @@ add('kmStable', KS('馬廄', '🐴', -12.5, 2, npc('stable'), () => G.UI.openShe
 add('kmGuild', KS('冒險者公會', '🏰', -11, 8, npc('guild'), () => G.GD.openBounties('canal')));
 add('kmNun', KS('修女', '⛪', 11, -4, npc('church'), () => goDG(...kback(11, -4))()));
 add('kmCoach', KS('光頭教練', '🥋', 12.5, 2, npc('dojo'), () => goDJ(...kback(12.5, 2))(), { h: 1.8 }));
-add('kmShop', KS('吸貓嚕狗店長', '🏗', 11, 8, npc('abShop'), () => G.NA.shopTalk(), { cond: shopOk, h: 1.8 }));
+// 第 140 輪：吸貓嚕狗店長只在新鸚鵡螺號裡（凱莫堡分身拿掉）
 add('kmGoddess', KS('湖中女神', '💧', -5, -8, goddess, () => say('💧 ' + t('湖中女神'), goddess, ['好冷喔……不過雪景好漂亮！', '想一起守湖的話，隨時跟我說！'], close() + `<button class="btn gold" data-nc="kmGoddess:go">💧 ${t('一起去守湖')}</button>`), { cond: godOk, h: 2.6, labelH: 3.4, go: () => goTD(...kback(-5, -8))() }));
 add('kmDusk', KS('黃昏卿', '🌊', 5, -8, npc('canalDusk'), () => say('🌒 ' + t('黃昏卿'), npc('canalDusk'), ['連這種冰天雪地都有學校……', '新的鸚鵡螺號隨時可以出發。反正免費。'], close() + `<button class="btn gold" data-nc="kmDusk:go">🌊 ${t('登上新鸚鵡螺號')}</button>`), { cond: duskOk, h: 2.3, labelH: 3.4, go: () => goNA(...kback(5, -8))() }));
 // 雕像下方：傑克特、卡莉、校長 老米

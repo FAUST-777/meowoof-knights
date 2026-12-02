@@ -6,7 +6,7 @@ window.G = window.G || {};
 (function () {
 const AD = G.AD = {}, t = (s, p) => G.t(s, p);
 let mod = null, loading = null;
-const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r139').then(m => (mod = m)));
+const load = () => mod ? Promise.resolve(mod) : (loading ||= import('../abyss/js/dive.js?rev=r140').then(m => (mod = m)));
 AD.active = () => !!(mod && mod.active());
 AD.tick = () => mod && mod.tick();
 AD.mood = () => mod ? mod.mood() : 'arena';
@@ -20,7 +20,7 @@ AD.cthulhu = cb => { if (G.UI && G.UI.closeModal) G.UI.closeModal(); load().then
 AD.shop = kind => load().then(m => m.shop(kind));
 AD.skills = () => load().then(m => m.skills());
 AD.train = () => { if (G.UI && G.UI.closeModal) G.UI.closeModal(); load().then(m => m.training()).catch(fail); }; // 第 116 輪：木頭訓練場
-AD.base = () => { if (G.UI && G.UI.closeModal) G.UI.closeModal(); load().then(m => m.base()).catch(fail); }; // 第 124 輪：吸貓嚕狗店長的深海島嶼
+AD.escort = () => load().then(m => m.escortStore()).catch(fail); // 第 140 輪：吸貓嚕狗店長改賣 2 號、3 號船（深海島嶼取消）
 AD.load = load;
 AD.maxSkills = () => load().then(m => m.maxSkills()); // 第 117 輪：密碼 7788
 // 預覽／本機網址存檔不共用：網址加 ?dive=1 直接開始

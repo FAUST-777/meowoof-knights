@@ -1,13 +1,13 @@
 // 第 138 輪：凱莫堡下方的「珍珠奶茶飲料店」（G.BOBA）
-//   廣場左下（碼頭上方）一間木造小店＋招牌，門口站著「手搖飲店員」
+//   第 140 輪：搬到凱莫堡下方怪物地圖「冰湖廢村」的左下角（原本在廣場左下），門口站著「手搖飲店員」
 //   對話可以買完結道具「利維坦珍珠奶茶」（D.BOBA.price，有開關）：深淵下潛／木頭訓練場時潛艇變強（效果寫在 abyss/js/dive.js 的 tea()）
 window.G = window.G || {};
 (function () {
-const { A, D, W, KM } = G, T = window.THREE, BOBA = G.BOBA = {}, t = (s, p) => G.t(s, p), px = A.px;
-const CZ = -1175, SHOP = { x: -14, z: CZ + 29, w: 7, d: 5, h: 3.4 };
+const { A, D, W, KF } = G, T = window.THREE, BOBA = G.BOBA = {}, t = (s, p) => G.t(s, p), px = A.px;
+const CZ = -1175, Z1 = CZ + 45, SHOP = { x: -41, z: Z1 + 58, w: 7, d: 5, h: 3.4 }; // 冰湖廢村 x -50~50、z Z1~Z1+70
 const CLERK = [SHOP.x + 1.6, SHOP.z + SHOP.d / 2 + 1.6];
 BOBA.SHOP = SHOP;
-KM.keepOut = (x, z) => Math.abs(x - SHOP.x) < SHOP.w / 2 + 3 && Math.abs(z - SHOP.z) < SHOP.d / 2 + 4;
+KF.keepOut = (x, z) => Math.abs(x - SHOP.x) < SHOP.w / 2 + 3 && Math.abs(z - SHOP.z) < SHOP.d / 2 + 4;
 
 // ── 手搖飲店員：綠色鴨舌帽、白上衣、咖啡色圍裙，手上一杯珍奶 ─────────────────
 const cache = {};
@@ -47,12 +47,13 @@ const sign = (() => { const c = A.cv(40, 16), g = c.getContext('2d'), p = (x, y,
   p(17, 3, 6, 11, '#2f3a44'); p(18, 4, 4, 9, '#c99a6a'); p(18, 4, 4, 2, '#efe2c8'); p(21, 1, 1, 3, '#e05a7a'); for (const x of [18, 20]) p(x, 11, 1, 1, '#1a1210');
   for (let x = 3; x < 15; x += 3) { p(x, 7, 2, 2, '#1a1210'); p(37 - x, 7, 2, 2, '#1a1210'); }
   return c; })();
-KM.extra = () => {
+KF.extraSouth = () => {
   W.house({ k: 'kmBoba', x: SHOP.x, z: SHOP.z, w: SHOP.w, d: SHOP.d, h: SHOP.h, wall: 'wood', roof: '#b84a62', door: .5, win: [.18, .82] });
   W.spr(sign, 2.6, SHOP.x, SHOP.z + SHOP.d / 2 + .12, SHOP.h + .2);
   // 門口的小遮陽棚、兩張高腳椅
   W.box(SHOP.x, SHOP.h - .4, SHOP.z + SHOP.d / 2 + .5, SHOP.w - .6, .12, 1.1, 0xf2a1b6);
   for (const dx of [-2.4, -1.4]) { W.box(SHOP.x + dx, 0, SHOP.z + SHOP.d / 2 + 1.3, .1, .7, .1, 0x5a3b26); W.box(SHOP.x + dx, .7, SHOP.z + SHOP.d / 2 + 1.3, .45, .08, .45, 0x8d5a34); }
+  if (G.NC) G.NC.build('kaerSouth');
 };
 
 // ── 對話 ───────────────────────────────────────────────────────────
@@ -72,7 +73,7 @@ function buy() {
   G.UI.modal(`<h2>🧋 ${t('利維坦珍珠奶茶')}</h2><div class="story talk">${G.UI.qicon('leviTea', 72)}<p>${t(D.BOBA.give)}</p></div>
     <p class="dim small">${t('效果已開啟，可到「騎士 → 任務道具」切換。')}</p><div class="mbtns"><button class="btn gold" data-close>${t('好')}</button></div>`);
 }
-G.NC.add('kmBobaClerk', { area: 'kaer', n: '手搖飲店員', fn: '🧋', x: CLERK[0], z: CLERK[1], h: 1.7, art: clerkArt, enter: talk });
+G.NC.add('kmBobaClerk', { area: 'kaerSouth', n: '手搖飲店員', fn: '🧋', x: CLERK[0], z: CLERK[1], h: 1.7, art: clerkArt, enter: talk });
 D.PLACES.kmBoba = { n: '珍珠奶茶飲料店', x: SHOP.x, z: SHOP.z + SHOP.d / 2, door: [SHOP.x - 1, SHOP.z + SHOP.d / 2 + 1.4], small: true, talk: true, icon: '🧋', labelH: SHOP.h + 2.2 };
 const at0 = G.AT.enter;
 G.AT.enter = id => { if (id === 'kmBoba') { talk(); return true; } return at0(id); };

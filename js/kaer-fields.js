@@ -136,12 +136,13 @@ function buildLake() {
 function buildSouth() {
   const r = rooms.kaerSouth.room, g = GATE.south; ground(r); edges(r, 'z0'); gatePosts(g.x, g.z + 1.2, 'x');
   W.patch(A.iceFloor(), -14, Z1 + 42, 34, 22, [10, 7], 0.012);   // 結冰的湖（走得過去）
-  for (const [x, z, w, d] of [[-34, Z1 + 16, 7, 6], [32, Z1 + 22, 8, 6], [36, Z1 + 50, 6, 7], [-38, Z1 + 56, 7, 6]]) { // 倒塌的小屋：三面殘牆
+  for (const [x, z, w, d] of [[-34, Z1 + 16, 7, 6], [32, Z1 + 22, 8, 6], [36, Z1 + 50, 6, 7], [-36, Z1 + 44, 7, 6]]) { // 第 140 輪：左下角的小屋往上挪，讓位給珍奶店 // 倒塌的小屋：三面殘牆
     block(x, z - d / 2, w, 2.6, .6, 0x6d5a4a); block(x - w / 2, z, .6, 2 + R(x, z), d, 0x5e4d40); block(x + w / 2, z + 1, .6, 1.4, d - 2, 0x5e4d40);
     W.box(x + 1, 0, z + 1, 2.4, .2, 1.6, 0x4a3b2c);
   }
   for (let i = 0; i < 6; i++) W.box(6 + i * 1.6, .05, Z1 + 32, 1.4, .25, 3, 0x6b4a32); // 木頭碼頭
-  scatter(r, 34, 41, (x, z) => lane(x, z, g.x, g.z, false) || (Math.abs(x + 14) < 19 && Math.abs(z - Z1 - 42) < 13), (x, z, i) => i % 3 ? pine(x, z, i) : rock(x, z, i));
+  if (KF.extraSouth) KF.extraSouth(); // 第 140 輪：珍珠奶茶飲料店（js/kaer-boba.js），要在種樹之前蓋好
+  scatter(r, 34, 41, (x, z) => lane(x, z, g.x, g.z, false) || (Math.abs(x + 14) < 19 && Math.abs(z - Z1 - 42) < 13) || (KF.keepOut && KF.keepOut(x, z)), (x, z, i) => i % 3 ? pine(x, z, i) : rock(x, z, i));
 }
 // 小地圖：廣場在中間，左右下三塊怪物地圖
 KF.map = () => {

@@ -25,7 +25,7 @@ Object.assign(D.PLACES, {
   abGordis: P('歌迪斯', 15.4, -1018.4, 1.7, { fn: '⚓' }),
   abSam: P('山姆', 11.8, -1017.8, 1.8),
   abHans: P('漢斯', 19, -1017.8, 1.35),
-  abShop: P('吸貓嚕狗店長', 28, -1027, 1.8, { labelH: 3, fn: '🏗' }), // 第 124 輪：歌迪斯右邊、圓形艙口正中央；海底實驗室（深海島嶼建設）
+  abShop: P('吸貓嚕狗店長', 28, -1027, 1.8, { labelH: 3, fn: '🚢' }), // 第 124 輪：歌迪斯右邊、圓形艙口正中央；第 140 輪：改賣 2 號、3 號船
   // 第 114 輪：拿掉「機殼99課」整隊的名牌（點了沒反應）；改成每個隊員都標名字、跟誰講話都能做潛艇性能優化
 });
 const sqName = id => (G.D.TD_SQUAD?.[id]?.n || id).replace(/^「.*?」/, '');
@@ -160,18 +160,15 @@ function squadTalk(k) {
   const id = k.startsWith('abSq_') ? k : 'abSq_motoko';
   say(id, '🚓 ' + t(sqName(id.slice(5))) + '・' + t('機殼99課'), ['機殼99課奉命隨艦護航。', '深淵裡要是有什麼東西敢靠近這艘船……就讓它嚐嚐 99 課的厲害。', '（草刈肉子按了按耳邊的通訊器。）', '潛艇的性能，99 課可以幫你調校。'], close() + (G.AD ? `<button class="btn gold" data-na="upg">🔧 ${t('潛艇性能優化')}</button>` : ''));
 }
-// 第 124 輪：吸貓嚕狗店長：想在深淵蓋海洋研究實驗室 → 島嶼建設與海盜防衛（abyss/js/base.js）
+// 第 140 輪：吸貓嚕狗店長：深海島嶼取消 → 改賣 2 號、3 號船（打造自己的龐大艦隊），只在新鸚鵡螺號裡
 function shopTalk() {
-  const B = (G.S.abyss ||= {}).base, first = !(B && B.met);
-  if (first) {
-    say('abShop', '🏗 ' + t('吸貓嚕狗店長'), ['你好呀～我是吸貓嚕狗店長！地上的店開得好好的，可是我一直有個夢想……',
-      '在海底深淵蓋一座海洋研究實驗室！研究深海的貓貓狗狗……呃，還有各種奇怪的生物。',
-      '不過那一帶海盜很多，需要有人幫我修建防禦工事。蓋砲台、工廠、碉堡……錢我會照算的！大概吧。',
-      '（她雙手合十，眼睛閃閃發亮。）拜託拜託，幫幫我好不好？'],
-      `<button class="btn" data-close>${t('下次一定')}</button><button class="btn gold" data-na="base">🏗 ${t('好啊來啊')}</button>`);
-    return;
-  }
-  say('abShop', '🏗 ' + t('吸貓嚕狗店長'), ['實驗室那邊還好嗎？海盜又來的話要記得幫我顧好喔！'], close() + `<button class="btn gold" data-na="base">🏝 ${t('前往深海島嶼')}</button>`);
+  const A = G.S.abyss || {}, n = ['escort', 'third'].filter(k => A[k] && A[k].owned).length;
+  say('abShop', '🏗 ' + t('吸貓嚕狗店長'), n ? ['艦隊還順利嗎？', n < 2 ? '再多一艘船，下潛會更安心喔！' : '兩艘護航船都在你身邊了，真是威風的艦隊！',
+    '想讓 2 號、3 號船更強的話，我也可以幫你強化，最高到本船的 70%！'] : ['你好呀～我是吸貓嚕狗店長！地上的店開得好好的，可是我一直有個夢想……',
+    '打造一支龐大的艦隊，跟著鸚鵡螺號一起下潛冒險！',
+    '2 號、3 號船的船體、零件、武器、技能都跟本船一模一樣——本船裝什麼，它們就裝什麼，只有外觀可以不同。',
+    '能力是本船的 60%，之後還能在我這裡強化到 70%。一艘 💰777,777……很貴，但絕對值得！'],
+    close() + `<button class="btn gold" data-na="fleet">🚢 ${t('打造艦隊')}</button>`);
 }
 NA.shopTalk = shopTalk;
 NA.enter = id => {
@@ -191,7 +188,7 @@ const EXTRA = {
 };
 const at0 = G.AT.enter;
 G.AT.enter = id => NA.enter(id) || at0(id);
-document.addEventListener('click', e => { if (e.target.closest('[data-na="ammo"]')) G.FQ.ammoTrade(); if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); if (e.target.closest('[data-na="base"]') && G.AD) { const S = G.S.abyss ||= {}; (S.base ||= {}).met = 1; G.game.save(); G.AD.base(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-na="ammo"]')) G.FQ.ammoTrade(); if (e.target.closest('[data-na="dive"]')) NA.dive(); if (e.target.closest('[data-na="start"]') && G.AD) G.AD.start(); if (e.target.closest('[data-na="shopParts"]') && G.AD) G.AD.shop('parts'); if (e.target.closest('[data-na="shopWpn"]') && G.AD) G.AD.shop('weapons'); if (e.target.closest('[data-na="skills"]') && G.AD) G.AD.skills(); if (e.target.closest('[data-na="train"]') && G.AD) G.AD.train(); if (e.target.closest('[data-na="log"]') && G.AD) G.AD.records(); if (e.target.closest('[data-na="upg"]') && G.AD) G.AD.upgrades(); if (e.target.closest('[data-na="fleet"]') && G.AD) G.AD.escort(); });
 
 // ── 運河之都：噴水池下方的黃昏卿（打倒遠古深海恐懼才出現）────────────────
 let duskSpr = null, duskSh = null, duskOn = null, dt0 = 0, df = 0;

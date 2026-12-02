@@ -930,16 +930,18 @@ export function buildShip(equipment,look={}){
   for(const root of model.children){
     const slot=slotByMount.get(root)||'hull';
     root.traverse(node=>{
-      if(!node.isMesh||node.material===hazardMat||node.material===earthMat||node.material===saturnMat||node.material.side===T.DoubleSide||node.material.transparent)return;
+      if(!node.isMesh||node.material===hazardMat||node.material===earthMat||node.material===saturnMat||node.material.side===T.DoubleSide)return;
       const base=node.material,emissive=base.emissiveIntensity>0&&base.emissive.getHex()!==0;
       const role=node.userData.paintRole||(emissive?'lights':'body');
+      const glowRole=['lights','glass','glow','flame'].includes(role);
       const body=look[slot]||(['main','gun','missile'].includes(slot)?look.wpn:'')||look.hull;
       const hex=role==='body'?body:look[role];
-      if(!hex&&(role!=='body'||!look.finish))return;
-      const key='paint:'+base.uuid+':'+role+':'+(hex||'')+':'+(look.finish||'');
+      if(!hex&&(role!=='body'||!look.finish)&&!glowRole)return;
+      const key='paint:'+base.uuid+':'+role+':'+(hex||'')+':'+(look.finish||'')+':'+glowRole;
       if(!paintMaterials.has(key)){
         const m=base.clone();
         if(hex){ m.color.set(hex); if(role==='body')m.color.multiplyScalar(.42+base.color.getHSL({}).l*.75); else m.emissive.set(hex); }
+        if(glowRole){if(m.emissive.getHex()===0)m.emissive.set(hex||m.color);m.emissiveIntensity=Math.max(.6,m.emissiveIntensity)*2.5;}
         if(role==='body'&&look.finish){ m.metalness=look.finish==='metal'?.83:.18; m.roughness=look.finish==='metal'?.32:.87; }
         paintMaterials.set(key,m);
       }
