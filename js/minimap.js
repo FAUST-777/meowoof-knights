@@ -47,6 +47,44 @@ MM.toTown = k => {
   return true;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-mm-town]'); if (b) MM.toTown(b.dataset.mmTown); });
+function showMap(title,width,height,buttons,markers,paint,click) {
+  root = document.getElementById('minimap'); root.hidden = false;
+  root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${title}</b>${buttons}${G.AT.mapBtn(true)}<button class="btn sm" data-mmclose>✕</button></div>
+    <div class="mmwrap"><canvas id="mmcv" aria-label="${title}" width="${width}" height="${height}"></canvas>${markers}</div></div>`;
+  cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
+  clearInterval(timer);
+  paint();
+  timer = setInterval(() => { if (MM.isOpen()) paint(); },300);
+  root.onclick=e=>{
+    if (e.target===root || e.target.closest('[data-mmclose]')) { MM.close(); return; }
+    click?.(e);
+  };
+}
+MM.openCyber = (art,room,towns) => {
+  G.UI.closeModal();
+  const w=room.x1-room.x0,h=room.z1-room.z0;
+  const scale=Math.min(740/w,(innerWidth-36)/w,(innerHeight-120)/h);
+  const point=(x,z)=>({x:(x-room.x0)*scale,y:(z-room.z0)*scale});
+  const p=G.W.pos();
+  const inside=G.CY.inside(p.x,p.z);
+  const returnBtn=inside?`<button class="btn sm gold" data-mm-town="cyber">✈ ${t('飛回賽博主城')}</button>`:'';
+  showMap(t('賽博實驗基地'),Math.round(w*scale),Math.round(h*scale),returnBtn,'',()=>{
+    g.imageSmoothingEnabled=false;
+    g.drawImage(art,0,0,cv.width,cv.height);
+    g.textAlign='center'; g.textBaseline='middle';
+    for (const town of towns) {
+      const pos=point(town.x,town.z), name=t(town.n);
+      g.font='bold 11px sans-serif';
+      const labelW=g.measureText(name).width+10;
+      g.fillStyle='#f5ead1'; g.strokeStyle='#6f5841'; g.lineWidth=1.5;
+      g.beginPath(); g.roundRect(pos.x-labelW/2,pos.y-22,labelW,18,4); g.fill(); g.stroke();
+      g.fillStyle='#513d31'; g.fillText(name,pos.x,pos.y-13);
+      g.font='15px sans-serif'; g.fillText(town.icon,pos.x,pos.y+5);
+    }
+    frameMap();
+    if (G.CY.inside(p.x,p.z)) drawParty(point,4);
+  });
+};
 MM.open = function () {
   const here = G.W.pos();
   if (G.CY.inside(here.x, here.z)) { G.CY.openMap(); return; }
@@ -58,20 +96,19 @@ MM.open = function () {
   if (G.SC.roomAt(here.x, here.z) === 'kaerCastle') { G.KC.map(); return; } // 第 124 輪
   if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return; } // 第 90 輪
   if (G.AT.isTown()) { G.AT.localMap(); return; }
-  root = document.getElementById('minimap'); root.hidden = false;
   const H = Z1() - Z0, W = X1 - X0;
   k = Math.max(1.2, Math.min(3.2, Math.min((innerHeight - 150) / H, (innerWidth - 40) / W)));
-  root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${t('地圖')}</b>${G.AT.mapBtn(true)}<button class="btn sm" data-mmclose>✕</button></div>
-    <div class="mmwrap"><canvas id="mmcv" width="${Math.round(W * k)}" height="${Math.round(H * k)}"></canvas>${TP().map(p => { const pl = p.at || D.PLACES[p.k], q = pos(pl.x, pl.z); return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`; }).join('')}</div>
-    <p class="dim small">${TP().length > 2 ? t('點地圖上的圖示可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p></div>`;
-  cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
-  draw(); clearInterval(timer); timer = setInterval(() => { if (MM.isOpen()) draw(); else clearInterval(timer); }, 300);
-  root.onclick = e => {
-    if (e.target === root || e.target.closest('[data-mmclose]')) { MM.close(); return; }
-    const b = e.target.closest('[data-mmtp]'); if (!b) return;
-    if (b.dataset.mmtp === 'canal') { MM.close(); G.NT.toCanal(); return; } // 第 103 輪
-    MM.teleport(b.dataset.mmtp, b.querySelector('small')?.textContent);
-  };
+  const markers = TP().map(p => {
+    const pl=p.at||D.PLACES[p.k],q=pos(pl.x,pl.z);
+    return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`;
+  }).join('');
+  showMap(t('地圖'),Math.round(W*k),Math.round(H*k),'',markers,draw,e=>{
+    const b=e.target.closest('[data-mmtp]');
+    if (!b) return;
+    if (b.dataset.mmtp==='canal') { MM.close(); G.NT.toCanal(); return; } // 第 103 輪
+    MM.teleport(b.dataset.mmtp,b.querySelector('small')?.textContent);
+  });
+  root.querySelector('.mmbox').insertAdjacentHTML('beforeend',`<p class="dim small">${TP().length > 2 ? t('點地圖上的圖示可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p>`);
 };
 MM.close = function () { if (root) { root.hidden = true; root.innerHTML = ''; } clearInterval(timer); };
 // 第 27 輪：區域名字放的位置（火山地帶的名字放在中間）
@@ -117,10 +154,22 @@ function draw() {
   // 區域名
   g.font = `bold ${Math.round(8 + k * 2)}px sans-serif`; g.fillStyle = 'rgba(255,255,255,.75)';
   for (const z of F.zones) { if (z.noMap) continue; const q = z.depthZ ? pos((z.x0 + z.x1) / 2, z.z0 + 10) : z.x0 != null ? pos((z.x0 + z.x1) / 2, SD.z0 + 6) : pos(30, (z.z0 + z.z1) / 2); g.fillText(t(z.n), q.x - (z.x0 != null ? 0 : 20), q.y); }
-  g.textAlign = 'left'; g.fillStyle = '#ffedc5'; g.font = 'bold 11px serif'; g.fillText('↑ N', 8, 12); g.lineWidth = 2; g.strokeStyle = '#c49858'; g.strokeRect(1, 1, cv.width - 2, cv.height - 2);
-  // 夥伴、主角
-  const mt = G.CB && G.CB.mate(); if (mt && mt.alive) { const q = pos(mt.x, mt.z); g.fillStyle = '#69f0ae'; g.beginPath(); g.arc(q.x, q.y, 3 + k, 0, 7); g.fill(); }
-  const p = G.W.pos(), q = pos(p.x, p.z); g.fillStyle = '#ff1744'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 4 + k, 0, 7); g.fill(); g.stroke();
+  frameMap();
+  drawParty(pos,4+k);
+}
+function frameMap() {
+  g.textAlign='left'; g.fillStyle='#ffedc5'; g.font='bold 11px serif'; g.fillText('↑ N',8,12);
+  g.lineWidth=2; g.strokeStyle='#c49858'; g.strokeRect(1,1,cv.width-2,cv.height-2);
+}
+function drawParty(point,radius) {
+  const mt=G.CB?.mate();
+  if (mt?.alive) {
+    const q=point(mt.x,mt.z);
+    g.fillStyle='#69f0ae'; g.beginPath(); g.arc(q.x,q.y,radius-1,0,7); g.fill();
+  }
+  const p=G.W.pos(),q=point(p.x,p.z);
+  g.fillStyle='#ff1744'; g.strokeStyle='#fff'; g.lineWidth=2;
+  g.beginPath(); g.arc(q.x,q.y,radius,0,7); g.fill(); g.stroke();
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && MM.isOpen()) MM.close(); if ((e.key === 'm' || e.key === 'M') && e.target.tagName !== 'INPUT' && !MM.isOpen() && G.UI && !G.UI.busy()) MM.open(); });
 })();

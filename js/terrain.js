@@ -19,6 +19,8 @@ function noise(x, z, size, seed) {
     mix(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), u), v);
 }
 
+A.terrainNoise = noise;
+
 // Each material has a soil/base color, a secondary surface and a detail color.
 const grass = [[139, 158, 95], [168, 176, 113], [106, 129, 73]];
 const forest = [[109, 128, 87], [131, 115, 85], [155, 139, 97]];
