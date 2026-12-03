@@ -44,7 +44,7 @@ function showDestination(id, focus = false) {
     <div class="air-atlas-map"><img src="assets/airship-world-map-small.jpg" alt="${t('飛空艇世界地圖')}">
     ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
     <footer><div aria-live="polite"><strong>${nameOf(id)}</strong><span>${t(state)}</span></div>
-      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${id === 'cyber' ? `<button class="btn" data-cyber-atlas>${t('查看基地地圖')}</button>` : ''}<button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
+      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${id === 'cyber' ? `<button class="btn" data-cyber-atlas>${t('查看基地地圖')}</button>` : ''}<button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${id==='cyber' && thisPort ? t('飛回賽博主城') : t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
   if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
 }
 AT.open = () => showDestination(current());

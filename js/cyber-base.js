@@ -1,55 +1,63 @@
-// 賽博實驗基地：獨立 5×5 區域，中央港區和南端兩城是安全區。
+// 北部山稜向東降至潮岸，南部高原由綠洲與海岸相接。
 (function () {
 const { A, D, W } = G, T = THREE, CY = G.CY = {};
-const tile = 72, room = { x0: -180, x1: 180, z0: -2480, z1: -2120 };
-const origin = { x: 0, z: -2300 };
-const center = (col, row) => ({ x: room.x0 + tile * (col + .5), z: room.z0 + tile * (row + .5) });
+const tile = 84, origin = { x: 0, z: -2300 };
 const layout = [
-  ['alpine', 'alpine', 'alpine', 'tundra', 'grass'],
-  ['alpine', 'ruin', 'ruin', 'crater', 'grass'],
-  ['mesa', 'ruin', 'capital', 'crater', 'coast'],
-  ['mesa', 'ruin', 'ruin', 'crater', 'coast'],
-  ['bear', 'mesa', 'oasis', 'coast', 'bull'],
+  ['alpine','alpine','alpine','tundra','tundra','grass','coast'],
+  ['mesa',  'alpine','tundra','ruin',  'crater','grass','coast'],
+  ['mesa',  'mesa',  'ruin',  'capital',null,  'grass','coast'],
+  ['mesa',  'oasis', 'ruin',   null,    null,  'crater','coast'],
+  ['bear',   null,   'oasis', 'ruin',  'crater','bull', null],
+  [ null,   null,   'mesa',  'oasis', 'coast',  null,  null],
 ];
+const columns = layout[0].length, rows = layout.length;
+const room = { x0: -4*tile, x1: (columns-4)*tile, z0: origin.z-3*tile, z1: origin.z+(rows-3)*tile };
 const atlas = {
   alpine: { n: '冰雪高山', colors: ['#bed4db','#dbe5df','#91aebc','#658394','#afc7d0'], accent: '#b1f0eb',
     mobs: [['冰晶角羊','goat'],['裂脊雪豹','cat'],['霜翼雪鴞','bird'],['凍甲雪兔','hare']] },
-  tundra: { n: '寒冷平原', colors: ['#879093','#a7a69b','#747d80','#646f76','#bec8c1'], accent: '#9cf8ae',
+  tundra: { n: '寒冷平原', colors: ['#aab8ad','#c0c9b9','#98aa9d','#879a96','#d6ded0'], accent: '#9cf8ae',
     mobs: [['荒寒麝牛','ox'],['螢腱極狐','fox'],['鑽冰旅鼠','rat'],['白噪雷鳥','bird']] },
-  grass: { n: '青草綠地', colors: ['#53714f','#70955a','#3e6547','#34523e','#89a56d'], accent: '#ff8ba3',
+  grass: { n: '青草綠地', colors: ['#83a868','#9fbb76','#759759','#638555','#b1c582'], accent: '#ff8ba3',
     mobs: [['電角草鹿','goat'],['菌背野豬','boar'],['裂皮野兔','hare'],['螢翅草蜢','bug']] },
-  ruin: { n: '廢棄街道', colors: ['#474855','#65656c','#303541','#393740','#85807a'], accent: '#d49dff',
+  ruin: { n: '廢棄街道', colors: ['#a29884','#bab09a','#8c8c82','#83837a','#c9c0a4'], accent: '#d49dff',
     mobs: [['纜線鼠','rat'],['玻璃翅鴿','bird'],['接合野犬','fox'],['合金裂背蟑螂','bug']] },
-  crater: { n: '核彈轟炸街道', colors: ['#514646','#6b554c','#353039','#392c31','#8a6a50'], accent: '#dfff64',
+  crater: { n: '核彈轟炸街道', colors: ['#ad9277','#c2a788','#9b806b','#877469','#d6ba8b'], accent: '#dfff64',
     mobs: [['灰燼巨鴉','bird'],['螢囊輻鼠','rat'],['熔甲蠍','scorpion'],['雙尾塵蜥','lizard']] },
   mesa: { n: '沙漠高原', colors: ['#ab7957','#c09268','#936345','#724d42','#e0ac76'], accent: '#64f2e7',
     mobs: [['磁瘤羚羊','goat'],['砾甲角蜥','lizard'],['砂晶毒蠍','scorpion'],['鏡翼禿鷹','bird']] },
   oasis: { n: '沙漠綠洲', colors: ['#83946b','#a7af7a','#708969','#526d56','#c9b77e'], accent: '#f6b3fa',
     mobs: [['根脈水蛙','frog'],['苔囊水蛇','snake'],['共生水龜','turtle'],['光冠白鷺','bird']] },
-  coast: { n: '海邊海灘', colors: ['#beab8c','#d2c4a2','#9c8c77','#897e6e','#ddcead'], accent: '#ff9b70',
+  coast: { n: '海邊海灘', colors: ['#e0c99d','#ebd8ae','#ceb78c','#baa682','#f3e2bb'], accent: '#ff9b70',
     mobs: [['珊瑚寄居蟹','crab'],['電刺潮汐鰩','ray'],['塑膜海鷗','bird'],['銅殼海龜','turtle']] },
   capital: { n: '賽博主城', colors: ['#232f3e','#344452','#1b2531','#434e63','#657181'], accent: '#56fbd1' },
   bear: { n: '熊市', colors: ['#755548','#896345','#573f3b','#433437','#ab7858'], accent: '#ffad71' },
   bull: { n: '牛市', colors: ['#42636a','#63848a','#314a57','#2a3c4d','#8cb4ae'], accent: '#63edda' },
 };
 const level = Math.max(...D.FOREST.zones.map(q => q.lv[1]), ...D.FOREST.bosses.map(q => q.lv), ...D.QUEST_BOSSES.map(q => q.lv)) + 1;
-const cells = layout.flatMap((line, row) => line.map((key, col) => ({ ...center(col,row), key, row, col, ...atlas[key] })));
+const cells = layout.flatMap((line, row) => line.flatMap((key, col) => {
+  if (!key) return [];
+  const terrain = atlas[key], span = terrain.mobs ? 1 : 2, size = span*tile;
+  const x0 = room.x0 + tile*col, z0 = room.z0 + tile*row;
+  return [{ ...terrain, key, row, col, span, size, x0, z0, x1:x0+size, z1:z0+size,
+    x:x0+size/2, z:z0+size/2, minLv:level+row*4+col*2 }];
+}));
+const districts = Object.fromEntries(cells.filter(c => !c.mobs).map(c => [c.key,c]));
 D.SECRET_SCENES.rooms.cyberBase = { room, spawn: [0, origin.z + 25], nav: true };
 CY.arrival = D.SECRET_SCENES.rooms.cyberBase.spawn;
 CY.inside = (x, z) => x > room.x0 && x < room.x1 && z > room.z0 && z < room.z1;
-const cellAt = (x, z) => CY.inside(x,z) ? cells[Math.floor((z-room.z0)/tile)*5 + Math.floor((x-room.x0)/tile)] : null;
+const cellAt = (x,z) => cells.find(c => x>=c.x0 && x<c.x1 && z>=c.z0 && z<c.z1);
 CY.safe = (x,z) => { const c = cellAt(x,z); return !!c && !c.mobs; };
 const t = (s, p) => G.t(s, p);
 const px = A.px;
 const rnd = (i, j, seed) => A.hash(i,j,seed);
 const halls = {
-  cyberDock: { n: '賽博飛空艇站', x: 0, z: origin.z+20, icon: '⚓', door: [0, origin.z+25], labelH: 5.5 },
+  cyberDock: { n: '賽博飛空艇站', x: 0, z: origin.z+20, icon: '⚓', door: CY.arrival, labelH: 5.5 },
   cyberEye: { n: '巨型機械眼球', x: 0, z: origin.z, icon: '◉', door: [0, origin.z+5.5], labelH: 10 },
-  cyberBear: { n: '熊市熱能工坊', x: -144, z: -2156, icon: '♨', door: [-144,-2154.5], labelH: 8 },
-  cyberBull: { n: '牛市潮汐交易所', x: 144, z: -2156, icon: '⚓', door: [144,-2154.5], labelH: 8 },
+  cyberBear: { n: '熊市熱能工坊', x: districts.bear.x, z: districts.bear.z, icon: '♨', door: [districts.bear.x,districts.bear.z+1.5], labelH: 8 },
+  cyberBull: { n: '牛市潮汐交易所', x: districts.bull.x, z: districts.bull.z, icon: '⚓', door: [districts.bull.x,districts.bull.z+1.5], labelH: 8 },
 };
 for (const [id,p] of Object.entries(halls)) D.PLACES[id] = { ...p, small: true, talk: true };
-D.TOWN_TP.cyber = { n: halls.cyberDock.n, icon: '⚓', rooms: () => ['cyberBase'], at: () => CY.arrival, ok: () => true };
+D.TOWN_TP.cyber = { n: districts.capital.n, icon: '✈', rooms: () => ['cyberBase'], at: () => CY.arrival, ok: () => true };
 
 function polygon(g, color, points) {
   g.fillStyle = color;
@@ -146,49 +154,73 @@ for (const [key, config] of Object.entries(atlas)) {
 }
 A.registerMobArt(drawing);
 for (const c of cells) if (c.mobs) {
-  const start = level + c.row * 4 + c.col * 2;
-  D.FOREST.zones.push({ n: c.n, cyber: true, x0: c.x-tile/2, x1: c.x+tile/2, z0: c.z-tile/2, z1: c.z+tile/2,
-    lv: [start, start+5], depthZ: true, mobs: atlas[c.key].ids, noMap: true,
-    skip: (x,z) => c.key === 'coast' && CY.water(x,z) });
+  D.FOREST.zones.push({ n:c.n, cyber:true, x0:c.x0, x1:c.x1, z0:c.z0, z1:c.z1,
+    lv:[c.minLv,c.minLv+5], depthZ:true, mobs:atlas[c.key].ids, noMap:true, skip:CYWater });
 }
-CY.water = (x,z) => (x > 168 && z > -2336 && z < -2192) || (z > -2133 && x >= 36 && x < 108);
+function shore(x,z) {
+  const east = z < districts.bull.z0 ? room.x1-x - 21 - 6*Math.sin(z*.077) - 5*Math.cos(z*.031) : Infinity;
+  const south = x >= -tile && x < tile ? room.z1-z - 16 - 5*Math.sin(x*.1) : Infinity;
+  return Math.min(east,south);
+}
+function CYWater(x,z) {
+  return CY.inside(x,z) && shore(x,z) < 0 && cellAt(x,z)?.key === 'coast';
+}
+CY.water = CYWater;
 
-function ground(c) {
-  const size = 144, tx = A.cv(size,size), g = tx.getContext('2d'), seed = c.row * 5 + c.col + 222;
-  px(g,c.colors[0],0,0,size,size);
-  for (let z = 0; z < size; z += 2) for (let x = 0; x < size; x += 2) {
-    const wave = Math.sin((x+seed)*.083) * Math.cos((z-seed)*.099) + Math.sin((z+x)*.043);
-    const a = rnd(x,z,seed), road = Math.abs(x-72)<7 || Math.abs(z-72)<7;
-    const city = !c.mobs, street = c.key === 'ruin' || c.key === 'crater';
-    let color = c.colors[wave > .65 ? 1 : wave < -.7 ? 2 : a < .09 ? 3 : a > .91 ? 4 : 0];
-    if (road) color = c.colors[city || street ? 2 : a < .17 ? 4 : 1];
-    if (city && (x % 12 === 0 || z % 12 === 0)) color = c.colors[2];
-    const wx = c.x-tile/2+x/2, wz = c.z-tile/2+z/2;
-    if (CY.water(wx,wz)) color = a < .15 ? '#679fa4' : a > .86 ? '#457f8b' : '#367181';
+function urbanGround(g,c,size,seed) {
+  for (let z=0; z<size; z+=2) for (let x=0; x<size; x+=2) {
+    const dx=x/2-c.size/2, dz=z/2-c.size/2;
+    const ns=Math.abs(dx-Math.max(-1,Math.min(1,Math.round(dx/42)))*42);
+    const ew=Math.abs(dz-Math.max(-1,Math.min(1,Math.round(dz/42)))*42);
+    const a=rnd(x,z,seed), asphalt=ns<4.7||ew<4.7, sidewalk=ns<6||ew<6;
+    const plaza=Math.max(Math.abs(dx),Math.abs(dz))<13;
+    let color;
+    if (plaza) color=x%12===0||z%12===0?'#b0b5b2':a>.65?'#d0cbc0':'#c2c2b8';
+    else if (asphalt) {
+      color=a<.16?'#747d83':a>.86?'#8f9698':'#818a8d';
+      if ((ns<.65 && ew>7 && z%15<7) || (ew<.65 && ns>7 && x%15<7)) color='#dad4a9';
+      if ((ns<4.7 && ew>5 && ew<7 && x%4<2) || (ew<4.7 && ns>5 && ns<7 && z%4<2)) color='#e3e1d6';
+    } else if (sidewalk) color=ns>5.5||ew>5.5?'#c8c2b2':'#b7b4a6';
+    else {
+      const stone=c.key==='bear'?['#b7a08a','#c3b09b','#a99783']:c.key==='bull'?['#a9b8b6','#bcc7bf','#96a7a7']:['#a9ada9','#bec1b7','#969e9b'];
+      color=stone[x%10===0||z%10===0?2:a>.72?1:0];
+    }
     px(g,color,x,z,2,2);
   }
   if (c.key === 'bull') {
-    for (let z=6; z<139; z+=2) for (const bank of [29,108]) {
-      if (Math.abs(z-72)<10) continue;
-      px(g,'#263e49',bank-3,z,13,2); px(g,'#386571',bank,z,8,2);
-      if (z%10===0) px(g,'#5d9c9f',bank+2,z,4,1);
-    }
-    for (const x of [26,105]) for(let i=0;i<8;i++) px(g,'#9ab2ae',x+i*2,64,1,16);
-  }
-  if (c.key === 'bear') {
-    for (const x of [45,97]) {
-      px(g,'#3b3740',x,18,5,109); px(g,'#b97653',x+1,21,2,103);
-      for(let z=24;z<124;z+=11) px(g,'#e6a76e',x,z,4,2);
+    for (let z=13; z<size-12; z+=2) for (const bank of [53,size-54]) {
+      if ([-42,0,42].some(lane=>Math.abs(z/2-c.size/2-lane)<7)) continue;
+      px(g,'#738f91',bank-3,z,18,2); px(g,'#5c9eaa',bank,z,12,2);
+      if (z%10===0) px(g,'#9ed4cf',bank+2,z,5,1);
     }
   }
-  if (c.key === 'ruin' || c.key === 'crater' || c.key === 'capital') {
-    for (let x = 5; x < 144; x += 15) {
-      px(g,c.colors[4],x,71,6,1); px(g,c.colors[4],71,x,1,6);
-    }
+  if(c.key==='bear') for(const x of [133,202]) {
+    px(g,'#866d60',x,35,5,size-70); px(g,'#daa46f',x+1,36,2,size-72);
+    for(let z=44;z<size-40;z+=11) px(g,'#f2c88d',x,z,4,2);
   }
-  W.patch(tx,c.x,c.z,tile,tile,null,.01);
-  if (CY.water(c.x+30,c.z)) W.solid({x0:168,x1:180,z0:c.z-36,z1:c.z+36});
-  if (CY.water(c.x,c.z+31)) W.solid({x0:c.x-36,x1:c.x+36,z0:-2133,z1:-2120});
+}
+function wildGround(g,c,size,seed) {
+  for (let z=0; z<size; z+=2) for (let x=0; x<size; x+=2) {
+    const wx=c.x0+x/2, wz=c.z0+z/2, a=rnd(x,z,seed);
+    const wave=Math.sin(wx*.11)*Math.cos(wz*.13)+Math.sin((wz+wx)*.082);
+    const path=Math.abs(x/2-c.size/2-Math.sin(wz*.075)*3)<1.9 || Math.abs(z/2-c.size/2-Math.sin(wx*.07)*3)<1.9;
+    const street=c.key==='ruin'||c.key==='crater';
+    let color=c.colors[wave>.65?1:wave<-.7?2:a<.09?3:a>.91?4:0];
+    if (path) color=street?(a<.2?'#989790':'#a7a69b'):c.colors[a<.17?4:1];
+    if (c.key==='coast') {
+      const distance=shore(wx,wz);
+      if (distance<0) color=distance>-1.2?'#e0eee2':distance>-4?'#91c6c2':a<.15?'#70aeb2':'#5d9eab';
+      else if (distance<3) color='#c8b793';
+    }
+    px(g,color,x,z,2,2);
+  }
+}
+function ground(c) {
+  const size=c.size*2, tx=A.cv(size,size), g=tx.getContext('2d'), seed=c.row*columns+c.col+222;
+  if(c.mobs) wildGround(g,c,size,seed);
+  else urbanGround(g,c,size,seed);
+  c.ground=tx;
+  W.patch(tx,c.x,c.z,c.size,c.size,null,.01);
 }
 const propCache = new Map();
 function prop(key, colors, v) {
@@ -240,14 +272,14 @@ function prop(key, colors, v) {
   return c;
 }
 function wild(c) {
-  const seed = c.row*5+c.col+68;
+  const seed = c.row*columns+c.col+68;
   // 中央十字道路保持通行，兩側再放地貌與小徑景物。
-  for (let i=0; i<25; i++) {
-    const dx = (rnd(i,1,seed)-.5)*66, dz = (rnd(i,2,seed)-.5)*66;
+  for (let i=0; i<35; i++) {
+    const dx = (rnd(i,1,seed)-.5)*(c.size-8), dz = (rnd(i,2,seed)-.5)*(c.size-8);
     const x = c.x+dx, z = c.z+dz;
-    if (Math.abs(dx)<6 || Math.abs(dz)<6 || CY.water(x,z)) continue;
+    if (Math.abs(dx)<7 || Math.abs(dz)<7 || CY.water(x,z)) continue;
     const big = i%4===0;
-    W.spr(prop(c.key,c.colors,i%3), (big ? 7.3 : 2.8) + rnd(i,4,seed)*2, x,z);
+    W.spr(prop(c.key,c.colors,i%3), (big ? (c.key==='alpine'?12.5:8.4) : 3.2) + rnd(i,4,seed)*2, x,z);
     if (big) W.solid({ x0:x-1.15,x1:x+1.15,z0:z-.7,z1:z+.7 });
   }
   if (c.key === 'oasis' || c.key === 'crater') {
@@ -275,20 +307,77 @@ function terminal(x,z,accent,scale=1) {
   litBox(x,1.44*scale,z+.77*scale,1.72*scale,.78*scale,.04,accent);
   for(let i=0;i<3;i++) W.box(x-.3*scale,1.5*scale+i*.19*scale,z+.81*scale,(.72+i*.16)*scale,.06*scale,.035*scale,'#1b3b41');
 }
-function tower(x,z,h, accent, base='#263040') {
-  const w=7+(h%3)*.75, d=6;
-  W.box(x,0,z,w,h,d,base,true);
-  W.box(x,h-.65,z,w+.6,.48,d+.6,'#344256');
-  W.box(x,h,z,w*.56,1.3,d*.6,'#3a4a5b');
-  for (let i=1;i<h-1;i+=1.55) litBox(x,i,z+d/2+.05,w*.76,.13,.06,accent);
-  litBox(x-w/2+.3,1.3,z+d/2+.06,.12,h-2,.06,accent);
+const facades = new Map();
+function facade(c, accent, style) {
+  const key=c.key+accent+style;
+  if (facades.has(key)) return facades.get(key);
+  const art=A.cv(64,96), glow=A.cv(64,96), g=art.getContext('2d'), e=glow.getContext('2d');
+  const colors=c.key==='bear'?['#403637','#594947','#74615a']:c.key==='bull'?['#283a44','#3b555d','#61747c']:['#252e3a','#3a4859','#5f7180'];
+  const [black,metal,trim]=colors;
+  px(g,metal,0,0,64,96); px(g,black,0,0,5,96); px(g,trim,6,0,2,96);
+  px(g,trim,56,0,2,96); px(g,black,60,0,4,96);
+  px(e,'#000000',0,0,64,96);
+  for (let floor=0; floor<7; floor++) {
+    const y=6+floor*12;
+    px(g,trim,8,y,48,1); px(g,black,8,y+1,48,8);
+    const count=style===1?2:4, width=style===1?18:8, pitch=style===1?22:11;
+    for (let panel=0; panel<count; panel++) {
+      const x=11+panel*pitch, lit=(floor*3+panel*5+style)%7<4;
+      px(g,lit?'#526a77':'#34434f',x,y+2,width,6);
+      px(g,lit?'#819c9f':trim,x+1,y+3,width-2,1);
+      if (lit) px(e,accent,x+1,y+6,width-2,1);
+    }
+  }
+  px(g,black,9,84,46,12); px(g,trim,13,83,38,2);
+  px(g,metal,26,87,12,9); px(g,trim,31,88,2,8);
+  px(e,accent,15,86,7,2); px(e,accent,42,86,7,2);
+  if (style===2) { px(g,trim,48,0,3,84); px(e,accent,49,2,1,80); }
+  const texture=canvas=>{
+    const tex=new T.CanvasTexture(canvas);
+    tex.colorSpace=T.SRGBColorSpace; tex.magFilter=T.NearestFilter;
+    return tex;
+  };
+  const wall=new T.MeshLambertMaterial({map:texture(art),emissive:'#ffffff',emissiveMap:texture(glow),emissiveIntensity:.65});
+  const roof=new T.MeshLambertMaterial({color:metal});
+  const materials=[wall,wall,roof,roof,wall,wall];
+  facades.set(key,materials);
+  return materials;
+}
+function tower(c,x,z,h,accent,style) {
+  const w=12+style*2.5, d=10+style, base=c.key==='bear'?'#51413e':c.key==='bull'?'#344b54':'#303947';
+  const shell=W.box(x,0,z,w,h,d,base,true);
+  shell.material.dispose(); shell.material=facade(c,accent,style);
+  W.box(x,0,z,w+1,.55,d+1,'#768187',true);
+  W.box(x,h-.48,z,w+.82,.48,d+.7,'#5c6a75');
+  W.box(x,h,z,w*.64,1.5,d*.65,base);
+  for (const side of [-1,1]) {
+    W.box(x+side*w*.39,.62,z+d*.5+.24,.32,h-.9,.93,'#56616b');
+    W.box(x+side*w*.33,h+.09,z-.85,1.7,.56,3.6,'#687783');
+    litBox(x+side*w*.44,h-.25,z+d*.5+.38,.38,.12,.16,accent);
+  }
+  if (style===0) {
+    W.box(x,h+1.45,z,.34,3.2,.34,'#6a7683');
+    litBox(x,h+4.6,z,.51,.46,.51,accent);
+  } else if (style===1) {
+    W.box(x,h+1.45,z,w*.65,.46,d*.67,'#8b979a');
+    W.box(x,h+1.9,z,w*.42,1,d*.47,base);
+  } else {
+    W.box(x,h+.08,z+d*.13,w*.4,.8,d*.28,'#778793');
+    for (const vx of [-1,0,1]) W.box(x+vx*1.35,h+.91,z+d*.13,.85,.15,d*.21,'#333e4c');
+  }
+  W.box(x,2.8,z+d/2+.64,w*.64,.3,1.35,'#687782');
+  litBox(x,2.66,z+d/2+1.15,w*.48,.12,.1,'#8fdec7');
 }
 function hub(c) {
-  const accent = c.accent, dx = [-27,-17,17,27], dz=[-26,-16,13,25];
-  for (const [i,x] of dx.entries()) for (const [j,z] of dz.entries()) {
-    if (c.key !== 'capital' && (i+j)%3===0) continue;
-    const h = (c.key==='capital'?9:4) + (i*13+j*7)%((c.key==='capital')?15:6);
-    tower(c.x+x,c.z+z,h,c.key==='capital' && i%2 ? '#6f76fa' : accent,c.key==='bear'?'#4b3938':c.key==='bull'?'#365762':'#263040');
+  const accent=c.accent, avenue=[-65,-23,23,65], capital=c.key==='capital';
+  for (const [i,x] of avenue.entries()) for (const [j,z] of avenue.entries()) {
+    const variant=(i+j*2)%3;
+    const h=(capital?14:7)+(i*13+j*7)%(capital?19:9);
+    tower(c,c.x+x,c.z+z,h,capital&&i%2?'#858cfa':accent,variant);
+    // 把配電櫃與行道護柱放在建築側邊，讓道路和各街廓出入口連通。
+    const side=x<0?-1:1;
+    terminal(c.x+x-side*11,c.z+z+7,'#72ef9d',.86);
+    for (const offset of [-2,2]) W.box(c.x+x+offset,0,c.z+z+9,.26,.9,.26,'#819098');
   }
   for(const [dx,dz] of [[-10,-10],[10,-10],[-10,10],[10,10]]) {
     const x=c.x+dx, z=c.z+dz;
@@ -353,23 +442,26 @@ function padArt() {
   px(g,'#72f4d7',13,12,4,24); px(g,'#72f4d7',31,12,4,24); px(g,'#72f4d7',17,22,14,4);
   return c;
 }
+let mapArt;
 CY.build = () => {
-  const color = '#46505e';
-  for (const c of cells) { ground(c); if (c.mobs) wild(c); else hub(c); }
-  for (let i=0;i<5;i++) {
-    const x = center(i,0).x, z = center(0,i).z;
-    for (const side of [-1,1]) {
-      W.box(x,0,origin.z+side*179.8,72,1.1,.62,color);
-      W.box(side*179.8,0,z,.62,1.1,72,color);
-    }
+  const overview=A.cv(columns*tile,rows*tile), g=overview.getContext('2d');
+  g.imageSmoothingEnabled=false;
+  for (const c of cells) {
+    ground(c);
+    if (c.mobs) wild(c);
+    else hub(c);
+    g.drawImage(c.ground,c.x0-room.x0,c.z0-room.z0,c.size,c.size);
+    c.ground=null;
   }
+  mapArt=overview.toDataURL();
 };
 
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
+const returnButton = () => `<button class="btn gold" data-mm-town="cyber">✈ ${t('飛回賽博主城')}</button>`;
 CY.openMap = () => {
   const p=W.pos(), here=cellAt(p.x,p.z);
-  G.UI.modal(`<h2>${t('賽博實驗基地')}</h2><div class="cyber-atlas">${cells.map(c => `<div class="${c.mobs?'wild':'city'}${c===here?' current':''}"><b>${t(c.n)}</b><small>${c.mobs ? 'Lv ' + (level+c.row*4+c.col*2) + '–' + (level+c.row*4+c.col*2+5) : t('安全區')}</small></div>`).join('')}</div>
-    <div class="mbtns">${close()}${G.AT.mapBtn(true)}</div>`);
+  G.UI.modal(`<h2>${t('賽博實驗基地')}</h2><div class="cyber-atlas" style="--cols:${columns};--rows:${rows};background-image:url('${mapArt}')">${cells.map(c => `<div class="${c.mobs?'wild':'city'}${c===here?' current':''}" style="grid-column:${c.col+1}/span ${c.span};grid-row:${c.row+1}/span ${c.span}"><b>${t(c.n)}</b><small>${c.mobs?'Lv '+c.minLv+'–'+(c.minLv+5):t('安全區')}</small></div>`).join('')}</div>
+    <div class="mbtns">${close()}${here?returnButton():''}${G.AT.mapBtn(true)}</div>`);
 };
 const mapButton = () => `<button class="btn gold" data-cyber-atlas>${t('查看基地地圖')}</button>`;
 const talk = (title, body, buttons='') => G.UI.modal(`<h2>${t(title)}</h2><p>${t(body)}</p><div class="mbtns">${close()}${mapButton()}${buttons}</div>`);
@@ -377,7 +469,7 @@ const oldEnter = G.AT.enter;
 G.AT.enter = id => {
   if (id === 'cyberDock') { G.AT.open(); return true; }
   if (id === 'cyberEye') {
-    talk('巨型機械眼球','掃描完成。歡迎來到賽博實驗基地。三座城鎮的防護閘仍有供電。離開城鎮前請確認路線：北面結冰，東邊的炸毀街道仍有異常訊號。');
+    talk('巨型機械眼球','掃描完成。歡迎來到賽博實驗基地。三座城鎮的防護閘仍有供電。北方是雪山與凍原，東邊可沿草地抵達潮岸。南下穿過綠洲能前往熊市，向東南走則會到牛市。');
     return true;
   }
   if (id === 'cyberBear') {
