@@ -568,6 +568,7 @@ function giveShield(u, v, dur) { u.shield = Math.max(u.shield, Math.round(v)); u
 function die(u, src) {
   u.alive = false;
   if (u === P) { u.alive = true; playerDown(); return; }
+  if (u.escortCity) { G.MC.fail(u); return; }
   if (u.tdKind) { if (G.TD) G.TD.onDie(u); return; } // 第 90 輪：女神、機殼99課
   if (u.syncRatio) {
     if (pp('otBoom')) otBoom(u);
@@ -579,7 +580,7 @@ function die(u, src) {
   }
   if (u.kind === 'mate') { u.jacketShield = u.jacketShieldT = u.jacketRefresh = 0; if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
-  if (u.kind === 'mob') { reward(u); paraBoom(u); } // 第 98 輪：飛彈寄生：死掉時對周圍發射飛彈
+  if (u.kind === 'mob') { if (!u.escortRaid) reward(u); paraBoom(u); } // 第 98 輪：飛彈寄生：死掉時對周圍發射飛彈
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
   if (u.type === 'clone') cloneBoom(u); // 第 40 輪：人體煉成：死掉時大爆炸
   u.dying = 0.45;
@@ -1307,6 +1308,7 @@ function hunterSkill(u, target) {
   float(u, t('麻痺陷阱'), '#ade0ef', true);
 }
 function unitAI(u, dt) {
+  if (u.escortCity) return; // 地圖護送腳本負責移動，仍走正常受傷和死亡流程。
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
   if (u.stun > 0) { u.stun -= dt; return; }
   if (u.tdAI) { u.tdAI(u, dt); return; } // 第 90 輪：湖中女神防衛戰（防禦塔、機殼99課、女神）
@@ -1314,7 +1316,7 @@ function unitAI(u, dt) {
   let tg = null;
   if (u.kind === 'mob' || u.kind === 'duelist') {
     if (u.atkT > 0) { u.atkT -= dt; if (!u.atkBy || !u.atkBy.alive) u.atkT = 0; }
-    if (u.kind === 'mob' && !u.td && dist(u, u.home) > (u.atkT > 0 ? 45 : 22)) { u.tg = null; u.leash = true; u.atkT = 0; }
+    if (u.kind === 'mob' && !u.td && !u.escortRaid && dist(u, u.home) > (u.atkT > 0 ? 45 : 22)) { u.tg = null; u.leash = true; u.atkT = 0; }
     if (u.leash) { if (!stepTo(u, u.home.x, u.home.z, dt * 1.5, 0.5)) { u.leash = false; u.hp = u.max; } else return; }
     const gol = units.find(x => x.type === 'golem' && x.alive && dist(x, u) < D.SUMMONS.golem.taunt);
     const nearbyCompanion = () => companions().find(ally => dist(u, ally) < (u.aggro || 8) + 6);
@@ -1331,7 +1333,7 @@ function unitAI(u, dt) {
       if (u.atkT > 0 && u.atkBy && u.atkBy.alive) u.tg = u.atkBy; // 第 138 輪：被遠程打的怪追向攻擊者
       if (u.tg && (!u.tg.alive || (dist(u, u.tg) > 14 && !(u.atkT > 0)))) u.tg = null;
       if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u, (u.aggro || 4.5) + 2); if (tw) u.tg = tw; } // 第 100 輪：經過的塔順手打
-      if (!u.tg) { const n = nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
+      if (!u.tg) { const n = u.escortRaid && G.MC.target(u) || nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }
     if (!tg) { wander(u, dt); return; }
@@ -1520,7 +1522,7 @@ function forestTick(dt) {
   if (zi < 0) return;
   spawnT -= dt; if (spawnT > 0) return; spawnT = F.every;
   const dens = F.zones[zi].dens || 1; // 第 137 輪：凱莫堡隱藏迴廊怪物密度 ×6（同時上限、每次補的數量都 ×dens）
-  let room_ = units.filter(u => u.kind === 'mob').length; if (room_ >= F.max * dens) return;
+  let room_ = units.filter(u => u.kind === 'mob' && !u.escortRaid).length; if (room_ >= F.max * dens) return;
   for (let k = 0, made = 0; k < 8 * dens && made < dens && room_ < F.max * dens; k++) {
     const a = R() * Math.PI * 2, r = 12 + R() * 14, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
     const q = F.zones[zoneAt(x, z)]; if (!q || G.W.blocked(x, z) || (q.skip && q.skip(x, z)) || F.bosses.some(B => Math.hypot(x - B.x, z - B.z) < 10)) continue;
@@ -1733,6 +1735,7 @@ CB.dropMinions = boss => { for (const u of units.slice()) if (u.minionOf === bos
 // ── 每格更新 ─────────────────────────────────────────────────────────
 CB.tick = function (dt) {
   if (!P) return;
+  G.MC?.tick(dt);
   manualT -= dt;
   // 靈氣（每 0.25 秒算一次）
   auraT -= dt;
@@ -1893,7 +1896,7 @@ function draw(dt) {
       const pose = u.pose || (u.moving ? 'walk' : 'idle');
       const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
       c = u.art(actionFrame, pose);
-    } else c = u.art(f, u.pose || (u.moving ? 'walk' : ''));
+    } else c = u.art(u.escortCity ? Math.floor(u.ft) % 4 : f, u.pose || (u.moving ? 'walk' : ''));
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     if (u === mate) u.s.userData.h = u.h * (G.S.mate?.hat ? c.height / (G.S.mate.gender === 'f' ? 43 : 44) : 1);
     G.W.setSpr(u.s, c);

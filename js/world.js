@@ -341,7 +341,14 @@ W.relabel = function () {
     el.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); goPlace(k); });
     // 第 104 輪：名牌就在 NPC 頭上的（NPC 跟地點同一個位置），名牌至少要比頭高 1.6 公尺，不要擋到 NPC 的臉
     const onNpc = p.npc && Math.hypot(p.npc[0] - p.x, p.npc[1] - p.z) < 0.8, lh = p.labelH ?? (k === 'arena' ? 6 : p.small ? 2.6 : 5.4);
-    W.labels.push({ el, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, onNpc ? Math.max(lh, (p.h || 1.55) + 1.6) : lh, p.z + (k === 'arena' ? 9 : onNpc ? 0 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
+    W.labels.push({ el, place: k, room: G.SC && G.SC.roomAt(p.x, p.z), v: new T.Vector3(p.x, onNpc ? Math.max(lh, (p.h || 1.55) + 1.6) : lh, p.z + (k === 'arena' ? 9 : onNpc ? 0 : 0.5)) }); // 第 73 輪：隱藏場地的出口名牌只在那個場地裡顯示
+  }
+  for (const [id, p] of Object.entries(D.PLACES)) {
+    const el = document.createElement('div');
+    if (!G.questMarker?.known(id)) continue;
+    el.className = 'quest-marker'; el.textContent = '!';
+    el.setAttribute('aria-hidden', 'true'); box.appendChild(el);
+    W.labels.push({ el, quest: id, v: new T.Vector3() });
   }
   const fl = document.createElement('div'); fl.className = 'wlabel dark'; fl.textContent = '🌲 ' + G.t('黑暗森林'); box.appendChild(fl);
   fl.addEventListener('pointerdown', e => { if (G.UI && G.UI.busy()) return; e.stopPropagation(); walkTo(-2, D.FOREST.z0 + 3, 0.5); pending = null; });
@@ -358,6 +365,16 @@ W.toScreen = function (x, y, z) {
 function placeLabels() {
   const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, pp = W.pos(), here = G.SC && G.SC.roomAt(pp.x, pp.z);
   for (const l of W.labels) {
+    if (l.quest) {
+      const p = D.PLACES[l.quest], [x, z] = p.npc || [p.x, p.z];
+      const room = G.SC.roomAt(x, z);
+      if (!G.questMarker(l.quest) || (p.nolabel && l.quest !== 'egg') || Math.hypot(pp.x - x, pp.z - z) > 28 || (room && room !== here && !G.SC.linked(room, here))) {
+        l.el.style.display = 'none'; continue;
+      }
+      l.v.set(x, Math.max((p.h || 1.7) + 1.2, (p.labelH || 0) + .65), z);
+    } else if (l.place === 'nanamiEscort') {
+      const p = D.PLACES[l.place]; l.v.set(p.x, p.labelH, p.z);
+    }
     tmpV.copy(l.v).project(camera);
     const ok = (!l.room || l.room === here || G.SC.linked(l.room, here)) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2;
     l.el.style.display = ok ? '' : 'none';
@@ -660,7 +677,7 @@ function flipC(c) { if (!flipCache.has(c)) flipCache.set(c, A.flip(c)); return f
 // 離主角最近的互動點
 W.nearby = function () {
   const p = player.userData.pos;
-  for (const [k, pl] of Object.entries(D.PLACES)) if (!pl.hiddenEntry && Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
+  for (const [k, pl] of Object.entries(D.PLACES)) if (!pl.hiddenEntry && pl.available?.() !== false && Math.hypot(p.x - pl.door[0], p.z - pl.door[1]) < 2.4) return { type: 'place', k };
   if (pending && pending.type === 'stray' && Math.hypot(p.x - pending.st.x, p.z - pending.st.z) < 1.8) return { type: 'stray', st: pending.st };
   for (const st of strays) if (Math.hypot(p.x - st.x, p.z - st.z) < 1.8) return { type: 'stray', st };
   return null;

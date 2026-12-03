@@ -3129,3 +3129,23 @@ Object.assign(G.I18N["en"], {
   "摺疊": "Collapse",
   "海盜航母連續第 5 次來襲——深海屠夫也一起出現了！": "The Pirate Carrier attacks for the 5th time in a row — and the Deep Butcher comes with it!"
 });
+
+Object.assign(G.I18N.en, {
+  "七娜米": "Nanami",
+  "移動城市": "Walking City",
+  "古代悠遊卡": "Ancient EasyCard",
+  "這座島的古代人會搭乘像地底沙蟲一樣的東西，在地下高速移動。據說要餵牠吃這種悠遊卡，才能進到沙蟲肚子裡？": "Ancient islanders traveled underground at high speed aboard something like a sandworm. Legend says you had to feed it an EasyCard before it would let you inside.",
+  "謝謝你把移動城市護送到 101！第一階段的考古調查完成了。": "Thanks for escorting the Walking City to 101! That wraps up the first phase of my archaeological survey.",
+  "這張古代悠遊卡是在路上的遺跡找到的，送給你。傳說古人拿它餵地底沙蟲，就能搭著沙蟲走。": "I found this Ancient EasyCard in the ruins along the way. It’s yours. They say the ancients fed these to underground sandworms to hitch a ride.",
+  "101 上方的光還亮著。謝謝你護送我們到這裡，接下來我得整理這一路的考古資料。": "The light above 101 is still shining. Thanks for getting us here. I need to go through everything we found along the way.",
+  "我叫七娜米，是研究古代遺跡技術復興的考古科學家。我把各地古文明留下的技術重新拼起來，這座會走路的城就是目前最大的成果。": "I’m Nanami, an archaeological scientist working to revive technology from ancient ruins. I piece together knowledge from old civilizations. This walking city is my biggest achievement so far.",
+  "古代人會把一種叫「代碼」的文字儲存在 GitHub 的異空間。公開的代碼誰都能讀，也能照作者留下的規則使用。很有趣吧？我還想挖出更多這樣的古代技術。": "The ancients stored a kind of writing called “code” in another dimension known as GitHub. Anyone could read public code and use it under the rules its authors left behind. Fascinating, right? I want to uncover more technology like that.",
+  "島上以前最高的建築叫 101，我看到頂樓有奇怪的光。能幫我護送移動城市到 101 左下方嗎？沿路我會停下來掃描，得請你擋住怪物。": "The island’s tallest building used to be called 101. I saw a strange light at the top. Could you escort the Walking City to its southwest side? I’ll stop to scan along the way, so I’ll need you to hold off the monsters.",
+  "我在原地把城修好了。要是你準備好了，我們要再挑戰一次嗎？": "I repaired the city right here. Shall we try again when you’re ready?",
+  "接受護送任務": "Accept the escort mission",
+  "委託：護送移動城市到 101": "Quest: Escort the Walking City to 101",
+  "移動城市的鍋爐炸了！我會留在這裡整修。等你準備好，再來挑戰一次。": "The Walking City’s boiler blew! I’ll stay here and make repairs. Come back when you’re ready to try again.",
+  "移動城市抵達 101！跟七娜米交談領取謝禮。": "The Walking City has reached 101! Talk to Nanami for your reward.",
+  "這段路被堵住了。我先在這裡停靠，準備好再試一次。": "The route is blocked. I’ll park here for now, and we can try again when you’re ready.",
+  "七娜米正在掃描古代遺跡。": "Nanami is scanning the ancient ruins."
+});

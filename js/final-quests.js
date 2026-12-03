@@ -79,6 +79,7 @@ function refreshDisplay() {
 function eligible(trade) {
   return trade && G.S.qitems?.[trade.cup] > 0 && !G.S.qitems[trade.reward] && (G.S.dgMax || 0) >= (trade.floor || 0);
 }
+F.tradeAvailable = npc => !!eligible(trades[npc]);
 F.offer = function (npc) {
   const trade = trades[npc];
   if (!eligible(trade)) return false;

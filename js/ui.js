@@ -798,7 +798,7 @@ function secret(code) {
     UI.toast(t('🔮 神秘力量：技能全滿、💰＋🥫 99999、全部裝備、全部傳送點、Boss 卡全部強化滿！'));
   }
   else if (code === D.SECRET_RESET) { // 第 80 輪：3366 重置任務、NPC 對話、開場劇情、地點事件（裝備、貓狗、金幣、等級都留著）
-    S.qs = {}; S.qitems = {}; S.finalEffects = {}; S.flags = {};
+    S.qs = {}; S.qitems = {}; S.finalEffects = {}; S.flags = {}; delete S.movingCity;
     G.CB.refresh();
     for (const k of ['felyneGift', 'jaktTp', 'violaTp', 'guildTp', 'wesUp']) delete S[k];
     if (S.huang) S.huang.open = 0;
