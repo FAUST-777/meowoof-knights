@@ -79,7 +79,7 @@ const hunters = {
 const ancientCompanions = {
   bearPouch: { unit: null, revive: 0, kind: 'nanamiCompanion', name: '七娜米', ratio: .6, range: 12,
     ready: () => G.MC.nanamiReady(), art: (f, pose) => G.MC.nanamiArt(f, pose), side: 1 },
-  pinkOctopus: { unit: null, revive: 0, kind: 'korakoCompanion', name: '可撈寇', ratio: .6, range: D.MELEE,
+  pinkOctopus: { unit: null, revive: 0, kind: 'korakoCompanion', name: '可撈寇', ratio: .6, range: 10,
     ready: () => G.AC.korakoReady(), art: (f, pose) => G.AC.korakoArt(f, pose), side: -1 },
 };
 const isCompanion = u => !!u?.companion;
@@ -315,11 +315,12 @@ const critRaw = (u, breath = dragonBreath(u)) => ((u.syncRatio ? critOf(P, 0) * 
 const critOf = (u, breath = dragonBreath(u)) => (u.sac && u.sac.critOver ? Math.min(100, critRaw(u, breath)) : critRaw(u, breath)); // 第 60 輪：獻祭骷髏貓：超過 100% 的暴擊率變暴擊傷害
 const critDmgOf = u => ((u.syncRatio ? critDmgOf(P) * u.syncRatio + u.critDmg : u.critDmg) + sv(u, 'critDmgP') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
 function aspdOf(u) {
+  if (u.ancientEffect === 'pinkOctopus') return (Math.max(.3, 1 + aspdOf(P) / 100) * 1.27 - 1) * 100;
   let a = (u.syncRatio ? aspdOf(P) * u.syncRatio : u.aspd) + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u) + (golemBuf(u) ? 10 : 0) + (isTeam(u) ? sqPs('armyAspd') : 0) + nsv(u, 'aspd') + (isCompanion(u) ? sqPs('mwMateAspd') : 0); // 第 97 輪：衛星雷達：夥伴攻速
   if (u.ps && u.ps.frenzy) a += u.ps.frenzy * Math.floor((1 - u.hp / u.max) * 10);
   return a * x2(u) - sv(u, 'slow') * 100;
 }
-const interval = u => u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
+const interval = u => u.ancientEffect === 'pinkOctopus' ? interval(P) / 1.27 : u.gap / Math.max(0.3, 1 + aspdOf(u) / 100);
 // 第 60 輪：反轉術式：場上每個煉成陣我方閃避 +30%；站在陣上閃避最高 99%，超過的變暴擊傷害
 const flipZones = () => (P && P.ps && P.ps.lifeFlip ? zones.filter(zn => zn.kind !== 'fire') : []);
 const dodgeRaw = u => ((u.syncRatio ? dodgeOf(P) * u.syncRatio + pp('campaignDodge') + pp('mateDodge') : u.dodge) + sv(u, 'dodgeP') + (u.aura.dodge || 0)) * x2(u) + (u.team === 0 ? flipZones().length * ((P.ps && P.ps.lifeFlip) || 0) : 0);
@@ -1267,6 +1268,7 @@ function attack(u, tg) {
   u.poseT = u === dragon ? 0.4 : bossAttackDuration(u) || 0.22;
   u.t = interval(u);
   if (u.ancientEffect === 'bearPouch') { nanamiGrenade(u, tg); return; }
+  if (u.ancientEffect === 'pinkOctopus') { korakoWave(u, tg, 0, new Set([tg])); return; }
   if (u.hunter === 'milkTea') { missile(u, tg, 'hunterRocket', 0, target => hit(u, target, 1), 5); return; }
   if (u.hunter === 'pearl') { hunterDart(u, tg, 1, 77, new Set([tg])); return; }
   if (u.succ) { succHeart(u, tg, 0, new Set([tg])); return; } // 第 130 輪
@@ -1322,6 +1324,25 @@ function boneBurst(corpse) {
     } });
   };
   for (const enemy of nearby(corpse)) spear(corpse, enemy, 0, new Set([enemy]));
+}
+// 紅刃刀波只彈向還沒命中的敵人，並以每段落點為下一次索敵中心。
+function korakoWave(u, target, bounce, visited, from = u) {
+  const y = 1.1, s = G.W.spr(G.AC.redWave, .86, from.x, from.z, y);
+  s.center.set(.5, .5);
+  s.material.rotation = Math.atan2(from.z - target.z, target.x - from.x);
+  projs.push({ s, u, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.085, dist(from, target) / 25), onHit: () => {
+    if (target.alive) hit(u, target, 1 + bounce * .77, { critAdd: bounce * 7 });
+    if (bounce >= 77) return;
+    let next = null, nearest = u.range;
+    for (const enemy of foes(u)) {
+      if (visited.has(enemy) || !see(target, enemy)) continue;
+      const d = dist(target, enemy);
+      if (d <= nearest) { nearest = d; next = enemy; }
+    }
+    if (!next) return;
+    visited.add(next);
+    korakoWave(u, next, bounce + 1, visited, target);
+  } });
 }
 function hunterProjectile(u, target, kind, from, onHit) {
   const y = kind === 'trap' ? 0.75 : 0.95;
@@ -1428,15 +1449,17 @@ function unitAI(u, dt) {
     else if (u.revenge && u.revenge.alive && (u.revT -= dt) > 0 && dist(P, u.revenge) < 22) tg = u.revenge; // 第 38 輪：被遠遠打到也會跑過去反擊
     else { u.revenge = null; tg = nearestFoe(u, 8, P); }
     if (!tg || (u.type !== 'clone' && dist(P, tg) > 10 && tg !== u.revenge)) {
-      // 跟在主角身邊（排成一圈）
-      const i = u.id % 12, a = i / 12 * Math.PI * 2 + (i % 2) * 0.26, rr = 2.3 + (i % 3) * 0.75, fx = P.x + Math.cos(a) * rr, fz = P.z + Math.sin(a) * rr * 0.75; // 第 37 輪：散開一點
-      if (dist(u, P) > 12 && !duel) { u.x = fx; u.z = fz; }
-      u.moving = stepTo(u, fx, fz, dt, 0.4); return;
+      followFormation(u, dt, formationTarget(u), 14);
+      return;
     }
   } else return;
   const d = dist(u, tg), rr = u.range + radarB(u) + (tg.rad || 0);
   if (d > rr) { u.moving = has(u, 'root') ? false : stepTo(u, tg.x, tg.z, dt, rr * 0.85); }
-  else { u.moving = false; if (u.t <= 0) attack(u, tg); }
+  else {
+    u.moving = false;
+    if (u.t <= 0) attack(u, tg);
+    else if (!u.poseT && !G.W.partyMoving && frontCompanion(u) && dist(formationTarget(u), tg) <= rr - .25) followCompanion(u, dt);
+  }
 }
 // 第 38 輪：救護無人機：每 N 秒治療附近體力比例最低的隊友
 function medicTick(u, dt) {
@@ -1447,28 +1470,68 @@ function medicTick(u, dt) {
   u.healT = u.healCd || 4; u.pose = 'attack'; u.poseT = 0.22;
   heal(best, best.max * 0.08); fxSpr(A.puff('#69f0ae'), 0.5, [best.x, (best.h || 1) * 0.7, best.z], 0.5);
 }
-function followCompanion(u,dt) {
-  const h = G.W.travelHeading, side = u.hunter ? hunters[u.hunter].side * 2.05 : u === dragon ? 0.25 : u === succ ? -1.4 : -1;
-  const back = u.hunter ? 2.85 : u === dragon ? 4.1 : u === succ ? 3.3 : 1.75;
-  const x = P.x - h.x*back + h.z*side, z = P.z - h.z*back - h.x*side;
-  const d = dist(u,P);
-  if (d > 32 && !duel) {
-    const spot = G.W.freeNear(x,z,3);
-    if (spot) { u.x = spot.x; u.z = spot.z; }
+const frontCompanion = u => u === mate || u === succ || !!u.ancientEffect;
+const formation = new Map();
+function planFormation() {
+  formation.clear();
+  const heading = G.W.travelHeading, moving = !duel && G.W.partyMoving;
+  const angle = moving ? Math.atan2(-heading.z, -heading.x) : 0;
+  const core = [mate, succ, ancientCompanions.bearPouch.unit, ancientCompanions.pinkOctopus.unit];
+  core.forEach((u, i) => {
+    if (!u?.alive) return;
+    const a = moving ? angle + [-.92, -.32, .32, .92][i] : i * Math.PI / 2 + Math.PI / 4;
+    const r = moving ? 2.8 : 2.15;
+    formation.set(u, { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r });
+  });
+  const nearby = companions();
+  const support = nearby.filter(u => !frontCompanion(u));
+  support.forEach((u, i) => {
+    const a = angle + Math.PI / 3 + i * Math.PI * 2 / Math.max(3, support.length);
+    formation.set(u, { x: P.x + Math.cos(a) * 4.1, z: P.z + Math.sin(a) * 4.1 });
+  });
+  const summons = units.filter(u => u.alive && u.kind === 'summon' && !heavy(u) && u.type !== 'clone');
+  summons.forEach((u, i) => {
+    if (!nearby.length) {
+      const slot = u.id % 12, a = slot * Math.PI / 6 + (slot % 2) * .26;
+      const r = 2.3 + (slot % 3) * .75;
+      formation.set(u, { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r * .75 });
+      return;
+    }
+    const ring = Math.floor(i / 16), count = Math.min(16, summons.length - ring * 16);
+    const a = angle + (i % 16) * Math.PI * 2 / count + ring * .2, r = 6 + ring * 1.15;
+    formation.set(u, { x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r });
+  });
+}
+
+function formationTarget(u) {
+  const point = formation.get(u) || P;
+  if (duel) return { x: Math.max(ARENA.x0, Math.min(ARENA.x1, point.x)), z: Math.max(ARENA.z0, Math.min(ARENA.z1, point.z)) };
+  if (u.fly || !G.W.blocked(point.x, point.z)) return point;
+  return G.W.freeNear(point.x, point.z, 2) || point;
+}
+
+function followFormation(u, dt, point, teleportLimit) {
+  if (dist(u, P) > teleportLimit && !duel && !G.W.blocked(point.x, point.z)) {
+    u.x = point.x; u.z = point.z;
     u.followPath = null;
   }
-  // Leave slack at rest so companions do not mirror every tiny turn.
-  if (d < back + 1.35 && !u.moving) return;
-  const rate = d > 5 && G.W.inRidingTown(P.x,P.z) ? 1.9 : 1;
+  if (dist(u, point) <= .23) { u.moving = false; return; }
+  const rate = dist(u, P) > 5 && G.W.inRidingTown(P.x, P.z) ? 1.9 : 1;
   u.followRetry = (u.followRetry || 0) - dt;
-  if (u.followPath?.length && Math.hypot(u.followPath.at(-1).x-x,u.followPath.at(-1).z-z) > 4) u.followPath = null;
-  while (u.followPath?.length && dist(u,u.followPath[0]) < .65) u.followPath.shift();
-  const waypoint = u.followPath?.[0];
-  u.moving = stepTo(u,waypoint?.x ?? x,waypoint?.z ?? z,dt*rate,.55);
-  if (!u.moving && !u.fly && d > back+1.35 && u.followRetry <= 0) {
-    u.followRetry = .5;
-    u.followPath = G.W.findPath(u.x,u.z,x,z,1.3);
+  if (u.followPath?.length && dist(u.followPath.at(-1), point) > 1.6) u.followPath = null;
+  while (u.followPath?.length && dist(u, u.followPath[0]) < .43) u.followPath.shift();
+  const waypoint = u.followPath?.[0] || point;
+  const ahead = dist(u, point);
+  u.moving = stepTo(u, waypoint.x, waypoint.z, dt * rate, .19);
+  if (u.moving && dist(u, point) < ahead) return;
+  if (!u.fly && !duel && u.followRetry <= 0) {
+    u.followRetry = .65;
+    u.followPath = G.W.findPath(u.x, u.z, point.x, point.z, .4);
   }
+}
+
+function followCompanion(u, dt) {
+  followFormation(u, dt, formationTarget(u), 32);
 }
 // 夥伴：主角打誰就跟著打、主角被誰打就去打誰、怪物接近也會主動打；只在主角附近 D.MATE_RANGE 內移動
 function mateAI(u, dt) {
@@ -1894,6 +1957,7 @@ CB.tick = function (dt) {
   // AI
   if (!duel || duel.phase === 'fight') {
     playerAI(dt);
+    planFormation();
     for (const u of units.slice()) if (u !== P && u.alive) (u === mate ? mateAI : unitAI)(u, dt);
   } else { const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; } }
   if (duel) duelTick(dt); else forestTick(dt);
@@ -1908,15 +1972,24 @@ CB.tick = function (dt) {
     b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, b.y + (b.kind === 'trap' ? Math.sin(k * Math.PI) - k * 0.6 : b.art ? -k * 0.55 : 0), b.z + ((b.tz ?? b.z) - b.z) * k);
     if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.onHit) { if (b.u.alive) b.onHit(); continue; } if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
   }
-  // 互相推開，不要疊在一起
+  // 夥伴至少相隔一公尺，外圈召喚物遇到夥伴時優先讓位。
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
-    const a = units[i], b = units[j]; if (!a.alive || !b.alive || a.fly || b.fly) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = (a.owner && b.owner ? 1 : 0.7) + (a.rad || 0) + (b.rad || 0); // 第 37 輪：召喚物散開一點、王比較大
-    if (d > 0.01 && d < m) {
-      // 第 39 輪：王、主角不會被推；只推到空地上（不會被推出地圖或推進建築物）
-      const ma = a !== P && !heavy(a), mb = b !== P && !heavy(b), k = (m - d) / d * (ma && mb ? 0.25 : 0.5);
-      if (ma) shove(a, -dx * k, -dz * k); if (mb) shove(b, dx * k, dz * k);
-    }
+    const a = units[i], b = units[j];
+    if (!a.alive || !b.alive) continue;
+    const allied = (a.team === 0 && b.team === 0);
+    const ac = isCompanion(a), bc = isCompanion(b);
+    const as = a.kind === 'summon', bs = b.kind === 'summon';
+    const party = allied && ((ac && bc) || (ac && bs) || (bc && as));
+    if (!party && (a.fly || b.fly)) continue;
+    const min = (party ? (ac && bc ? 1.05 : 1.6) : a.owner && b.owner ? 1 : .7) + (a.rad || 0) + (b.rad || 0);
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+    if (d >= min || (!party && d < .01)) continue;
+    const ma = a !== P && !heavy(a) && !(party && ac && bs && !heavy(b));
+    const mb = b !== P && !heavy(b) && !(party && bc && as && !heavy(a));
+    const x = d > .001 ? dx / d : Math.cos(a.id), z = d > .001 ? dz / d : Math.sin(a.id);
+    const push = (min - d) * (party ? 1 : .5) / (ma && mb ? 2 : 1);
+    if (ma) shove(a, -x * push, -z * push);
+    if (mb) shove(b, x * push, z * push);
   }
   auraRings();
   draw(dt);
@@ -1949,9 +2022,26 @@ function auraRings() {
 // ── 畫面：sprite、血條、浮動數字 ─────────────────────────────────────
 const flipCache = new WeakMap();
 const flip = c => { if (!flipCache.has(c)) flipCache.set(c, A.flip(c)); return flipCache.get(c); };
+function partyLayer(u, hasCompanions) {
+  const role = frontCompanion(u) ? 3 : isCompanion(u) ? 2 : u.kind === 'summon' && hasCompanions ? 1 : 0;
+  if (u.partyLayer === role || (!role && u.partyLayer == null)) return;
+  u.partyLayer = role;
+  const mat = u.s.material;
+  // Transparent sprites share one render queue. Leave terrain depth tests enabled.
+  u.s.renderOrder = role ? 20 + role : 0;
+  mat.transparent = !!role;
+  mat.depthWrite = !role;
+  mat.opacity = role === 1 ? .3 : 1;
+  mat.alphaTest = role === 1 ? .15 : .5;
+  mat.needsUpdate = true;
+  if (u.sh) u.sh.material.opacity = role === 1 ? .054 : .18;
+}
+
 function draw(dt) {
+  const hasCompanions = companions().length > 0;
   for (const u of units) {
     if (u === P || !u.s) continue;
+    partyLayer(u, hasCompanions);
     u.ft += dt * (u.moving ? 7 : 2.5); const f = Math.floor(u.ft) % 2;
     let c;
     if (u.knightArt) c = u.knightArt(Math.floor(u.ft) % 4, !u.alive || u.hp <= 0 ? 'down' : u.pose === 'attack' || u.pose === 'cast' ? u.pose : u.moving ? 'walk' : 'idle');
@@ -1990,6 +2080,8 @@ function draw(dt) {
     u.bar.querySelector('i').style.width = Math.max(0, u.hp / u.max * 100) + '%';
     u.bar.lastChild.style.width = shieldOf(u) > 0 ? Math.min(100, shieldOf(u) / u.max * 100) + '%' : '0';
     u.bar.classList.toggle('sel', u === focus);
+    u.bar.classList.toggle('party-front', frontCompanion(u));
+    u.bar.classList.toggle('party-summon', u.partyLayer === 1);
     u.bar.classList.toggle('bone-mark', has(u, 'boneBurst'));
   }
   for (const u of units) if (u.bar && !show.includes(u)) { u.bar.remove(); u.bar = null; }

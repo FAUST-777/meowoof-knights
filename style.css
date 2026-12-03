@@ -1039,3 +1039,6 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 .ubar.bone-mark b::after { content: ' 🦴'; color: #e7f8de; }
 .ubar.bone-mark i { background: #b1db85; }
+
+.ubar.party-front { z-index: 2; }
+.ubar.party-summon { opacity: .3; }

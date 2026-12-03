@@ -3169,6 +3169,6 @@ Object.assign(G.I18N.en, {
   "這個粉紅小章魚吊飾能掃描，也能發訊。如果遇到危險，用它呼叫我，我會來幫你。": "This Pink Octopus Charm can scan and transmit signals. Use it to call me if you’re in danger. I’ll come help.",
   "呼叫七娜米助戰，基礎能力同步主角的 60%。綠色榴彈射程 12 公尺，對直徑 8 公尺內的敵人造成 100% 攻擊傷害，施加骨矛屍暴 30 秒（移速、傷害 -25%）。標記敵人死亡時向 15 公尺內每個敵人發射骨矛，造成主角攻擊的 444%，最多彈射 7 次，每次傷害 +7%。": "Summons Nanami at 60% of the player’s stats. Her green grenade has a range of 12 m, deals 100% attack damage within an 8 m diameter, and applies Bone Spear Outbreak for 30 seconds (-25% movement speed and damage). A marked foe’s death launches a bone spear at each enemy within 15 m for 444% of player attack. Each spear can ricochet up to seven times, gaining 7% damage per bounce.",
   "透明的小包包裡坐著一隻白熊。熊肚子裡的按鈕似乎能和遙遠的彼方通信，按一下，七娜米就會收到訊號。": "A little white bear sits in a clear pouch. Push the button hidden in its belly and Nanami will receive a signal from afar.",
-  "呼叫古代 AI 可撈寇並肩作戰。她以紅刃武士刀近戰，基礎能力同步主角的 60%。": "Summons the ancient AI Korako to fight beside you with a red-bladed katana and 60% of the player’s base stats.",
+  "呼叫古代 AI 可撈寇。攻速是主角的 127%，紅色刀波射程 10 公尺，可彈射 77 次。每跳傷害增加 77%、暴擊率增加 7 個百分點。": "Summons the ancient AI Korako. She attacks at 127% of your rate and fires a red blade wave with 10 m range and up to 77 ricochets. Each bounce adds 77% base damage and 7 percentage points of critical chance.",
   "外型是粉紅小章魚的掃描器兼發訊器。吊飾的眼睛亮起時，表示訊號已經傳到可撈寇那裡。": "A scanner and transmitter shaped like a pink octopus. When the charm’s eyes light up, Korako has received your signal."
 });

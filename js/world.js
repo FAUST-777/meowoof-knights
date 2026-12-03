@@ -601,6 +601,7 @@ W.tick = function (dt) {
     walkT += dt; if (walkT > 0.16) { walkT = 0; frame++; }
   } else frame = 0;
   const movedDist = Math.hypot(p.x-ox,p.z-oz);
+  W.partyMoving = movedDist > .01;
   if (movedDist > .01) { W.travelHeading.x = (p.x-ox)/movedDist; W.travelHeading.z = (p.z-oz)/movedDist; }
   const cp = G.CB ? G.CB.pose() : null;
   if (ctrl && cp) { faceL = cp.faceL; }
