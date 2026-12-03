@@ -994,10 +994,15 @@ D.QUEST_TRADES = {
 };
 // 第 136 輪：每個地區的小地圖可以傳回「該地區的村子」（G.MM.townBtn／MM.toTown）
 //   新城鎮照這個格式加一筆：rooms＝屬於這個地區的房間（G.SC.roomAt 的名字）、at＝傳送到哪、ok＝什麼時候開放
-//   該地區的小地圖在按鈕列放 G.MM.townBtn()（G.NT.mapBtns() 已經包含）
+//   該地區的小地圖在按鈕列放 G.MM.mapActions()
 D.TOWN_TP = {
-  kaer: { n: '校長位置', icon: '🧙', rooms: () => [...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'], at: () => { const p = D.PLACES.kmMimi; return [p.x, p.z + 1.6]; }, ok: S => !!(S.seen || {}).kaerTp },
+  kaer: { n: '校長位置', icon: '🧙', rooms: () => [...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'], at: () => { const p = D.PLACES.kmMimi; return [p.x, p.z + 1.6]; }, flag: 'kaerTp', ok: S => !!(S.seen?.kaerTp || S.seen?.kmStory) },
   canal: { n: '運河之都噴水池', icon: '⛲', rooms: () => [...D.CANAL_ROOMS, 'nautilusShip', 'abyssShip'], at: () => { const p = D.PLACES.canalMayor; return [p.x, p.z + 2.2]; }, ok: () => true },
+};
+D.CYBER_TRANSIT = {
+  name:'捷運入口', card:'ancientEasyCard',
+  locked:'這是古代遺跡。門上有一個讀卡感應器，好像需要某樣東西才能開門。',
+  open:'感應器辨識了古代悠遊卡，通往月台的門打開了。要搭到哪一站？',
 };
 // 第 132 輪：凱莫堡周邊三王（廣場左／右／下的怪物地圖，Lv 介於周邊小怪 96～106 跟城堡五王 116～120 之間）
 Object.assign(D.MOBS, {

@@ -168,7 +168,6 @@ NT.toHome = () => {
   if (G.MM) G.MM.close(); travel(x, z); G.S.pos = { x, z }; G.UI.toast(t('回到了福爾摩沙鬼島'));
 };
 // 第 129 輪：不管在哪張地圖，統一只放一顆「飛空艇地圖」（不再分回到鬼島／傳送到運河之都）
-NT.mapBtns = () => (G.MM ? G.MM.townBtn() : '') + G.AT.mapBtn(); // 第 136 輪：加上該地區的村子傳送
 const at0 = G.AT.enter;
 G.AT.enter = id => {
   if (id === 'canalMayor' && !G.S.canalTp) { G.S.canalTp = 1; G.game.save(); setTimeout(() => G.UI.toast(t('開啟運河之都傳送點。')), 400); }
@@ -376,7 +375,7 @@ NT.fog = (P, units, dt) => {
 };
 NT.cabinMap = () => {
   G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>
-    <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p><div class="mbtns">${NT.mapBtns()}<button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p>${G.MM.mapActions('canal')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - cabin.x0) * 3, z = v => (v - cabin.z0) * 3;
   g.fillStyle = '#686058'; g.fillRect(0, 0, 288, 246); g.fillStyle = '#35343b';
   for (const [line, gaps] of bulkheads) { let from = cabin.x0; for (const [a, b] of [...gaps, [cabin.x1, cabin.x1]]) { g.fillRect(x(from), z(line), x(a) - x(from), 4); from = b; } }

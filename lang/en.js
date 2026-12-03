@@ -3275,3 +3275,13 @@ Object.assign(G.I18N.en, {
   "呼叫七娜米助戰，基礎能力同步主角的 60%。綠色榴彈射程 12 公尺，對直徑 8 公尺內的敵人造成 100% 攻擊傷害，施加骨矛屍暴 30 秒（移速、傷害 -25%）。標記敵人死亡時向 15 公尺內每個敵人發射骨矛，造成主角攻擊的 444%，最多彈射 7 次，每次傷害 +7%。戰鬥中會施放滿級正午的太陽，冷卻 25 秒。": "Summons Nanami at 60% of the player’s stats. Her green grenade has a range of 12 m, deals 100% attack damage within an 8 m diameter, and applies Bone Spear Outbreak for 30 seconds (-25% movement speed and damage). A marked foe’s death launches a bone spear at each enemy within 15 m for 444% of player attack. Each spear can ricochet up to seven times, gaining 7% damage per bounce. She casts max-level Noonday Sun in combat with a 25-second cooldown.",
   "呼叫古代 AI 可撈寇。攻速是主角的 127%，紅色刀波射程 10 公尺，可彈射 77 次。每跳傷害增加 77%、暴擊率增加 7 個百分點。戰鬥中會施放滿級寄生子母飛彈，冷卻 10 秒。": "Summons the ancient AI Korako. She attacks at 127% of your rate and fires a red blade wave with 10 m range and up to 77 ricochets. Each bounce adds 77% base damage and 7 percentage points of critical chance. She casts max-level Parasitic Cluster Missile in combat with a 10-second cooldown."
 });
+
+Object.assign(G.I18N.en, {
+  "基地的舊通訊網還能連上鸚鵡螺號。": "The base’s old communications network can still reach the Nautilus.",
+  "已開啟賽博主城傳送點。": "Cyber Capital fast travel unlocked.",
+  "感應器辨識了古代悠遊卡，通往月台的門打開了。要搭到哪一站？": "The reader recognizes the Ancient EasyCard and opens the platform door. Which station are you heading to?",
+  "捷運入口": "Metro Entrance",
+  "捷運抵達「{n}」": "The metro has arrived at {n}.",
+  "這是古代遺跡。門上有一個讀卡感應器，好像需要某樣東西才能開門。": "These are ancient ruins. The door has a card reader. It looks like something is needed to open it.",
+  "這顆機械眼球一直轉，像湖面上的月亮。": "That mechanical eye keeps turning, like the moon reflected on the lake.",
+});

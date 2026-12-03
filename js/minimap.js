@@ -32,25 +32,48 @@ MM.teleport = (key, label) => {
 };
 // 第 136 輪：地區村子傳送（D.TOWN_TP）：在某個地區（凱莫堡、運河之都…）打開小地圖，只能傳回「該地區的村子」，不會傳回鬼島
 MM.town = () => { const p = G.W.pos(), r = G.SC.roomAt(p.x, p.z); return Object.keys(D.TOWN_TP).find(k => D.TOWN_TP[k].rooms().includes(r)) || null; };
-MM.townBtn = (k = MM.town()) => { const T = k && D.TOWN_TP[k]; return T && T.ok(G.S) ? `<button class="btn gold" data-mm-town="${k}">${T.icon} ${t('傳送到「{n}」', { n: t(T.n) })}</button>` : ''; };
-MM.toTown = k => {
-  const T = D.TOWN_TP[k]; if (!T || !T.ok(G.S)) return false;
+const townLabel=T=>T.label?t(T.label):t('傳送到「{n}」',{n:t(T.n)});
+MM.unlockTown=k=>{
+  const T=D.TOWN_TP[k];
+  if(!T?.flag||T.ok(G.S)) return false;
+  (G.S.seen ||= {})[T.flag]=1;
+  G.game.save();
+  return true;
+};
+MM.townBtn=(k=MM.town())=>{
+  const T=D.TOWN_TP[k];
+  return T?.ok(G.S)?`<button class="btn gold" data-mm-town="${k}">${T.icon} ${townLabel(T)}</button>`:'';
+};
+MM.townMarker=(k,room)=>{
+  const T=D.TOWN_TP[k];
+  if(!T?.ok(G.S)) return '';
+  const [x,z]=T.at(), left=(x-room.x0)/(room.x1-room.x0)*100, top=(z-room.z0)/(room.z1-room.z0)*100;
+  if(left<0||left>100||top<0||top>100) return '';
+  const label=townLabel(T);
+  return `<button class="mmtp mm-town-pin" data-mm-town="${k}" title="${label}" aria-label="${label}" style="left:${left}%;top:${top}%">${T.icon}</button>`;
+};
+MM.mapActions=(k=MM.town(),overlay=false)=>`<div class="mbtns mm-actions">${MM.townBtn(k)}${G.AT.mapBtn()}<button class="btn" ${overlay?'data-mmclose':'data-close'}>${t('關閉')}</button></div>`;
+MM.travelTo=([x,z])=>{
   if (G.CB && G.CB.duel()) return false;
   if (G.DG && G.DG.active()) { G.UI.toast(t('在地牢裡不能傳送')); return false; }
   if (G.DJ && G.DJ.active()) { G.UI.toast(t('在訓練場裡不能傳送，先離開')); return false; }
   if (G.TD && G.TD.active()) { G.UI.toast(t('防衛戰中不能看大地圖、也不能傳送')); return false; }
-  const [x, z] = T.at();
   G.UI.closeModal(); MM.close(); G.CB.clearMobs(); G.W.teleport(x, z);
-  for (const [i, u] of G.CB.units.filter(u => u.owner || u.companion).entries()) { const s = G.W.freeNear(x + (i % 2 ? 1 : -1) * (1.2 + (i % 3) * .4), z + 1, 3); if (s) { u.x = s.x; u.z = s.z; u.tg = null; } }
+  for (const [i, u] of G.CB.units.filter(u => u.owner || u.companion || u===G.CB.mate()).entries()) { const s = G.W.freeNear(x + (i % 2 ? 1 : -1) * (1.2 + (i % 3) * .4), z + 1, 3); if (s) { u.x = s.x; u.z = s.z; u.tg = null; } }
   G.S.pos = { x, z }; G.game.save(); G.UI.hud();
-  G.UI.toast(t('傳送到「{n}」', { n: t(T.n) }));
+  return true;
+};
+MM.toTown=k=>{
+  const T=D.TOWN_TP[k];
+  if (!T?.ok(G.S)||MM.town()!==k||!MM.travelTo(T.at())) return false;
+  G.UI.toast(t('傳送到「{n}」',{n:t(T.n)}));
   return true;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-mm-town]'); if (b) MM.toTown(b.dataset.mmTown); });
-function showMap(title,width,height,buttons,markers,paint,click) {
+function showMap(title,width,height,town,markers,paint,click) {
   root = document.getElementById('minimap'); root.hidden = false;
-  root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${title}</b>${buttons}${G.AT.mapBtn(true)}<button class="btn sm" data-mmclose>✕</button></div>
-    <div class="mmwrap"><canvas id="mmcv" aria-label="${title}" width="${width}" height="${height}"></canvas>${markers}</div></div>`;
+  root.innerHTML = `<div class="mmbox"><div class="mmhead"><b>🗺 ${title}</b></div>
+    <div class="mmwrap"><canvas id="mmcv" aria-label="${title}" width="${width}" height="${height}"></canvas>${markers}</div>${MM.mapActions(town,true)}</div>`;
   cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
   clearInterval(timer);
   paint();
@@ -65,24 +88,22 @@ MM.openCyber = (art,room,towns) => {
   const w=room.x1-room.x0,h=room.z1-room.z0;
   const scale=Math.min(740/w,(innerWidth-36)/w,(innerHeight-120)/h);
   const point=(x,z)=>({x:(x-room.x0)*scale,y:(z-room.z0)*scale});
-  const p=G.W.pos();
-  const inside=G.CY.inside(p.x,p.z);
-  const returnBtn=inside?`<button class="btn sm gold" data-mm-town="cyber">✈ ${t('飛回賽博主城')}</button>`:'';
-  showMap(t('賽博實驗基地'),Math.round(w*scale),Math.round(h*scale),returnBtn,'',()=>{
+  showMap(t('賽博實驗基地'),Math.round(w*scale),Math.round(h*scale),'cyber',MM.townMarker('cyber',room),()=>{
     g.imageSmoothingEnabled=false;
     g.drawImage(art,0,0,cv.width,cv.height);
     g.textAlign='center'; g.textBaseline='middle';
     for (const town of towns) {
       const pos=point(town.x,town.z), name=t(town.n);
+      const hasPin=town.key==='capital'&&D.TOWN_TP.cyber.ok(G.S), labelY=pos.y-(hasPin?31:22);
       g.font='bold 11px sans-serif';
       const labelW=g.measureText(name).width+10;
       g.fillStyle='#f5ead1'; g.strokeStyle='#6f5841'; g.lineWidth=1.5;
-      g.beginPath(); g.roundRect(pos.x-labelW/2,pos.y-22,labelW,18,4); g.fill(); g.stroke();
-      g.fillStyle='#513d31'; g.fillText(name,pos.x,pos.y-13);
-      g.font='15px sans-serif'; g.fillText(town.icon,pos.x,pos.y+5);
+      g.beginPath(); g.roundRect(pos.x-labelW/2,labelY,labelW,18,4); g.fill(); g.stroke();
+      g.fillStyle='#513d31'; g.fillText(name,pos.x,labelY+9);
+      if(!hasPin) { g.font='15px sans-serif'; g.fillText(town.icon,pos.x,pos.y+5); }
     }
     frameMap();
-    if (G.CY.inside(p.x,p.z)) drawParty(point,4);
+    if (G.CY.here()) drawParty(point,4);
   });
 };
 MM.open = function () {
@@ -102,7 +123,7 @@ MM.open = function () {
     const pl=p.at||D.PLACES[p.k],q=pos(pl.x,pl.z);
     return `<button class="mmtp" data-mmtp="${p.k}" style="left:${q.x}px;top:${q.y}px">${p.icon}<small>${p.n}</small></button>`;
   }).join('');
-  showMap(t('地圖'),Math.round(W*k),Math.round(H*k),'',markers,draw,e=>{
+  showMap(t('地圖'),Math.round(W*k),Math.round(H*k),null,markers,draw,e=>{
     const b=e.target.closest('[data-mmtp]');
     if (!b) return;
     if (b.dataset.mmtp==='canal') { MM.close(); G.NT.toCanal(); return; } // 第 103 輪

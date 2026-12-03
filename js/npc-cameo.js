@@ -95,7 +95,7 @@ const goTD = (x, z) => () => { G.UI.closeModal(); NC.from(x, z); G.TD.enter(); }
 const goNA = (x, z) => () => { G.UI.closeModal(); NC.from(x, z); G.NA.dive(); };
 const homeSpot = () => { const d = D.PLACES.house.door; return [d[0] + 5.6, d[1] + .6]; };
 const L = [];
-const add = (k, o) => { L.push({ k, ...o }); D.PLACES[k] = { n: o.n, x: o.x, z: o.z, door: [o.x, o.z + 1.3], small: true, talk: true, h: o.h || 1.7, labelH: o.labelH || (o.h || 1.7) + 1.3, fn: o.fn, nolabel: !!o.cond, nc: 1 }; };
+const add = (k, o) => { L.push({ k, ...o }); D.PLACES[k] = { n: o.n, x: o.x, z: o.z, door: [o.x, o.z + 1.3], small: true, talk: true, h: o.h || 1.7, labelH: o.labelH || (o.h || 1.7) + 1.3, fn: o.fn, nolabel: !!o.cond, available:o.cond, nc: 1 }; };
 // 運河之都噴水池右邊：修女、光頭教練
 // 第 129 輪：原本修女、教練貼著市長（擋住市長）→ 移到噴水池右下方，彼此至少隔 3 公尺
 add('canalNun', { area: 'canal', n: '修女', fn: '⛪', x: 8, z: CANAL + 6.6, h: 1.7, art: npc('church'), enter: () => { NC.from(8, CANAL + 8.2); G.DG.menu(); } });
@@ -109,15 +109,28 @@ add('homeDusk', { area: 'home', n: '黃昏卿', fn: '🌊', x: 37, z: .2, h: 2.3
   go: () => goNA(...homeSpot())() });
 // 凱莫堡廣場：雕像外圍
 const KS = (n, fn, x, z, art, enter, o = {}) => ({ area: 'kaer', n, fn, x, z: KZ + z, art, enter, ...o });
-const kback = (x, z) => [x, KZ + z + 1.4];
-add('kmSmith', KS('武器盔甲店', '⚒', -11, -4, npc('smith'), () => G.UI.openSheet('smith')));
-add('kmStable', KS('馬廄', '🐴', -12.5, 2, npc('stable'), () => G.UI.openSheet('stable')));
-add('kmGuild', KS('冒險者公會', '🏰', -11, 8, npc('guild'), () => G.GD.openBounties('canal')));
-add('kmNun', KS('修女', '⛪', 11, -4, npc('church'), () => goDG(...kback(11, -4))()));
-add('kmCoach', KS('光頭教練', '🥋', 12.5, 2, npc('dojo'), () => goDJ(...kback(12.5, 2))(), { h: 1.8 }));
-// 第 140 輪：吸貓嚕狗店長只在新鸚鵡螺號裡（凱莫堡分身拿掉）
-add('kmGoddess', KS('湖中女神', '💧', -5, -8, goddess, () => say('💧 ' + t('湖中女神'), goddess, ['好冷喔……不過雪景好漂亮！', '想一起守湖的話，隨時跟我說！'], close() + `<button class="btn gold" data-nc="kmGoddess:go">💧 ${t('一起去守湖')}</button>`), { cond: godOk, h: 2.6, labelH: 3.4, go: () => goTD(...kback(-5, -8))() }));
-add('kmDusk', KS('黃昏卿', '🌊', 5, -8, npc('canalDusk'), () => say('🌒 ' + t('黃昏卿'), npc('canalDusk'), ['連這種冰天雪地都有學校……', '新的鸚鵡螺號隨時可以出發。反正免費。'], close() + `<button class="btn gold" data-nc="kmDusk:go">🌊 ${t('登上新鸚鵡螺號')}</button>`), { cond: duskOk, h: 2.3, labelH: 3.4, go: () => goNA(...kback(5, -8))() }));
+NC.plazaServices = (prefix,area,x,z) => {
+  const key=role=>prefix+role;
+  const spot=(dx,dz)=>[x+dx,z+dz+1.4];
+  const place=(role,n,fn,dx,dz,art,enter,other={})=>{
+    add(key(role),{area,n,fn,x:x+dx,z:z+dz,art,enter,...other});
+  };
+  place('Smith','武器盔甲店','⚒',-11,-4,npc('smith'),()=>G.UI.openSheet('smith'));
+  place('Stable','馬廄','🐴',-12.5,2,npc('stable'),()=>G.UI.openSheet('stable'));
+  place('Guild','冒險者公會','🏰',-11,8,npc('guild'),()=>G.GD.openBounties('canal'));
+  place('Nun','修女','⛪',11,-4,npc('church'),goDG(...spot(11,-4)));
+  place('Coach','光頭教練','🥋',12.5,2,npc('dojo'),goDJ(...spot(12.5,2)),{h:1.8});
+  const cold=area==='kaer';
+  place('Goddess','湖中女神','💧',-5,-8,goddess,()=>say('💧 '+t('湖中女神'),goddess,[
+    cold?'好冷喔……不過雪景好漂亮！':'這顆機械眼球一直轉，像湖面上的月亮。','想一起守湖的話，隨時跟我說！',
+  ],close()+`<button class="btn gold" data-nc="${key('Goddess')}:go">💧 ${t('一起去守湖')}</button>`),
+  {cond:godOk,h:2.6,labelH:3.4,go:goTD(...spot(-5,-8))});
+  place('Dusk','黃昏卿','🌊',5,-8,npc('canalDusk'),()=>say('🌒 '+t('黃昏卿'),npc('canalDusk'),[
+    cold?'連這種冰天雪地都有學校……':'基地的舊通訊網還能連上鸚鵡螺號。','新的鸚鵡螺號隨時可以出發。反正免費。',
+  ],close()+`<button class="btn gold" data-nc="${key('Dusk')}:go">🌊 ${t('登上新鸚鵡螺號')}</button>`+G.NA.ammoBtn()),
+  {cond:duskOk,h:2.3,labelH:3.4,go:goNA(...spot(5,-8))});
+};
+NC.plazaServices('km','kaer',0,KZ);
 // 雕像下方：傑克特、卡莉、校長 老米
 const STORY = [
   ['🧙 校長 老米', '我是凱莫堡學院的校長，老米。……你身上那兩條項鏈，貓學派跟狗學派的？原來是學院的學生啊。'],
@@ -130,7 +143,11 @@ const STORY = [
 const storyArt = { '🧙 校長 老米': mimi, '⚔ 惡魔獵人傑克特': npc('jakt'), '🌿 卡莉': npc('kali') };
 function story(i = 0) {
   const [who, line] = STORY[i], last = i === STORY.length - 1;
-  if (last) { (G.S.seen ||= {}).kmStory = 1; G.game.save(); }
+  if (last) {
+    const unlocked=G.MM.unlockTown('kaer');
+    (G.S.seen ||= {}).kmStory=1; G.game.save();
+    if (unlocked) G.UI.toast('🗺 '+t('校長老米已開啟凱莫堡回村傳送點！'));
+  }
   G.UI.modal(`<h2>${who.split(' ')[0]} ${t(who.split(' ').slice(1).join(' '))}</h2><div class="story talk">${face(storyArt[who])}<p>「${t(line)}」</p></div>
     <div class="mbtns">${last ? close() + `<button class="btn gold" data-nc="kmMimi:gate">🏰 ${t('去城門')}</button>` : `<button class="btn gold" data-nc="kmMimi:${i + 1}">▶ ${t('繼續')}</button>`}</div>`);
 }
@@ -172,7 +189,6 @@ NC.add = add; NC.say = say; NC.entry = k => L.find(e => e.k === k); NC.allSaved 
   const mi = L.find(e => e.k === 'kmMimi'), ja = L.find(e => e.k === 'kmJakt'), m0 = mi.enter, j0 = ja.enter;
   const left = () => D.KC_STUDENTS.filter(s => !saved(s.k)).map(s => t(s.n)).join('、');
   mi.enter = () => {
-    if (!(G.S.seen || {}).kaerTp) { (G.S.seen ||= {}).kaerTp = 1; G.S.seen.kaerPass = 1; G.game.save(); G.UI.toast('🗺 ' + t('校長老米已開啟凱莫堡回村傳送點！')); }
     if (allSaved()) return diploma('🧙 ' + t('校長 老米'), mimi);
     if ((G.S.seen || {}).kmStory && D.KC_STUDENTS.some(s => saved(s.k))) return say('🧙 ' + t('校長 老米'), mimi, ['謝謝你把學生帶回來！', t('還有 {n} 被困在城堡後面的房間裡……拜託你了。', { n: left() })], close() + `<button class="btn gold" data-nc="kmMimi:gate">🏰 ${t('去城門')}</button>`);
     return m0();

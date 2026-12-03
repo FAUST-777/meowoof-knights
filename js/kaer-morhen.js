@@ -12,7 +12,7 @@ Object.assign(D.PLACES, {
   kmGate: { n: '凱莫堡城門', x: 0, z: CZ - 16.6, door: [0, CZ - 15.2], small: true, talk: true, icon: '🏰', labelH: 7.4 },
 });
 KM.here = () => { const p = W.pos(); return G.SC.roomAt(p.x, p.z) === 'kaer'; };
-KM.pass = (S = G.S) => !!(S?.seen?.kaerPass || S?.seen?.kaerTp || (S?.qitems?.catMedal && S?.qitems?.dogMedal)); // 第 134 輪：校長開啟回村傳送點後永久開通航線
+KM.pass = (S = G.S) => !!(S?.seen?.kaerPass || (S && D.TOWN_TP.kaer.ok(S)) || (S?.qitems?.catMedal && S?.qitems?.dogMedal)); // 第 134 輪：校長開啟回村傳送點後永久開通航線
 
 // ── 材質 ─────────────────────────────────────────────────────────────
 const cache = {};
@@ -287,8 +287,8 @@ KM.enter = id => {
 };
 KM.map = () => {
   G.UI.modal(`<h2>${t('凱莫堡')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="300" height="270" aria-label="${t('凱莫堡地圖')}"></canvas>
-    ${D.TOWN_TP.kaer.ok(G.S) ? `<button class="mmtp km-map-tp" data-mm-town="kaer" title="${t('傳送到「{n}」', { n: t(D.TOWN_TP.kaer.n) })}" style="left:50%;top:65.1%">🧙<small>${t(D.TOWN_TP.kaer.n)}</small></button>` : ''}</div>
-    <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${G.AT.mapBtn()}</div>`);
+    ${G.MM.townMarker('kaer',room)}</div>
+    <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - room.x0) * 3, z = v => (v - room.z0) * 3;
   g.fillStyle = '#e4edf3'; g.fillRect(0, 0, 300, 270);
   g.fillStyle = '#7d848c'; g.fillRect(x(-26), z(CZ - 19.1), 156, 7); g.fillRect(x(-12), z(CZ - 35.5), 72, 33);

@@ -11,12 +11,12 @@ const ammo = () => G.FQ.ammoShow();
 const bounty = () => Object.keys(S().quests || {}).length > 0 || !S().stats?.bounty;
 const church = () => G.FQ.tradeAvailable('church');
 const checks = {
-  guild: bounty, kmGuild: bounty, canalGuild: bounty,
+  guild: bounty, kmGuild: bounty, canalGuild: bounty, cyberGuild: bounty,
   church, kmNun: church, canalNun: church,
   egg: () => G.FQ.tradeAvailable('egg'),
   shuya: () => G.FQ.tradeAvailable('shuya'),
   canalMayor: () => !G.CF.unlocked(),
-  canalDusk: ammo, abDusk: ammo,
+  canalDusk: ammo, abDusk: ammo, kmDusk: ammo, cyberDusk: ammo,
   huang: () => !S().huang?.open,
   paul: () => !S().horses?.includes('sandworm'),
   cabin: () => !!S().cards?.bigworm && !S().wesUp,
@@ -29,7 +29,7 @@ const checks = {
   kmSucc: () => S().cq === 2 && !G.QI.owned('succubusFlute'),
   kdOmu: () => !G.QI.owned('atlanGem'),
   kmBobaClerk: () => !G.QI.owned('leviTea'),
-  canalGoddess: goddess, homeGoddess: goddess, kmGoddess: goddess,
+  canalGoddess: goddess, homeGoddess: goddess, kmGoddess: goddess, cyberGoddess: goddess,
   abKatya: () => S().qitems?.atlanGem > 0 && !S().seen?.katyaGem,
   nanamiEscort: () => G.MC.marker(),
   kcBenifaPz: () => G.CRYO.marker(),

@@ -134,6 +134,7 @@ const face = (k, hgt = 72) => `<img class="pxi" style="height:${hgt}px" src="${A
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 const say = (k, title, lines, btns = close()) => G.UI.modal(`<h2>${title}</h2><div class="story talk">${face(k)}<p>${lines.map(s => s.startsWith('（') ? `<small class="dim">${t(s)}</small>` : `「${t(s)}」`).join('<br>')}</p></div><div class="mbtns">${btns}</div>`);
 const ammoBtn = () => G.FQ && G.FQ.ammoShow() ? `<button class="btn gold" data-na="ammo">🎒 ${t('兌換 彈藥包 獎勵')}</button>` : ''; // 第 123 輪
+NA.ammoBtn = ammoBtn;
 const diveBtn = () => `<button class="btn gold" data-na="dive">🌊 ${t('下潛2萬海里深淵')}</button>`;
 function duskCanal() {
   const seen = G.S.seen ||= {};
@@ -347,7 +348,7 @@ NA.build = () => {
 // ── 船內地圖 ─────────────────────────────────────────────────────────
 NA.map = () => {
   G.UI.modal(`<h2>${t('新鸚鵡螺號')}</h2><canvas class="canal-local-map" width="288" height="192" aria-label="${t('新鸚鵡螺號地圖')}"></canvas>
-    <p class="dim small">🌒 ${t('駕駛台')}　🧪 ${t('實驗室')}　⚙ ${t('引擎室')}　🚀 ${t('魚雷艙')}　🚪 ${t('出口')}　● ${t('目前位置')}</p><div class="mbtns">${G.NT.mapBtns()}<button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🌒 ${t('駕駛台')}　🧪 ${t('實驗室')}　⚙ ${t('引擎室')}　🚀 ${t('魚雷艙')}　🚪 ${t('出口')}　● ${t('目前位置')}</p>${G.MM.mapActions('canal')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - ship.x0) * 3, z = v => (v - ship.z0) * 3;
   g.fillStyle = '#5f5c57'; g.fillRect(0, 0, 288, 192);
   g.fillStyle = '#7a5f45'; g.fillRect(x(-14), z(-1037.5), 84, 39);

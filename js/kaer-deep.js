@@ -173,7 +173,7 @@ KD.here = () => { const p = W.pos(); return G.SC.roomAt(p.x, p.z) === 'kaerDeep'
 KD.map = () => {
   const S = 2.4, Wd = (deep.x1 - deep.x0) * S, Hd = (Z1 - deep.z0) * S;
   G.UI.modal(`<h2>${t('凱莫堡隱藏迴廊')}</h2><canvas class="canal-local-map" width="${Wd}" height="${Hd}" aria-label="${t('凱莫堡隱藏迴廊地圖')}"></canvas>
-    <p class="dim small">🕳 ${t('隱藏通道')}　🔮 ${t('歐木的研究室')}　● ${t('目前位置')}</p><div class="mbtns">${G.NT ? G.NT.mapBtns() : ''}<button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🕳 ${t('隱藏通道')}　🔮 ${t('歐木的研究室')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - deep.x0) * S, Z = z => (z - deep.z0) * S;
   g.fillStyle = '#4a4448'; g.fillRect(0, 0, Wd, Hd); g.fillStyle = '#231d22';
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) { const x = X(colX(c + 1)) - 1; if (v[r][c]) { const [, dz] = doorV(r, c); g.fillRect(x, Z(rowZ(r)), 3, Z(dz - DOOR / 2) - Z(rowZ(r))); g.fillRect(x, Z(dz + DOOR / 2), 3, Z(rowZ(r + 1)) - Z(dz + DOOR / 2)); } else g.fillRect(x, Z(rowZ(r)), 3, CD * S); }
@@ -225,7 +225,7 @@ function forge() {
 }
 // 對話視窗打開之後，把按鈕加進去（卡蒂雅、三個地方的湖中女神）
 const addBtn = html => { if (!html) return; const box = document.querySelector('#modal .mbtns'); if (box && !document.getElementById('modal').hidden) box.insertAdjacentHTML('beforeend', html); };
-const GODS = ['canalGoddess', 'homeGoddess', 'kmGoddess'];
+const GODS = ['canalGoddess', 'homeGoddess', 'kmGoddess', 'cyberGoddess'];
 const at0 = G.AT.enter;
 G.AT.enter = id => {
   const r = at0(id);

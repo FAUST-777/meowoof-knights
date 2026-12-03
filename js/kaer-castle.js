@@ -267,7 +267,7 @@ const at0 = G.AT.enter; G.AT.enter = id => KC.enter(id) || at0(id);
 
 KC.map = () => {
   G.UI.modal(`<h2>${t('凱莫堡城堡內部')}</h2><canvas class="canal-local-map" width="288" height="240" aria-label="${t('凱莫堡城堡內部地圖')}"></canvas>
-    <p class="dim small">🚪 ${t('出口')}　⛧ ${t('召喚陣')}　● ${t('目前位置')}</p><div class="mbtns">${G.NT ? G.NT.mapBtns() : ''}<button class="btn" data-close>${t('關閉')}</button></div>`);
+    <p class="dim small">🚪 ${t('出口')}　⛧ ${t('召喚陣')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - hall.x0) * 3, Z = z => (z - hall.z0) * 3;
   g.fillStyle = '#5a5250'; g.fillRect(0, 0, 288, 240); g.fillStyle = '#231d22';
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS - 1; c++) { const x = X(colX(c + 1)) - 1; if (v[r][c]) { const [, dz] = doorV(r, c); g.fillRect(x, Z(rowZ(r)), 3, Z(dz - DOOR / 2) - Z(rowZ(r))); g.fillRect(x, Z(dz + DOOR / 2), 3, Z(rowZ(r + 1)) - Z(dz + DOOR / 2)); } else g.fillRect(x, Z(rowZ(r)), 3, CD * 3); }

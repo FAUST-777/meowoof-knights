@@ -44,7 +44,7 @@ function showDestination(id, focus = false) {
     <div class="air-atlas-map"><img src="assets/airship-world-map-small.jpg" alt="${t('飛空艇世界地圖')}">
     ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
     <footer><div aria-live="polite"><strong>${nameOf(id)}</strong><span>${t(state)}</span></div>
-      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${id === 'cyber' ? `<button class="btn" data-cyber-atlas>${t('查看基地地圖')}</button>` : ''}<button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${id==='cyber' && thisPort ? t('飛回賽博主城') : t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
+      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${id === 'cyber' && thisPort ? `<button class="btn" data-cyber-atlas>${t('查看基地地圖')}</button>` : ''}<button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${id==='cyber' && thisPort ? t('飛回賽博主城') : t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
   if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
 }
 AT.open = () => showDestination(current());
@@ -59,7 +59,7 @@ function kaerGate() {
     captain(['凱莫堡？那裡是學院的地盤，沒有「學院學生證」可不能載你過去。', '聽說貓學派和狗學派的學生，身上都會掛著學派的項鏈……'], close());
     return false;
   }
-  if (!(G.S.seen ||= {}).kaerPass) {
+  if (!G.S.seen?.kaerPass && !D.TOWN_TP.kaer.ok(G.S)) {
     captain(['喔？貓學派、狗學派的項鏈你都有了，那就是學院的學生嘛！', '上船吧，我載你過去。到了凱莫堡就乖乖上課，不要再翹課了！'], close() + `<button class="btn gold" data-at-kaer="1">${t('出發')}</button>`);
     return false;
   }
@@ -137,7 +137,7 @@ const water = [], jets = [];
 const bridges = [-12, 1, 15], canals = [-15,15];
 AT.localMap = () => { // 第 100 輪：連左右兩邊的淹水淺灘一起畫
   G.UI.modal(`<h2>${t('運河之都')}</h2><canvas class="canal-local-map" width="321" height="147" aria-label="${t('運河之都小地圖')}"></canvas>
-    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p><div class="mbtns">${close()}${G.MM.townBtn('canal')}${AT.mapBtn()}</div>`);
+    <p class="dim small">⛲ ${t('市長')}　⚓ ${t('飛空艇碼頭')}　🐠 ${t('淹水淺灘')}　● ${t('目前位置')}</p>${G.MM.mapActions('canal')}`);
   const canvas = document.querySelector('.canal-local-map'), g = canvas.getContext('2d'), S = 1.5, X0 = -107, Z0 = centerZ - 49;
   const px = x => (x-X0)*S, pz = zz => (zz-Z0)*S;
   g.fillStyle='#24323a'; g.fillRect(0,0,321,147);

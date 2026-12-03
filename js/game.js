@@ -10,7 +10,7 @@ game.newState = function () {
     horse: 'donkey', horses: ['donkey'], shield: 'wood', shields: ['wood'],
     lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
     house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, exchange: {}, mate: null, wellT: 0,
-    seen: {}, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
+    seen: { cyberMapRules:1 }, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
     bossUpReset: 1, pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [], tpresets: [], qitems: {},
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
@@ -31,6 +31,15 @@ game.load = function () {
   if (S.seen == null && S.story) S.seen = { k: 1, pack: 1, arena: (S.wins && (S.wins.duel || []).length + (S.wins.joust || []).length) ? 1 : 0 };
   if (S.petSeen == null) S.petSeen = (S.nid || 1) - 1;
   for (const k of Object.keys(base)) if (S[k] == null) S[k] = base[k];
+  // 舊版賽博區可直接返城，保留已在當地的舊存檔權限；岸線內縮時也能從陸地繼續。
+  if (!S.seen.cyberMapRules) {
+    if (G.CY.inside(S.pos.x,S.pos.z)) S.seen.cyberEyeTp=1;
+    S.seen.cyberMapRules=1;
+  }
+  if (G.CY.water(S.pos.x,S.pos.z)) {
+    const [x,z]=G.CY.arrival;
+    S.pos={x,z};
+  }
   if (S.pos && ((S.pos.z < -46 && !G.SC.roomAt(S.pos.x, S.pos.z)) || !isFinite(S.pos.x))) S.pos = { x: D.PLACES.church.door[0], z: D.PLACES.church.door[1] + 0.8 }; // 在地牢裡關掉遊戲 → 回到教堂
   S.wins = Object.assign({ joust: [], duel: [] }, S.wins);
   if (G.QI) G.QI.clean(S); // 第 136 輪：舊存檔裡已經換過的道具清掉
