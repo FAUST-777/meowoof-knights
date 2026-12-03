@@ -473,8 +473,8 @@ function ctWin(){
   G.UI.toast('🏆 '+t('打倒了湖底古神！'));
   const cb=ct.cb;setTimeout(()=>{if(!ct)return;stop();cb&&cb.win&&cb.win();},2600);
 }
-const TAGN={main:'💥 主炮',gun:'⚔ 副炮',missile:'🚀 飛彈',drone:'🛸 無人艇',skill:'✨ 技能','dot:poison':'🟢 中毒','dot:bleed':'🩸 流血',other:'其他'};
-const tagName=k=>SD.SKILLS[k]?SD.SKILLS[k].icon+' '+t(SD.SKILLS[k].n)+(SD.SKILLS[k].ult?`<small class="dim">（${t('大招')}）</small>`:''):(TAGN[k]?TAGN[k].split(' ')[0]+' '+t(TAGN[k].split(' ').slice(1).join(' ')||TAGN[k]):k);
+const TAGN={main:'💥 主炮',gun:'⚔ 副炮',missile:'🚀 飛彈',drone:'🛸 無人艇',skill:'✨ 技能','dot:poison':'🟢 中毒','dot:bleed':'🩸 流血',unattributed:'💥 未標記的船艦傷害',fleet:'🚢 艦隊主炮','fleet-explosion':'💥 艦隊殉爆',teaBlast:'🧋 利維坦珍珠奶茶・屍爆',t:'🎯 測試攻擊'};
+const tagName=k=>SD.SKILLS[k]?SD.SKILLS[k].icon+' '+t(SD.SKILLS[k].n)+(SD.SKILLS[k].ult?`<small class="dim">（${t('大招')}）</small>`:''):(TAGN[k]?TAGN[k].split(' ')[0]+' '+t(TAGN[k].split(' ').slice(1).join(' ')||TAGN[k]):esc(k));
 function trainNear(){ let d=Infinity;for(const m of monsters)if(m.dummy)d=Math.min(d,dist(m));return d; }
 function trainStat(){ const dps=train.time>.5?train.total/train.time:0,nd=trainNear();
   return `<span>⚔ DPS <b>${fmt(dps)}</b></span><span>💥 <b>${fmt(train.total)}</b></span><span>⏱ <b>${train.time.toFixed(1)}s</b></span><span>📏 <b>${Number.isFinite(nd)?nd.toFixed(1):'-'}</b> m</span>`; }
@@ -972,7 +972,7 @@ const depthGain=m=>(m.carrier||m.butcher)?666:DEPTH_GAIN[m.boss?'boss':m.pirate=
 function damageEnemy(m,damage,crit,cls,tag){
   if(tag!=='teaBlast'&&tea()&&damage>0)damage*=TEA().dmg*(sailing()?1+TEA().moveDmg/100:1); // 第 138 輪：珍奶傷害 ×1.7、移動再 +25%
   if(m.dummy){ // 第 116 輪：木頭訓練場的木頭人：不會死、只記傷害
-    m.trainSum=(m.trainSum||0)+damage;if(train&&train.run&&damage>0){train.total+=damage;const k=tag||'other',r=train.br[k]||(train.br[k]={sum:0,max:0,n:0});r.sum+=damage;if(!/^dot:/.test(k)){r.max=Math.max(r.max,damage);r.n++;}}
+    m.trainSum=(m.trainSum||0)+damage;if(train&&train.run&&damage>0){train.total+=damage;const k=tag||'unattributed',r=train.br[k]||(train.br[k]={sum:0,max:0,n:0});r.sum+=damage;if(!/^dot:/.test(k)){r.max=Math.max(r.max,damage);r.n++;}}
     floatDamage(damage,m.group.position.clone().add(new T.Vector3(0,5.4,0)),false,crit?'💥'+fmt(damage):null,crit?'crit':cls||'');return;
   }
   m.aggro=elapsed; // 第 114 輪：被打到就會朝船衝過來反擊

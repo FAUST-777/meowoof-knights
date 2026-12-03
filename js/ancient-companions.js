@@ -78,13 +78,13 @@ let poses;
 const blank = A.cv(60,52);
 const image = new Image();
 image.onload = () => {
-  poses = Array.from({ length: 4 }, (_, i) => art(60,52, (_, ctx) => {
+  poses = Array.from({ length: 5 }, (_, i) => art(60,52, (_, ctx) => {
     ctx.drawImage(image, i * 60, 0, 60, 52, 0, 0, 60, 52);
   }));
 };
 image.src = 'assets/canal-memorial/korako.png';
 AC.korakoReady = () => !!poses;
-AC.korakoArt = (f, pose) => poses?.[pose === 'attack' ? 3 : pose === 'hurt' ? 2 : pose === 'walk' ? f % 2 : 0] || blank;
+AC.korakoArt = (f, pose) => poses?.[pose === 'attack' ? (f % 2 ? 3 : 4) : pose === 'hurt' ? 2 : pose === 'walk' ? f % 2 : 0] || blank;
 
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
 const owned = () => G.QI.owned('pinkOctopus');

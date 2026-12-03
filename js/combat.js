@@ -66,7 +66,7 @@ function settleBleed(a, d, mul) {
   let v = 0; for (const b of d.st) if (b.k === 'bleed') v += b.v * b.t;
   if (v < 1) return 0;
   d.st = d.st.filter(b => b.k !== 'bleed'); float(d, t('流血結算！'), '#ff5252', true);
-  return damage(d, Math.round(v * mul), a);
+  return damage(d, Math.round(v * mul), a, { tag: 'bleedSettlement' });
 }
 const sv2 = (id, l) => (D.SKILLS[id].d ? D.SKILLS[id].d(l) : 0);
 
@@ -81,6 +81,9 @@ const ancientCompanions = {
     ready: () => G.MC.nanamiReady(), art: (f, pose) => G.MC.nanamiArt(f, pose), side: 1 },
   pinkOctopus: { unit: null, revive: 0, kind: 'korakoCompanion', name: '可撈寇', ratio: .6, range: 10,
     ready: () => G.AC.korakoReady(), art: (f, pose) => G.AC.korakoArt(f, pose), side: -1 },
+  metalLocket: { unit: null, revive: 0, kind: 'weiliCompanion', name: '台灣人－威力', ratio: .7, range: 15,
+    ready: () => G.CRYO.ready(), art: (f, pose) => G.CRYO.art(f, pose), side: 1,
+    skills: { k_auto: D.SKILL_MAX, k_salvo: D.SKILL_MAX, k_ult: D.SKILL_MAX } },
 };
 const isCompanion = u => !!u?.companion;
 const isFollower = u => u?.team === 0 && (u.kind === 'summon' || isCompanion(u));
@@ -471,7 +474,8 @@ function finalEffects(dt) {
       const { x, z } = G.W.pos();
       const pos = G.W.freeNear(x + pet.side * 2.5, z + 1.3, 3) || { x, z };
       pet.unit = mkUnit({ ...pos, team: 0, kind: pet.kind, companion: true, ancientEffect: id,
-        syncRatio: pet.ratio, lvOf: () => 0, ps: {}, name: t(pet.name), hp: max, max, h: P.h,
+        syncRatio: pet.ratio, lvOf: id => pet.skills?.[id] || 0,
+        ps: pet.skills ? SK.passive({ skills: pet.skills, treesOn: ['msl'] }) : {}, name: t(pet.name), hp: max, max, h: P.h,
         range: pet.range, gap: P.gap, art: pet.art });
       float(pet.unit, pet.unit.name, '#9ae9c6', true);
     }
@@ -517,7 +521,7 @@ function hit(a, d, mul = 1, opt = {}) {
   if (bk && !opt.dot && R() * 100 < bk) { dmg *= G.FQ.blockTaken(d); /* 第 123 輪：深海彈藥包 70%→80% */ blk = true; if (d.sac && d.sac.boom && !(d.boomT > 0)) sacBoom(d); } // 第 60 輪：獻祭石魔人：格擋時範圍傷害
   dmg *= takenMul(d) * (1 - drOf(d) / 100);
   dmg = Math.max(1, Math.round(dmg));
-  const done = damage(d, dmg, a, { crit, blk, small: opt.small });
+  const done = damage(d, dmg, a, { crit, blk, small: opt.small, tag: opt.tag, source: opt.source });
   if (done > 0 && !opt.dot) {
     if (a.critN > 0 && crit) a.critN--;
     if (isFollower(a) && d.team === 1 && nightOn()) {
@@ -596,11 +600,11 @@ function damage(u, dmg, src, info = {}) {
   if (u.team === 0 && dmg > 0 && src && src.team !== 0 && !(u.truthT > 0) && sqLv('al_ult')) { u.truthT = 16; addShield(u, u.max, 8); if (u.kind !== 'summon') float(u, t('真理之門！'), '#fff59d', true); } // 第 40 輪：真理之門
   // 特殊貓狗：生命共享（夥伴幫你分擔 5%）
   if (u === P && P.mech && P.mech.share && mate && mate.alive && dmg > 1) { const s5 = dmg * 0.05; dmg -= s5; mate.hp = Math.max(1, mate.hp - s5); }
-  if (dmg > 0 && !info.spread && has(u, 'drink')) { const es = units.filter(o => o !== u && o.alive && o.team === u.team && !o.peace && dist(o, u) < 12); for (const o of es) damage(o, dmg, src, { small: true, spread: true }); } // 第 60 輪：手搖飲發作：受到的傷害擴散給 12 公尺內的隊友
+  if (dmg > 0 && !info.spread && has(u, 'drink')) { const es = units.filter(o => o !== u && o.alive && o.team === u.team && !o.peace && dist(o, u) < 12); for (const o of es) damage(o, dmg, src, { small: true, spread: true, tag: 'drinkSpread' }); } // 第 60 輪：手搖飲發作：受到的傷害擴散給 12 公尺內的隊友
   if (u.jacketShield > 0) { const a = Math.min(u.jacketShield, dmg); u.jacketShield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#ef9a9a'); }
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
   u.hp -= dmg; u.hurtT = 0;
-  if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, src, info.thorn ? 'thorn' : dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
+  if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, info.source || src, info.thorn ? 'thorn' : info.tag || dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
   if (dmg > 0 && (u.syncRatio || u.tdKind || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
   if (u.s && dmg > 0) { u.s.material.color.setRGB(1, 0.55, 0.55); u.flashT = 0.12; }
   if (dmg > 0 && !info.small && !noNum()) float(u, (info.thorn ? '🌵' : '') + (info.crit ? t('暴擊！') : '') + (info.blk ? t('格擋') + ' ' : '') + '-' + Math.round(dmg),
@@ -856,7 +860,7 @@ const SUM_SK = {
 function sumSkill(u, dt) {
   const k = SUM_SK[u.type]; if (!k || has(u, 'silence')) return false;
   u.skT = (u.skT ?? 2) - dt; if (u.skT > 0) return false;
-  const ct = nearestFoe(u, k.shot ? 10 : 9, u); if (!ct || dist(P, ct) > 13) { u.skT = 0.4; return false; }
+  const focus = summonTarget(u); const ct = focus && dist(u, focus) <= (k.shot ? 10 : 9) ? focus : nearestFoe(u, k.shot ? 10 : 9, u); if (!ct || dist(P, ct) > 13) { u.skT = 0.4; return false; }
   u.skT = k.cd() * (1 - sqV('al_ult', 'kv') / 100); float(u, t(k.n), k.col, true);
   actor = u; dmgTag = 'sum:' + u.type;
   try {
@@ -1253,7 +1257,7 @@ function cast(id, manual, c = P) {
     case 'k_ult': { const es = around(10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }, D.MSL_SPLASH.r); fxRing(c, '#ff9100'); break; }
     default: return false;
   } } finally { casting = null; actor = null; dmgTag = tag0; }
-  c.cds[id] = cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
+  c.cds[id] = c.ancientEffect === 'metalLocket' && id === 'k_ult' ? 7 : cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
   float(c, '「' + t(s.n) + '」', '#81d4fa', true);
   if (c.ps.castHeal) heal(c, c.max * c.ps.castHeal / 100, true);
   return true;
@@ -1325,11 +1329,19 @@ function attack(u, tg) {
   u.poseT = u === dragon ? 0.4 : bossAttackDuration(u) || 0.22;
   u.t = interval(u);
   if (u.ancientEffect === 'bearPouch') { nanamiGrenade(u, tg); return; }
-  if (u.ancientEffect === 'pinkOctopus') { korakoWave(u, tg, 0, new Set([tg])); return; }
-  if (u.hunter === 'milkTea') { missile(u, tg, 'hunterRocket', 0, target => hit(u, target, 1), 5); return; }
+  if (u.ancientEffect === 'pinkOctopus') {
+    u.attackFrame = 1 - (u.attackFrame || 0);
+    rangedRicochet(u, tg, 0, new Set([tg]), u, false);
+    return;
+  }
+  if (u.ancientEffect === 'metalLocket') {
+    rangedRicochet(u, tg, 0, new Set([tg]), u, true);
+    return;
+  }
+  if (u.hunter === 'milkTea') { missile(u, tg, 'hunterRocket', 0, target => hit(u, target, 1, { tag: 'hunterRocket' }), 5); return; }
   if (u.hunter === 'pearl') { hunterDart(u, tg, 1, 77, new Set([tg])); return; }
   if (u.succ) { succHeart(u, tg, 0, new Set([tg])); return; } // 第 130 輪
-  if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1)); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
+  if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1, { tag: 'spiderMissile' })); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
   if (u.ps && u.ps.mwSword) { mowRoot(u, tg, u, 'sword', u.ps.mwSword / 100, 'mw_jump'); return; } // 第 97 輪：跳跳刀
   if (u.ps && u.ps.rSword) { blade(u, tg, u, new Set([tg.id]), { n: 0 }); return; } // 第 40 輪：遙控煉金劍
   if (u.ranged || (u.range > 2.5)) { shoot(u, tg, u.ranged || '#ffffff'); return; }
@@ -1361,18 +1373,19 @@ function nanamiGrenade(u, target) {
       if (dist(enemy, blast) > 4 || !see(blast, enemy)) continue;
       if (!has(enemy, 'boneBurst')) float(enemy, t('骨矛屍暴'), '#e4faf0');
       addSt(enemy, 'boneBurst', 1, 30, u);
-      hit(u, enemy, 1, { sure: true });
+      hit(u, enemy, 1, { sure: true, tag: 'nanamiGrenade' });
     }
   }, { h: .65, arc: 2.3, track: true });
 }
 function boneBurst(corpse) {
+  const source = corpse.st.find(b => b.k === 'boneBurst')?.by;
   const nearby = from => foes(P).filter(enemy => dist(enemy, from) <= 15 && see(from, enemy));
   const spear = (from, target, bounce, visited) => {
     const y = .95, s = G.W.spr(G.AC.spear, .43, from.x, from.z, y);
     s.center.set(.5, .5);
     s.material.rotation = Math.atan2(from.z - target.z, target.x - from.x);
     projs.push({ s, u: P, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.12, dist(from, target) / 23), onHit: () => {
-      if (target.alive) hit(P, target, 4.44 * 1.07 ** bounce, { sure: true });
+      if (target.alive) hit(P, target, 4.44 * 1.07 ** bounce, { sure: true, tag: 'boneBurst', source });
       if (bounce >= 7) return;
       const next = nearby(target).filter(enemy => !visited.has(enemy)).sort((a, b) => dist(a, target) - dist(b, target))[0];
       if (!next) return;
@@ -1382,13 +1395,13 @@ function boneBurst(corpse) {
   };
   for (const enemy of nearby(corpse)) spear(corpse, enemy, 0, new Set([enemy]));
 }
-// 紅刃刀波只彈向還沒命中的敵人，並以每段落點為下一次索敵中心。
-function korakoWave(u, target, bounce, visited, from = u) {
-  const y = 1.1, s = G.W.spr(G.AC.redWave, .86, from.x, from.z, y);
+// 刀波與狙擊彈只彈向還沒命中的敵人，以每段落點為索敵中心。
+function rangedRicochet(u, target, bounce, visited, from, sniper) {
+  const y = 1.1, s = G.W.spr(sniper ? G.CRYO.bullet : G.AC.redWave, sniper ? .34 : .86, from.x, from.z, y);
   s.center.set(.5, .5);
   s.material.rotation = Math.atan2(from.z - target.z, target.x - from.x);
   projs.push({ s, u, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.085, dist(from, target) / 25), onHit: () => {
-    if (target.alive) hit(u, target, 1 + bounce * .77, { critAdd: bounce * 7 });
+    if (target.alive) hit(u, target, 1 + bounce * .77, { critAdd: bounce * 7, critDmg: sniper ? bounce * 17 : 0, tag: sniper ? 'weiliShot' : 'korakoWave' });
     if (bounce >= 77) return;
     let next = null, nearest = u.range;
     for (const enemy of foes(u)) {
@@ -1398,7 +1411,7 @@ function korakoWave(u, target, bounce, visited, from = u) {
     }
     if (!next) return;
     visited.add(next);
-    korakoWave(u, next, bounce + 1, visited, target);
+    rangedRicochet(u, next, bounce + 1, visited, target, sniper);
   } });
 }
 function nightBounce(u, from, initial, hop, visited) {
@@ -1414,7 +1427,7 @@ function nightBounce(u, from, initial, hop, visited) {
   sprite.center.set(.5, .5);
   projs.push({ s: sprite, u, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.1, nearest / 22), onHit: () => {
     if (!nightOn()) return;
-    const dealt = damage(target, Math.round(initial * (1 + hop * .77)), u, { small: true });
+    const dealt = damage(target, Math.round(initial * (1 + hop * .77)), u, { small: true, tag: 'nightBounce' });
     followerLeech(u, dealt);
     if (hop < 17) nightBounce(u, target, initial, hop + 1, visited);
   } });
@@ -1427,7 +1440,7 @@ function hunterProjectile(u, target, kind, from, onHit) {
 }
 function hunterDart(u, target, power, remaining, seen, from = u) {
   hunterProjectile(u, target, 'dart', from, () => {
-    if (target.alive) hit(u, target, power);
+    if (target.alive) hit(u, target, power, { tag: 'hunterDart' });
     if (!remaining) return;
     const next = foes(u).filter(e => !seen.has(e) && dist(e, target) <= 9).sort((a, b) => dist(a, target) - dist(b, target))[0];
     if (!next) return;
@@ -1440,7 +1453,7 @@ function succHeart(u, target, n, seen, from = u) {
   const s = G.W.spr(G.FQ.heartArt, 0.6, from.x, from.z, 1.1); s.center.set(0.5, 0.5);
   projs.push({ s, u, tg: target, x: from.x, z: from.z, y: 1.1, t: 0, dur: Math.max(0.12, dist(from, target) / 20), kind: 'heart', onHit: () => {
     if (!u.alive) return;
-    if (target.alive) { const r = hit(u, target, 1 + n * 0.27, { critAdd: n * 7 }); if (r && !r.miss && target.alive) { if (!has(target, 'charm')) float(target, t('魅惑脫衣！'), '#ff7ac8'); actor = u; try { addSt(target, 'charm', 1, 5, u); } finally { actor = null; } } }
+    if (target.alive) { const r = hit(u, target, 1 + n * 0.27, { critAdd: n * 7, tag: 'succHeart' }); if (r && !r.miss && target.alive) { if (!has(target, 'charm')) float(target, t('魅惑脫衣！'), '#ff7ac8'); actor = u; try { addSt(target, 'charm', 1, 5, u); } finally { actor = null; } } }
     if (n >= 7) return;
     const next = foes(u).filter(e => !seen.has(e) && dist(e, target) <= u.range).sort((a, b) => dist(a, target) - dist(b, target))[0];
     if (!next) return;
@@ -1471,6 +1484,25 @@ function hunterSkill(u, target) {
     for (const enemy of foes(u)) if (dist(enemy, spot) <= 2.5) enemy.stun = Math.max(enemy.stun, 1.5);
   });
   float(u, t('麻痺陷阱'), '#ade0ef', true);
+}
+function summonTarget(u) {
+  const canChase = enemy => enemy?.alive && enemy.team !== u.team && !enemy.peace &&
+    dist(enemy, P) <= 22 && dist(enemy, u) <= 18 && see(u, enemy);
+  if (canChase(u.owner?.tg)) return u.owner.tg;
+  let target = null, nearest = Infinity;
+  for (const ally of companions()) {
+    const enemy = ally.tg;
+    if (!canChase(enemy)) continue;
+    const gap = dist(u, enemy);
+    if (gap < nearest) { target = enemy; nearest = gap; }
+  }
+  if (target) return target;
+  for (const enemy of foes(u)) {
+    if (!canChase(enemy)) continue;
+    const gap = dist(u, enemy);
+    if (gap < nearest) { target = enemy; nearest = gap; }
+  }
+  return target;
 }
 function unitAI(u, dt) {
   if (u.escortCity) return; // 地圖護送腳本負責移動，仍走正常受傷和死亡流程。
@@ -1506,7 +1538,8 @@ function unitAI(u, dt) {
     tg = nearestFoe(u,u.range+2);
     if (tg && dist(P,tg) > u.range+3) tg = null;
     if (u.hunter) hunterSkill(u,tg);
-    if (!tg || dist(u,P) > D.MATE_RANGE) { followCompanion(u,dt); return; }
+    u.tg = dist(u,P) <= D.MATE_RANGE ? tg : null;
+    if (!u.tg) { followCompanion(u,dt); return; }
   } else if (u.kind === 'summon') {
     if (u.type === 'saw') { sawAI(u); return; } // 第 97 輪：圓鋸砲台不會動
     // 第 40 輪：召喚物的技能（石魔人衝鋒、骷髏狗爆衝、無人機巡弋飛彈、嗜血熊血荊棘）
@@ -1521,9 +1554,10 @@ function unitAI(u, dt) {
     } else if (sumSkill(u, dt)) return;
     if (u.type === 'clone') {}
     else if (u.healer) { medicTick(u, dt); tg = null; }
-    else if (u.revenge && u.revenge.alive && (u.revT -= dt) > 0 && dist(P, u.revenge) < 22) tg = u.revenge; // 第 38 輪：被遠遠打到也會跑過去反擊
-    else { u.revenge = null; tg = nearestFoe(u, 8, P); }
-    if (!tg || (u.type !== 'clone' && dist(P, tg) > 10 && tg !== u.revenge)) {
+    else if (u.revenge && u.revenge.alive && (u.revT -= dt) > 0 && dist(P, u.revenge) < 22 && see(u, u.revenge)) tg = u.revenge; // 第 38 輪：被遠遠打到也會跑過去反擊
+    else { u.revenge = null; tg = summonTarget(u); }
+    u.tg = tg;
+    if (!tg) {
       followFormation(u, dt, formationTarget(u), 14);
       return;
     }
@@ -1545,7 +1579,7 @@ function medicTick(u, dt) {
   u.healT = u.healCd || 4; u.pose = 'attack'; u.poseT = 0.22;
   heal(best, best.max * 0.08); fxSpr(A.puff('#69f0ae'), 0.5, [best.x, (best.h || 1) * 0.7, best.z], 0.5);
 }
-const frontCompanion = u => u === mate || u === succ || !!u.ancientEffect;
+const frontCompanion = u => u === mate || u === succ || u.ancientEffect === 'bearPouch' || u.ancientEffect === 'pinkOctopus';
 const formation = new Map();
 let partyTurn = 0, partyMoveTime = 0;
 function planFormation(dt) {
@@ -2024,7 +2058,7 @@ CB.tick = function (dt) {
     const pm = has(u, 'poisX') ? Math.max(1, sv(u, 'poisX')) : 1; // 第 60 輪：狂熱費洛蒙反轉：毒傷 ×2～5
     const dot = b => b.v * (b.k === 'poison' ? pm : 1) * (u.team === 1 && isFollower(b.by) ? 1 + sv(u, 'ageCurse') / 100 : 1);
     const dps = u.st.reduce((total, b) => b.k === 'poison' || b.k === 'bleed' ? total + dot(b) : total, 0);
-    if (dps > 0 && u.dummy) { if (G.DJ) for (const b of u.st) if (b.k === 'poison' || b.k === 'bleed') G.DJ.onDmg(dot(b) * dt, b.by, b.tag || 'dot:' + b.k, true); } // 第 50 輪：木頭人的毒、流血也算進 DPS（不會扣血）
+    if (dps > 0 && u.dummy) { if (G.DJ) for (const b of u.st) if (b.k === 'poison' || b.k === 'bleed') G.DJ.onDmg(dot(b) * dt, b.by, b.tag, true, b.k); } // 第 50 輪：木頭人的毒、流血也算進 DPS（不會扣血）
     else if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
     let rg = u.noRegen ? 0 : u.regen + (u.syncRatio ? 0 : (u.aura.regen || 0)); // 第 38 輪：生死顛倒：每秒回血失效（村子裡照樣會回）
     if (u === P && !duel) { if (!CB.wild()) rg += D.TOWN_REGEN; else if (P.hurtT > 3 && !u.noRegen) rg += D.OOC_REGEN + (ps.ooc || 0); }
@@ -2035,6 +2069,11 @@ CB.tick = function (dt) {
     if (u.flashT > 0) { u.flashT -= dt; if (u.flashT <= 0 && u.s) u.s.material.color.setRGB(1, 1, 1); }
   }
   bcTick(dt);
+  const weili = ancientCompanions.metalLocket.unit;
+  if (weili?.alive) {
+    autoMslTick(weili, dt);
+    if (!(weili.cds.k_ult > 0)) cast('k_ult', false, weili);
+  }
   for (const u of [P, mate]) { if (!u) continue; if (u.bzT > 0) u.bzT -= dt; if (u.boomT > 0) u.boomT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); toxTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.invT > 0) u.invT -= dt; if (u.stopT > 0) u.stopT -= dt; }
   if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
   if (P.mech && P.mech.regen && P.alive && !P.noRegen) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP
@@ -2054,7 +2093,7 @@ CB.tick = function (dt) {
     if (b.kind === 'dart') b.s.material.rotation += dt * 25;
     if (b.art) G.W.setSpr(b.s, b.art(Math.floor(b.t * 22)));
     b.s.position.set(b.x + ((b.tx ?? b.x) - b.x) * k, b.y + (b.kind === 'trap' ? Math.sin(k * Math.PI) - k * 0.6 : b.art ? -k * 0.55 : 0), b.z + ((b.tz ?? b.z) - b.z) * k);
-    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.onHit) { if (b.u.alive) b.onHit(); continue; } if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
+    if (k >= 1) { G.W.unspr(b.s); projs.splice(projs.indexOf(b), 1); if (b.onHit) { if (b.u.alive) b.onHit(); continue; } if (b.tg.alive && b.u.alive !== false) { const r = hit(b.u, b.tg, 1, b.u === dragon ? { tag: 'dragonFlame' } : {}); if (r && !r.miss && b.u.kind === 'mob') mobFx(b.u, b.tg); if (r && !r.miss && b.u.type === 'bat' && b.tg.alive && R() * 100 < D.SUMMONS.bat.blind) { addSt(b.tg, 'blind', 30, 3, b.u); float(b.tg, t('致盲！'), '#fff59d'); } } }
   }
   // 夥伴至少相隔一公尺，外圈召喚物遇到夥伴時優先讓位。
   for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
@@ -2138,7 +2177,7 @@ function draw(dt) {
     } else if (u.ancientEffect || u.tdKind === 'goddess' || u.tdKind === 'squad') {
       const pose = u.pose || (u.moving ? 'walk' : 'idle');
       const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
-      c = u.art(actionFrame, pose);
+      c = u.art(pose === 'attack' && u.ancientEffect === 'pinkOctopus' ? (actionFrame + (u.attackFrame || 0)) % 2 : actionFrame, pose);
     } else c = u.art(u.escortCity ? Math.floor(u.ft) % 4 : f, u.pose || (u.moving ? 'walk' : ''));
     if (u.knightArt) { if (u.face > 0) c = flip(c); } else if (u.face < 0) c = flip(c);
     if (u === mate) u.s.userData.h = u.h * (G.S.mate?.hat ? c.height / (G.S.mate.gender === 'f' ? 43 : 44) : 1);

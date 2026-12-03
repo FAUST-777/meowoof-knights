@@ -14,34 +14,45 @@ DJ.active = () => on;
 DJ.paused = () => on && pause;
 // 第 50 輪：傷害分布（誰 × 哪一招）：key → { who, tag, sum, max, n }
 let br = {};
-const whoOf = src => { const m = G.CB.mate(); if (!src) return 'other'; if (src === G.CB.player()) return 'me'; if (m && src === m) return 'mate'; if (src.type === 'clone') return 'clone'; if (src.owner) return 'sum:' + src.type + (m && src.owner === m ? ':m' : ''); return 'other'; };
-DJ.onDmg = function (v, src, tag, dot) {
+const TAG_NAMES = {
+  thorn: '反彈', bleedSettlement: '流血結算', drinkSpread: '手搖飲發作・擴散', nanamiGrenade: '綠色榴彈', boneBurst: '骨矛屍暴', korakoWave: '紅色刀波',
+  weiliShot: '狙擊彈', nightBounce: '夜之眷屬・彈射', hunterRocket: '紅色火箭彈',
+  hunterDart: '珍珠飛鏢', succHeart: '魅魔愛心', dragonFlame: '小飛龍火焰', spiderMissile: '詭雷蜘蛛飛彈',
+};
+const DOT_NAMES = { poison: '中毒', bleed: '流血' };
+const SUM_SK_N = { golem: '衝鋒', skdog: '狗狗爆衝', pdrone: '巡弋飛彈', bear: '血荊棘' };
+function whoName(src) {
+  if (!src) return t('場地或無施放者傷害');
+  if (src === G.CB.player()) return '🛡 ' + (G.S.name || t('主角'));
+  if (src.companion) return '🤝 ' + (src.name || t('夥伴'));
+  if (src.type === 'clone') return '⚗ ' + t('人體煉成');
+  const name = D.SUMMONS[src.type]?.n || D.MOBS[src.mob]?.n || src.name || src.type || src.kind;
+  const owner = (src.owner && src.owner !== G.CB.player() && src.owner.name) || '';
+  return (src.kind === 'summon' ? '🐾 ' : '') + (name ? t(name) : t('未具名單位')) + (owner ? '（' + owner + '）' : '');
+}
+DJ.onDmg = function (v, src, tag, dot, effect) {
   if (!on || !run || pause || !(v > 0)) return;
   total += v;
-  const w = whoOf(src), k = w + '|' + (tag || ''), r = br[k] || (br[k] = { who: w, tag: tag || null, sum: 0, max: 0, n: 0 });
-  r.sum += v; if (!dot) { r.max = Math.max(r.max, v); r.n++; }
+  const who = whoName(src), key = JSON.stringify([who, tag, effect]);
+  const r = br[key] || (br[key] = { who, tag, effect, sum: 0, max: 0, n: 0 });
+  r.sum += v;
+  if (!dot) { r.max = Math.max(r.max, v); r.n++; }
 };
-const SUM_SK_N = { golem: '衝鋒！', skdog: '狗狗爆衝！', pdrone: '巡弋飛彈！', bear: '血荊棘！' };
-function whoName(w) {
-  const m = G.CB.mate();
-  if (w === 'me') return '🛡 ' + esc(G.S.name || t('主角'));
-  if (w === 'mate') return '🤝 ' + esc((m && m.name) || t('夥伴'));
-  if (w === 'clone') return '⚗ ' + t('人體煉成');
-  if (w.startsWith('sum:')) { const [, ty, mm] = w.split(':'), S_ = D.SUMMONS[ty]; return '🐾 ' + (S_ ? t(S_.n) : ty) + (mm ? `<small class="dim">（${t('夥伴')}）</small>` : ''); }
-  return t('其他');
-}
-function tagName(tag) {
-  if (!tag) return t('普攻');
-  if (tag === 'thorn') return '🌵 ' + t('反彈');
-  if (tag === 'dot:poison') return '🟢 ' + t('中毒');
-  if (tag === 'dot:bleed') return '🩸 ' + t('流血');
-  if (tag.startsWith('sum:')) { const ty = tag.slice(4); return SUM_SK_N[ty] ? t(SUM_SK_N[ty]).replace(/[！!]$/, '') : ty; }
-  const s_ = D.SKILLS[tag]; if (!s_) return tag;
-  return t(s_.n) + (s_.row === 3 ? `<small class="dim">（${t('大招')}）</small>` : '');
+function tagName(tag, effect) {
+  let label = '';
+  if (tag && TAG_NAMES[tag]) label = TAG_NAMES[tag];
+  else if (tag && D.SKILLS[tag]) label = D.SKILLS[tag].n;
+  else if (tag?.startsWith('sum:')) {
+    const type = tag.slice(4);
+    label = SUM_SK_N[type] || (D.SUMMONS[type]?.n || type) + '技能';
+  } else if (tag) label = tag;
+  const damageType = DOT_NAMES[effect];
+  if (damageType) return (label ? t(label) + '・' : '') + t(damageType);
+  return label ? t(label) : t('普攻');
 }
 function distHtml() {
   const rows = Object.values(br).sort((a, b) => b.sum - a.sum), sum = rows.reduce((a, r) => a + r.sum, 0) || 1;
-  const body = rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${whoName(r.who)}</td><td>${tagName(r.tag)}</td><td><div class="djpct"><i style="width:${(r.sum / sum * 100).toFixed(1)}%"></i><span>${(r.sum / sum * 100).toFixed(1)}%</span></div></td><td>${fmt(r.sum)}</td><td>${r.max ? fmt(r.max) : '—'}</td></tr>`).join('')
+  const body = rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.who)}</td><td>${esc(tagName(r.tag, r.effect))}</td><td><div class="djpct"><i style="width:${(r.sum / sum * 100).toFixed(1)}%"></i><span>${(r.sum / sum * 100).toFixed(1)}%</span></div></td><td>${fmt(r.sum)}</td><td>${r.max ? fmt(r.max) : '—'}</td></tr>`).join('')
     : `<tr><td colspan="6" class="dim">${t('還沒有傷害紀錄，按「開始」打木頭人吧')}</td></tr>`;
   return `<h2>📊 ${t('傷害分布')}</h2>
     <p class="dim small">⚔ DPS ${fmt(time > 0.5 ? total / time : 0)}　💥 ${t('總傷害')} ${fmt(total)}　⏱ ${time.toFixed(1)}s</p>

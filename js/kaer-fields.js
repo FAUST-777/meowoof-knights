@@ -88,6 +88,7 @@ function buildWest() {
   for (let i = 0; i < 4; i++) block(-136 + i * 12, CZ - 31, 8, 2.2 + R(i, 3) * 1.2, 1.2, 0x7d848c);   // 墓園的破圍牆
   for (let i = 0; i < 3; i++) block(-136 + i * 15, CZ + 23, 10, 1.8 + R(i, 4), 1.2, 0x6f7680);
   for (let j = 0; j < 6; j++) for (let i = 0; i < 9; i++) {
+    if (!i && !j) { G.CRYO.build(); continue; }
     const x = -132 + i * 4.6 + (R(i, j) - .5), z = CZ - 22 + j * 7 + (R(j, i) - .5) * 1.5; if (R(i * 7, j) < .2) continue;
     W.spr(A.tomb(i + j * 3), 1.2 + R(i, j + 9) * .4, x, z); W.solid({ x0: x - .45, x1: x + .45, z0: z - .2, z1: z + .2 });
   }

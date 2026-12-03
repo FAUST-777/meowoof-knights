@@ -3182,3 +3182,35 @@ Object.assign(G.I18N.en, {
   "主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -10%（可以跟其他破防疊加）、受到傷害 +{j}%，並額外受到召喚物＋夥伴的傷害 +{k}%，也不能反彈傷害或暴擊，持續 {d} 秒（冷卻 {cd} 秒）": "Active: Enemies within 15 m have {v}% less attack, 10% less defense (stacks with other reductions), take {j}% more damage and an additional {k}% damage from summons and companions. They cannot reflect damage or critically hit for {d} seconds (cooldown {cd}s).",
   "被動：依場上存活的召喚物＋夥伴種類數給主角及召喚物＋夥伴加成，沒有種數上限。每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物＋夥伴造成傷害的 {v}% 回到你身上": "Passive: You, summons and companions gain bonuses for each distinct living summon or companion type, with no cap on types. Each type adds {j}% critical chance, {k}% skill damage, {m}% attack speed and {v2}% lifesteal. Summons and companions return {v}% of the damage they deal to you."
 });
+
+Object.assign(G.I18N.en, {
+  "台灣人－威力": "Wei-Li of Taiwan",
+  "金屬吊飾": "Metal Locket",
+  "收下金屬吊飾": "Take the Metal Locket",
+  "冰封的墓碑": "Frozen Headstone",
+  "碑上結滿薄冰，石縫深處像是藏著一個小小的感應器。": "Thin ice covers the headstone. Something like a small sensor is tucked into a crack.",
+  "悠遊卡刷卡成功。冷凍膠囊啟動。": "EasyCard accepted. Cryogenic capsule activated.",
+  "我在研究死靈術時，廣場左邊的學院墓園傳來奇怪的反應。跟亡靈的反應不一樣，倒像有活人被埋在底下。": "While researching necromancy, I picked up an unusual signal from the academy cemetery west of the square. It feels like someone alive is buried down there.",
+  "你身上的古代悠遊卡靠近那裡時好像會發亮。能幫我去墓園西北角看看嗎？": "Your Ancient EasyCard seems to glow near it. Could you check the northwest corner of the cemetery?",
+  "謝謝你把我救出來。我叫威力，遠古時期住在台灣。因為殺了長期虐待我的母親和她的男友，我被判了冰凍千年的重刑。": "Thank you for getting me out. I’m Wei-Li. I lived in Taiwan long ago. I was sentenced to a thousand years in cryogenic confinement for killing my mother and her boyfriend after years of abuse.",
+  "我以為醒來還會看見原本的世界，沒想到連城鎮都變了。說真的，我也不知道接下來該去哪裡。": "I thought I’d wake up in the world I knew. Even the towns have changed. I don’t know where to go now.",
+  "不過，你身邊這些貓狗真可愛。我一直很喜歡牠們。讓我加入吧，你需要幫忙時，用這個吊飾呼叫我就好。": "Your cats and dogs are adorable, though. I’ve always loved them. Let me join you. Use this locket to call me whenever you need help.",
+  "召喚台灣人－威力。基礎能力是主角的 70%。狙擊射程 15 公尺，可彈射 77 次，每跳增加首擊基礎傷害的 77%、暴擊率 7 個百分點、暴擊傷害 17 個百分點。飛彈雨每 7 秒可施放，並具備滿級自動飛彈艙與飽和裝填。": "Summons Wei-Li of Taiwan with 70% of your base stats. His sniper shot has 15 m range and up to 77 ricochets, adding 77% of the initial base damage, 7 critical chance points and 17 critical damage points per bounce. He casts Missile Rain every 7 seconds and has max-level Auto Missile Pod and Saturation Loading.",
+  "打開吊飾可看到一張模糊的男女合照，背後刻著「W&V」。威力說，拿著它就能聯絡到他。": "Inside is a blurred photo of a man and a woman. “W&V” is engraved on the back. Wei-Li says the locket can be used to contact him.",
+  "綠色榴彈": "Green Grenade",
+  "紅色刀波": "Red Blade Wave",
+  "狙擊彈": "Sniper Shot",
+  "夜之眷屬・彈射": "Night’s Familiars · Ricochet",
+  "紅色火箭彈": "Red Rocket",
+  "珍珠飛鏢": "Pearl’s Dart",
+  "魅魔愛心": "Succubus Heart",
+  "小飛龍火焰": "Dragon Flame",
+  "詭雷蜘蛛飛彈": "Spider Missile",
+  "場地或無施放者傷害": "Environmental or unattributed damage",
+  "未具名單位": "Unnamed unit",
+  "艦隊主炮": "Fleet Main Gun",
+  "艦隊殉爆": "Fleet Detonation",
+  "利維坦珍珠奶茶・屍爆": "Leviathan Milk Tea · Corpse Explosion",
+  "未標記的船艦傷害": "Untagged vessel damage",
+  "測試攻擊": "Test Attack"
+});
