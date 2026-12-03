@@ -627,7 +627,7 @@ D.CHEST_LIFE = 180;       // 噴出來的寶箱幾秒後消失
 // 第 27 輪：大世界的王第一次打倒會掉傳說裝備 [種類, id]
 D.GEAR_DROPS = { thor: ['lance', 'longinus'], mspider: ['sword', 'chain'], cerberus: ['horse', 'zhuahuang'], lich: ['shield', 'davinci'] };
 // 第 129 輪：大世界王被 3 秒內秒殺，下次復活加強一階（幅度同地牢每往下一層：等級 +3；體力、攻擊照地牢倍率 ×1.5），存 S.bossUp[id]
-D.BOSS_UP = { secs: 3, lv: 3, hp: 1.5, atk: 1.5, step: 10 }; // 第 138 輪：秒殺一次直接 +10 階（step）
+D.BOSS_UP = { secs: 3, lv: 3, hp: 1.5, atk: 1.5 };
 D.DUNGEON = {
   openingCardFloor: 20, openingCardLimit: 7,
   room: { x0: -14, x1: 14, z0: -102, z1: -76 },     // 地牢房間（在地圖外面，傳送過去）

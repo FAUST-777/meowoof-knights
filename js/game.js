@@ -11,7 +11,7 @@ game.newState = function () {
     lv: 1, xp: 0, sp: 1, skills: {}, bar: [], auras: [], autoCast: true, cans: D.START_CANS, packs: {}, wins: { joust: [], duel: [] }, stats: { joust: 0, duel: 0, lose: 0, kill: 0, rescue: 0 },
     house: false, home: { furn: [], floor: 'wood', wall: 'cream' }, quests: {}, exchange: {}, mate: null, wellT: 0,
     seen: {}, petSeen: 0, cards: {}, cardNew: 0, chests: {}, flags: {}, dgMax: 0, guide: null, wesT: 0, wesUp: 0,
-    pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [], tpresets: [], qitems: {},
+    bossUpReset: 1, pos: { x: 0, z: 6 }, strayT: 20, custom: {}, doll: Object.assign({}, D.DOLL_DEFAULT), hats: [], presets: [], tpresets: [], qitems: {},
   };
   for (const sp of D.START_PETS) game.addPet(S, sp);
   return S;
@@ -22,6 +22,11 @@ game.load = function () {
   try { S = JSON.parse(localStorage.getItem(D.SAVE_KEY)); } catch (e) { S = null; }
   if (!S || !S.v) { const n = game.newState(); G.SK.migrate(n); return n; }
   const base = game.newState();
+  // 第 147 輪：一次性清除舊版秒殺階級；這版之後累積的階級繼續存檔。
+  if (!S.bossUpReset) {
+    delete S.bossUp;
+    S.bossUpReset = base.bossUpReset;
+  }
   // 第 26 輪：舊存檔不要整排紅點、閃爍
   if (S.seen == null && S.story) S.seen = { k: 1, pack: 1, arena: (S.wins && (S.wins.duel || []).length + (S.wins.joust || []).length) ? 1 : 0 };
   if (S.petSeen == null) S.petSeen = (S.nid || 1) - 1;

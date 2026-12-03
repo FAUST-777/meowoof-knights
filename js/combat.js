@@ -500,7 +500,7 @@ function toxBurst(a, d) {
 function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
   if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
-  if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && !u.hitT0) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
+  if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && u.hitT0 == null) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
   if (dmg > 0 && src && src.team === 0 && u.team === 1 && G.TD.tearMul) dmg *= G.TD.tearMul(src); // 第 137 輪：亞特蘭提斯之淚（守女神模式）主角 ×5、夥伴 ×7、召喚物 ×17
   if (u.invT > 0 && dmg > 0) { if (!info.small) float(u, t('無敵'), '#ffd54f'); return 0; } // 第 45 輪：九命怪貓復活後無敵
   if (u === P && dmg > 0 && !info.share && pp('blame')) {
@@ -611,9 +611,15 @@ function reward(u) {
   float(u, '💰+' + gold + '  ⭐+' + xp, '#ffe082');
   const up = SK.gainXp(S, xp);
   if (up) { G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); P.hp = P.max; CB.refresh(); }
+  let tierRaised = false;
   if (m.boss && !u.dg) {
     const B = D.FOREST.bosses.find(b => b.id === u.mob) || D.QUEST_BOSSES.find(b => b.id === u.mob); bossT[u.mob] = B ? B.respawn : 180;
-    if (B && !u.td && u.hitT0 && performance.now() - u.hitT0 <= D.BOSS_UP.secs * 1000) { const BU = (S.bossUp ||= {}); BU[u.mob] = (BU[u.mob] || 0) + (D.BOSS_UP.step || 1); /* 第 138 輪：一次 +10 階 */ G.UI.toast('⚡ ' + t('{s} 秒內秒殺「{n}」！牠下次復活會更強（第 {k} 階）', { s: D.BOSS_UP.secs, n: t(m.n), k: BU[u.mob] })); } // 第 129 輪
+    if (B && !u.td && u.hitT0 != null && performance.now() - u.hitT0 <= D.BOSS_UP.secs * 1000) {
+      const tiers = (S.bossUp ||= {});
+      const tier = tiers[u.mob] = bossTier(u.mob) + 1;
+      G.UI.toast('⚡ ' + t('{s} 秒內秒殺「{n}」！牠下次復活會更強（第 {k} 階）', { s: D.BOSS_UP.secs, n: t(m.n), k: tier }));
+      tierRaised = true;
+    }
     if (!m.quest && B && B.room) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; } // 第 129 輪：凱莫堡五王也記打倒次數（救學生用）
     if (m.quest) { const K = ((S.qs ||= {}).kill ||= {}); K[u.mob] = (K[u.mob] || 0) + 1; if (G.FR) G.FR.questKill(u.mob); }  // 第 73 輪：任務 Boss 打倒幾次（劇情用） G.UI.toast(t('打倒了「{n}」！', { n: t(m.n) }));
     if (D.CARDS[u.mob] && G.BC) G.BC.drop(u.mob);                       // Boss 卡（第一次打倒會掉）
@@ -626,6 +632,7 @@ function reward(u) {
   if (G.RG) G.RG.guideOff();
   if (u.dg && G.DG) G.DG.onKill(u);
   if (m.boss && !u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m); // 第 81 輪：小怪不再救出貓狗，只有王會
+  if (tierRaised) G.game.save();
   hudT = 0;
 }
 // 救出被抓走的貓狗
