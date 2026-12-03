@@ -73,8 +73,10 @@ const rnd=(i,j,seed)=>A.hash(i,j,seed);
 const halls={
   cyberDock:{n:'賽博飛空艇站',x:capital.x,z:capital.z+17,icon:'⚓',door:CY.arrival,labelH:5.2},
   cyberEye:{n:'巨型機械眼球',x:capital.x,z:capital.z,icon:'◉',door:[capital.x,capital.z+5.5],labelH:8.5},
-  cyberBear:{n:'熊市熱能工坊',x:districts.bear.x,z:districts.bear.z,icon:'♨',door:[districts.bear.x,districts.bear.z+1.5],labelH:6.5},
-  cyberBull:{n:'牛市潮汐交易所',x:districts.bull.x,z:districts.bull.z,icon:'⚓',door:[districts.bull.x,districts.bull.z+1.5],labelH:6.5},
+  cyberBear:{n:'熊市熱能工坊',x:districts.bear.x,z:districts.bear.z-13,icon:'♨',door:[districts.bear.x,districts.bear.z-7.5],labelH:6.5},
+  bearEye:{n:'巨型機械眼球',x:districts.bear.x,z:districts.bear.z,icon:'◉',door:[districts.bear.x,districts.bear.z+5.5],labelH:8.5},
+  cyberBull:{n:'牛市潮汐交易所',x:districts.bull.x,z:districts.bull.z-13,icon:'⚓',door:[districts.bull.x,districts.bull.z-7.5],labelH:6.5},
+  bullEye:{n:'巨型機械眼球',x:districts.bull.x,z:districts.bull.z,icon:'◉',door:[districts.bull.x,districts.bull.z+5.5],labelH:8.5},
 };
 for (const [key,c] of Object.entries(districts)) {
   const x=c.x+13,z=c.z+13;
@@ -86,6 +88,13 @@ D.TOWN_TP.cyber={
   flag:'cyberEyeTp', ok:S=>!!S.seen?.cyberEyeTp,
 };
 G.NC.plazaServices('cyber','cyberBase',capital.x,capital.z);
+const squadSquare={x:capital.x,z:capital.z-block};
+const squadOffsets=[[0,0],[-4.5,0],[4.5,0],[-7.8,-3.2],[7.8,-3.2],[-3.5,-5.8],[3.5,-5.8]];
+for(const [i,[id,member]] of Object.entries(D.TD_SQUAD).entries()) {
+  const [dx,dz]=squadOffsets[i],art=frame=>G.TD.squadArt(id,frame,'idle');
+  const rosterMember=()=>G.NC.say('🚓 '+t(member.n),art,D.CYBER_EYE.squad);
+  G.NC.add('cyberSq_'+id,{area:'cyberBase',n:member.n,fn:'🚓',x:squadSquare.x+dx,z:squadSquare.z+dz,h:1.9,art,enter:rosterMember});
+}
 
 function polygon(g, color, points) {
   g.fillStyle = color;
@@ -624,11 +633,91 @@ function buildMetro(c) {
   mapRect('#385956',x,z,5.8,3.9);
   mapRect(c.accent,x,z+1.6,3.7,.75);
 }
+const eyeOptics=[];
+function buildEye(c,id) {
+  const model=new T.Group(), gimbal=new T.Group(), optic=new T.Group();
+  model.name=id+'-model'; model.position.set(c.x,0,c.z);
+  gimbal.position.y=4.25; model.add(gimbal);
+  gimbal.add(optic);
+  const steel='#768594', alloy='#536775', armor='#364653', dark='#24323f', bolt='#b1c5cc';
+  const part=(parent,geometry,color,x,y,z,glow=false)=>{
+    const mesh=new T.Mesh(geometry,modelMaterial(color,glow));
+    mesh.position.set(x,y,z); parent.add(mesh); return mesh;
+  };
+  const box=(parent,w,h,d,color,x,y,z,glow=false)=>part(parent,
+    modelGeometry('eye-box:'+w+','+h+','+d,()=>new T.BoxGeometry(w,h,d)),color,x,y,z,glow);
+  const barrel=(parent,r1,r2,len,color,x,y,z,segments=16)=>part(parent,
+    modelGeometry('eye-barrel:'+r1+','+r2+','+len+','+segments,()=>new T.CylinderGeometry(r1,r2,len,segments)),color,x,y,z);
+  const ring=(parent,r,width,color,x,y,z,glow=false)=>part(parent,
+    modelGeometry('eye-ring:'+r+','+width,()=>new T.TorusGeometry(r,width,6,28)),color,x,y,z,glow);
+  barrel(model,3.12,3.68,.54,alloy,0,.27,0,8).rotation.y=Math.PI/8;
+  barrel(model,2.58,2.97,.33,steel,0,.65,0,8).rotation.y=Math.PI/8;
+  barrel(model,1.37,1.8,1.62,armor,0,1.59,0,12);
+  for(const side of [-1,1]) {
+    const arm=box(model,.62,2.75,1.09,alloy,side*2.06,2.04,0);
+    arm.rotation.z=side*.33;
+    barrel(model,.59,.82,.52,steel,side*2.72,4.25,0).rotation.z=Math.PI/2;
+    barrel(model,.39,.48,.22,dark,side*3.08,4.25,0,10).rotation.z=Math.PI/2;
+    box(model,.75,.13,.13,c.accent,side*2.45,.82,1.53,true);
+    const conduit=new T.CatmullRomCurve3([
+      new T.Vector3(side*1.75,.55,-.77),new T.Vector3(side*1.92,1.32,-.99),
+      new T.Vector3(side*2.48,2.35,-.95),new T.Vector3(side*2.75,3.58,-.63),
+      new T.Vector3(side*2.61,4.04,-.35),
+    ]);
+    part(model,new T.TubeGeometry(conduit,20,.14,7,false),'#a7917c',0,0,0);
+    for(const y of [1.52,2.66]) box(model,.43,.26,.34,armor,side*(y===1.52?2.02:2.56),y,-.87);
+  }
+  const shell=part(optic,new T.SphereGeometry(2.49,24,16),steel,0,0,0);
+  shell.scale.z=.86;
+  ring(gimbal,2.65,.14,alloy,0,0,-.16);
+  ring(gimbal,2.59,.07,c.accent,0,0,-.04,true);
+  for (let i=0;i<8;i++) {
+    const angle=i*Math.PI/4,co=Math.cos(angle),si=Math.sin(angle);
+    box(gimbal,.42,.72,.52,armor,co*2.52,si*2.52,-.14).rotation.z=angle;
+    box(gimbal,.15,.33,.092,bolt,co*2.57,si*2.57,.14).rotation.z=angle;
+    box(gimbal,.11,.24,.085,c.accent,co*2.37,si*2.37,.17,true).rotation.z=angle;
+  }
+  const bezel=barrel(optic,1.7,1.95,.45,dark,0,0,1.74,18);
+  bezel.rotation.x=Math.PI/2;
+  ring(optic,1.66,.105,bolt,0,0,1.98);
+  ring(optic,1.46,.045,'#63aaff',0,0,2.006,true);
+  const lens=part(optic,new T.SphereGeometry(1.49,24,16), '#29466e',0,0,1.99);
+  lens.scale.z=.29;
+  for(let i=0;i<12;i++) {
+    const angle=i*Math.PI/6;
+    box(optic,.072,.22,.065,i%3?'#719ccd':'#5fbaff',Math.cos(angle)*1.13,Math.sin(angle)*1.13,2.29,i%3===0).rotation.z=angle-Math.PI/2;
+  }
+  ring(optic,.83,.067,'#4698ff',0,0,2.38,true);
+  const pupil=part(optic,new T.SphereGeometry(.65,24,14),'#1689ff',0,0,2.39,true);
+  pupil.name=id+'-blue-pupil'; pupil.scale.z=.28;
+  part(optic,new T.SphereGeometry(.23,12,8),'#b7eaff',-.21,.22,2.55,true).scale.z=.24;
+  W.scene.add(model); W.pickable(model,id);
+  W.solid({circle:true,x:c.x,z:c.z,rx:3.65,rz:3.65});
+  mapRect('#466984',c.x,c.z,7,7);
+  mapRect('#79cfff',c.x,c.z,2.3,2.3);
+  eyeOptics.push({optic,c});
+}
+function buildSquadSquare() {
+  const {x,z}=squadSquare, art=A.cv(96,72), ctx=art.getContext('2d');
+  px(ctx,'#acb7aa',0,0,96,72);
+  px(ctx,'#6c7c73',2,2,92,2); px(ctx,'#6c7c73',2,68,92,2);
+  for(let row=7;row<67;row+=6) for(let col=4;col<93;col+=8) {
+    px(ctx,(col+row)%3?'#bec4b7':'#a2ada0',col,row,7,5);
+  }
+  px(ctx,'#50646c',36,29,24,13); px(ctx,'#82c7cb',39,31,18,3);
+  W.patch(art,x,z-1.4,20,15,null,.026);
+  mapStamp(art,x,z-1.4,20,15);
+  for(const side of [-1,1]) {
+    W.box(x+side*9.1,0,z-2.8,.55,2.05,.55,'#596b70',true);
+    litBox(x+side*9.1,1.84,z-2.8,.55,.22,.55,'#8be7ee');
+    W.box(x+side*5.5,0,z-8.2,3.5,.82,1.5,'#758586',true);
+  }
+}
 function hub(c) {
   const accent=c.accent,avenue=[-block,0,block],isCapital=c===capital;
   cityWalls(c);
   for (const [i,dx] of avenue.entries()) for (const [j,dz] of avenue.entries()) {
-    if(!dx&&!dz) continue;
+    if((!dx&&!dz)||(isCapital&&!dx&&dz===-block)) continue;
     const variant=(i+j*2)%3;
     const h=(isCapital?4.4:3.7)+((i*13+j*7)%5)*.44;
     tower(c,c.x+dx,c.z+dz,h,isCapital&&i%2?'#858cfa':accent,variant);
@@ -643,17 +732,9 @@ function hub(c) {
     litBox(x,3.28,z,.92,.26,.82,accent);
   }
   buildMetro(c);
+  buildEye(c,isCapital?'cyberEye':c.key==='bear'?'bearEye':'bullEye');
   if (isCapital) {
-    W.box(c.x,0,c.z,7,.62,7,'#415065',true);
-    W.box(c.x,.6,c.z,4.6,1.8,4.6,'#283443');
-    const iris=new T.Mesh(new T.SphereGeometry(2.5,18,13),new T.MeshLambertMaterial({color:'#abbad0',emissive:'#4e6f82',emissiveIntensity:.26}));
-    iris.position.set(c.x,4.55,c.z); W.scene.add(iris); W.pickable(iris,'cyberEye');
-    const core=new T.Mesh(new T.CircleGeometry(1.42,22),new T.MeshBasicMaterial({color:'#65f4d6'}));
-    core.position.set(c.x,4.55,c.z+2.13); W.scene.add(core); W.pickable(core,'cyberEye');
-    const pupil=new T.Mesh(new T.SphereGeometry(.74,14,10),new T.MeshBasicMaterial({color:'#1b2e43'}));
-    pupil.position.set(c.x,4.55,c.z+2.27); W.scene.add(pupil); W.pickable(pupil,'cyberEye');
-    const ring=new T.Mesh(new T.TorusGeometry(3.2,.24,8,26),new T.MeshLambertMaterial({color:'#536579',emissive:'#3b706d'}));
-    ring.position.set(c.x,4.55,c.z); W.scene.add(ring); W.pickable(ring,'cyberEye');
+    buildSquadSquare();
     const dock=halls.cyberDock;
     for(const side of [-1,1]) {
       W.box(dock.x+side*4.3,0,dock.z,1.7,4.35,1.8,'#303d50',true);
@@ -663,22 +744,22 @@ function hub(c) {
     const pad=padArt();
     W.patch(pad,dock.x,dock.z+2,10,10,null,.026);
     mapStamp(pad,dock.x,dock.z+2,10,10);
-    mapRect('#529f98',c.x,c.z,6.8,6.8);
     dockShip=W.spr(G.AIR.zeppelin(),3.65,dock.x-8,dock.z-2.3,3.25);
     dockShip.name='cyber-zeppelin';
     W.pickable(dockShip,'cyberDock');
   } else {
     const isBear=c.key==='bear', id=isBear?'cyberBear':'cyberBull';
-    const facade=W.box(c.x,0,c.z-4,13,4.5,8,isBear?'#70483b':'#365562',true);
+    const serviceZ=halls[id].z;
+    const facade=W.box(c.x,0,serviceZ,13,4.5,8,isBear?'#70483b':'#365562',true);
     W.pickable(facade,id);
-    mapRect(isBear?'#a77552':'#557880',c.x,c.z-4,14,9);
-    W.box(c.x,4.5,c.z-4,14,.46,9,isBear?'#a7734b':'#49737b');
-    litBox(c.x,3.8,c.z+.05,9,.75,.08,accent);
+    mapRect(isBear?'#a77552':'#557880',c.x,serviceZ,14,9);
+    W.box(c.x,4.5,serviceZ,14,.46,9,isBear?'#a7734b':'#49737b');
+    litBox(c.x,3.8,serviceZ+4.05,9,.75,.08,accent);
     for (const side of [-1,1]) {
-      W.box(c.x+side*8,0,c.z-4,1.3,7.8,1.3,isBear?'#95715d':'#57868a',true);
-      litBox(c.x+side*8,7.25,c.z-4,1.5,.31,1.5,accent);
-      if(isBear) W.box(c.x+side*9,0,c.z+4,2.8,2.3,3.1,'#ab7259',true);
-      else W.box(c.x+side*11,0,c.z+2,4.2,3.3,2.5,'#657d80',true);
+      W.box(c.x+side*8,0,serviceZ,1.3,7.8,1.3,isBear?'#95715d':'#57868a',true);
+      litBox(c.x+side*8,7.25,serviceZ,1.5,.31,1.5,accent);
+      if(isBear) W.box(c.x+side*9,0,serviceZ+3.4,2.8,2.3,3.1,'#ab7259',true);
+      else W.box(c.x+side*11,0,serviceZ+2.7,4.2,3.3,2.5,'#657d80',true);
     }
     for (const side of [-1,1]) {
       const x=c.x+side*11,z=c.z-15;
@@ -731,6 +812,11 @@ CY.tick = dt => {
   dockTime+=dt;
   dockShip.position.y=3.25+Math.sin(dockTime*1.2)*.3;
   dockShip.material.rotation=Math.sin(dockTime*.8)*.015;
+  for(const {optic,c} of eyeOptics) {
+    if(Math.hypot(W.pos().x-c.x,W.pos().z-c.z)>45) continue;
+    optic.rotation.y=.21*Math.sin(dockTime*.75);
+    optic.rotation.x=.07*Math.sin(dockTime*.51);
+  }
 };
 CY.openMap = () => {
   if (CY.here()) G.MM.openCyber(mapArt,room,[
@@ -740,9 +826,37 @@ CY.openMap = () => {
 
 const close=()=>`<button class="btn" data-close>${t('關閉')}</button>`;
 const mapButton=()=>`<button class="btn gold" data-cyber-atlas>${t('查看基地地圖')}</button>`;
-const talk=(title,body,buttons='')=>G.UI.modal(`<h2>${t(title)}</h2><p>${t(body)}</p><div class="mbtns">${close()}${mapButton()}${buttons}</div>`);
+const talk=(title,body,buttons='')=>G.UI.modal(`<h2>${t(title)}</h2>${[].concat(body).map(line=>`<p>${t(line)}</p>`).join('')}<div class="mbtns">${close()}${mapButton()}${buttons}</div>`);
 const transit=D.CYBER_TRANSIT;
 const hasCard=()=>G.QI.owned(transit.card);
+const eye=D.CYBER_EYE;
+const stockButton=()=>`<button class="btn gold" data-cyber-service="exchange">📈 ${t('看納斯達克股票')}</button>`;
+function atmRemaining(now) {
+  const last=G.S.cyberAtmAt;
+  return Number.isFinite(last)?Math.max(0,last+eye.atmCooldown-now):0;
+}
+function eyeTalk() {
+  const body=['掃描完成。歡迎來到賽博實驗基地。三座城鎮的防護閘仍有供電。北方是雪山與凍原，東邊可沿草地抵達潮岸。南下穿過綠洲能前往熊市，向東南走則會到牛市。'];
+  if(!hasCard()) { talk(halls.cyberEye.n,body); return; }
+  body.push(eye.resident);
+  const minutes=Math.ceil(atmRemaining(Date.now())/60000);
+  if(minutes) body.push(t('距離下次領款還有 {h} 小時 {m} 分鐘。',{h:Math.floor(minutes/60),m:minutes%60}));
+  talk(halls.cyberEye.n,body,`<button class="btn gold" data-cyber-service="atm" ${minutes?'disabled':''}>💰 ${t('ATM領錢')} · ${eye.atmGold}</button>`+stockButton());
+}
+function withdraw() {
+  const p=W.pos(),[x,z]=halls.cyberEye.door;
+  if(Math.hypot(p.x-x,p.z-z)>3.5) return;
+  const now=Date.now();
+  if(hasCard()&&!atmRemaining(now)) {
+    G.S.cyberAtmAt=now;
+    G.S.gold+=eye.atmGold;
+    G.game.save();
+    G.UI.hud();
+    G.UI.toast(t('已從 ATM 領取 {n} 金幣。',{n:eye.atmGold}));
+  }
+  eyeTalk();
+}
+
 function metroMenu(from) {
   const options=hasCard()?Object.entries(districts).filter(([key])=>key!==from).map(([key,c])=>
     `<button class="btn gold" data-cyber-metro="${key}" data-metro-from="${from}">🚇 ${t(c.n)}</button>`
@@ -764,9 +878,10 @@ G.AT.enter = id => {
   if (station) { metroMenu(station); return true; }
   if (id === 'cyberEye') {
     if(G.MM.unlockTown('cyber')) G.UI.toast(t('已開啟賽博主城傳送點。'));
-    talk('巨型機械眼球','掃描完成。歡迎來到賽博實驗基地。三座城鎮的防護閘仍有供電。北方是雪山與凍原，東邊可沿草地抵達潮岸。南下穿過綠洲能前往熊市，向東南走則會到牛市。');
+    eyeTalk();
     return true;
   }
+  if (id==='bearEye'||id==='bullEye') { talk(halls[id].n,eye.market,stockButton()); return true; }
   if (id === 'cyberBear') {
     talk('熊市熱能工坊','熊市靠高原集熱塔度過沙暴。進城的人可以到工坊修整，老爐子也拿來替居民加熱飲水。', `<button class="btn" data-cyber-service="rest">${t('在暖站休息')}</button><button class="btn" data-cyber-service="smith">${t('武器盔甲店')}</button>`);
     return true;
@@ -782,6 +897,7 @@ document.addEventListener('click', e => {
   const ride=e.target.closest('[data-cyber-metro]');
   if(ride) rideMetro(ride.dataset.metroFrom,ride.dataset.cyberMetro);
   const service = e.target.closest('[data-cyber-service]')?.dataset.cyberService;
+  if (service === 'atm') withdraw();
   if (service === 'rest') {
     const p=G.CB.player();
     p.hp=p.max; G.game.save(); G.UI.closeModal(); G.UI.hud();

@@ -88,7 +88,7 @@ D.SPECIAL_PETS = {
   sp_coin:  Object.assign(SPC('叼金幣的柴犬', 'dog', 'gold', '#f0a04b', '#c46a1d', { ear: 'dog', face: 'shiba', tail: 'curl', tip: true, eye: '#ffd54f' }, '嘴裡永遠叼著一枚金幣，打倒的怪物都會多掉錢。'), { tent: true }),
   sp_leech: SPC('吸血鬼黑貓', 'cat', 'leech', '#2b2b34', '#7f0000', { ear: 'cat', face: 'plain', tail: 'cat', eye: '#ff1744' }, '有兩顆小尖牙。'),
 };
-Object.assign(D.PETS, D.SPECIAL_PETS); // 特殊貓狗不在 PET_ORDER（不會變成流浪貓狗、也不會被救出）
+Object.assign(D.PETS, D.SPECIAL_PETS); // 特殊貓狗不在 PET_ORDER（不會變成流浪貓狗；Boss 可救出非帳篷限定品種）
 D.WELL_CD = 300;          // 許願井每幾秒可以搜一次
 
 // ── 盔甲（格子）──────────────────────────────────────────────────────
@@ -475,36 +475,36 @@ D.MOBS = {
   frog:    { n: '沼澤毒蛙',     hp: 160, atk: 24, def: 8,  spd: 4,   range: 1.4, gap: 1.2, h: 0.9, poison: 0.12 },
   croc:    { n: '泥沼鱷魚',     hp: 320, atk: 30, def: 22, spd: 3.5, range: 1.6, gap: 1.5, h: 1.0, elite: true },
   bog:     { n: '爛泥怪',       hp: 260, atk: 28, def: 14, spd: 2.5, range: 4.5, gap: 1.9, h: 1.7, ranged: '#8d6e63', rescue: 0.12 },
-  frogking:{ n: '沼澤巨蛙王',   hp: 750, atk: 42, def: 24, spd: 3.5, range: 2.4, gap: 1.4, h: 2.4, boss: true, rescue: 1, poison: 0.15 },
-  hydra:   { n: '迷霧三頭蛇',   hp: 820, atk: 45, def: 26, spd: 3,   range: 6,   gap: 1.3, h: 2.8, ranged: '#76ff03', boss: true, rescue: 1 },
-  witch:   { n: '黑森林魔女',   hp: 700, atk: 40, def: 20, spd: 3,   range: 6,   gap: 1.6, h: 2.4, ranged: '#ce93d8', boss: true, rescue: 1 },
+  frogking:{ n: '沼澤巨蛙王',   hp: 750, atk: 42, def: 24, spd: 3.5, range: 2.4, gap: 1.4, h: 2.4, boss: true, poison: 0.15 },
+  hydra:   { n: '迷霧三頭蛇',   hp: 820, atk: 45, def: 26, spd: 3,   range: 6,   gap: 1.3, h: 2.8, ranged: '#76ff03', boss: true },
+  witch:   { n: '黑森林魔女',   hp: 700, atk: 40, def: 20, spd: 3,   range: 6,   gap: 1.6, h: 2.4, ranged: '#ce93d8', boss: true },
   // 亂葬岡
   zombie:  { n: '腐爛殭屍',     hp: 280, atk: 30, def: 14, spd: 2.6, range: 1.4, gap: 1.5, h: 1.6, poison: 0.1 },
   skeleton:{ n: '骷髏戰士',     hp: 220, atk: 34, def: 18, spd: 4,   range: 1.5, gap: 1.2, h: 1.6, rescue: 0.08 },
-  lich:    { n: '巫妖王',       hp: 1300, atk: 50, def: 30, spd: 2.8, range: 7, gap: 1.5, h: 3, ranged: '#80d8ff', boss: true, rescue: 1, summon: ['zombie', 'skeleton'] },
+  lich:    { n: '巫妖王',       hp: 1300, atk: 50, def: 30, spd: 2.8, range: 7, gap: 1.5, h: 3, ranged: '#80d8ff', boss: true, summon: ['zombie', 'skeleton'] },
   // 沙丘
   worm:    { n: '沙蟲',         hp: 200, atk: 26, def: 12, spd: 3,   range: 1.6, gap: 1.3, h: 1.4 },
   antlion: { n: '蟻獅',         hp: 150, atk: 24, def: 16, spd: 4.5, range: 1.4, gap: 1.1, h: 1.0, dodge: 10, rescue: 0.08 },
-  bigworm: { n: '沙漠大沙蟲',   hp: 1100, atk: 44, def: 28, spd: 3.2, range: 2.8, gap: 1.6, h: 3.4, boss: true, rescue: 1, poison: 0.1 },
+  bigworm: { n: '沙漠大沙蟲',   hp: 1100, atk: 44, def: 28, spd: 3.2, range: 2.8, gap: 1.6, h: 3.4, boss: true, poison: 0.1 },
   // 城市遺跡（機器系列，很強）
   drone:   { n: '偵察無人機',   hp: 180, atk: 34, def: 12, spd: 6,   range: 5.5, gap: 1.2, h: 1.0, ranged: '#ff5252', fly: true, dodge: 18 },
   robot:   { n: '廢墟機器人',   hp: 420, atk: 38, def: 30, spd: 3.2, range: 1.6, gap: 1.4, h: 1.9 },
   rspider: { n: '機械蜘蛛',     hp: 260, atk: 32, def: 20, spd: 6,   range: 1.4, gap: 0.9, h: 1.0, poison: 0.12, rescue: 0.06 },
-  thor:    { n: '機器雷神機甲', hp: 1800, atk: 62, def: 40, spd: 2.6, range: 8, gap: 1.8, h: 4.2, ranged: '#ffd740', boss: true, rescue: 1 },
-  mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, rescue: 1, poison: 0.15, mslSk: { cd: 6, n: 4, mul: 0.9, r: 1.6 } }, // 第 84 輪：每 6 秒射 4 枚飛彈（先升空再俯衝）
-  cerberus:{ n: '機械地獄三頭犬', hp: 1700, atk: 64, def: 36, spd: 5.5, range: 2.4, gap: 0.9, h: 2.8, boss: true, rescue: 1 },
+  thor:    { n: '機器雷神機甲', hp: 1800, atk: 62, def: 40, spd: 2.6, range: 8, gap: 1.8, h: 4.2, ranged: '#ffd740', boss: true },
+  mspider: { n: '機械大蜘蛛',   hp: 1500, atk: 56, def: 34, spd: 4.5, range: 2.4, gap: 1.1, h: 2.6, boss: true, poison: 0.15, mslSk: { cd: 6, n: 4, mul: 0.9, r: 1.6 } }, // 第 84 輪：每 6 秒射 4 枚飛彈（先升空再俯衝）
+  cerberus:{ n: '機械地獄三頭犬', hp: 1700, atk: 64, def: 36, spd: 5.5, range: 2.4, gap: 0.9, h: 2.8, boss: true },
   // 第 27 輪：火山地帶（沙丘南邊）；thorns＝反彈受到的傷害 %、reflectAll＝連遠程和技能都反彈
   magma:   { n: '熔岩史萊姆',   hp: 260, atk: 32, def: 18, spd: 3,   range: 1.4, gap: 1.4, h: 1.0, thorns: 10 },
   imp:     { n: '火焰小惡魔',   hp: 190, atk: 36, def: 12, spd: 5.5, range: 5,   gap: 1.3, h: 1.2, ranged: '#ff9100', fly: true, dodge: 15 },
   salamander:{ n: '火蜥蜴',     hp: 320, atk: 34, def: 22, spd: 4.5, range: 1.5, gap: 1.1, h: 1.0, poison: 0.12, rescue: 0.08 },
-  lavacrab:{ n: '熔岩巨蟹',     hp: 1400, atk: 52, def: 40, spd: 3.2, range: 2.6, gap: 1.4, h: 2.6, boss: true, rescue: 1, thorns: 15 },
-  firespider:{ n: '火焰蜘蛛女王', hp: 1300, atk: 56, def: 30, spd: 4.8, range: 6, gap: 1.1, h: 2.4, ranged: '#ff6d00', boss: true, rescue: 1, poison: 0.18 },
-  tortoise:{ n: '火山巨龜',     hp: 2400, atk: 50, def: 90, spd: 1.8, range: 2.8, gap: 1.8, h: 3.4, boss: true, rescue: 1, thorns: 35 }, // 第 47 輪：只反彈近戰
+  lavacrab:{ n: '熔岩巨蟹',     hp: 1400, atk: 52, def: 40, spd: 3.2, range: 2.6, gap: 1.4, h: 2.6, boss: true, thorns: 15 },
+  firespider:{ n: '火焰蜘蛛女王', hp: 1300, atk: 56, def: 30, spd: 4.8, range: 6, gap: 1.1, h: 2.4, ranged: '#ff6d00', boss: true, poison: 0.18 },
+  tortoise:{ n: '火山巨龜',     hp: 2400, atk: 50, def: 90, spd: 1.8, range: 2.8, gap: 1.8, h: 3.4, boss: true, thorns: 35 }, // 第 47 輪：只反彈近戰
 };
 D.mobScale = L => ({ hp: 1 + 0.2 * (L - 1) + 0.004 * (L - 1) ** 2, atk: 1 + 0.18 * (L - 1) + 0.005 * (L - 1) ** 2, def: 1 + 0.12 * (L - 1) });
 D.mobXp = (L, m) => Math.round((5 + L * 2.5) * (m.boss ? 12 : m.elite ? 2 : 1));
 D.mobGold = (L, m) => Math.round((4 + L * 2) * (m.boss ? 15 : m.elite ? 2 : 1) * (0.8 + Math.random() * 0.4));
-D.RESCUE = 0.05;          // 一般怪物救出貓狗的機率
+D.BOSS_PET_DROP = { chance: 0.40, specialChance: 0.30 }; // 救出後再判定特殊技能
 D.SWAMP_Z = 124;          // 森林再往南是沼澤
 D.GRAVE_Z = 172;          // 沼澤再往南是亂葬岡
 D.WORLD_Z = 226;          // 地圖最南邊
@@ -820,23 +820,23 @@ Object.assign(D.MOBS, {
   pjelly:   { n: '飄毒水母',         hp: 200, atk: 34, def: 10, spd: 3.5, range: 1.5, gap: 1.2, h: 1.3, fly: true, poison: 0.15 },
   iceturtle:{ n: '冰烏龜',           hp: 520, atk: 32, def: 40, spd: 2,   range: 1.5, gap: 1.6, h: 1.1, thorns: 8, chill: 0.2 },
   puffer:   { n: '愛穿羽絨外套的變種人', hp: 380, atk: 42, def: 22, spd: 4.5, range: 1.5, gap: 1.1, h: 1.8, rescue: 0.08 },
-  amm:      { n: '冰原大菊石',       hp: 2200, atk: 58, def: 50, spd: 2.4, range: 6, gap: 1.5, h: 3.2, ranged: '#80deea', boss: true, rescue: 1, chill: 0.3 },
-  isopod:   { n: '寒帶大王具足蟲',   hp: 2600, atk: 62, def: 60, spd: 3.6, range: 2.6, gap: 1.2, h: 2.6, boss: true, rescue: 1, thorns: 12 },
-  dknight:  { n: '死亡騎士',         hp: 2400, atk: 70, def: 45, spd: 3.8, range: 2.6, gap: 1.1, h: 3.6, boss: true, rescue: 1, summon: ['skeleton'], sumN: 12, sumMax: 12, sumCd: 15 },
+  amm:      { n: '冰原大菊石',       hp: 2200, atk: 58, def: 50, spd: 2.4, range: 6, gap: 1.5, h: 3.2, ranged: '#80deea', boss: true, chill: 0.3 },
+  isopod:   { n: '寒帶大王具足蟲',   hp: 2600, atk: 62, def: 60, spd: 3.6, range: 2.6, gap: 1.2, h: 2.6, boss: true, thorns: 12 },
+  dknight:  { n: '死亡騎士',         hp: 2400, atk: 70, def: 45, spd: 3.8, range: 2.6, gap: 1.1, h: 3.6, boss: true, summon: ['skeleton'], sumN: 12, sumMax: 12, sumCd: 15 },
   octo:     { n: '章魚怪',           hp: 300, atk: 40, def: 16, spd: 4,   range: 1.6, gap: 1.2, h: 1.3, blindHit: 25 },
   ammo:     { n: '菊石怪',           hp: 420, atk: 36, def: 34, spd: 2.6, range: 1.5, gap: 1.5, h: 1.1 },
   urchin:   { n: '刺刺海膽',         hp: 260, atk: 34, def: 26, spd: 2.2, range: 1.4, gap: 1.4, h: 0.9, thorns: 15, poison: 0.1 },
   crabby:   { n: '寄居蟹',           hp: 340, atk: 38, def: 30, spd: 3.5, range: 1.5, gap: 1.2, h: 1.1, rescue: 0.08 },
-  nautilus: { n: '巨大鸚鵡螺',       hp: 2600, atk: 60, def: 55, spd: 2.6, range: 6.5, gap: 1.4, h: 3, ranged: '#4dd0e1', boss: true, rescue: 1 },
-  rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, rescue: 1, poison: 0.2 },
-  angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, rescue: 1, blindHit: 30 },
+  nautilus: { n: '巨大鸚鵡螺',       hp: 2600, atk: 60, def: 55, spd: 2.6, range: 6.5, gap: 1.4, h: 3, ranged: '#4dd0e1', boss: true },
+  rjelly:   { n: '巨大彩色水母',     hp: 2300, atk: 64, def: 30, spd: 3, range: 3, gap: 1.0, h: 3.6, fly: true, boss: true, poison: 0.2 },
+  angler:   { n: '巨大安康魚',       hp: 2800, atk: 72, def: 42, spd: 3.4, range: 2.8, gap: 1.3, h: 3, boss: true, blindHit: 30 },
   // 第 84 輪：遠古遺跡（Lv 52～60）
   rknight:  { n: '流浪騎士',         hp: 520, atk: 46, def: 36, spd: 3.8, range: 1.7, gap: 1.1, h: 1.9, dodge: 10 },
   mosquito: { n: '巨大蚊子',         hp: 260, atk: 42, def: 12, spd: 5.4, range: 1.4, gap: 0.9, h: 1.4, fly: true, poison: 0.12, dodge: 15 },
   maneater: { n: '食人花',           hp: 480, atk: 50, def: 26, spd: 0,   range: 7.5, gap: 1.6, h: 2, ranged: '#9ccc65', poison: 0.12 }, // 長在地上不會動、遠程吐酸液
   miniammo: { n: '小菊石',           hp: 110, atk: 18, def: 12, spd: 3,   range: 6,   gap: 1.8, h: 0.8, ranged: '#ce93d8' },          // 腐化鯨魚叫出來的
-  golem:    { n: '巨型石雕魔像',     hp: 3400, atk: 80, def: 66, spd: 2.4, range: 3,   gap: 1.5, h: 3.2, boss: true, rescue: 1, thorns: 8, axeSk: { cd: 8, n: 6, mul: 1.5, r: 3, range: 16 } }, // 丟飛斧：一次 6 把、落地範圍 3 公尺
-  cwhale:   { n: '巨大腐化鯨魚',     hp: 3800, atk: 74, def: 58, spd: 2.2, range: 3.2, gap: 1.6, h: 2.4, fly: true, boss: true, rescue: 1, poison: 0.15, summon: ['miniammo'], sumN: 35, sumMax: 35, sumCd: 22, sumTxt: '召喚小菊石 ×{n}！' }, // 一次叫 35 隻小菊石
+  golem:    { n: '巨型石雕魔像',     hp: 3400, atk: 80, def: 66, spd: 2.4, range: 3,   gap: 1.5, h: 3.2, boss: true, thorns: 8, axeSk: { cd: 8, n: 6, mul: 1.5, r: 3, range: 16 } }, // 丟飛斧：一次 6 把、落地範圍 3 公尺
+  cwhale:   { n: '巨大腐化鯨魚',     hp: 3800, atk: 74, def: 58, spd: 2.2, range: 3.2, gap: 1.6, h: 2.4, fly: true, boss: true, poison: 0.15, summon: ['miniammo'], sumN: 35, sumMax: 35, sumCd: 22, sumTxt: '召喚小菊石 ×{n}！' }, // 一次叫 35 隻小菊石
 });
 // 第 66 輪：任務道具（騎士 → 📦 任務道具）。格式：id: { n: '名字', icon: '🗝', desc: '說明' }；玩家擁有的數量存在 S.qitems[id]
 //   第 73 輪：lore＝點道具跳出的講解
@@ -963,10 +963,10 @@ D.JAKT_LINES = [
 // 四隻任務 Boss：比大世界所有怪都強（大世界最強的巨大安康魚 Lv52 體力約 10 萬、攻擊約 1670）
 //   住在隱藏場地（D.SECRET_SCENES），走近就出現；第一次打倒掉 drop 的裝備，之後 respawn 秒再出現
 Object.assign(D.MOBS, {
-  bdragon: { n: '黑龍',       hp: 3300, atk: 84, def: 55, spd: 3.8, range: 6,   gap: 1.3, h: 3.4, ranged: '#b388ff', boss: true, quest: true, rescue: 1, poison: 0.2 },
-  bknight: { n: '黑騎士',     hp: 3100, atk: 90, def: 70, spd: 4.2, range: 2.8, gap: 1.0, h: 3.4, boss: true, quest: true, rescue: 1, thorns: 12, dodge: 10 },
-  wdragon: { n: '白龍王',     hp: 3800, atk: 86, def: 58, spd: 3.2, range: 5.5, gap: 1.3, h: 3.4, ranged: '#b3e5fc', boss: true, quest: true, rescue: 1, chill: 0.35 },
-  tardi:   { n: '星際水熊蟲', hp: 3500, atk: 82, def: 80, spd: 3.0, range: 6.5, gap: 1.3, h: 3.0, ranged: '#26e0ff', boss: true, quest: true, rescue: 1, blindHit: 20 },
+  bdragon: { n: '黑龍',       hp: 3300, atk: 84, def: 55, spd: 3.8, range: 6,   gap: 1.3, h: 3.4, ranged: '#b388ff', boss: true, quest: true, poison: 0.2 },
+  bknight: { n: '黑騎士',     hp: 3100, atk: 90, def: 70, spd: 4.2, range: 2.8, gap: 1.0, h: 3.4, boss: true, quest: true, thorns: 12, dodge: 10 },
+  wdragon: { n: '白龍王',     hp: 3800, atk: 86, def: 58, spd: 3.2, range: 5.5, gap: 1.3, h: 3.4, ranged: '#b3e5fc', boss: true, quest: true, chill: 0.35 },
+  tardi:   { n: '星際水熊蟲', hp: 3500, atk: 82, def: 80, spd: 3.0, range: 6.5, gap: 1.3, h: 3.0, ranged: '#26e0ff', boss: true, quest: true, blindHit: 20 },
 });
 D.QUEST_BOSSES = [
   { id: 'bdragon', room: 'crater',      lv: 56, respawn: 360, drop: ['shield', 'blackdragon'] }, // 火山口山脊（點火山貼圖背面）
@@ -998,6 +998,16 @@ D.QUEST_TRADES = {
 D.TOWN_TP = {
   kaer: { n: '校長位置', icon: '🧙', rooms: () => [...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'], at: () => { const p = D.PLACES.kmMimi; return [p.x, p.z + 1.6]; }, flag: 'kaerTp', ok: S => !!(S.seen?.kaerTp || S.seen?.kmStory) },
   canal: { n: '運河之都噴水池', icon: '⛲', rooms: () => [...D.CANAL_ROOMS, 'nautilusShip', 'abyssShip'], at: () => { const p = D.PLACES.canalMayor; return [p.x, p.z + 2.2]; }, ok: () => true },
+};
+D.CYBER_EYE = {
+  atmGold: 7777,
+  atmCooldown: 8 * 60 * 60 * 1000,
+  resident: '您好，我是本城市服務機器人。除了本地倖存者的後裔，已經很多年沒有「市民」來訪了。',
+  market: '交易所的行情已同步。需要我為您開啟納斯達克股票總覽嗎？',
+  squad: [
+    '我們機殼99課都是這裡的居民。平常以傭兵團的身分四處流浪，接委託討生活。',
+    '我們跟你的隊伍合作過很多次，大家都很喜歡你們。希望下次還有機會一起出任務。',
+  ],
 };
 D.CYBER_TRANSIT = {
   name:'捷運入口', card:'ancientEasyCard',

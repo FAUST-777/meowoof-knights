@@ -522,8 +522,8 @@ UI.armorAdds = function (st) {
 function knightHtml() {
   const S = G.S, st = K.stats(S), np = UI.newPets(), seen = S.seen || {};
   // 第 66 輪：「技能列」分頁拿掉（技能樹裡有、自動施放在戰鬥技能列的 🤖），改成「任務道具」
-  // 第 124 輪：Boss 卡從上方按鈕移到「任務道具」左邊，變成道具區的一個分頁
-  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['cards', `🃏 ${t('Boss 卡')} <small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small>`], ['items', '📦 ' + t('任務道具')]];
+  // Boss 卡固定放在騎士分頁的末尾。
+  const tabs = [['look', '🎨 ' + t('外觀')], ['pets', '🐾 ' + t('貓狗')], ['gear', '⚔ ' + t('裝備')], ['items', '📦 ' + t('任務道具')], ['cards', `🃏 ${t('Boss 卡')} <small>${G.BC.list().length}/${Object.keys(D.CARDS).length}</small>`]];
   const views = { look: dollHtml, pets: petsHtml, gear: gearHtml, cards: () => G.BC.html(), items: itemsHtml }, tab = views[UI.tab.knight] ? UI.tab.knight : 'look';
   const body = views[tab]();
   return `<div class="kquick"><button class="btn gold ${seen.pack ? '' : 'blink'} ${np ? 'dot' : ''}" data-kgo="pack">🧩 ${t('配置盔甲')}<small>${np ? t('新貓狗 {n}', { n: np }) : Math.round(st.fill * 100) + '%'}</small></button><button class="btn ${S.sp ? 'gold dot' : ''}" data-kgo="tree">📜 ${t('技能樹')}<small>${S.sp ? t('技能點 {n}', { n: S.sp }) : 'Lv ' + S.lv}</small></button><button class="btn ${S.mate && S.mate.hired ? '' : 'gold'}" data-kgo="mate">🤝 ${t('夥伴')}<small>${esc(G.GD.mateTag())}</small></button></div>
@@ -884,7 +884,16 @@ UI.init = function () {
   $('#btnSet').onclick = () => settings();
   $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && !UI.lock) closeModal(); });
   addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || G.J.active()) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ||
+        e.isComposing || e.keyCode === 229 || G.J.active()) return;
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key.toLowerCase() === 'i' && !UI.busy()) {
+        e.preventDefault(); UI.openKnight(); return;
+      }
+      if ((e.key === '~' || e.key === '`' || e.code === 'Backquote') && !UI.lock && !UI.asking()) {
+        e.preventDefault(); G.MM.close(); settings(); return;
+      }
+    }
     if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && !UI.busy()) act();
     if ((e.key === 'k' || e.key === 'K') && !UI.busy()) G.TR.open();
     if ((e.key === 'c' || e.key === 'C') && !UI.busy()) UI.openKnight('look');

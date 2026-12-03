@@ -3285,3 +3285,14 @@ Object.assign(G.I18N.en, {
   "這是古代遺跡。門上有一個讀卡感應器，好像需要某樣東西才能開門。": "These are ancient ruins. The door has a card reader. It looks like something is needed to open it.",
   "這顆機械眼球一直轉，像湖面上的月亮。": "That mechanical eye keeps turning, like the moon reflected on the lake.",
 });
+
+Object.assign(G.I18N.en, {
+  "ATM領錢": "Withdraw from ATM",
+  "交易所的行情已同步。需要我為您開啟納斯達克股票總覽嗎？": "The exchange quotes are up to date. Would you like to see the Nasdaq stocks?",
+  "已從 ATM 領取 {n} 金幣。": "Withdrew {n} gold from the ATM.",
+  "您好，我是本城市服務機器人。除了本地倖存者的後裔，已經很多年沒有「市民」來訪了。": "Hello. I am the city service robot. Aside from the descendants of local survivors, we have not had a citizen visit in many years.",
+  "我們機殼99課都是這裡的居民。平常以傭兵團的身分四處流浪，接委託討生活。": "Everyone in Shell Section 99 calls this city home. We roam as a mercenary company and make a living taking contracts.",
+  "我們跟你的隊伍合作過很多次，大家都很喜歡你們。希望下次還有機會一起出任務。": "We have worked with your team many times, and everyone is fond of you. I hope we get to work another mission together.",
+  "看納斯達克股票": "View Nasdaq stocks",
+  "距離下次領款還有 {h} 小時 {m} 分鐘。": "Next withdrawal in {h} h {m} min."
+});

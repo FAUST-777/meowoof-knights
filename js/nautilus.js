@@ -12,23 +12,23 @@ D.PLACES.nautilusExit = { n: '出口・返回淺灘', x: 0, z: -839, door: [0, -
 // ── 王：淺灘左邊大白鯊＋紫色龍蝦、右邊蒸汽章魚＋藍龍海蛞蝓；船艙最深處遠古深海恐懼 ──
 //   數值是 Lv 1 的基礎值（D.mobScale 放大），大世界王體力再 ×D.WORLD_BOSS_HP
 Object.assign(D.MOBS, {
-  gshark:    { n: '機砲大白鯊',     hp: 3400, atk: 86, def: 46, spd: 5.2, range: 2.6, gap: 1.2, h: 2.2, fly: true, boss: true, rescue: 1, dodge: 15,
+  gshark:    { n: '機砲大白鯊',     hp: 3400, atk: 86, def: 46, spd: 5.2, range: 2.6, gap: 1.2, h: 2.2, fly: true, boss: true, dodge: 15,
     mslSk: { cd: 7, n: 5, mul: 1.0, r: 1.8 } },                                                   // 背上的飛彈箱：每 7 秒 5 枚
-  plobster:  { n: '黃金甲紫龍蝦',   hp: 4300, atk: 80, def: 84, spd: 2.6, range: 2.8, gap: 1.5, h: 2.4, boss: true, rescue: 1, thorns: 22,
+  plobster:  { n: '黃金甲紫龍蝦',   hp: 4300, atk: 80, def: 84, spd: 2.6, range: 2.8, gap: 1.5, h: 2.4, boss: true, thorns: 22,
     ringSk: { cd: 9, n: 3, mul: 1.6, r: 2.8, delay: 1.1, txt: '巨螯重砸！', col: 0xb388ff } },       // 反傷 22%＋巨螯砸地
-  soctopus:  { n: '蒸汽鍋爐章魚',   hp: 4700, atk: 86, def: 60, spd: 2.6, range: 3.4, gap: 1.5, h: 2.9, boss: true, rescue: 1, blindHit: 40,
+  soctopus:  { n: '蒸汽鍋爐章魚',   hp: 4700, atk: 86, def: 60, spd: 2.6, range: 3.4, gap: 1.5, h: 2.9, boss: true, blindHit: 40,
     summon: ['moray'], sumN: 4, sumMax: 8, sumCd: 16, sumTxt: '叫來海鱔 ×{n}！' },                // 噴墨（致盲 40%）＋叫海鱔
-  seaslug:   { n: '藍龍海蛞蝓',     hp: 3900, atk: 94, def: 50, spd: 3.4, range: 7, gap: 1.4, h: 2.0, fly: true, ranged: '#4fe3ff', boss: true, rescue: 1, poison: 0.25, chill: 0.3 }, // 遠程冰毒霧：中毒＋緩速
-  deepdread: { n: '遠古深海恐懼',   hp: 7200, atk: 112, def: 88, spd: 2.4, range: 3.6, gap: 1.6, h: 3.7, boss: true, rescue: 1, poison: 0.22, blindHit: 25, thorns: 12,
+  seaslug:   { n: '藍龍海蛞蝓',     hp: 3900, atk: 94, def: 50, spd: 3.4, range: 7, gap: 1.4, h: 2.0, fly: true, ranged: '#4fe3ff', boss: true, poison: 0.25, chill: 0.3 }, // 遠程冰毒霧：中毒＋緩速
+  deepdread: { n: '遠古深海恐懼',   hp: 7200, atk: 112, def: 88, spd: 2.4, range: 3.6, gap: 1.6, h: 3.7, boss: true, poison: 0.22, blindHit: 25, thorns: 12,
     summon: ['mstar', 'barnspider'], sumN: 6, sumMax: 12, sumCd: 18, sumTxt: '從傘緣裡爬出 {n} 隻怪物！',
     ringSk: { cd: 8, n: 7, mul: 1.5, r: 2.6, delay: 1.2, txt: '蛇群撲咬！', col: 0xff1744 } },   // 最強的王
 });
 // 第 102 輪：GPT 的蒸氣龐克三隻：螃蟹、螳螂蝦＝船艙裡的小王；蚌殼精＝守在鸚鵡螺號門口
 Object.assign(D.MOBS, {
-  steamClam:   { n: '蒸氣龐克蚌殼精', hp: 5200, atk: 88, def: 92, spd: 1.6, range: 6.5, gap: 1.5, h: 2.4, ranged: '#7bd0c9', boss: true, rescue: 1, thorns: 20, blindHit: 20 },   // 守門：很硬、反傷、遠程水砲
-  steamCrab:   { n: '蒸氣龐克螃蟹',   hp: 4600, atk: 92, def: 82, spd: 3.0, range: 2.5, gap: 1.35, h: 2.3, boss: true, rescue: 1, thorns: 15,
+  steamClam:   { n: '蒸氣龐克蚌殼精', hp: 5200, atk: 88, def: 92, spd: 1.6, range: 6.5, gap: 1.5, h: 2.4, ranged: '#7bd0c9', boss: true, thorns: 20, blindHit: 20 },   // 守門：很硬、反傷、遠程水砲
+  steamCrab:   { n: '蒸氣龐克螃蟹',   hp: 4600, atk: 92, def: 82, spd: 3.0, range: 2.5, gap: 1.35, h: 2.3, boss: true, thorns: 15,
     ringSk: { cd: 10, n: 3, mul: 1.4, r: 2.4, delay: 1.0, txt: '蒸氣鉗擊！' } },
-  steamMantis: { n: '蒸氣龐克螳螂蝦', hp: 4000, atk: 106, def: 56, spd: 4.6, range: 2.9, gap: 0.95, h: 2.3, boss: true, rescue: 1, dodge: 18 },     // 快、出拳最痛
+  steamMantis: { n: '蒸氣龐克螳螂蝦', hp: 4000, atk: 106, def: 56, spd: 4.6, range: 2.9, gap: 0.95, h: 2.3, boss: true, dodge: 18 },     // 快、出拳最痛
 });
 D.FOREST.bosses.push(
   { id: 'steamClam', x: 81, z: CZ + 44, lv: 84, respawn: 240, noMap: true },

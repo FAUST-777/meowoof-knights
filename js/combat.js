@@ -707,15 +707,15 @@ function reward(u) {
   if (G.NA) G.NA.onKill(u.mob); // 第 109 輪：打倒遠古深海恐懼 → 噴水池出現黃昏卿
   if (G.RG) G.RG.guideOff();
   if (u.dg && G.DG) G.DG.onKill(u);
-  if (m.boss && !u.minion && R() < (m.rescue != null ? m.rescue : D.RESCUE)) rescue(u, m); // 第 81 輪：小怪不再救出貓狗，只有王會
+  if (m.boss && !u.minion && R() < D.BOSS_PET_DROP.chance) rescue(u); // 第 81 輪：小怪不再救出貓狗，只有王會
   if (tierRaised) G.game.save();
   hudT = 0;
 }
 // 救出被抓走的貓狗
-function rescue(u, m) {
-  const S = G.S, deep = m.boss ? 9 : zone;
-  const cap = deep >= 2 ? 999 : deep >= 1 ? 170 : 110;
-  const pool = D.PET_ORDER.filter(sp => D.PETS[sp].price <= cap);
+const rescuePets = D.PET_ORDER.filter(sp => D.PETS[sp].price <= 999);
+const rescueSpecials = Object.keys(D.SPECIAL_PETS).filter(sp => !D.SPECIAL_PETS[sp].tent);
+function rescue(u) {
+  const S = G.S, pool = R() < D.BOSS_PET_DROP.specialChance ? rescueSpecials : rescuePets;
   const sp = pool[Math.floor(R() * pool.length)];
   G.game.addPet(S, sp); S.stats.rescue++;
   float(u, '🐾 ' + t('救出了 {n}！', { n: t(D.PETS[sp].n) }), '#ffab91', true);
