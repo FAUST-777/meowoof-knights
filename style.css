@@ -1042,3 +1042,9 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 .ubar.party-front { z-index: 2; }
 .ubar.party-summon { opacity: .3; }
+
+.cyber-atlas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:14px 0}
+.cyber-atlas>div{min-height:58px;display:grid;align-content:center;gap:4px;text-align:center;padding:4px;background:#234651;color:#e1f7f3;border:1px solid #3f7279;font-size:clamp(9px,2.6vw,15px)}
+.cyber-atlas>.city{background:#672c39;border-color:#a24f58}
+.cyber-atlas>.current{box-shadow:inset 0 0 0 2px #78ffe3}
+.cyber-atlas small{font-size:.75em;color:#b8ddd5}

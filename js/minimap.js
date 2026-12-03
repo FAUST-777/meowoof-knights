@@ -48,7 +48,9 @@ MM.toTown = k => {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-mm-town]'); if (b) MM.toTown(b.dataset.mmTown); });
 MM.open = function () {
-  const here = G.W.pos(); if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
+  const here = G.W.pos();
+  if (G.CY.inside(here.x, here.z)) { G.CY.openMap(); return; }
+  if (G.SC.roomAt(here.x, here.z) === 'nautilusShip') { G.NT.cabinMap(); return; } // 第 101 輪
   if (G.SC.roomAt(here.x, here.z) === 'abyssShip') { G.NA.map(); return; } // 第 109 輪：新鸚鵡螺號
   if (G.SC.roomAt(here.x, here.z) === 'kaer') { G.KM.map(); return; } // 第 123 輪
   if (G.KF && G.KF.here()) { G.KF.map(); return; } // 第 129 輪：凱莫堡左右下的怪物地圖

@@ -78,12 +78,13 @@ const hunters = {
 };
 const ancientCompanions = {
   bearPouch: { unit: null, revive: 0, kind: 'nanamiCompanion', name: '七娜米', ratio: .6, range: 12,
-    ready: () => G.MC.nanamiReady(), art: (f, pose) => G.MC.nanamiArt(f, pose), side: 1 },
+    ready: () => G.MC.nanamiReady(), art: (f, pose) => G.MC.nanamiArt(f, pose), side: 1, nativeSkill: 's_ult', castRange: 7, fixedCd: 25 },
   pinkOctopus: { unit: null, revive: 0, kind: 'korakoCompanion', name: '可撈寇', ratio: .6, range: 10,
-    ready: () => G.AC.korakoReady(), art: (f, pose) => G.AC.korakoArt(f, pose), side: -1 },
+    ready: () => G.AC.korakoReady(), art: (f, pose) => G.AC.korakoArt(f, pose), side: -1, nativeSkill: 'mw_fission', castRange: 9, fixedCd: 10 },
   metalLocket: { unit: null, revive: 0, kind: 'weiliCompanion', name: '台灣人－威力', ratio: .7, range: 15,
     ready: () => G.CRYO.ready(), art: (f, pose) => G.CRYO.art(f, pose), side: 1,
-    skills: { k_auto: D.SKILL_MAX, k_salvo: D.SKILL_MAX, k_ult: D.SKILL_MAX } },
+    nativeSkill: 'k_ult', castRange: 10, fixedCd: 7,
+    skills: { k_auto: D.SKILL_MAX, k_salvo: D.SKILL_MAX } },
 };
 const isCompanion = u => !!u?.companion;
 const isFollower = u => u?.team === 0 && (u.kind === 'summon' || isCompanion(u));
@@ -369,7 +370,7 @@ const cdOf = (c, s) => (s.cdl ? SK.cdv(s.id, c.lvOf(s.id)) : s.cd) * (1 - Math.m
 function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max * (u.ps.lowThr || 40) / 100) d += u.ps.lowDr; return Math.min(80, d); }
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0) + mkN(u) * ((u.mslMk && u.mslMk.dmg) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
-CB.wild = () => !!P && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
+CB.wild = () => !!P && !G.CY.safe(P.x,P.z) && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
 CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && P.sac.move) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100) * G.FQ.moveMul(); // 第 123 輪：深海彈藥包 +27%；靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
@@ -474,7 +475,7 @@ function finalEffects(dt) {
       const { x, z } = G.W.pos();
       const pos = G.W.freeNear(x + pet.side * 2.5, z + 1.3, 3) || { x, z };
       pet.unit = mkUnit({ ...pos, team: 0, kind: pet.kind, companion: true, ancientEffect: id,
-        syncRatio: pet.ratio, lvOf: id => pet.skills?.[id] || 0,
+        syncRatio: pet.ratio, lvOf: id => id === pet.nativeSkill ? D.SKILL_MAX : pet.skills?.[id] || 0,
         ps: pet.skills ? SK.passive({ skills: pet.skills, treesOn: ['msl'] }) : {}, name: t(pet.name), hp: max, max, h: P.h,
         range: pet.range, gap: P.gap, art: pet.art });
       float(pet.unit, pet.unit.name, '#9ae9c6', true);
@@ -569,7 +570,7 @@ function toxBurst(a, d) {
   if (v >= 1) { const tg0 = dmgTag; dmgTag = 'k_chain'; try { damage(d, Math.round(v), a); } finally { dmgTag = tg0; } }
 }
 function damage(u, dmg, src, info = {}) {
-  if (!u.alive || u.peace) return 0;
+  if (!u.alive || u.peace || (src?.cyber && G.CY.safe(u.x,u.z))) return 0;
   if (dmg > 0 && src?.st && src.team !== u.team && !info.share && !info.spread && !info.boneScaled && has(src, 'boneBurst')) dmg *= .75;
   if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
   if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && u.hitT0 == null) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
@@ -731,7 +732,8 @@ function playerDown() {
   for (const u of units.slice()) if (u.owner) removeUnit(u);
   for (const u of units) if (u.kind === 'mob') { u.tg = null; u.hp = u.max; }
   const S = G.S, h = D.PLACES.house;
-  if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 9.5); /* 第 109 輪：噴水池下方站著黃昏卿，往下一點 */ /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
+  if (G.CY.inside(P.x, P.z)) G.W.teleport(...G.CY.arrival);
+  else if ([...D.CANAL_ROOMS, 'nautilusShip'].includes(G.SC.roomAt(P.x, P.z))) G.W.teleport(0, D.SHOAL.CZ + 9.5); /* 第 109 輪：噴水池下方站著黃昏卿，往下一點 */ /* 第 101 輪：鸚鵡螺號裡倒下也一樣 */ // 第 100 輪：在運河之都／淺灘倒下 → 拖回噴水池旁
   else if ([...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'].includes(G.SC.roomAt(P.x, P.z)) && G.KM) G.W.teleport(...G.KM.arrival); // 第 124 輪：在凱莫堡／城堡裡倒下 → 拖回碼頭
   else if (S.house) G.W.teleport(h.door[0], h.door[1] + 0.6); else G.W.teleport(0, 6);
   P.hp = P.max; P.st = []; P.shield = 0; focus = null;
@@ -1257,7 +1259,7 @@ function cast(id, manual, c = P) {
     case 'k_ult': { const es = around(10); for (let i = 0; i < d; i++) missile(c, es[Math.floor(R() * es.length)], 's_drill', (i / d) * 3, x => { hit(c, x, v / 100); for (const k of ['poison', 'bleed', 'blind', 'slow', 'brk', 'weak']) applyBad(c, x, k, 4); }, D.MSL_SPLASH.r); fxRing(c, '#ff9100'); break; }
     default: return false;
   } } finally { casting = null; actor = null; dmgTag = tag0; }
-  c.cds[id] = c.ancientEffect === 'metalLocket' && id === 'k_ult' ? 7 : cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
+  c.cds[id] = id === ancientCompanions[c.ancientEffect]?.nativeSkill ? ancientCompanions[c.ancientEffect].fixedCd : cdOf(c, s); // 懷錶貓、Boss 卡的技能冷卻 c.pose = 'cast'; c.poseT = 0.35; c.hurtT = Math.min(c.hurtT, 2);
   float(c, '「' + t(s.n) + '」', '#81d4fa', true);
   if (c.ps.castHeal) heal(c, c.max * c.ps.castHeal / 100, true);
   return true;
@@ -1533,11 +1535,14 @@ function unitAI(u, dt) {
       if (!u.tg) { const n = u.escortRaid && G.MC.target(u) || nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }
+    if (u.cyber && tg && G.CY.safe(tg.x,tg.z)) { u.tg = null; u.moving = false; return; }
     if (!tg) { wander(u, dt); return; }
   } else if (u.syncRatio) {
     tg = nearestFoe(u,u.range+2);
     if (tg && dist(P,tg) > u.range+3) tg = null;
     if (u.hunter) hunterSkill(u,tg);
+    const pet = ancientCompanions[u.ancientEffect];
+    if (pet?.nativeSkill && !(u.cds[pet.nativeSkill] > 0) && nearestFoe(u, pet.castRange + .01)) cast(pet.nativeSkill, false, u);
     u.tg = dist(u,P) <= D.MATE_RANGE ? tg : null;
     if (!u.tg) { followCompanion(u,dt); return; }
   } else if (u.kind === 'summon') {
@@ -1733,7 +1738,7 @@ function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.
 function spawnMob(id, lv, x, z, boss, minion = false) {
   const m = D.MOBS[id], sc = D.mobScale(lv), big = m.boss ? D.BOSS_SCALE : 1; // 第 37 輪：王的體型 ×2
   return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
-    spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.boss ? 0.9 : 0,
+    cyber: !!m.cyber, spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.boss ? 0.9 : 0,
     aggro: boss ? 12 : 8, crit: 5, art: (f, pose, time) => minion ? A.summon(id, f) : A.mob(id, f, pose, time), boss, minion,
     thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
 }
@@ -2070,10 +2075,7 @@ CB.tick = function (dt) {
   }
   bcTick(dt);
   const weili = ancientCompanions.metalLocket.unit;
-  if (weili?.alive) {
-    autoMslTick(weili, dt);
-    if (!(weili.cds.k_ult > 0)) cast('k_ult', false, weili);
-  }
+  if (weili?.alive) autoMslTick(weili, dt);
   for (const u of [P, mate]) { if (!u) continue; if (u.bzT > 0) u.bzT -= dt; if (u.boomT > 0) u.boomT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); toxTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.invT > 0) u.invT -= dt; if (u.stopT > 0) u.stopT -= dt; }
   if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
   if (P.mech && P.mech.regen && P.alive && !P.noRegen) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP

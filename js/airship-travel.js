@@ -19,19 +19,19 @@ Object.assign(D.PLACES, {
 });
 
 const capitalName = '?????';
-const NAMES = { home: '福爾摩沙鬼島', canal: '運河之都', kaer: '凱莫堡' }; // 第 123 輪：運河之都左下方的凱莫堡 // 第 90 輪：飛過的地方才有名字
+const NAMES = { home: '福爾摩沙鬼島', canal: '運河之都', kaer: '凱莫堡', cyber: '賽博實驗基地' }; // 第 123 輪：運河之都左下方的凱莫堡 // 第 90 輪：飛過的地方才有名字
 const nameOf = id => NAMES[id] ? t(NAMES[id]) : capitalName;
 const destinations = [
   {id:'home', x:86, y:64, route:true},
   {id:'canal', x:25, y:40, route:true},
   {id:'north', x:49, y:26},
   {id:'south', x:66, y:78},
-  {id:'east', x:73, y:39},
+  {id:'cyber', x:73, y:39, route:true},
   {id:'kaer', x:15, y:58, route:true} // 第 123 輪：原本的 west 空站改成凱莫堡（要學院學生證）
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
 const KAER = ['kaer', 'kaerCastle', 'kaerDeep', 'kaerWest', 'kaerEast', 'kaerSouth']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
-const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return KAER.includes(r) ? 'kaer' : (D.CANAL_ROOMS.includes(r) || r === 'nautilusShip' || r === 'abyssShip') ? 'canal' : 'home'; };
+const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return r === 'cyberBase' ? 'cyber' : KAER.includes(r) ? 'kaer' : (D.CANAL_ROOMS.includes(r) || r === 'nautilusShip' || r === 'abyssShip') ? 'canal' : 'home'; };
 // 第 129 輪：每一張地圖都只有這一顆「飛空艇地圖」按鈕
 AT.mapBtn = (sm = false) => `<button class="btn ${sm ? 'sm ' : ''}gold" data-at-open="1">✈ ${t('飛空艇地圖')}</button>`;
 AT.isTown = () => D.CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z));
@@ -44,12 +44,12 @@ function showDestination(id, focus = false) {
     <div class="air-atlas-map"><img src="assets/airship-world-map-small.jpg" alt="${t('飛空艇世界地圖')}">
     ${destinations.map(d => `<button type="button" title="${nameOf(d.id)}" aria-label="${nameOf(d.id)} · ${t(d.id === here ? '目前位置' : d.route ? '航線開放' : '目前站台整修，無法過去')}" aria-pressed="${d.id === id}" class="air-atlas-pin ${d.route ? 'open' : ''} ${d.id === here ? 'here' : ''}" style="left:${d.x}%;top:${d.y}%" data-at-dest="${d.id}">${lighthouse}${d.id === id || d.id === here || NAMES[d.id] ? `<small>${nameOf(d.id)}</small>` : ''}</button>`).join('')}</div>
     <footer><div aria-live="polite"><strong>${nameOf(id)}</strong><span>${t(state)}</span></div>
-      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button><button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
+      <div class="mbtns"><button class="btn" data-close>${t('關閉')}</button>${id === 'cyber' ? `<button class="btn" data-cyber-atlas>${t('查看基地地圖')}</button>` : ''}<button class="btn gold" data-at-fly="${id}" ${available ? '' : 'disabled'}>${t('飛往 {n}', {n:nameOf(id)})}</button></div></footer></section>`);
   if (focus) document.querySelector(`[data-at-dest="${id}"]`)?.focus();
 }
 AT.open = () => showDestination(current());
 // 第 123 輪：凱莫堡要「學院學生證」（貓學派＋狗學派項鏈）；飛行船長把關
-const captainId = () => ({ home: 'airshipStation', canal: 'canalDock', kaer: 'kmDock' })[current()];
+const captainId = () => ({ home: 'airshipStation', canal: 'canalDock', kaer: 'kmDock', cyber: 'canalDock' })[current()];
 function captain(lines, buttons) {
   const id = captainId(), img = id === 'kmDock' ? A.npc('canalDock') : A.npc(id);
   G.UI.modal(`<h2>✈ ${t('飛行船長')}</h2><div class="story talk"><img class="pxi canal-portrait" src="${img.toDataURL()}" alt=""><p>${lines.map(s => `「${t(s)}」`).join('<br>')}</p></div><div class="mbtns">${buttons}</div>`);
@@ -73,7 +73,7 @@ function fly(id, homeDoor = false, ok = false) {
   if (id === 'home') homeDoor = true; // 第 129 輪：飛回鬼島一律到自宅門口（有房子的話）
   if (id === 'kaer' && !ok && !kaerGate()) return;
   const station = D.PLACES.airshipStation.door, house = D.PLACES.house.door;
-  const [x,z] = id === 'kaer' ? G.KM.arrival : id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
+  const [x,z] = id === 'cyber' ? G.CY.arrival : id === 'kaer' ? G.KM.arrival : id === 'canal' ? arrival : homeDoor ? (G.S.house ? [house[0], house[1]+0.8] : [station[0], station[1]+1]) : [station[0], station[1]+1]; // 第 90 輪：「飛回鬼島」直接到自宅門口
   G.UI.closeModal();
   G.CB.clearMobs();
   W.teleport(x,z);

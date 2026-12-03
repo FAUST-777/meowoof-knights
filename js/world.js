@@ -163,6 +163,7 @@ function build() {
   buildForest();
   if (G.RG) G.RG.build();
   G.SC.capture('observatory', G.OBS.build);
+  G.SC.capture('cyberBase', G.CY.build);
   G.SC.build();
   G.SC.capture('canalTown', () => { G.AC.buildSea(); G.AT.build(); G.SH.canalWalls(); });
   G.SC.capture('canalShrine', G.AC.buildShrine);
@@ -543,7 +544,7 @@ W.marker = function (x, z) {
 };
 
 // ── 每格更新 ─────────────────────────────────────────────────────────
-W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || ['canalTown', 'abyssShip', 'kaer'].includes(G.SC.roomAt(x,z)); // 第 123 輪：凱莫堡也是安全區 // 第 114 輪：新鸚鵡螺號是安全區，也能騎馬
+W.inRidingTown = (x,z) => (z >= -60 && z <= D.FOREST.z0-4 && Math.abs(x) <= 44) || ['canalTown', 'abyssShip', 'kaer'].includes(G.SC.roomAt(x,z)) || G.CY.safe(x,z); // 第 123 輪：凱莫堡也是安全區 // 第 114 輪：新鸚鵡螺號是安全區，也能騎馬
 W.travelHeading = { x:0, z:-1 };
 let walkT = 0, frame = 0, faceL = false, animT = 0;
 W.tick = function (dt) {
