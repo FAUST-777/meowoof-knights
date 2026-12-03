@@ -30,12 +30,11 @@ const destinations = [
   {id:'kaer', x:15, y:58, route:true} // 第 123 輪：原本的 west 空站改成凱莫堡（要學院學生證）
 ];
 const lighthouse = '<span class="air-beacon" aria-hidden="true"></span>';
-const CANAL_ROOMS = ['canalTown', 'canalWest', 'canalEast']; // 第 100 輪：運河之都左右兩邊的淹水淺灘也算運河之都
-const KAER = ['kaer', 'kaerCastle', 'kaerDeep', 'kaerWest', 'kaerEast', 'kaerSouth'], CANALISH = [...CANAL_ROOMS, 'nautilusShip', 'abyssShip']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
-const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return KAER.includes(r) ? 'kaer' : CANALISH.includes(r) ? 'canal' : 'home'; };
+const KAER = ['kaer', 'kaerCastle', 'kaerDeep', 'kaerWest', 'kaerEast', 'kaerSouth']; // 第 129 輪：城堡、凱莫堡周邊、運河的船艙都算各自那一站
+const current = () => { const r = G.SC.roomAt(W.pos().x, W.pos().z); return KAER.includes(r) ? 'kaer' : (D.CANAL_ROOMS.includes(r) || r === 'nautilusShip' || r === 'abyssShip') ? 'canal' : 'home'; };
 // 第 129 輪：每一張地圖都只有這一顆「飛空艇地圖」按鈕
 AT.mapBtn = (sm = false) => `<button class="btn ${sm ? 'sm ' : ''}gold" data-at-open="1">✈ ${t('飛空艇地圖')}</button>`;
-AT.isTown = () => CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z));
+AT.isTown = () => D.CANAL_ROOMS.includes(G.SC.roomAt(W.pos().x, W.pos().z));
 function showDestination(id, focus = false) {
   const here = current(), selected = destinations.find(d => d.id === id);
   if (!selected) return;

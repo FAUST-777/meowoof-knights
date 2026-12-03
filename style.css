@@ -1036,3 +1036,6 @@ canvas, .pxi { image-rendering: pixelated; image-rendering: crisp-edges; }
 .quest-marker{position:absolute;top:0;left:0;pointer-events:none;color:#ffdc67;font-size:clamp(30px,5vw,48px);font-weight:1000;line-height:1;text-shadow:2px 2px #301b19,-2px -2px #301b19,0 0 9px #ff9e45;z-index:2}
 @media(prefers-reduced-motion:no-preference){.quest-marker{animation:quest-float 1.4s ease-in-out infinite alternate}}
 @keyframes quest-float{to{margin-top:-7px}}
+
+.ubar.bone-mark b::after { content: ' 🦴'; color: #e7f8de; }
+.ubar.bone-mark i { background: #b1db85; }

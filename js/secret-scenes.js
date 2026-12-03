@@ -7,7 +7,7 @@ const groups = {}, roomKeys = Object.keys(rooms);
 
 SC.roomAt = (x,z) => roomKeys.find(key => {
   const { x0,x1,z0,z1 } = rooms[key].room;
-  return x > x0 && x < x1 && z > z0 && z < z1;
+  return x > x0 && x < x1 && z > z0 && z < z1 && (rooms[key].walkable?.(x, z) ?? true);
 });
 
 // 第 100 輪：運河之都和左右淺灘互相看得到；第 129 輪：凱莫堡廣場和左右下三塊怪物地圖也是

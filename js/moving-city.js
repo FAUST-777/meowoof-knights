@@ -54,14 +54,18 @@ Promise.all([loadFrames('city-frames.png', 160, 128, 4, 2), loadFrames('nanami/n
   .catch(() => { assetFailed = true; });
 
 const state = () => G.S.movingCity;
+const hasPouch = () => G.QI.owned('bearPouch');
+const canExchange = () => !!G.S.qitems?.tsmcChip && !hasPouch();
+MC.nanamiReady = () => !!art;
+MC.nanamiArt = (f, pose) => art.nani[(pose === 'walk' ? 2 : pose === 'hurt' ? 4 : pose === 'attack' ? 6 : 0) + f % 2];
 const active = () => state()?.phase === 'escort';
 const rest = () => state() || route[0] || plans[0];
 const spot = () => {
   const p = rest();
   return W.freeNear(p.x + 2.9, p.z + 2.2, 5) || p;
 };
-D.PLACES.nanamiEscort = { n: name, x: plans[0].x, z: plans[0].z, door: [plans[0].x, plans[0].z], h: 1.75, labelH: 2.9, talk: true, small: true, nolabel: true, available: () => !!npc?.visible && !active() };
-MC.marker = () => !!art && !active() && state()?.phase !== 'done';
+D.PLACES.nanamiEscort = { n: name, x: plans[0].x, z: plans[0].z, door: [plans[0].x, plans[0].z], h: 2.6, labelH: 3.65, talk: true, small: true, nolabel: true, available: () => !!npc?.visible && !active() };
+MC.marker = () => !!art && !active() && (state()?.phase !== 'done' || canExchange());
 const enter = G.AT.enter;
 G.AT.enter = id => {
   if (id !== 'nanamiEscort') return enter(id);
@@ -69,8 +73,19 @@ G.AT.enter = id => {
   return true;
 };
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
-const say = (lines, buttons) => NC.say(t(name), f => art.nani[f], lines, buttons);
+const say = (lines, buttons) => NC.say(t(name), f => art.nani[f],
+  hasPouch() ? ['（七娜米的聲音從通訊器傳來。）', ...lines] : lines, buttons);
+const exchange = () => canExchange() ? `<button class="btn gold" data-city-trade>${t('交換 TSMC 晶片')}</button>` : '';
 function talk() {
+  const s = state(), trade = canExchange();
+  const chipLine = '那是 TSMC 晶片！我一直在研究這種古代科技。你願意用晶片換我的白熊娃包嗎？按下熊身上的按鈕就能聯絡我。';
+  if (trade && s?.phase === 'arrived') {
+    say([chipLine], close() + exchange() + `<button class="btn" data-city-finish>${t('領取護送謝禮')}</button>`);
+    return;
+  }
+  finishTalk(trade ? [chipLine] : []);
+}
+function finishTalk(extra = []) {
   const s = state();
   if (s?.phase === 'arrived') {
     s.phase = 'done';
@@ -81,7 +96,7 @@ function talk() {
     return;
   }
   if (s?.phase === 'done') {
-    say(['101 上方的光還亮著。謝謝你護送我們到這裡，接下來我得整理這一路的考古資料。'], close());
+    say(extra.length ? extra : ['101 上方的光還亮著。謝謝你護送我們到這裡，接下來我得整理這一路的考古資料。'], close() + exchange());
     return;
   }
   const intro = [
@@ -89,8 +104,8 @@ function talk() {
     '古代人會把一種叫「代碼」的文字儲存在 GitHub 的異空間。公開的代碼誰都能讀，也能照作者留下的規則使用。很有趣吧？我還想挖出更多這樣的古代技術。',
     '島上以前最高的建築叫 101，我看到頂樓有奇怪的光。能幫我護送移動城市到 101 左下方嗎？沿路我會停下來掃描，得請你擋住怪物。',
   ];
-  say(s?.phase === 'repair' ? ['我在原地把城修好了。要是你準備好了，我們要再挑戰一次嗎？'] : intro,
-    close() + `<button class="btn gold" data-city-start>${t(s?.phase === 'repair' ? '再挑戰一次' : '接受護送任務')}</button>`);
+  say([...extra, ...(s?.phase === 'repair' ? ['我在原地把城修好了。要是你準備好了，我們要再挑戰一次嗎？'] : intro)],
+    close() + exchange() + `<button class="btn gold" data-city-start>${t(s?.phase === 'repair' ? '再挑戰一次' : '接受護送任務')}</button>`);
 }
 
 function makeRoute() {
@@ -115,12 +130,23 @@ function start() {
   const prior = state();
   if (!art || !route.length || (prior && prior.phase !== 'repair')) return;
   const pos = prior || route[0];
-  G.S.movingCity = { phase: 'escort', x: pos.x, z: pos.z, hp: maxHP, leg: prior?.leg || 1, scan: prior?.scan || 0, wave: 5, boarding: .85 };
+  G.S.movingCity = { phase: 'escort', x: pos.x, z: pos.z, hp: maxHP, leg: prior?.leg || 1, scan: prior?.scan || 0, wave: 5, boarding: hasPouch() ? 0 : .85 };
   G.UI.closeModal();
   G.UI.toast(t('委託：護送移動城市到 101'));
   G.game.save();
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-city-start]')) start(); });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-city-start]')) start();
+  if (e.target.closest('[data-city-finish]') && state()?.phase === 'arrived' && D.PLACES.nanamiEscort.available()) finishTalk();
+  if (!e.target.closest('[data-city-trade]') || !canExchange() || !D.PLACES.nanamiEscort.available()) return;
+  delete G.S.qitems.tsmcChip;
+  G.AC.grant('bearPouch');
+  say(['謝謝你！白熊娃包是你的了。現在我先回去整理晶片，有事就用通訊器找我。'],
+    close() + `<button class="btn" data-city-continue>${t('查看護送任務')}</button>`);
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-city-continue]') && D.PLACES.nanamiEscort.available()) talk();
+});
 
 function spawnCity(s) {
   town = G.CB.api.mkUnit({
@@ -175,7 +201,10 @@ function wave(s) {
 }
 
 function drawScene(s, near) {
-  const p = D.PLACES.nanamiEscort, boarding = s.boarding > 0;
+  const p = D.PLACES.nanamiEscort, boarding = s.boarding > 0, remote = hasPouch();
+  const label = remote ? '移動城市通訊器' : name;
+  const relabel = p.n !== label;
+  p.n = label;
   if (near && !npc) {
     npc = W.spr(art.nani[0], p.h, p.x, p.z);
     shadow = W.shadow(p.x, p.z, .4);
@@ -189,11 +218,12 @@ function drawScene(s, near) {
       const jump = boarding ? 1 - s.boarding / .85 : 0;
       npc.position.set(pos.x + (s.x - pos.x) * jump, Math.sin(jump * Math.PI / 2) * 4, pos.z + (s.z - pos.z) * jump);
       shadow.position.set(pos.x, .03, pos.z);
-      W.setSpr(npc, art.nani[boarding ? 2 : Math.floor(performance.now() / 620) % 2]);
+      npc.userData.h = remote ? 1.4 : p.h;
+      W.setSpr(npc, remote ? G.AC.intercom : art.nani[boarding ? 2 : Math.floor(performance.now() / 620) % 2]);
     } else if (!p.nolabel) W.unpick(npc);
     npc.visible = on; shadow.visible = on && !boarding;
   }
-  if (p.nolabel === on) { p.nolabel = !on; W.relabel(); }
+  if (p.nolabel === on || relabel) { p.nolabel = !on; W.relabel(); }
 }
 function scanFx(s) {
   if (!beam) {

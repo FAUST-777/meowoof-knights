@@ -164,7 +164,8 @@ function build() {
   if (G.RG) G.RG.build();
   G.SC.capture('observatory', G.OBS.build);
   G.SC.build();
-  G.SC.capture('canalTown', () => { G.AT.build(); G.SH.canalWalls(); });
+  G.SC.capture('canalTown', () => { G.AC.buildSea(); G.AT.build(); G.SH.canalWalls(); });
+  G.SC.capture('canalShrine', G.AC.buildShrine);
   G.SC.capture('nautilusShip', G.NT.interior); // 第 101 輪：鸚鵡螺號內部
   G.SC.capture('abyssShip', G.NA.build); // 第 109 輪：新鸚鵡螺號（下潛 2 萬海里深淵）
   if (G.KM) G.SC.capture('kaer', G.KM.build); // 第 123 輪：凱莫堡
@@ -437,7 +438,8 @@ function navigationGrid(sx, sz) {
   const rid = G.SC.roomAt(sx, sz), own = rid && D.SECRET_SCENES.rooms[rid].nav; // 第 101 輪：房間標 nav 就用自己的格子找路（鸚鵡螺號有隔艙牆）
   const canal = D.CANAL_ROOMS.includes(rid), RR = own && D.SECRET_SCENES.rooms[rid], key = canal ? 'canalTown' : own ? (RR.navKey || rid) : 'world'; // 第 137 輪：navKey／navRoom＝幾個房間共用一張找路格子 // 第 100 輪：運河之都＋左右淺灘一起找路
   if (grids.has(key)) return grids.get(key);
-  const room = canal ? { x0: -D.SHOAL.OUT, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: D.SHOAL.Z1 }
+  const shrine = D.SECRET_SCENES.rooms.canalShrine.room;
+  const room = canal ? { x0: shrine.x0, x1: D.SHOAL.OUT, z0: D.SHOAL.Z0, z1: Math.max(D.SHOAL.Z1, shrine.z1) }
     : own ? (RR.navRoom || RR.room) : null;
   const x0 = room?.x0 ?? GX0, z0 = room?.z0 ?? GZ0;
   const w = room ? Math.ceil((room.x1 - room.x0) / GR) : GW, h = room ? Math.ceil((room.z1 - room.z0) / GR) : GH;

@@ -120,7 +120,7 @@ function giveItem(id, who, title) {
 }
 // 第 74 輪：任務 Boss 第一次倒下時的劇情（combat.js reward 呼叫）
 // 第 82 輪：有沒有拿到晶片看道具本身（以前先記 Q.chip 再跳視窗，視窗被點外面關掉就永遠拿不到）；視窗鎖住不能點外面關
-const hasChip = () => !!(G.S.qitems || {}).tsmcChip;
+const hasChip = () => G.QI.owned('tsmcChip');
 function chipModal() {
   if (hasChip()) return;
   const L = D.BKNIGHT_CHIP;

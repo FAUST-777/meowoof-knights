@@ -137,12 +137,13 @@ function build(side) {
   ground(side);
   const R = (i, k) => hash(i, k, side > 0 ? 91 : 92), sx = x => side * x;
   const busy = (x, z) => (Math.abs(z - CZ) < 4.5 && x < 58) || x < IN + 3 || (side > 0 && x > 74 && z > CZ+30);
+  const hiddenEntrance = (x, z) => side < 0 && x > OUT - 5.5 && z > Z1 - 7;
   // 外圍：紅樹林和石頭圍起來
-  for (let z = Z0 + 1; z < Z1; z += 3.2) { const i = Math.round(z); W.spr(G.CX.tree(side), 4 + R(i, 1) * 1.4, sx(OUT - 1.5 - R(i, 2) * 2), z); }
-  for (let x = IN + 2; x < OUT; x += 3.4) for (const z of [Z0 + 1.2, Z1 - 1.5]) { const i = Math.round(x * 7 + z); W.spr(R(i, 3) < 0.6 ? G.CX.tree(side) : A.rock(i % 2), R(i, 3) < 0.6 ? 3.6 + R(i, 4) : 1.6, sx(x), z); }
+  for (let z = Z0 + 1; z < Z1; z += 3.2) { if (hiddenEntrance(OUT, z)) continue; const i = Math.round(z); W.spr(G.CX.tree(side), 4 + R(i, 1) * 1.4, sx(OUT - 1.5 - R(i, 2) * 2), z); }
+  for (let x = IN + 2; x < OUT; x += 3.4) for (const z of [Z0 + 1.2, Z1 - 1.5]) { if (hiddenEntrance(x, z)) continue; const i = Math.round(x * 7 + z); W.spr(R(i, 3) < 0.6 ? G.CX.tree(side) : A.rock(i % 2), R(i, 3) < 0.6 ? 3.6 + R(i, 4) : 1.6, sx(x), z); }
   // 中間：紅樹林、珊瑚、睡蓮、蘆葦、浮木
   for (let i = 0, n = 0; i < 900 && n < 150; i++) {
-    const x = IN + 3 + R(i, 5) * (OUT - IN - 6), z = Z0 + 3 + R(i, 6) * (Z1 - Z0 - 6); if (busy(x, z)) continue; n++;
+    const x = IN + 3 + R(i, 5) * (OUT - IN - 6), z = Z0 + 3 + R(i, 6) * (Z1 - Z0 - 6); if (busy(x, z) || hiddenEntrance(x, z)) continue; n++;
     const k = i % 7, X = sx(x);
     if (k === 0) { W.spr(G.CX.tree(side), 3.4 + R(i, 7) * 1.5, X, z); W.solid({ x0: X - 0.7, x1: X + 0.7, z0: z - 0.4, z1: z + 0.4 }); }
     else if (k === 1) { W.spr(A.coral(i % 4), 1.2 + R(i, 8) * 1.2, X, z); W.solid({ x0: X - 0.45, x1: X + 0.45, z0: z - 0.3, z1: z + 0.3 }); }

@@ -997,7 +997,7 @@ D.QUEST_TRADES = {
 //   該地區的小地圖在按鈕列放 G.MM.townBtn()（G.NT.mapBtns() 已經包含）
 D.TOWN_TP = {
   kaer: { n: '校長位置', icon: '🧙', rooms: () => [...(D.KAER_ROOMS || ['kaer']), 'kaerCastle', 'kaerDeep'], at: () => { const p = D.PLACES.kmMimi; return [p.x, p.z + 1.6]; }, ok: S => !!(S.seen || {}).kaerTp },
-  canal: { n: '運河之都噴水池', icon: '⛲', rooms: () => ['canalTown', 'canalWest', 'canalEast', 'nautilusShip', 'abyssShip'], at: () => { const p = D.PLACES.canalMayor; return [p.x, p.z + 2.2]; }, ok: () => true },
+  canal: { n: '運河之都噴水池', icon: '⛲', rooms: () => [...D.CANAL_ROOMS, 'nautilusShip', 'abyssShip'], at: () => { const p = D.PLACES.canalMayor; return [p.x, p.z + 2.2]; }, ok: () => true },
 };
 // 第 132 輪：凱莫堡周邊三王（廣場左／右／下的怪物地圖，Lv 介於周邊小怪 96～106 跟城堡五王 116～120 之間）
 Object.assign(D.MOBS, {

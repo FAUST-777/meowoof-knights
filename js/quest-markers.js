@@ -32,6 +32,7 @@ const checks = {
   canalGoddess: goddess, homeGoddess: goddess, kmGoddess: goddess,
   abKatya: () => S().qitems?.atlanGem > 0 && !S().seen?.katyaGem,
   nanamiEscort: () => G.MC.marker(),
+  korakoShrine: () => !G.QI.owned('pinkOctopus'),
 };
 for (const student of G.D.KC_STUDENTS) checks[student.k] = () => !S().kcSaved?.[student.k];
 G.questMarker = id => !!checks[id]?.();

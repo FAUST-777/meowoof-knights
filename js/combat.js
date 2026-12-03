@@ -24,7 +24,7 @@ const radarB = u => (u && u.team === 0 && u.range > 2.5 ? Math.max((P && P.ps &&
 const rbx = u => rb() + radarB(u);
 const sv = (u, k) => { let s = 0; for (const b of u.st) if (b.k === k) s += b.v; return s; };
 const has = (u, k) => u.st.some(b => b.k === k);
-const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root', 'parasite', 'charm']); // 第 130 輪：charm＝魅魔的「魅惑脫衣」 // 第 98 輪：飛彈寄生 // 第 90 輪：root 不能移動（駭客水川）   // 負面狀態（第 60 輪：手搖飲發作）
+const BAD = new Set(['poison', 'bleed', 'blind', 'slow', 'brk', 'brkC', 'brkD', 'weak', 'mark', 'vuln', 'drink', 'root', 'parasite', 'charm', 'boneBurst']); // 第 130 輪：charm＝魅魔的「魅惑脫衣」 // 第 98 輪：飛彈寄生 // 第 90 輪：root 不能移動（駭客水川）   // 負面狀態（第 60 輪：手搖飲發作）
 const hasBad = u => u.st.some(b => BAD.has(b.k)) || mkN(u) > 0;
 // 第 54 輪：追蹤標記（可疊 3 層）：u.mslMk = { n 層數, t 剩幾秒, dmg 每層受傷 %, crit 每層被暴擊 % }
 const mkN = u => (u.mslMk && u.mslMk.t > 0 ? u.mslMk.n : 0);
@@ -76,8 +76,14 @@ const hunters = {
   milkTea: { name: '愛嚕嚕貓「奶茶」', side: -1, unit: null, revive: 0, cooldown: 0 },
   pearl: { name: '大獵狗「珍珠」', side: 1, unit: null, revive: 0, cooldown: 0 }
 };
+const ancientCompanions = {
+  bearPouch: { unit: null, revive: 0, kind: 'nanamiCompanion', name: '七娜米', ratio: .6, range: 12,
+    ready: () => G.MC.nanamiReady(), art: (f, pose) => G.MC.nanamiArt(f, pose), side: 1 },
+  pinkOctopus: { unit: null, revive: 0, kind: 'korakoCompanion', name: '可撈寇', ratio: .6, range: D.MELEE,
+    ready: () => G.AC.korakoReady(), art: (f, pose) => G.AC.korakoArt(f, pose), side: -1 },
+};
 const isCompanion = u => !!u?.companion;
-const companions = () => [mate, dragon, succ, ...Object.values(hunters).map(pet => pet.unit)].filter(u => u?.alive);
+const companions = () => [mate, dragon, succ, ...Object.values(hunters).map(pet => pet.unit), ...Object.values(ancientCompanions).map(pet => pet.unit)].filter(u => u?.alive);
 const huangHp = () => 1 + ((G.S.huang?.hp || 0) * D.HUANG.hp.v) / 100;
 const companionSpeed = () => 6.2 * (1 + (st0?.move || 0) / 100) * G.FQ.moveMul();
 function mkUnit(o) {
@@ -425,6 +431,25 @@ function finalEffects(dt) {
     if (pet.unit) syncEffectCompanion(pet.unit, max, boosts);
   }
 
+  for (const [id, pet] of Object.entries(ancientCompanions)) {
+    pet.revive = Math.max(0, pet.revive - dt);
+    if (!G.FQ.on(id) || duel || !pet.ready()) {
+      if (pet.unit) removeEffectCompanion(pet.unit);
+      pet.unit = null;
+      continue;
+    }
+    const max = companionHp(pet.ratio, boosts);
+    if (!pet.unit && pet.revive <= 0) {
+      const { x, z } = G.W.pos();
+      const pos = G.W.freeNear(x + pet.side * 2.5, z + 1.3, 3) || { x, z };
+      pet.unit = mkUnit({ ...pos, team: 0, kind: pet.kind, companion: true, ancientEffect: id,
+        syncRatio: pet.ratio, lvOf: () => 0, ps: {}, name: t(pet.name), hp: max, max, h: P.h,
+        range: pet.range, gap: P.gap, art: pet.art });
+      float(pet.unit, pet.unit.name, '#9ae9c6', true);
+    }
+    if (pet.unit) syncEffectCompanion(pet.unit, max, boosts);
+  }
+
   for (const target of companions()) {
     if (!jacketOn() || duel) {
       target.jacketShield = target.jacketShieldT = target.jacketRefresh = 0;
@@ -499,6 +524,7 @@ function toxBurst(a, d) {
 }
 function damage(u, dmg, src, info = {}) {
   if (!u.alive || u.peace) return 0;
+  if (dmg > 0 && src?.st && src.team !== u.team && !info.share && !info.spread && !info.boneScaled && has(src, 'boneBurst')) dmg *= .75;
   if (dmg > 0 && src && src.team !== u.team && !see(src, u)) return 0; // 第 106 輪：隔著鸚鵡螺號的牆，範圍技也打不過去
   if (src && src.team === 0 && u.team === 1 && dmg > 0) { lastHit = { u, v: dmg }; if (u.boss && u.hitT0 == null) u.hitT0 = performance.now(); } // 第 129 輪：記下王第一次被我方打到的時間（3 秒秒殺判定）
   if (dmg > 0 && src && src.team === 0 && u.team === 1 && G.TD.tearMul) dmg *= G.TD.tearMul(src); // 第 137 輪：亞特蘭提斯之淚（守女神模式）主角 ×5、夥伴 ×7、召喚物 ×17
@@ -515,7 +541,7 @@ function damage(u, dmg, src, info = {}) {
   if (u.ps && dmg > 0 && src && src.team !== u.team && !info.thorn) {
     if (u.ps.firewall) { // 第 38 輪：防火牆協議：扣掉的傷害平均分給召喚物
       const sm = units.filter(x => x.owner === u && x.alive);
-      if (sm.length) { const cut = dmg * u.ps.firewall / 100; dmg -= cut; for (const x of sm) damage(x, cut / sm.length, src, { small: true }); }
+      if (sm.length) { const cut = dmg * u.ps.firewall / 100; dmg -= cut; for (const x of sm) damage(x, cut / sm.length, src, { small: true, boneScaled: true }); }
     }
     if (u.ps.berserk && !(u.bzT > 0)) { // 第 38 輪：失控暴走：技能讓你多受傷，就給你那麼多 % 的護盾
       const extra = (u.ps.risk || 0) + sv(u, 'vuln');
@@ -575,11 +601,12 @@ function die(u, src) {
     removeEffectCompanion(u);
     if (u === dragon) { dragon = null; dragonRevive = CB.mateRevive(); }
     else if (u === succ) { succ = null; succRevive = CB.mateRevive(); }
-    else { const pet = hunters[u.hunter]; pet.unit = null; pet.revive = CB.mateRevive(); }
+    else { const pet = ancientCompanions[u.ancientEffect] || hunters[u.hunter]; pet.unit = null; pet.revive = CB.mateRevive(); }
     return;
   }
   if (u.kind === 'mate') { u.jacketShield = u.jacketShieldT = u.jacketRefresh = 0; if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
+  if (u.team === 1 && has(u, 'boneBurst')) boneBurst(u);
   if (u.kind === 'mob') { if (!u.escortRaid) reward(u); paraBoom(u); } // 第 98 輪：飛彈寄生：死掉時對周圍發射飛彈
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
   if (u.type === 'clone') cloneBoom(u); // 第 40 輪：人體煉成：死掉時大爆炸
@@ -982,13 +1009,14 @@ function sawAI(u) {
 const lobs = [];
 function lob(c, tg, art, onLand, opt = {}) { // 第 84 輪：opt.h 圖的大小、opt.dur 飛多久、opt.arc 拋多高（魔像的飛斧）
   const s = G.W.spr(art, opt.h || 0.5, c.x, c.z, 1.2); s.center.set(0.5, 0.5);
-  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, t: 0, dur: opt.dur || 0.35 + Math.min(0.4, dist(c, tg) / 30), arc: opt.arc || 2.6, onLand, tag: dmgTag });
+  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, target: opt.track ? tg : null, t: 0, dur: opt.dur || 0.35 + Math.min(0.4, dist(c, tg) / 30), arc: opt.arc || 2.6, onLand, tag: dmgTag });
 }
 function lobTick(dt) {
   for (const o of lobs.slice()) {
+    if (o.target?.alive) { o.x1 = o.target.x; o.z1 = o.target.z; }
     o.t += dt; const k = Math.min(1, o.t / o.dur);
     o.s.position.set(o.x0 + (o.x1 - o.x0) * k, 1.2 + Math.sin(k * Math.PI) * o.arc - k * 1, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
-    if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); const tg0 = dmgTag; dmgTag = o.tag; try { o.onLand(); } finally { dmgTag = tg0; } }
+    if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); const tg0 = dmgTag; dmgTag = o.tag; try { o.onLand(o.x1, o.z1); } finally { dmgTag = tg0; } }
   }
 }
 // 地上的魔法陣／火燒區：land 國土煉成陣、btc 比特幣煉成陣、fire 烏龍茶燃燒瓶
@@ -1222,7 +1250,7 @@ function face(u, o) { if (o) u.face = o.x < u.x ? -1 : 1; }
 function stepTo(u, tx, tz, dt, stop) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
   if (d <= stop) return false;
-  const spd = u.spd * (1 - Math.min(0.6, sv(u, 'slow'))) * (1 - Math.min(0.85, sv(u, 'mslow'))) * (u.aura.spd ? 1 + u.aura.spd / 100 : 1) * (1 + sv(u, 'spdP') / 100) * (has(u, 'x2') ? 1.3 : 1) * (u.team === 0 ? 1 + sqV('al_ult', 'mv') / 100 : 1);
+  const spd = u.spd * (has(u, 'boneBurst') ? .75 : 1) * (1 - Math.min(0.6, sv(u, 'slow'))) * (1 - Math.min(0.85, sv(u, 'mslow'))) * (u.aura.spd ? 1 + u.aura.spd / 100 : 1) * (1 + sv(u, 'spdP') / 100) * (has(u, 'x2') ? 1.3 : 1) * (u.team === 0 ? 1 + sqV('al_ult', 'mv') / 100 : 1);
   const k = Math.min(1, spd * dt / d), nx = u.x + dx * k, nz = u.z + dz * k;
   if (Math.abs(dx) > 0.05) u.face = dx < 0 ? -1 : 1;
   if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return true; }
@@ -1238,6 +1266,7 @@ function attack(u, tg) {
   u.pose = 'attack';
   u.poseT = u === dragon ? 0.4 : bossAttackDuration(u) || 0.22;
   u.t = interval(u);
+  if (u.ancientEffect === 'bearPouch') { nanamiGrenade(u, tg); return; }
   if (u.hunter === 'milkTea') { missile(u, tg, 'hunterRocket', 0, target => hit(u, target, 1), 5); return; }
   if (u.hunter === 'pearl') { hunterDart(u, tg, 1, 77, new Set([tg])); return; }
   if (u.succ) { succHeart(u, tg, 0, new Set([tg])); return; } // 第 130 輪
@@ -1260,6 +1289,39 @@ function shoot(u, tg, col) {
   const art = frame => left ? flip(G.FQ.flameArt(frame)) : G.FQ.flameArt(frame);
   const s = G.W.spr(flame ? art(0) : A.orb(col), flame ? 0.9 : 0.45, u.x, u.z, y);
   projs.push({ s, u, tg, x: u.x, z: u.z, y, art: flame ? art : null, t: 0, dur: Math.max(0.15, dist(u, tg) / 14) });
+}
+function nanamiGrenade(u, target) {
+  lob(u, target, G.AC.grenade, (x, z) => {
+    if (!u.alive || duel) return;
+    const blast = { x, z };
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      fxSpr(A.puff(i % 2 ? '#56de70' : '#bdfb83'), .8, [x + Math.cos(a) * 3.6, .65, z + Math.sin(a) * 3.6], .55);
+    }
+    for (const enemy of foes(u)) {
+      if (dist(enemy, blast) > 4 || !see(blast, enemy)) continue;
+      if (!has(enemy, 'boneBurst')) float(enemy, t('骨矛屍暴'), '#e4faf0');
+      addSt(enemy, 'boneBurst', 1, 30, u);
+      hit(u, enemy, 1, { sure: true });
+    }
+  }, { h: .65, arc: 2.3, track: true });
+}
+function boneBurst(corpse) {
+  const nearby = from => foes(P).filter(enemy => dist(enemy, from) <= 15 && see(from, enemy));
+  const spear = (from, target, bounce, visited) => {
+    const y = .95, s = G.W.spr(G.AC.spear, .43, from.x, from.z, y);
+    s.center.set(.5, .5);
+    s.material.rotation = Math.atan2(from.z - target.z, target.x - from.x);
+    projs.push({ s, u: P, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.12, dist(from, target) / 23), onHit: () => {
+      if (target.alive) hit(P, target, 4.44 * 1.07 ** bounce, { sure: true });
+      if (bounce >= 7) return;
+      const next = nearby(target).filter(enemy => !visited.has(enemy)).sort((a, b) => dist(a, target) - dist(b, target))[0];
+      if (!next) return;
+      visited.add(next);
+      spear(target, next, bounce + 1, visited);
+    } });
+  };
+  for (const enemy of nearby(corpse)) spear(corpse, enemy, 0, new Set([enemy]));
 }
 function hunterProjectile(u, target, kind, from, onHit) {
   const y = kind === 'trap' ? 0.75 : 0.95;
@@ -1899,7 +1961,7 @@ function draw(dt) {
       const length = pose === 'attack' ? (bossAttackDuration(u) || 0.22) : pose === 'hurt' ? 0.18 : pose === 'cast' ? 0.45 : 0;
       const remaining = pose === 'cast' ? u.summonPoseT : u.poseT;
       c = u.art(Math.floor(u.ft), pose, length ? remaining / length : undefined);
-    } else if (u.tdKind === 'goddess' || u.tdKind === 'squad') {
+    } else if (u.ancientEffect || u.tdKind === 'goddess' || u.tdKind === 'squad') {
       const pose = u.pose || (u.moving ? 'walk' : 'idle');
       const actionFrame = pose === 'attack' || pose === 'cast' || pose === 'hurt' ? Number(u.poseT < 0.12) : f;
       c = u.art(actionFrame, pose);
@@ -1928,6 +1990,7 @@ function draw(dt) {
     u.bar.querySelector('i').style.width = Math.max(0, u.hp / u.max * 100) + '%';
     u.bar.lastChild.style.width = shieldOf(u) > 0 ? Math.min(100, shieldOf(u) / u.max * 100) + '%' : '0';
     u.bar.classList.toggle('sel', u === focus);
+    u.bar.classList.toggle('bone-mark', has(u, 'boneBurst'));
   }
   for (const u of units) if (u.bar && !show.includes(u)) { u.bar.remove(); u.bar = null; }
   // 浮動數字
