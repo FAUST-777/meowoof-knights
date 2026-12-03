@@ -3172,3 +3172,13 @@ Object.assign(G.I18N.en, {
   "呼叫古代 AI 可撈寇。攻速是主角的 127%，紅色刀波射程 10 公尺，可彈射 77 次。每跳傷害增加 77%、暴擊率增加 7 個百分點。": "Summons the ancient AI Korako. She attacks at 127% of your rate and fires a red blade wave with 10 m range and up to 77 ricochets. Each bounce adds 77% base damage and 7 percentage points of critical chance.",
   "外型是粉紅小章魚的掃描器兼發訊器。吊飾的眼睛亮起時，表示訊號已經傳到可撈寇那裡。": "A scanner and transmitter shaped like a pink octopus. When the charm’s eyes light up, Korako has received your signal."
 });
+
+Object.assign(G.I18N.en, {
+  "衰老詛咒": "Aging Curse",
+  "不要睡起來嗨（{n} 種召喚物與夥伴）": "Don’t Wake Up Wired ({n} summon and companion types)",
+  "主動：選 10 公尺內一個敵人，對它周圍 15 公尺內所有敵人造成 {v}% 傷害並施加 4 秒流血。所有召喚物＋夥伴的最大體力與當前體力增加 {j}% 最大體力，持續 {d} 秒，接下來 {k} 次命中必定暴擊（冷卻 {cd} 秒）": "Active: Target an enemy within 10 m. Deal {v}% damage and inflict bleeding for 4 seconds on enemies within 15 m of that target. For {d} seconds all summons and companions gain {j}% max HP and the same amount of current HP. Their next {k} hits are guaranteed criticals (cooldown {cd}s).",
+  "被動：召喚物＋夥伴的攻擊和體力 +{v}%，造成傷害的 10% 回到你身上。遠程召喚物命中後可在 10 公尺內彈射 17 次，每跳增加首擊傷害的 77%；近戰召喚物＋夥伴的普攻和技能命中有 5% 機率暈眩 1.5 秒": "Passive: Summons and companions gain {v}% attack and max HP and return 10% of the damage they deal to you. Ranged summons can ricochet up to 17 times between enemies within 10 m, adding 77% of the initial hit damage per bounce. Melee summons and companions have a 5% chance to stun for 1.5 seconds with normal attacks and skills.",
+  "被動：召喚物＋夥伴的攻擊和體力 +{v}%": "Passive: Summons and companions gain {v}% attack and max HP.",
+  "主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -10%（可以跟其他破防疊加）、受到傷害 +{j}%，並額外受到召喚物＋夥伴的傷害 +{k}%，也不能反彈傷害或暴擊，持續 {d} 秒（冷卻 {cd} 秒）": "Active: Enemies within 15 m have {v}% less attack, 10% less defense (stacks with other reductions), take {j}% more damage and an additional {k}% damage from summons and companions. They cannot reflect damage or critically hit for {d} seconds (cooldown {cd}s).",
+  "被動：依場上存活的召喚物＋夥伴種類數給主角及召喚物＋夥伴加成，沒有種數上限。每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物＋夥伴造成傷害的 {v}% 回到你身上": "Passive: You, summons and companions gain bonuses for each distinct living summon or companion type, with no cap on types. Each type adds {j}% critical chance, {k}% skill damage, {m}% attack speed and {v2}% lifesteal. Summons and companions return {v}% of the damage they deal to you."
+});
