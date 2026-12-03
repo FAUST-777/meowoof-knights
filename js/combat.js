@@ -105,6 +105,8 @@ function mkUnit(o) {
 }
 function removeUnit(u) {
   u.alive = false; noSleepKinds = null; const i = units.indexOf(u); if (i >= 0) units.splice(i, 1);
+  if (u.sectorCast) clearSector(u);
+  for (const drone of u.deckDrones || []) G.W.unspr(drone);
   G.W.unspr(u.s); G.W.unshadow(u.sh); if (u.bar) u.bar.remove(); u.s = null;
   if (focus === u) focus = null;
 }
@@ -655,6 +657,7 @@ function die(u, src) {
   }
   if (u.kind === 'mate') { u.jacketShield = u.jacketShieldT = u.jacketRefresh = 0; if (pp('otBoom')) otBoom(u); u.reviveT = CB.mateRevive(); u.hp = 0; if (u.s) u.s.visible = false; if (u.sh) u.sh.visible = false; G.UI.toast(t('{n} 倒下了，{s} 秒後回來', { n: u.name, s: u.reviveT })); return; }
   if (u.kind === 'duelist') { u.pose = 'down'; duelEnd(true); return; }
+  if (u.sectorCast) clearSector(u);
   if (u.team === 1 && has(u, 'boneBurst')) boneBurst(u);
   if (u.kind === 'mob') { if (!u.escortRaid) reward(u); paraBoom(u); } // 第 98 輪：飛彈寄生：死掉時對周圍發射飛彈
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
@@ -792,10 +795,10 @@ function misAt(m, q) {
 function fxSpr(c, h, pos, life) { const s = G.W.spr(c, h, pos[0], pos[2], pos[1]); s.center.set(0.5, 0.5); s.material.transparent = true; s.material.alphaTest = 0; s.material.depthWrite = false; puffs.push({ s, t: life, life }); }
 function missileTick(dt) {
   for (const m of missiles.slice()) {
-    if (m.c.hunter && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
+    if ((m.c.hunter || m.c.cyber) && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
     if (m.delay > 0) { m.delay -= dt; continue; }
     if (!m.s) {
-      const o = m.from || m.c; m.L = [o.x, 1.6, o.z]; m.A = [o.x + (R() - 0.5) * 1.6, 6 + R() * 1.8, o.z - 0.3 + (R() - 0.5)]; // 第 98 輪：寄生飛彈從屍體的位置升空
+      const o = m.from || m.c; const launchY = m.c.cyber && m.c.boss ? m.c.h * .68 : 1.6; m.L = [o.x, launchY, o.z]; m.A = [o.x + (R() - 0.5) * 1.6, Math.max(6, launchY + 2) + R() * 1.8, o.z - 0.3 + (R() - 0.5)]; // 第 98 輪：寄生飛彈從屍體的位置升空
       if (m.kind === 'hunterRocket') m.A = [m.c.x, 7, m.c.z];
       m.s = G.W.spr(m.kind === 'hunterRocket' ? G.FQ.hunterProjectile('rocket') : A.missile(m.kind), m.kind === 'hunterRocket' ? 0.75 : m.kind === 's_fat' ? 0.55 : 0.4, m.L[0], m.L[2], m.L[1]); m.s.center.set(0.5, 0.5);
     }
@@ -1058,14 +1061,14 @@ function sawAI(u) {
 // 丟東西到地上（魔法陣、燃燒瓶）：拋物線飛過去，落地才生效
 const lobs = [];
 function lob(c, tg, art, onLand, opt = {}) { // 第 84 輪：opt.h 圖的大小、opt.dur 飛多久、opt.arc 拋多高（魔像的飛斧）
-  const s = G.W.spr(art, opt.h || 0.5, c.x, c.z, 1.2); s.center.set(0.5, 0.5);
-  lobs.push({ s, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, target: opt.track ? tg : null, t: 0, dur: opt.dur || 0.35 + Math.min(0.4, dist(c, tg) / 30), arc: opt.arc || 2.6, onLand, tag: dmgTag });
+  const y = opt.startY ?? 1.2, s = G.W.spr(art, opt.h || 0.5, c.x, c.z, y); s.center.set(0.5, 0.5);
+  lobs.push({ s, y, x0: c.x, z0: c.z, x1: tg.x, z1: tg.z, target: opt.track ? tg : null, t: 0, dur: opt.dur || 0.35 + Math.min(0.4, dist(c, tg) / 30), arc: opt.arc || 2.6, onLand, onCancel: opt.onCancel, tag: dmgTag });
 }
 function lobTick(dt) {
   for (const o of lobs.slice()) {
     if (o.target?.alive) { o.x1 = o.target.x; o.z1 = o.target.z; }
     o.t += dt; const k = Math.min(1, o.t / o.dur);
-    o.s.position.set(o.x0 + (o.x1 - o.x0) * k, 1.2 + Math.sin(k * Math.PI) * o.arc - k * 1, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
+    o.s.position.set(o.x0 + (o.x1 - o.x0) * k, o.y * (1-k) + Math.sin(k * Math.PI) * o.arc + k * .2, o.z0 + (o.z1 - o.z0) * k); o.s.material.rotation += dt * 12;
     if (k >= 1) { G.W.unspr(o.s); lobs.splice(lobs.indexOf(o), 1); const tg0 = dmgTag; dmgTag = o.tag; try { o.onLand(o.x1, o.z1); } finally { dmgTag = tg0; } }
   }
 }
@@ -1507,6 +1510,7 @@ function summonTarget(u) {
   return target;
 }
 function unitAI(u, dt) {
+  if (u.sectorCast) { u.moving = false; return; }
   if (u.escortCity) return; // 地圖護送腳本負責移動，仍走正常受傷和死亡流程。
   if (u.dummy) { u.stun = 0; return; } // 第 48 輪：木頭人不會動也不會打人
   if (u.stun > 0) { u.stun -= dt; return; }
@@ -1737,19 +1741,35 @@ CB.pickAt = function (x, z) {
 function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1 && (q.x0 != null ? x >= q.x0 && x < q.x1 : Math.abs(x) <= 44)); }
 function spawnMob(id, lv, x, z, boss, minion = false) {
   const m = D.MOBS[id], sc = D.mobScale(lv), big = m.boss ? D.BOSS_SCALE : 1; // 第 37 輪：王的體型 ×2
-  return mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
-    cyber: !!m.cyber, spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.boss ? 0.9 : 0,
-    aggro: boss ? 12 : 8, crit: 5, art: (f, pose, time) => minion ? A.summon(id, f) : A.mob(id, f, pose, time), boss, minion,
+  const u = mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
+    cyber: !!m.cyber, spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.rad ?? (m.boss ? 0.9 : 0),
+    aggro: boss ? 12 : 8, crit: 5, art: (f, pose, time) => minion && !m.cyber ? A.summon(id, f) : A.mob(id, f, pose, time), boss, minion,
     thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
+  if (m.deckDrones) {
+    u.deckDrones = Array.from({ length: m.deckDrones }, (_,i) =>
+      G.W.spr(A.mob('cyberCarrierDrone',i%2),.78,x,z,u.h*.63));
+  }
+  return u;
 }
 function forestTick(dt) {
   const F = D.FOREST, zi = zoneAt(P.x, P.z);
   if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast((q.icon || '🌲') + ' ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
-  for (const u of units.slice()) if (u.kind === 'mob' && !u.td && dist(u, P) > 46) { if (u.boss && u.alive) bossT[u.mob] = 0; removeUnit(u); }
+  for (const u of units.slice()) if (u.kind === 'mob' && !u.td && (dist(u, P) > 46 || (u.cyber && u.minionOf && !u.minionOf.alive))) {
+    if (u.boss && u.alive) bossT[u.mob] = 0;
+    removeUnit(u);
+  }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
-    if (bossT[B.id] <= 0 && Math.hypot(P.x - B.x, P.z - B.z) < 30 && !units.some(u => u.boss && u.mob === B.id && !u.dg)) { const b = spawnMob(B.id, bossLv(B), B.x, B.z, true); b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP); bossUp(b); b.aggro = 12; /* 第 63 輪：大世界王體力 +65% */ G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) })); bossT[B.id] = 1e9; }
+    if (bossT[B.id] > 0 || Math.hypot(P.x - B.x, P.z - B.z) >= 30 || units.some(u => u.boss && u.mob === B.id && !u.dg)) continue;
+    const at = B.cyber && G.W.blocked(B.x, B.z) ? G.W.freeNear(B.x, B.z, 8) : B;
+    if (!at) continue;
+    const b = spawnMob(B.id, bossLv(B), at.x, at.z, true);
+    b.max = b.hp = Math.round(b.max * D.WORLD_BOSS_HP);
+    bossUp(b);
+    b.aggro = B.cyber ? 15 : 12;
+    G.UI.toast(t('「{n}」出現了！', { n: t(D.MOBS[B.id].n) }));
+    bossT[B.id] = 1e9;
   }
   // 第 73 輪：任務 Boss 住在隱藏場地裡，走近就出現（體力跟大世界王一樣 ×WORLD_BOSS_HP）
   const room = G.SC && G.SC.roomAt(P.x, P.z);
@@ -1760,14 +1780,28 @@ function forestTick(dt) {
   }
     // 巫妖王：打起來之後會一直召喚殭屍和骷髏
   for (const u of units.slice()) {
-    const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg || has(u, 'silence')) continue; // 第 38 輪：沉默就叫不出來
+    const sm = u.kind === 'mob' && u.alive && D.MOBS[u.mob].summon; if (!sm || !u.tg || has(u, 'silence') || (u.cyber && G.CY.safe(u.tg.x,u.tg.z))) continue; // 第 38 輪：沉默就叫不出來
     const mm = D.MOBS[u.mob], per = mm.sumN || 3, cap = mm.sumMax || 9; // 第 37 輪：死亡騎士一次叫 12 隻骷髏兵
-    u.sumT = (u.sumT ?? 2) - dt * (has(u, 'cdSlow') ? 0.5 : 1); if (u.sumT > 0) continue; u.sumT = mm.sumCd || 6;
+    u.sumT = (u.sumT ?? mm.sumFirst ?? 2) - dt * (has(u, 'cdSlow') ? 0.5 : 1); if (u.sumT > 0) continue; u.sumT = mm.sumCd || 6;
     const n = units.filter(x => x.minionOf === u && x.alive).length;
-    for (let i = 0; i < Math.min(per, cap - n); i++) { const a = per > 6 ? i / Math.min(per, 12) * Math.PI * 2 + Math.floor(i / 12) * 0.26 : R() * Math.PI * 2, rr = per > 12 ? 4 + Math.floor(i / 12) * 1.8 : per > 6 ? 4.5 : 3, /* 第 84 輪：35 隻排成三圈 */ mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), u.x + Math.cos(a) * rr, u.z + Math.sin(a) * rr * 0.8, false, true); mi.minionOf = u; mi.aggro = 14; mi.home = { x: u.x, z: u.z }; }
-    if (n < cap) {
+    let count = 0;
+    for (let i = 0; i < Math.min(per, cap - n); i++) {
+      const a = per > 6 ? i / Math.min(per, 12) * Math.PI * 2 + Math.floor(i / 12) * 0.26 : R() * Math.PI * 2;
+      const rr = per > 12 ? 4 + Math.floor(i / 12) * 1.8 : per > 6 ? 4.5 : 3;
+      let x = u.x + Math.cos(a) * rr, z = u.z + Math.sin(a) * rr * .8;
+      if (u.cyber && (G.W.blocked(x, z) || G.CY.safe(x, z))) {
+        const p = G.W.freeNear(x, z, 5);
+        if (p && !G.CY.safe(p.x,p.z)) { x = p.x; z = p.z; }
+        else { x = u.x; z = u.z; }
+      }
+      const mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), x, z, false, true);
+      mi.minionOf = u; mi.aggro = 14;
+      if (u.cyber) mi.tg = u.tg;
+      count++;
+    }
+    if (count) {
       if (G.BOSS_ANIMATIONS[u.mob]?.[3].cast) u.summonPoseT = 0.45;
-      float(u, mm.sumTxt ? t(mm.sumTxt, { n: Math.min(per, cap - n) }) : per > 6 ? t('召喚骷髏兵 ×{n}！', { n: Math.min(per, cap - n) }) : t('召喚亡者！'), '#80d8ff', true);
+      float(u, mm.sumTxt ? t(mm.sumTxt, { n: count }) : per > 6 ? t('召喚骷髏兵 ×{n}！', { n: count }) : t('召喚亡者！'), '#80d8ff', true);
     }
   }
   bossSkills(dt);
@@ -1790,10 +1824,92 @@ function warnRing(x, z, r) {
   const m = new T.Mesh(new T.RingGeometry(r * 0.82, r, 28), new T.MeshBasicMaterial({ color: 0xff3d00, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); G.W.scene.add(m); return m;
 }
+function bossPose(u, target) {
+  face(u, target);
+  u.pose = 'attack';
+  u.poseT = Math.max(.36, A.bossAttackDuration(u.mob));
+}
+function clearSector(u) {
+  const { mesh } = u.sectorCast;
+  G.W.scene.remove(mesh);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+  u.sectorCast = null;
+}
+function sectorTick(u, dt) {
+  const windup = u.sectorCast;
+  if (!windup) return false;
+  windup.time -= dt;
+  if (u.stun > 0 || u.leash || has(u,'silence')) { clearSector(u); return true; }
+  if (windup.time > 0) return true;
+  const { skill, x, z, angle } = windup;
+  clearSector(u);
+  bossPose(u, { x: x + Math.cos(angle), z: z + Math.sin(angle) });
+  const cosine = Math.cos(skill.halfAngle);
+  for (const f of foes(u)) {
+    const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx,dz);
+    if (d <= skill.range && dx * Math.cos(angle) + dz * Math.sin(angle) >= d * cosine) hit(u, f, skill.mul, {});
+  }
+  for (const a of [-.65,0,.65].map(f => angle+f*skill.halfAngle)) {
+    fxSpr(A.puff('#ff9368'), .68, [x+Math.cos(a)*skill.range*.62,.4,z+Math.sin(a)*skill.range*.62], .32);
+  }
+  return true;
+}
+function startSector(u, target, S) {
+  const angle = Math.atan2(target.z - u.z, target.x - u.x);
+  const mesh = new T.Mesh(
+    new T.CircleGeometry(S.range, 32, -angle - S.halfAngle, 2 * S.halfAngle),
+    new T.MeshBasicMaterial({ color: '#ef332a', opacity: .53, transparent: true, depthWrite: false, side: T.DoubleSide }),
+  );
+  mesh.name = 'boss-sector-' + u.mob;
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(u.x,.075,u.z);
+  G.W.scene.add(mesh);
+  u.sectorCast = { mesh, angle, x: u.x, z: u.z, skill: S, time: S.delay };
+  u.moving = false;
+  face(u, target);
+  float(u,t(S.txt),'#ff837d',true);
+}
+function fireBossCannon(u, target, S) {
+  const { x, z } = target;
+  const ring = warnRing(x,z,S.r);
+  ring.name = 'boss-cannon-' + u.mob;
+  bossPose(u,target);
+  float(u,t(S.txt),'#ffba88',true);
+  const clearWarning = () => { G.W.scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); };
+  lob(u,{ x,z },A.orb('#ffb468'),() => {
+    clearWarning();
+    if (!u.alive) return;
+    for (let i=0;i<8;i++) {
+      const angle=i*Math.PI/4;
+      fxSpr(A.puff(i%2?'#ff824d':'#ffe0a3'),1,[x+Math.cos(angle)*S.r*.57,.45,z+Math.sin(angle)*S.r*.57],.48);
+    }
+    for (const f of foes(u)) if (Math.hypot(f.x-x,f.z-z)<S.r) hit(u,f,S.mul,{});
+  },{ h:.72, arc:3.4, dur:.87, startY:u.h*.67, onCancel:clearWarning });
+}
 function bossSkills(dt) {
   for (const u of units) {
-    if (u.kind !== 'mob' || !u.alive || !u.tg || u.stun > 0 || u.leash || has(u, 'silence')) continue;
+    if (u.kind !== 'mob' || !u.alive || sectorTick(u,dt) || !u.tg || u.stun > 0 || u.leash || has(u, 'silence')) continue;
+    if (u.cyber && G.CY.safe(u.tg.x,u.tg.z)) continue;
     const mm = D.MOBS[u.mob], slow = has(u, 'cdSlow') ? 0.5 : 1;
+    if (mm.sectorSk) {
+      const S = mm.sectorSk;
+      u.sectorT = (u.sectorT ?? S.first) - dt * slow;
+      if (u.sectorT <= 0 && dist(u,u.tg) <= S.range) {
+        u.sectorT = S.cd;
+        startSector(u,u.tg,S);
+        continue;
+      }
+    }
+    if (mm.cannonSk) {
+      const S = mm.cannonSk;
+      u.cannonT = (u.cannonT ?? S.first) - dt * slow;
+      if (u.cannonT <= 0 && dist(u,u.tg) < S.range) {
+        u.cannonT = S.cd;
+        fireBossCannon(u,u.tg,S);
+        continue;
+      }
+    }
     if (mm.axeSk) {
       const S = mm.axeSk; u.axeT = (u.axeT ?? 3) - dt * slow;
       if (u.axeT <= 0) {
@@ -1835,26 +1951,27 @@ function bossSkills(dt) {
       }
     }
     if (mm.gunSk) { // 第 132 輪：雙頭狼人的左輪槍：對射程內的目標連射 n 發
-      const S = mm.gunSk; u.gunT = (u.gunT ?? 3) - dt * slow;
+      const S = mm.gunSk; u.gunT = (u.gunT ?? S.first ?? 3) - dt * slow;
       if (u.gunT <= 0) {
         const e = u.tg && u.tg.alive && dist(u, u.tg) < S.range ? u.tg : foes(u).find(x => dist(u, x) < S.range);
         u.gunT = e ? S.cd : 1;
         if (e) {
-          face(u, e); u.pose = 'attack'; u.poseT = 0.5; float(u, t(S.txt), '#ffd54f', true);
+          face(u, e); u.pose = 'attack'; u.poseT = u.cyber ? A.bossAttackDuration(u.mob) : .5; float(u, t(S.txt), '#ffd54f', true);
           for (let i = 0; i < S.n; i++) setTimeout(() => {
             if (!u.alive || !e.alive) return;
-            const s = G.W.spr(A.orb('#ffd54f'), 0.35, u.x, u.z, 1.6);
-            projs.push({ s, u, tg: e, x: u.x, z: u.z, y: 1.6, t: 0, dur: Math.max(0.1, dist(u, e) / 30), onHit: () => { if (e.alive) hit(u, e, S.mul, {}); } });
+            const y = u.cyber ? u.h * .51 : 1.6;
+            const s = G.W.spr(A.orb('#ffd54f'), 0.35, u.x, u.z, y);
+            projs.push({ s, u, tg: e, x: u.x, z: u.z, y, t: 0, dur: Math.max(0.1, dist(u, e) / 30), onHit: () => { if (e.alive) hit(u, e, S.mul, {}); } });
           }, i * 130);
         }
       }
     }
     if (mm.mslSk) {
-      const S = mm.mslSk; u.mslT = (u.mslT ?? 2) - dt * slow;
+      const S = mm.mslSk; u.mslT = (u.mslT ?? S.first ?? 2) - dt * slow;
       if (u.mslT <= 0) {
-        const es = foes(u).filter(e => dist(u, e) < 14);
+        const es = foes(u).filter(e => dist(u, e) < (S.range || 14));
         u.mslT = es.length ? S.cd : 1;
-        if (es.length) { float(u, t('飛彈發射！'), '#ff8a65', true); for (let i = 0; i < S.n; i++) missile(u, es[i % es.length], 's_fat', i * 0.15, x => hit(u, x, S.mul, {}), S.r); }
+        if (es.length) { if (u.cyber) bossPose(u,es[0]); float(u, t('飛彈發射！'), '#ff8a65', true); for (let i = 0; i < S.n; i++) missile(u, es[i % es.length], 's_fat', i * 0.15, x => hit(u, x, S.mul, {}), S.r); }
       }
     }
   }
@@ -1964,7 +2081,7 @@ CB.peace = function (u, on) {
   if (!on) return;
   u.st = []; u.mslMk = null; if (focus === u) focus = null;
   for (const x of units) { if (x.tg === u) x.tg = null; if (x.revenge === u) x.revenge = null; if (x.lastHitBy === u) x.lastHitBy = null; if (x.dash && x.dash.tg === u) x.dash = null; }
-  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) if (o.s) G.W.unspr(o.s); arr.length = 0; }
+  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
   CB.clearZones();
 };
 // 第 49 輪：回到乾淨狀態（武道訓練場進場、開始、改技能配置時用）：
@@ -1972,7 +2089,7 @@ CB.peace = function (u, on) {
 CB.resetTeam = function () {
   for (const u of units.slice()) if (u.owner || u.type === 'clone') removeUnit(u);
   CB.clearZones();
-  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) if (o.s) G.W.unspr(o.s); arr.length = 0; }
+  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
   CB.refresh();
   for (const u of [P, mate]) {
     if (!u) continue;
@@ -2187,6 +2304,13 @@ function draw(dt) {
     const lunge = u.pose === 'attack' && !bossAttackDuration(u) ? 0.25 * u.face : 0;
     const lift = u === dragon ? 1.05 : 0.5;
     u.s.position.set(u.x + lunge, u.fly ? lift + Math.sin(u.ft * 2) * 0.15 : 0, u.z);
+    if (u.deckDrones) {
+      for (const [i, drone] of u.deckDrones.entries()) {
+        const angle = u.ft * .48 + i * Math.PI * 2 / u.deckDrones.length;
+        drone.position.set(u.x + Math.cos(angle) * 5.5,u.h * .58 + Math.sin(angle*2) * .65,u.z + Math.sin(angle) * 2.45);
+        G.W.setSpr(drone,A.mob('cyberCarrierDrone',Math.floor(u.ft + i)%2));
+      }
+    }
     if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
   }
   // 血條（DOM）

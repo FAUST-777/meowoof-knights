@@ -102,6 +102,12 @@ MM.openCyber = (art,room,towns) => {
       g.fillStyle='#513d31'; g.fillText(name,pos.x,labelY+9);
       if(!hasPin) { g.font='15px sans-serif'; g.fillText(town.icon,pos.x,pos.y+5); }
     }
+    for (const boss of D.FOREST.bosses.filter(b=>b.cyber)) {
+      const q=point(boss.x,boss.z);
+      g.beginPath(); g.arc(q.x,q.y,7,0,Math.PI*2);
+      g.fillStyle='#352a35'; g.fill(); g.strokeStyle='#e9ba62'; g.lineWidth=1; g.stroke();
+      g.font='11px sans-serif'; g.fillStyle='#fff'; g.fillText('👑',q.x,q.y);
+    }
     frameMap();
     if (G.CY.here()) drawParty(point,4);
   });

@@ -3296,3 +3296,26 @@ Object.assign(G.I18N.en, {
   "看納斯達克股票": "View Nasdaq stocks",
   "距離下次領款還有 {h} 小時 {m} 分鐘。": "Next withdrawal in {h} h {m} min."
 });
+
+Object.assign(G.I18N.en, {
+  "主砲轟炸！": "Main cannon barrage!",
+  "人造人 牙當-碎骨": "Cyborg Adam Bonebreaker",
+  "以蜘蛛機械腳移動。主砲轟炸紅圈、副砲連射，飛彈從城樓升空。": "Walks on mechanical spider legs, bombards the red circles, fires bursts from its side guns, and launches missiles from the city towers.",
+  "副砲掃射！": "Secondary gun burst!",
+  "半透明機械浮囊托著頭頂主砲，停在紅圈內會被轟炸。": "A translucent mechanical float carries a main cannon. Leave the red circle before it fires.",
+  "圓鋸觸手橫掃！": "Saw-tentacle sweep!",
+  "履帶載著飛行甲板前進，派出無人機，並以飛彈及主砲支援。": "A flight deck on tracks that launches combat drones and supports them with missiles and its main cannon.",
+  "暴走移動城市": "Runaway Walking City",
+  "機器小蝸牛": "Mini Mech Snail",
+  "機器小蝸牛 ×{n}！": "Mini Mech Snails ×{n}!",
+  "無人機升空 ×{n}！": "Drones launched ×{n}!",
+  "生化異變體-海葵鱷魚": "Bio-Mutant Anemone Crocodile",
+  "碎骨散彈！": "Bonebreaker scattershot!",
+  "肩後的飛彈垂直升空再俯衝。散彈開火前，正面地面會出現紅色扇形。": "Shoulder missiles rise and dive. A red sector marks the forward scattershot before it fires.",
+  "航母無人機": "Carrier Drone",
+  "賽博僧帽水母": "Cyber Man-o’-War",
+  "賽博蝸牛": "Cyber Snail",
+  "賽博陸地航母": "Cyber Land Carrier",
+  "鎖定玩家後立即放出 20 隻機器小蝸牛，殼上的飛彈台會跟著發射。": "Deploys 20 mini mech snails on sight, then launches missiles from its shell.",
+  "靠近後用重咬和海葵觸手的圓鋸橫掃，近戰傷害極高。": "Delivers heavy bites and devastating close-range sweeps with its anemone’s spinning saws."
+});

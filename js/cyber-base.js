@@ -33,7 +33,7 @@ const atlas = {
   bear: { n: '熊市', colors: ['#755548','#896345','#573f3b','#433437','#ab7858'], accent: '#ffad71' },
   bull: { n: '牛市', colors: ['#42636a','#63848a','#314a57','#2a3c4d','#8cb4ae'], accent: '#63edda' },
 };
-const level = Math.max(...D.FOREST.zones.map(q => q.lv[1]), ...D.FOREST.bosses.map(q => q.lv), ...D.QUEST_BOSSES.map(q => q.lv)) + 1;
+const level = Math.max(...D.FOREST.zones.map(q => q.lv[1]), ...D.FOREST.bosses.filter(q=>!q.cyber).map(q => q.lv), ...D.QUEST_BOSSES.map(q => q.lv)) + 1;
 // 每座舊城拆成四乘四街廓，照地圖保留三乘三，拆掉的街廓接回鄰近地貌。
 const block=tile/2;
 const townPlans={
@@ -189,6 +189,32 @@ for (const [key, config] of Object.entries(atlas)) {
     return id;
   });
 }
+const minionFrames={};
+function minionArt(id,frame) {
+  const key=id+frame;
+  if(minionFrames[key]) return minionFrames[key];
+  const c=A.cv(24,18),g=c.getContext('2d');
+  const p=(color,x,y,w,h)=>px(g,color,x,y,w,h);
+  const ink='#242630',shade='#435962',plate='#728087',light='#adbbbb',blue='#92efff';
+  if(id==='cyberSnailBot') {
+    polygon(g,ink,[[1,15],[3,11],[4,5],[8,2],[14,2],[18,6],[18,12],[22,12],[23,16],[3,17]]);
+    polygon(g,shade,[[2,15],[5,12],[6,5],[9,3],[14,3],[17,7],[17,13],[22,14],[21,16],[4,16]]);
+    p(plate,7,5,8,7); p(light,8,4,5,1); p(ink,9,6,5,5); p('#bd9060',9,7,4,1); p('#77d3cb',10,8,2,2);
+    p(plate,15,11,6,3); p(ink,18,7-frame,2,5+frame); p(ink,21,8+frame,2,5-frame);
+    p('#ffc46e',18,7-frame,2,2); p('#ffc46e',21,8+frame,2,2);
+    for(let x=4+frame;x<20;x+=4) p(plate,x,15,2,1);
+  } else {
+    polygon(g,ink,[[1,7],[7,5],[11,3],[16,4],[22,6],[23,11],[18,13],[13,15],[8,12],[3,13]]);
+    polygon(g,shade,[[3,8],[8,6],[11,4],[16,5],[21,7],[22,10],[17,12],[13,14],[8,11],[4,12]]);
+    p(plate,8,6,10,5); p(light,9,6,6,1); p(ink,12,8,7,3);
+    p(blue,15,8,5,1); p(blue,4,11,4,1); p('#5badce',16,12,4,1);
+    p(frame?blue:plate,4,6,4,1); p(frame?plate:blue,17,5,5,1);
+    p(frame?'#ffc075':'#a65b6c',8,12,2,2);
+  }
+  return (minionFrames[key]=c);
+}
+drawing.cyberSnailBot = f=>minionArt('cyberSnailBot',f);
+drawing.cyberCarrierDrone = f=>minionArt('cyberCarrierDrone',f);
 A.registerMobArt(drawing);
 for (const c of cells) if (c.mobs) {
   D.FOREST.zones.push({ n:c.n, cyber:true, x0:c.x0, x1:c.x1, z0:c.z0, z1:c.z1,

@@ -208,7 +208,7 @@ const attackMarks = {
   bubble: [[-3,-2,0,-4],[0,-4,3,-2],[3,-2,3,1],[3,1,0,3],[0,3,-3,1],[-3,1,-3,-2],[7,-5,9,-4]],
   glint:  [[-6,0,6,0],[0,-6,0,6],[-3,-3,3,3],[3,-3,-3,3]],
 };
-A.bossAttackDuration = id => bossAttacks[id] ? 0.36 : 0;
+A.bossAttackDuration = id => G.D.MOBS[id]?.cyber && G.D.MOBS[id].boss && G.BOSS_ANIMATIONS[id] ? .52 : bossAttacks[id] ? .36 : 0;
 function bossAttackFrame(id, f, poseTime) {
   const profile = bossAttacks[id];
   if (!profile) return null;
