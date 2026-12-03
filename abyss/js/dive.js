@@ -524,7 +524,7 @@ export function stop(){
   if(!on)return; if(train)endTrain(); endCt(); endRun('up'); on=false; hangarClose(); root.hidden=true; keys.clear(); destination=null; joy=null; clearDrones(); G.game.save();
 }
 export const active=()=>on;
-export function mood(){ return monsters.some(m=>m.boss&&m.hp>0&&dist(m)<70)?'joust':'arena'; }
+export function mood(){ if(train)return 'service';return monsters.some(m=>m.boss&&m.hp>0&&dist(m)<70)?'joust':'arena'; }
 const fleetModel=key=>FLEET_KEYS.includes(key)?fleetShips[key]||null:ship;
 const skillOrigin=()=>fleetModel(skillSource)?.model.position||ship?.model.position||{x:A.x,z:A.z};
 const dist=m=>{const p=skillOrigin();return Math.max(0,Math.hypot(m.group.position.x-p.x,m.group.position.z-p.z)-(m.rad||0));}; // 第 130 輪：古神很大，量到身體邊緣
