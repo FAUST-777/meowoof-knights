@@ -53,9 +53,9 @@ function citizenArt(hair, light, outfit, bridal = false) {
   });
   return f => frames[f%2];
 }
-function atEye(id,eye,n,dx,dz,art,enter,cond) {
+function atEye(id,eye,n,dx,dz,art,enter,cond,fn) {
   const {x,z} = D.PLACES[eye];
-  NC.add(id,{area:'cyberBase', n, x:x+dx, z:z+dz, h:1.9, art, enter, cond});
+  NC.add(id,{area:'cyberBase', n, x:x+dx, z:z+dz, h:1.9, art, enter, cond, fn});
 }
 const bearArt = citizenArt('#50404b','#b7a080','#5b594c');
 const bullArt = citizenArt('#723f48','#da7966','#3e7880');
@@ -80,19 +80,49 @@ atEye('bullColorist','bullEye',bullName,8,5,bullArt,() => NC.say(t(bullName),bul
 
 const state = () => G.S?.jayRescue;
 const rescued = () => state()?.phase === 'done' || G.QI.owned(reward);
+// 第 166 輪：站在眼球兩側（不被南邊的飛空艇擋住），頭上符號：小紅／小綠 🎆 放煙火、小綠／小紫 🚗 買車、小藍 🎤
 const brides = [
-  ['jayBrideBlue','小藍','#2553aa','#69a9f9',-9],
-  ['jayBrideRed','小紅','#af333b','#ef7a73',-3],
-  ['jayBrideGreen','小綠','#34855a','#8ad491',3],
-  ['jayBridePurple','小紫','#6842a0','#b784ea',9],
+  ['jayBrideBlue','小藍','#2553aa','#69a9f9',-7.5,0.5,'🎤',[]],
+  ['jayBrideRed','小紅','#af333b','#ef7a73',-5.5,4,'🎆',['fw']],
+  ['jayBrideGreen','小綠','#34855a','#8ad491',5.5,4,'🎆🚗',['fw','car']],
+  ['jayBridePurple','小紫','#6842a0','#b784ea',7.5,0.5,'🚗',['car']],
 ];
-for (const [id,n,hair,light,dx] of brides) {
-  const art = citizenArt(hair,light,null,true);
-  atEye(id,'cyberEye',n,dx,12,art,() => NC.say(t(n),art,[
+const mask = 'oldJayOxygenMask', fwOpen = () => !!G.S.seen?.jayFireworks;
+const money = n => '💰' + n.toLocaleString();
+function brideTalk(n, art, roles) {
+  const lines = [
     '謝謝你把我們救出來！我們本來只是吃著火鍋、唱著歌，突然就被打劫擄走了。',
     '還好你馬上就來救我們。回到廣場，總算能安心把那首歌唱完了。',
-  ]),rescued);
+  ];
+  let btns = '';
+  if (roles.includes('fw')) {
+    if (fwOpen()) { lines.push('要放煙火慶祝打贏不死老Jay嗎？'); btns += D.JAY_FIREWORKS.map((c,i) => `<button class="btn ${i===2?'gold':''}" data-jay-fw="${i}">🎆 ${t(c.n)} ${money(c.price)}</button>`).join(''); }
+    else if (G.QI.owned(mask)) { lines.push('咦，那是不死老Jay的氧氣面罩？交給我們，就來放煙火慶祝打贏不死老Jay！'); btns += `<button class="btn gold" data-jay-fwopen>🎆 ${t('交出氧氣面罩，開啟放煙火')}</button>`; }
+  }
+  if (roles.includes('car')) {
+    if (G.S.jayCar) lines.push('戰鬥車開起來怎麼樣？到「騎士 → 任務道具」的骷髏頭方向盤可以開關。');
+    else if (G.QI.owned(reward)) { lines.push('你有骷髏頭方向盤了！有方向盤，就可以把剛剛打贏的戰鬥車買回來開。'); btns += `<button class="btn gold" data-jay-car>🚗 ${t('買回戰鬥車')} ${money(D.JAY_CAR.price)}</button>`; }
+  }
+  NC.say(t(n),art,lines,close()+btns);
 }
+const brideAt = {};
+for (const [id,n,hair,light,dx,dz,fn,roles] of brides) {
+  const art = citizenArt(hair,light,null,true);
+  brideAt[id] = () => brideTalk(n,art,roles);
+  atEye(id,'cyberEye',n,dx,dz,art,brideAt[id],rescued,fn);
+}
+const nearBride = () => brides.find(([id]) => near(id));
+document.addEventListener('click',e => {
+  const b = nearBride(); if (!b) return;
+  if (e.target.closest('[data-jay-fwopen]') && !fwOpen() && G.QI.owned(mask)) {
+    const q = G.S.qitems; if (q[mask] > 0 && --q[mask] <= 0) delete q[mask];
+    (G.S.seen ||= {}).jayFireworks = 1; G.game.save();
+    G.UI.toast('🎆 ' + t('交出了氧氣面罩，可以放煙火了！'));
+    brideAt[b[0]]();
+  }
+  const fw = e.target.closest('[data-jay-fw]'); if (fw) G.FW.buy(+fw.dataset.jayFw);
+  if (e.target.closest('[data-jay-car]') && G.CAR.buy()) brideAt[b[0]]();
+});
 const delivered = () => FUEL.state()?.stage === 2 && FUEL.state().phase === 'done';
 const active = () => state()?.phase === 'active' && !rescued();
 JAY.marker = () => delivered() && !state() && !rescued();

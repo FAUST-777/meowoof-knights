@@ -668,6 +668,7 @@ W.tick = function (dt) {
     setSpr(player,c);
   }
   player.position.set(p.x, 0, p.z); playerShadow.position.set(p.x, 0.03, p.z);
+  { const inCar = !!G.CAR?.place(p, dt); player.visible = !inCar; playerShadow.visible = !inCar; } // 第 166 輪：開戰鬥車時藏主角
   G.S.pos = { x: +p.x.toFixed(2), z: +p.z.toFixed(2) };
   // 相機
   const currentRoom = G.SC.roomAt(p.x, p.z);

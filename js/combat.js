@@ -281,6 +281,8 @@ CB.init = function () {
   barEl.addEventListener('pointerdown', e => {
     const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
     if (b.dataset.cast) cast(b.dataset.cast, true);
+    if (b.dataset.carswap != null) { G.CAR.swapMenu(); return; } // 第 166 輪
+    if (b.dataset.carexit != null) { G.CAR.exit('off'); return; }
     if (b.dataset.cbhold != null) { CB.hold = !CB.hold; barKey = ''; G.UI.toast(CB.hold ? '🧍 ' + t('不要移動：原地站著，只打攻擊範圍內的怪') : '🏃 ' + t('恢復自動追怪')); return; } // 第 94 輪
     if (b.dataset.cbauto != null) { G.S.autoCast = !G.S.autoCast; barKey = ''; G.UI.toast(G.S.autoCast ? t('🤖 自動施放：開') : t('🤖 自動施放：關（自己按技能）')); G.game.save(); }
     if (b.dataset.aura) G.UI.toast(t('「{n}」靈氣開著（放在技能列就會一直開著）', { n: t(D.SKILLS[b.dataset.aura].n) }));
@@ -288,11 +290,12 @@ CB.init = function () {
   topEl.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (b.dataset.cbquit != null) duelEnd(false, true); if (b.dataset.cbend != null) duelLeave(); });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || (G.UI.busy() && !duel)) return;
-    const n = +e.key; if (n >= 1 && n <= D.BAR_MAX) { const id = SK.slots(G.S)[n - 1]; if (id && SK.eff(G.S, id) && D.SKILLS[id].type === 'active') cast(id, true); }
+    const n = +e.key; if (n >= 1 && n <= D.BAR_MAX && !G.CAR?.driving()) { const id = SK.slots(G.S)[n - 1]; if (id && SK.eff(G.S, id) && D.SKILLS[id].type === 'active') cast(id, true); }
     if (duel && duel.phase === 'result' && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); duelLeave(); }
   });
 };
 CB.player = () => P;
+CB.refreshBar = () => { barKey = ''; };
 CB.duel = () => !!duel;
 CB.ctrl = () => !!duel || downT > 0;
 CB.down = () => downT;
@@ -419,7 +422,7 @@ function drOf(u) { let d = sv(u, 'dr'); if (u.ps && u.ps.lowDr && u.hp < u.max *
 const takenMul = u => 1 + (sv(u, 'mark') + sv(u, 'vuln') + ((u.ps && u.ps.risk) || 0) + mkN(u) * ((u.mslMk && u.mslMk.dmg) || 0)) / 100;
 // 第 26 輪：在野外（森林、沼澤、亂葬岡、沙丘、城市遺跡、地牢）＝會打怪、不會有村子的快速回血
 CB.wild = () => !!P && !G.CY.safe(P.x,P.z) && (P.z > D.FOREST.z0 - 4 || Math.abs(P.x) > 44 || P.z < -60);
-CB.speedMul = () => (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && P.sac.move) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100) * G.FQ.moveMul(); // 第 123 輪：深海彈藥包 +27%；靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
+CB.speedMul = () => (G.CAR ? G.CAR.speedMul() : 1) * (1 + ((P && P.aura.spd) || 0) / 100) * (1 + ((P && P.sac && P.sac.move) || 0) / 100) * (1 + ((st0 && st0.move) || 0) / 100) * (P ? (1 + sv(P, 'spdP') / 100) * (1 - Math.min(0.85, sv(P, 'mslow'))) : 1) * (1 + sqV('al_ult', 'mv') / 100) * G.FQ.moveMul(); // 第 123 輪：深海彈藥包 +27%；靈氣＋馬的走路速度（第 40 輪：珍奶、真理之門）
 
 // ── 傷害 ─────────────────────────────────────────────────────────────
 let splashK = 1; // 第 47 輪：飛彈爆炸波及的傷害倍率
@@ -638,6 +641,7 @@ function damage(u, dmg, src, info = {}) {
   if (dmg > 0 && !info.spread && has(u, 'drink')) { const es = units.filter(o => o !== u && o.alive && o.team === u.team && !o.peace && dist(o, u) < 12); for (const o of es) damage(o, dmg, src, { small: true, spread: true, tag: 'drinkSpread' }); } // 第 60 輪：手搖飲發作：受到的傷害擴散給 12 公尺內的隊友
   if (u.jacketShield > 0) { const a = Math.min(u.jacketShield, dmg); u.jacketShield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#ef9a9a'); }
   if (u.shield > 0) { const a = Math.min(u.shield, dmg); u.shield -= a; dmg -= a; if (a && !info.small && !noNum()) float(u, '🛡' + Math.round(a), '#b3e5fc'); }
+  if (u === P && dmg > 0 && G.CAR?.driving()) { G.CAR.hurt(dmg); u.hurtT = 0; if (!info.small && !noNum()) float(u, '🚗-' + Math.round(dmg), '#ff8a80'); return dmg; } // 第 166 輪：開車時扣車子的體力
   u.hp -= dmg; u.hurtT = 0;
   if (u.dummy) { if (G.DJ) G.DJ.onDmg(dmg, info.source || src, info.thorn ? 'thorn' : info.tag || dmgTag); if (u.hp < u.max * 0.5) u.hp = u.max; } // 第 48 輪：武道訓練場的木頭人：記傷害、不會死
   if (dmg > 0 && (u.syncRatio || u.tdKind || (u.pose !== 'attack' && u.pose !== 'cast'))) { u.pose = 'hurt'; u.poseT = 0.18; }
@@ -1991,6 +1995,7 @@ function playerAI(dt) {
   P.t -= dt;
   if (P.stun > 0) { P.stun -= dt; return; }
   const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; }
+  if (G.CAR?.driving()) { P.tg = null; focus = null; return; } // 第 166 輪：開車不能攻擊、不放技能
   if (focus && (!focus.alive || focus.peace || dist(P, focus) > 16 || !see(P, focus))) focus = null;
   const reach = P.range + rbx(P) + 0.3, inReach = u => u && u.alive && dist(P, u) <= reach + (u.rad || 0);
   const tg = CB.hold && !duel ? (inReach(focus) ? focus : foes(P).filter(inReach).sort((a, b) => dist(P, a) - dist(P, b))[0] || null) // 第 94 輪：不要移動＝只打範圍內的
@@ -2007,7 +2012,7 @@ function playerAI(dt) {
   if (canAct && castT <= 0 && (G.S.autoCast || duel) && (tg || P.hp < P.max * 0.65 || CB.wild())) { castT = 0.45; autoCast(); }
 }
 CB.wantMove = function (x, z) {
-  if (duel || !P || manualT > 0 || CB.hold) return null;
+  if (duel || !P || manualT > 0 || CB.hold || G.CAR?.driving()) return null;
   const tg = P.tg; if (!tg || !tg.alive) return null;
   if (Math.hypot(tg.x - x, tg.z - z) <= P.range + rbx(P) + (tg.rad || 0)) return null;
   return { x: tg.x, z: tg.z };
@@ -2411,6 +2416,8 @@ CB.dropMinions = boss => { for (const u of units.slice()) if (u.minionOf === bos
 // ── 每格更新 ─────────────────────────────────────────────────────────
 CB.tick = function (dt) {
   if (!P) return;
+  G.CAR?.tick(dt); // 第 166 輪：戰鬥車（上下車、收夥伴）
+  const drv = !!G.CAR?.driving();
   noSleepKinds = summonAuraCache = null;
   G.MC?.tick(dt);
   manualT -= dt;
@@ -2452,11 +2459,11 @@ CB.tick = function (dt) {
   // 聖火靈氣
   holyT -= dt;
   if (holyT <= 0) {
-    holyT = 1; if (P.aura.holy) for (const e of foes(P)) if (dist(P, e) < D.HOLY_R) hit(P, e, P.aura.holy / 100, { sure: true, noCrit: true, small: true });
+    holyT = 1; if (P.aura.holy && !drv) for (const e of foes(P)) if (dist(P, e) < D.HOLY_R) hit(P, e, P.aura.holy / 100, { sure: true, noCrit: true, small: true });
     // 第 60 輪：光環反轉的每秒效果
     const tg0 = dmgTag; dmgTag = 'm_flip';
     for (const [o, au, l, m] of curses) {
-      if (!o.alive) continue; const F = D.FLIP[au], V = k => D.sacV(F[k], l); actor = o;
+      if (!o.alive || drv) continue; const F = D.FLIP[au], V = k => D.sacV(F[k], l); actor = o;
       if (au === 'holy') { for (const x of allies(o)) if (x.owner || dist(o, x) < D.CURSE_R) heal(x, x.max * V('hot') / 100, true); continue; }
       for (const e of foes(o)) if (e.alive && dist(o, e) < D.CURSE_R + (e.rad || 0)) {
         if (au === 'might') hit(o, e, V('dmg') / 100 * m, { sure: true, noCrit: true, small: true });
@@ -2487,7 +2494,7 @@ CB.tick = function (dt) {
     const dot = b => b.v * (b.k === 'poison' ? pm : 1) * (u.team === 1 && isFollower(b.by) ? 1 + sv(u, 'ageCurse') / 100 : 1);
     const dps = u.st.reduce((total, b) => b.k === 'poison' || b.k === 'bleed' ? total + dot(b) : total, 0);
     if (dps > 0 && u.dummy) { if (G.DJ) for (const b of u.st) if (b.k === 'poison' || b.k === 'bleed') G.DJ.onDmg(dot(b) * dt, b.by, b.tag, true, b.k); } // 第 50 輪：木頭人的毒、流血也算進 DPS（不會扣血）
-    else if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
+    else if (dps > 0) { u.dotAcc = (u.dotAcc || 0) + dps * dt; if (u.dotAcc >= 1) { const v = Math.floor(u.dotAcc); u.dotAcc -= v; if (u === P && G.CAR?.driving()) G.CAR.hurt(v); else u.hp -= v; u.hurtT = 0; if (u.hp <= 0) { if (u === P && !duel) { u.hp = 1; } else { u.hp = 0; die(u); continue; } } } }
     let rg = u.noRegen ? 0 : u.regen + (u.syncRatio ? 0 : (u.aura.regen || 0)); // 第 38 輪：生死顛倒：每秒回血失效（村子裡照樣會回）
     if (u === P && !duel) { if (!CB.wild()) rg += D.TOWN_REGEN; else if (P.hurtT > 3 && !u.noRegen) rg += D.OOC_REGEN + (ps.ooc || 0); }
     if (rg > 0 && u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * rg / 100 * dt);
@@ -2498,19 +2505,19 @@ CB.tick = function (dt) {
   }
   bcTick(dt);
   const weili = ancientCompanions.metalLocket.unit;
-  if (weili?.alive) autoMslTick(weili, dt);
-  for (const u of [P, mate]) { if (!u) continue; if (u.bzT > 0) u.bzT -= dt; if (u.boomT > 0) u.boomT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); toxTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.invT > 0) u.invT -= dt; if (u.stopT > 0) u.stopT -= dt; }
+  if (weili?.alive && !drv) autoMslTick(weili, dt);
+  for (const u of [P, mate]) { if (!u || drv) continue; if (u.bzT > 0) u.bzT -= dt; if (u.boomT > 0) u.boomT -= dt; autoMslTick(u, dt); sacMslTick(u, dt); toxTick(u, dt); if (u.cstackT > 0) { u.cstackT -= dt; if (u.cstackT <= 0) u.cstack = 0; } if (u.nineT > 0) u.nineT -= dt; if (u.invT > 0) u.invT -= dt; if (u.stopT > 0) u.stopT -= dt; }
   if (mate && !mate.alive) { mate.reviveT -= dt; if (mate.reviveT <= 0) { mate.alive = true; mate.hp = mate.max; mate.st = []; mate.x = P.x - 1.2; mate.z = P.z + 0.6; if (mate.s) mate.s.visible = true; if (mate.sh) mate.sh.visible = true; float(mate, t('{n} 回來了！', { n: mate.name }), '#69f0ae'); } }
   if (P.mech && P.mech.regen && P.alive && !P.noRegen) P.hp = Math.min(P.max, P.hp + 2 * dt); // 特殊貓狗：每秒 +2 HP
   // AI
   if (!duel || duel.phase === 'fight') {
     playerAI(dt);
     planFormation(dt);
-    for (const u of units.slice()) if (u !== P && u.alive) (u === mate ? mateAI : unitAI)(u, dt);
+    for (const u of units.slice()) if (u !== P && u.alive) { if (u.stowed) { u.x = P.x; u.z = P.z; u.moving = false; continue; } (u === mate ? mateAI : unitAI)(u, dt); } // 第 166 輪：收進車裡的不動
   } else { const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; } }
   if (duel) duelTick(dt); else forestTick(dt);
   missileTick(dt); bladeTick(dt); lobTick(dt); zoneTick(dt); mowTick(dt); spearTick(dt); trapTick(dt);
-  for (const u of [P, mate]) if (u) { ghostTick(u, dt); droneTick(u, dt); slowTick(u); } // 第 97 輪：劍影、特價無人機、減速帶
+  for (const u of [P, mate]) if (u && !drv) { ghostTick(u, dt); droneTick(u, dt); slowTick(u); } // 第 97 輪：劍影、特價無人機、減速帶
   // 子彈
   for (const b of projs.slice()) {
     b.t += dt; const k = Math.min(1, b.t / b.dur);
@@ -2595,6 +2602,7 @@ function draw(dt) {
       if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
     }
     if (u === P || !u.s) continue;
+    if (u.stowed) { u.s.visible = false; if (u.sh) u.sh.visible = false; continue; } // 第 166 輪：在車裡
     partyLayer(u, hasCompanions);
     u.ft += dt * (u.moving ? 7 : 2.5); const f = Math.floor(u.ft) % 2;
     let c;
@@ -2627,7 +2635,7 @@ function draw(dt) {
   }
   // 血條（DOM）
   if (G.NT && G.NT.fog) G.NT.fog(P, units, dt); // 第 106 輪：鸚鵡螺號：其他艙室變暗、裡面的怪藏起來
-  const show = units.filter(u => u.alive && see(P, u) && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u) || u.tdBar));
+  const show = units.filter(u => u.alive && !u.stowed && see(P, u) && (u !== P || duel || P.hp < P.max || foes(P).length) && (u.team === 1 || u.owner || u === P || isCompanion(u) || u.tdBar));
   for (const u of show) {
     const p = G.W.toScreen(u.x, (u.h || 1.2) + (u === dragon ? 1.15 : u.fly ? 0.6 : 0.15), u.z);
     if (!u.bar) {
@@ -2670,6 +2678,17 @@ function hud(dt) {
   const busy = G.UI.busy() && !duel;
   barEl.hidden = !vis || busy;
   if (barEl.hidden) return;
+  if (G.CAR?.driving()) { // 第 166 輪：開車時技能列只有「換車」「下車」，HP 條顯示車子
+    if (barKey !== 'car') {
+      barKey = 'car';
+      barEl.innerHTML = `<div class="skrow"><div class="sks"><button class="skb" data-carswap><span>🚗</span><b>${t('換車')}</b></button><button class="skb" data-carexit><span>🚪</span><b>${t('下車')}</b></button></div></div>
+        <div class="cbme"><div class="hpb me"><i></i><em></em><span></span></div></div>`;
+    }
+    const hb = barEl.querySelector('.hpb.me');
+    hb.querySelector('i').style.width = (G.CAR.hp() / G.CAR.max() * 100) + '%'; hb.querySelector('em').style.width = '0';
+    hb.querySelector('span').textContent = `🚗 ${Math.ceil(G.CAR.hp())}/${G.CAR.max()}`;
+    return;
+  }
   const slots = SK.slots(S), live = SK.bar(S), on = SK.activeAuras(S);
   const holdOk = !!(G.TD && G.TD.active()); if (!holdOk) CB.hold = false; // 第 94 輪：「不要移動」只在守女神時出現
   const key = slots.join() + '|' + live.join() + '|' + on.join() + S.autoCast + !!duel + holdOk + !!CB.hold;
