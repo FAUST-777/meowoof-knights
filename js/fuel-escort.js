@@ -237,7 +237,7 @@ leaderEntry.enter = () => {
       const p=W.pos(), [x,z]=D.PLACES[leader].door;
       if(Math.hypot(p.x-x,p.z-z)>3.5) say([plan.done.at(-1)]);
       else say(bull.intro,accept(2,'接受牛市補給護送'));
-    } else rosterTalk();
+    } else if (!G.JAY?.offer()) rosterTalk();
     return;
   }
   const retry=s?.phase==='repair';
@@ -267,12 +267,12 @@ function target(mob) {
   if(mob.escortRaid==='player' && p.alive && !G.CY.safe(p.x,p.z) && Math.hypot(p.x-mob.x,p.z-mob.z)<23) return p;
   return truck;
 }
-function spawnWave(s,plan) {
+FUEL.spawnRaid = (s, cap, group, chooseTarget, raidKind) => {
   if(G.CY.safe(s.x,s.z)) return;
   const region=D.FOREST.zones.find(q=>q.cyber&&s.x>=q.x0&&s.x<q.x1&&s.z>=q.z0&&s.z<q.z1);
   if(!region) return;
-  for(const mob of caravan) if(!mob.alive || !G.CB.units.includes(mob)) caravan.delete(mob);
-  const count=Math.min(8+Math.floor(Math.random()*3),plan.raidCap-caravan.size);
+  for (const mob of group) if (!mob.alive || !G.CB.units.includes(mob)) group.delete(mob);
+  const count = Math.min(8 + Math.floor(Math.random()*3), cap - group.size);
   const lv=Math.round((region.lv[0]+region.lv[1])/2), scale=D.mobScale(lv), locals=region.mobs.map(id=>D.MOBS[id]);
   const mean=k=>locals.reduce((total,mob)=>total+mob[k],0)/locals.length;
   for(let i=0;i<count;i++) {
@@ -284,12 +284,13 @@ function spawnWave(s,plan) {
     u.atk=mean('atk')*scale.atk*1.5;
     u.def=mean('def')*scale.def*1.5;
     u.h=u.s.userData.h=mean('h')*2;
-    u.escortRaid=i%3===0?'player':'truck';
-    u.escortTarget=target;
-    u.tg=target(u);
-    caravan.add(u);
+    u.escortRaid = raidKind || (i%3===0?'player':'truck');
+    u.escortTarget = chooseTarget;
+    u.tg = chooseTarget(u);
+    group.add(u);
   }
-}
+};
+function spawnWave(s, plan) { FUEL.spawnRaid(s, plan.raidCap, caravan, target); }
 function scheduleAmbush(s,ambushes,index) {
   const fight=ambushes[index];
   Object.assign(s,{ambush:index,ambushHp:fight.hp,ambushLeft:fight.time});

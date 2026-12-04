@@ -115,6 +115,13 @@ MM.openCyber = (art,room,towns) => {
       g.fillStyle='#352a35'; g.fill(); g.strokeStyle='#e9ba62'; g.lineWidth=1; g.stroke();
       g.font='11px sans-serif'; g.fillStyle='#fff'; g.fillText('👑',q.x,q.y);
     }
+    const rescue = G.JAY?.pin();
+    if (rescue) {
+      const q=point(rescue.x,rescue.z);
+      g.beginPath(); g.arc(q.x,q.y,7,0,Math.PI*2);
+      g.fillStyle='#693739'; g.fill(); g.strokeStyle='#ffd993'; g.lineWidth=1; g.stroke();
+      g.font='bold 12px sans-serif'; g.fillStyle='#fff'; g.fillText('!',q.x,q.y);
+    }
     frameMap();
     if (G.CY.here()) drawParty(point,4);
   });

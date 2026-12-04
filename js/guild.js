@@ -64,7 +64,7 @@ function palPick() {
 }
 function pvBox(key) {
   const cur = GD.pose[key] || 'idle';
-  return `<canvas class="pvcan" data-pv="${key}" width="96" height="96"></canvas>
+  return `<canvas class="pvcan" data-pv="${key}" width="336" height="248"></canvas>
     <div class="pvposes">${POSES.map(([p, ic, n]) => `<button class="pvp ${cur === p ? 'on' : ''}" data-pvpose="${key}:${p}" title="${t(n)}" aria-label="${t(n)}">${ic}<small>${t(n)}</small></button>`).join('')}</div>`;
 }
 const pvArt = key => {
@@ -72,6 +72,22 @@ const pvArt = key => {
   const p = pals().find(q => q.key === key); if (!p || (p.ready && !p.ready())) return null;
   return p.art;
 };
+// Fit the actual sprite pixels so different margins in source art do not change the display size.
+const pvBounds = new WeakMap();
+function visiblePixels(image) {
+  if (pvBounds.has(image)) return pvBounds.get(image);
+  const { width, height } = image;
+  const pixels = image.getContext('2d').getImageData(0, 0, width, height).data;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (pixels[(y * width + x) * 4 + 3] < 32) continue;
+    left = Math.min(left, x); right = Math.max(right, x);
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  const bounds = bottom < 0 ? null : { left, top, width: right-left+1, height: bottom-top+1 };
+  pvBounds.set(image, bounds);
+  return bounds;
+}
 let pvTimer = null, pvF = 0;
 function pvDraw() {
   const cs = document.querySelectorAll('canvas[data-pv]');
@@ -81,10 +97,14 @@ function pvDraw() {
     const key = c.dataset.pv, pose = GD.pose[key] || 'idle', art = pvArt(key), g = c.getContext('2d');
     g.clearRect(0, 0, c.width, c.height);
     const fr = art && art(pvF, pose); if (!fr || !fr.width) continue;
-    const k = Math.min(c.width / fr.width, c.height / fr.height);
-    const w = fr.width * k, h = fr.height * k, shake = pose === 'hurt' ? (pvF % 2 ? 2 : -2) : 0;
+    const body = visiblePixels(fr);
+    if (!body) continue;
+    const idle = visiblePixels(art(0, 'idle')) || body;
+    const k = Math.min(212 / idle.height, (c.width - 24) / body.width, (c.height - 22) / body.height);
+    const w = Math.round(body.width * k), h = Math.round(body.height * k);
+    const shake = pose === 'hurt' ? (pvF % 2 ? 3 : -3) : 0;
     g.imageSmoothingEnabled = false;
-    g.drawImage(fr, (c.width - w) / 2 + shake, c.height - h, w, h);
+    g.drawImage(fr, body.left, body.top, body.width, body.height, Math.round((c.width - w) / 2) + shake, c.height - h - 11, w, h);
     if (pose === 'hurt' && pvF % 2) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,60,60,.38)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   }
 }

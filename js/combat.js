@@ -108,12 +108,20 @@ function mkUnit(o) {
     u.s = G.W.spr(u.art(0), u.h, u.x, u.z, u.fly ? 0.6 : 0); u.s.userData.unit = u;
     u.sh = G.W.shadow(u.x, u.z, Math.max(0.3, u.h * 0.28));
   }
+  if (u.model) {
+    u.model.userData.unit = u;
+    u.model.position.set(u.x, 0, u.z);
+    u.model.rotation.y = u.yaw;
+    G.W.scene.add(u.model);
+    u.sh = G.W.shadow(u.x, u.z, u.rad * 1.35);
+  }
   units.push(u); noSleepKinds = summonAuraCache = null; return u;
 }
 function removeUnit(u) {
   u.alive = false; noSleepKinds = summonAuraCache = null; const i = units.indexOf(u); if (i >= 0) units.splice(i, 1);
   if (u.sectorCast) clearSector(u);
   for (const drone of u.deckDrones || []) G.W.unspr(drone);
+  if (u.model) G.W.scene.remove(u.model);
   G.W.unspr(u.s); G.W.unshadow(u.sh); if (u.bar) u.bar.remove(); u.s = null;
   if (focus === u) focus = null;
 }
@@ -686,6 +694,7 @@ function die(u, src) {
   if (u.prayBoom && has(u, 'pray')) prayBoom(u); // 第 60 輪：祈禱費洛蒙反轉：死掉會爆炸
   if (u.type === 'clone') cloneBoom(u); // 第 40 輪：人體煉成：死掉時大爆炸
   u.dying = 0.45;
+  u.onDeath?.(u);
 }
 function prayBoom(u) {
   const b = u.prayBoom; u.prayBoom = null; const o = b.o; if (!o || !o.alive) return;
@@ -1565,7 +1574,11 @@ function shove(u, ex, ez) {
   if (duel) { u.x = Math.max(ARENA.x0, Math.min(ARENA.x1, nx)); u.z = Math.max(ARENA.z0, Math.min(ARENA.z1, nz)); return; }
   if (u.fly || !G.W.blocked(nx, nz)) { u.x = nx; u.z = nz; }
 }
-function face(u, o) { if (o) u.face = o.x < u.x ? -1 : 1; }
+function face(u, o) {
+  if (!o) return;
+  u.face = o.x < u.x ? -1 : 1;
+  if (u.model) u.yaw = Math.atan2(o.x - u.x, o.z - u.z);
+}
 function stepTo(u, tx, tz, dt, stop) {
   const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
   if (d <= stop) return false;
@@ -1795,6 +1808,7 @@ function unitAI(u, dt) {
   if (u.stun > 0) { u.stun -= dt; return; }
   if (u.tdAI) { u.tdAI(u, dt); return; } // 第 90 輪：湖中女神防衛戰（防禦塔、機殼99課、女神）
   u.t -= dt;
+  if (u.patrolDrive) { u.patrolDrive(u, dt, attack); return; }
   let tg = null;
   if (u.kind === 'mob' || u.kind === 'duelist') {
     if (u.atkT > 0) { u.atkT -= dt; if (!u.atkBy || !u.atkBy.alive) u.atkT = 0; }
@@ -2008,9 +2022,13 @@ CB.pose = function () {
 };
 // 點怪物
 CB.pick = function (ray) {
-  const list = units.filter(u => u.team === 1 && u.alive && u.s && !u.peace && see(P, u));
-  const h = ray.intersectObjects(list.map(u => u.s), false)[0];
-  if (h) { focus = h.object.userData.unit; manualT = 0; G.W.stop(); return true; }
+  const list = units.filter(u => u.team === 1 && u.alive && (u.s || u.model) && !u.peace && see(P, u));
+  const h = ray.intersectObjects(list.map(u => u.s || u.model), true)[0];
+  if (h) {
+    let object = h.object;
+    while (object && !object.userData.unit) object = object.parent;
+    if (object) { focus = object.userData.unit; manualT = 0; G.W.stop(); return true; }
+  }
   // 點在怪物附近（螢幕距離）也算
   const cv = document.querySelector('#view canvas'), r = cv.getBoundingClientRect(), px_ = (ray._sx + 1) / 2 * r.width, py_ = (1 - ray._sy) / 2 * r.height;
   let best = null, bd = matchMedia('(pointer: coarse)').matches ? 46 : 26;
@@ -2027,12 +2045,12 @@ CB.pickAt = function (x, z) {
 // ── 森林生怪 ─────────────────────────────────────────────────────────
 // 第 26 輪：區域也看 x（沙丘、城市遺跡在村子左右兩邊）
 function zoneAt(x, z) { return D.FOREST.zones.findIndex(q => z >= q.z0 && z < q.z1 && (q.x0 != null ? x >= q.x0 && x < q.x1 : Math.abs(x) <= 44)); }
-function spawnMob(id, lv, x, z, boss, minion = false) {
+function spawnMob(id, lv, x, z, boss, minion = false, options = {}) {
   const m = D.MOBS[id], sc = D.mobScale(lv), big = m.boss ? D.BOSS_SCALE : 1; // 第 37 輪：王的體型 ×2
   const u = mkUnit({ team: 1, kind: 'mob', mob: id, lv, x, z, home: { x, z }, max: Math.round(m.hp * sc.hp), hp: Math.round(m.hp * sc.hp), atk: m.atk * sc.atk, def: m.def * sc.def,
     cyber: !!m.cyber, spd: m.spd, range: m.range + (m.boss && m.range < 3 ? 0.8 : 0), gap: m.gap, ranged: m.ranged, poison: m.poison, chill: m.chill, blindHit: m.blindHit, dodge: m.dodge || 0, fly: m.fly, h: m.h * big, rad: m.rad ?? (m.boss ? 0.9 : 0),
     aggro: boss ? 12 : 8, crit: 5, art: (f, pose, time) => minion && !m.cyber ? A.summon(id, f) : A.mob(id, f, pose, time), boss, minion,
-    thorns: m.thorns || 0, reflectAll: !!m.reflectAll });
+    thorns: m.thorns || 0, reflectAll: !!m.reflectAll, ...options });
   if (m.deckDrones) {
     u.deckDrones = Array.from({ length: m.deckDrones }, (_,i) =>
       G.W.spr(A.mob('cyberCarrierDrone',i%2),.78,x,z,u.h*.63));
@@ -2043,7 +2061,7 @@ function forestTick(dt) {
   const F = D.FOREST, zi = zoneAt(P.x, P.z);
   if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast((q.icon || '🌲') + ' ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
-  for (const u of units.slice()) if (u.kind === 'mob' && !u.td && (dist(u, P) > 46 || (u.cyber && u.minionOf && !u.minionOf.alive))) {
+  for (const u of units.slice()) if (u.kind === 'mob' && !u.td && ((!u.patrolDrive && dist(u, P) > 46) || (u.cyber && u.minionOf && !u.minionOf.alive))) {
     if (u.boss && u.alive && !u.escortRaid) bossT[u.mob] = 0;
     removeUnit(u);
   }
@@ -2245,7 +2263,7 @@ function bossSkills(dt) {
         const e = u.tg && u.tg.alive && dist(u, u.tg) < S.range ? u.tg : foes(u).find(x => dist(u, x) < S.range);
         u.gunT = e ? S.cd : 1;
         if (e) {
-          face(u, e); u.pose = 'attack'; u.poseT = u.cyber ? A.bossAttackDuration(u.mob) : .5; float(u, t(S.txt), '#ffd54f', true);
+          face(u, e); u.pose = 'attack'; u.poseT = u.cyber ? (A.bossAttackDuration(u.mob) || .38) : .5; float(u, t(S.txt), '#ffd54f', true);
           for (let i = 0; i < S.n; i++) setTimeout(() => {
             if (!u.alive || !e.alive) return;
             const y = u.cyber ? u.h * .51 : 1.6;
@@ -2570,6 +2588,12 @@ function partyLayer(u, hasCompanions) {
 function draw(dt) {
   const hasCompanions = companions().length > 0;
   for (const u of units) {
+    if (u.model) {
+      u.model.position.set(u.x, 0, u.z);
+      u.model.rotation.y = u.yaw;
+      u.model.rotation.x = !u.alive ? -.12 : u.pose === 'attack' ? -.045 : u.pose === 'hurt' ? .035 : 0;
+      if (u.sh) u.sh.position.set(u.x, 0.03, u.z);
+    }
     if (u === P || !u.s) continue;
     partyLayer(u, hasCompanions);
     u.ft += dt * (u.moving ? 7 : 2.5); const f = Math.floor(u.ft) % 2;

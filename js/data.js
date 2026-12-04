@@ -1397,4 +1397,45 @@ Object.assign(D.MOBS, {
   fuelRaidCoupe: { n:'長矛老爺車拾荒者', cyber:true, hp:3700, atk:178, def:120, h:4.5, spd:4.35, range:3.6, gap:1.5 },
   fuelRaidBike: { n:'大刀摩托拾荒者', cyber:true, hp:2700, atk:169, def:95, h:4.5, spd:6.2, range:2.55, gap:1.27 },
 });
+
+// 第 165 輪：車隊救援和熊市的歷史故事
+D.JAY_RESCUE = {
+  reward: 'jaySkullWheel',
+  route: [
+    {x:-256,z:-2316}, {x:-226,z:-2316}, {x:-226,z:-2292}, {x:-256,z:-2292},
+  ],
+  site: {x:-241,z:-2304},
+  lv: 153,
+  convoy: [
+    {id:'jayScout', model:'jeep', mob:{
+      n:'鏽牙吉普', hp:14500, atk:195, def:135, spd:5.2, h:4.7, rad:2.2, range:10, gap:1.6, ranged:'#ffc35b',
+      gunSk:{n:7, cd:5.8, range:14, first:1, mul:.45, txt:'格林機槍掃射！'},
+    }},
+    {id:'jayCannon', model:'tracked', mob:{
+      n:'長鉤跑車', hp:18000, atk:218, def:155, spd:4, h:4, rad:2.4, range:8, gap:2, ranged:'#ff9f58',
+      cannonSk:{cd:7.3, range:17, first:1.6, mul:1.95, r:3.8, txt:'主砲轟炸！'},
+    }},
+    {id:'jayMissile', model:'octo', mob:{
+      n:'赤潮跑車', hp:16500, atk:204, def:144, spd:4.5, h:4.15, rad:2.5, range:9, gap:1.8, ranged:'#ff7358',
+      mslSk:{n:6, cd:8, range:18, first:2.8, mul:.66, r:2.5},
+    }},
+  ],
+  tales: [
+    ['1907・銀行恐慌', '紐約信託公司遇上擠兌，股市也承壓。那時美國還沒有央行，摩根召集銀行家一起救急。這場恐慌讓設立中央銀行的聲音越來越大。', 'https://www.federalreservehistory.org/essays/panic-of-1907'],
+    ['1929・華爾街崩盤', '十月二十八日黑色星期一，道瓊一天就跌了將近百分之十三，隔天又跌近百分之十二。這次崩盤成了大蕭條最鮮明的記憶之一。銀行倒閉等因素也讓那場經濟危機加劇。', 'https://www.federalreservehistory.org/essays/stock-market-crash-of-1929'],
+    ['1987・黑色星期一', '十月十九日，道瓊一天跌掉百分之二十二點六。程式交易和投資組合保險助長了賣壓，美國市場後來引入熔斷機制。', 'https://www.federalreservehistory.org/essays/stock-market-crash-of-1987'],
+    ['1997・亞洲金融風暴', '泰國七月讓泰銖浮動，匯率急跌，震盪傳到印尼、南韓等地。外幣債務和資金撤出，讓貨幣與股市的壓力一層層疊上去。', 'https://www.federalreservehistory.org/essays/asian-financial-crisis'],
+    ['2000・網路泡沫', '投資人一度搶著買沾上網路題材的公司。那斯達克綜合指數在三月衝上高峰，到了二〇〇二年秋天，已經比高峰低了約四分之三。', 'https://fred.stlouisfed.org/series/NASDAQCOM'],
+    ['2008・雷曼兄弟倒閉', '九月，雷曼兄弟聲請破產，早已緊繃的金融市場更加動盪。股價大跌，信用市場也卡住，衝擊很快傳到全球。', 'https://www.federalreservehistory.org/essays/great-recession-and-its-aftermath'],
+    ['2010・閃電崩盤', '五月六日，道瓊一度比前一日收盤低近千點，接著在短時間內收復大部分跌幅。監管機關後來發現，大筆股指期貨賣單碰上流動性迅速枯竭，把跌勢放大了。', 'https://www.sec.gov/files/marketevents-report.pdf'],
+    ['2020・疫情與熔斷', '疫情讓投資人急著變現，三月美股四次因大盤熔斷而暫停交易。連通常容易買賣的美國公債，也一度難以順利成交。', 'https://www.federalreserve.gov/monetarypolicy/2020-06-mpr-part1.htm'],
+    ['2021・遊戲驛站風潮', '一月，遊戲驛站突然成了散戶和社群的焦點，量價大幅震盪。美國證管會追查後發現，回補空頭部位的買單帶動了部分漲勢，之後還有持續的買盤推升股價。', 'https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf'],
+    ['2022・升息與科技股回檔', '聯準會三月啟動升息來壓抑高通膨，那斯達克綜合指數全年下跌約三分之一。對那些很久以後才可能賺錢的公司，利率變高時，投資人更難開出高價。', 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm'],
+  ],
+};
+for (const {id,mob} of D.JAY_RESCUE.convoy) D.MOBS[id] = {...mob, cyber:true};
+D.QUEST_ITEMS[D.JAY_RESCUE.reward] = {
+  n:'骷髏頭方向盤',
+  desc:'中央鑲著一顆骷髏頭的特製方向盤，據說是廢土拾荒者的信仰之物。',
+};
 })();
