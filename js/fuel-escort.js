@@ -7,10 +7,14 @@ const crew = Object.keys(D.TD_SQUAD).map(id => {
   const key = 'cyberSq_'+id, {x,z} = D.PLACES[key];
   return {id,key,x,z};
 });
-const leaderEntry = NC.entry(leader), caravan = new Set(), guards = new Map(), driver = {leg:-1,path:null};
+const leaderEntry = NC.entry(leader), caravan = new Set(), guards = new Map(), driver = {leg:-1,path:null,clear:cfg.clear};
 const bull = {...cfg,...D.FUEL_ESCORT_BULL}, plans = {1:cfg,2:bull}, reward = 'oldJayOxygenMask';
-let routes, truck, ambusher, model, wheels, shadow, notice, wreckTime = 0, placedPhase;
+let routes, truck, ambusher, model, wheels, shadow, notice, wreckTime = 0, placedPhase, bearRig;
+const PARK = cfg.park;
+// 第 163 輪：送達（arrived／done）的油罐車一律停在固定車位，舊存檔停在眼球上的也會移過去。
+const parkOf = s => s?.phase==='arrived' || s?.phase==='done' ? PARK[stageOf(s)===2?'bull':'bear'] : null;
 const stageOf = s => s?.stage === 2 ? 2 : 1;
+const p0 = () => W.pos();
 const resumeLegacy = s => stageOf(s)===2 && s.route!=='capital';
 const state = FUEL.state = () => G.S?.fuelEscort;
 const active = () => state()?.phase === 'escort';
@@ -66,9 +70,8 @@ function rustMaterial() {
   return new T.MeshLambertMaterial({map:W.tex(canvas)});
 }
 function buildTruck() {
-  model=new T.Group();
+  const model=new T.Group(), wheels=[];
   model.name='fuel-escort-truck';
-  wheels=[];
   const rust=rustMaterial(), iron='#625b50', warm='#98613c', trim='#b59876', metal='#484541', dark='#302e2c';
   const materials=new Map();
   const material=(color,glow=false)=>{
@@ -128,20 +131,31 @@ function buildTruck() {
   for(let y=1.7;y<=3.7;y+=.32) plate(.86,.11,.14,iron,0,y,-5.17);
   plate(3.15,.23,.24,iron,0,1.3,-5.72);
   W.scene.add(model);
-  shadow=W.shadow(0,0,2.4);
+  const shadow=W.shadow(0,0,2.4);
   shadow.scale.set(1.3,2.15,1);
+  return {model,wheels,shadow};
+}
+function place(rig,at) {
+  rig.model.position.set(at.x,0,at.z);
+  rig.model.rotation.y = at.yaw ?? -Math.PI/2;
+  rig.shadow.position.set(at.x,.03,at.z);
+  rig.shadow.rotation.z = -rig.model.rotation.y;
+}
+// 熊市那台：第一段送達後就一直停在熊市。
+function paintBear(show) {
+  if (!show) { if (bearRig) bearRig.model.visible = bearRig.shadow.visible = false; return; }
+  bearRig ||= buildTruck();
+  bearRig.model.visible = bearRig.shadow.visible = true;
+  place(bearRig,PARK.bear);
 }
 function paint(s, near, dt) {
   if (!near) {
     if (model) model.visible = shadow.visible = false;
     return;
   }
-  if (!model) buildTruck();
+  if (!model) ({model,wheels,shadow}=buildTruck());
   model.visible = shadow.visible = wreckTime <= 0;
-  model.position.set(s.x,0,s.z);
-  model.rotation.y = s.yaw ?? -Math.PI/2;
-  shadow.position.set(s.x,.03,s.z);
-  shadow.rotation.z = -model.rotation.y;
+  place({model,shadow},s);
   if(truck?.moving) for(const wheel of wheels) wheel.rotation.x += dt*cfg.speed/.78;
 }
 function clearRaid() {
@@ -194,7 +208,7 @@ function moveCrew(s) {
   const gathered=phase==='arrived' || (stage===2 && phase==='repair');
   for(const [i,member] of crew.entries()) {
     let at=member;
-    if(gathered) at=around(s,i,8) || member;
+    if(gathered) at=around(parkOf(s)||s,i,8) || member;
     else if(phase==='repair' && member.key===leader) at=atStop([s.x+3.2,s.z+2.2]) || member;
     if(NC.move(member.key,at.x,at.z)) changed=true;
   }
@@ -320,6 +334,7 @@ function escortGuards(s,dt) {
 }
 function arrive(s,stage) {
   s.phase='arrived';
+  Object.assign(s,PARK[stage===2?'bull':'bear']);
   truck.peace=true;
   truck.moving=false;
   clearRaid();
@@ -338,7 +353,11 @@ FUEL.tick = dt => {
   if(!routes) routes={1:cfg.stops.map(atStop),2:bull.stops.map(atStop),legacy:bull.legacyStops.map(atStop)};
   if(truck && !G.CB.units.includes(truck)) unload();
   const s=state()||{...routes[1][0],phase:'waiting'}, stage=stageOf(s), plan=plans[stage];
+  const park=parkOf(s);
+  if(park && (s.x!==park.x || s.z!==park.z || s.yaw!==park.yaw)) Object.assign(s,park);
   const parked=stage===1 && s.phase==='done' ? routes[2][0] : s;
+  const inCity=G.CY.here() && !G.CB.duel() && !G.CB.down();
+  paintBear(inCity && (stage===2 || s.phase==='done') && Math.hypot(p0().x-PARK.bear.x,p0().z-PARK.bear.z)<90);
   const stops=resumeLegacy(s) ? routes.legacy : routes[stage];
   const p=W.pos(), dist=Math.hypot(p.x-parked.x,p.z-parked.z);
   moveCrew(s);

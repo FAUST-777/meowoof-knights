@@ -246,7 +246,7 @@ function scanFx(s) {
 MC.walkRoute = (s, driver, goal, step, unit) => {
   if (driver.leg !== s.leg || !driver.path) {
     driver.leg = s.leg;
-    driver.path = W.findPath(s.x, s.z, goal.x, goal.z);
+    driver.path = W.findPath(s.x, s.z, goal.x, goal.z, undefined, driver.clear);
     if (!driver.path?.length) return 'blocked';
   }
   const pt = driver.path[0], dx = pt.x - s.x, dz = pt.z - s.z;

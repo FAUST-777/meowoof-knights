@@ -453,7 +453,51 @@ function navigationGrid(sx, sz) {
 }
 W.rebuildGrid = () => { grids.clear(); };
 function lineFree(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2); for (let k = 1; k <= n; k++) if (blocked(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; }
-W.findPath = function (sx, sz, tx, tz, reach = 0.35) {
+// 第 163 輪：大型車輛用的找路。障礙物向外加寬 clear 公尺（方形膨脹），車身才不會擦進建築或圍牆。
+function wideCells(grid, clear) {
+  const key = 'wide' + clear;
+  if (grid[key]) return grid[key];
+  const { w, h, cells } = grid, k = Math.ceil(clear / GR), row = new Uint8Array(w * h), out = new Uint8Array(w * h);
+  const pre = new Int32Array(Math.max(w, h) + 1);
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) pre[i + 1] = pre[i] + cells[j * w + i];
+    for (let i = 0; i < w; i++) row[j * w + i] = pre[Math.min(w, i + k + 1)] - pre[Math.max(0, i - k)] > 0 ? 1 : 0;
+  }
+  for (let i = 0; i < w; i++) {
+    for (let j = 0; j < h; j++) pre[j + 1] = pre[j] + row[j * w + i];
+    for (let j = 0; j < h; j++) out[j * w + i] = pre[Math.min(h, j + k + 1)] - pre[Math.max(0, j - k)] > 0 ? 1 : 0;
+  }
+  return (grid[key] = out);
+}
+function widePath(sx, sz, tx, tz, clear) {
+  const grid = navigationGrid(sx, sz), { x0, z0, w, h } = grid, cells = wideCells(grid, clear);
+  const ci = x => Math.floor((x - x0) / GR), cj = z => Math.floor((z - z0) / GR);
+  const open = (x, z) => { const i = ci(x), j = cj(z); return i >= 0 && j >= 0 && i < w && j < h && !cells[j * w + i]; };
+  const free = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25); for (let k = 0; k <= n; k++) if (!open(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; };
+  if (!open(sx, sz) || !open(tx, tz)) return null;
+  if (free(sx, sz, tx, tz)) return [{ x: tx, z: tz }];
+  const si = ci(sx), sj = cj(sz), gi = ci(tx), gj = cj(tz), start = sj * w + si, goal = gj * w + gi;
+  const prev = new Int32Array(w * h).fill(-1), q = new Int32Array(w * h); let qh = 0, qt = 0;
+  prev[start] = start; q[qt++] = start;
+  while (qh < qt && prev[goal] < 0) {
+    const c = q[qh++], i = c % w, j = (c / w) | 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= w || nj >= h) continue;
+      const n = nj * w + ni; if (prev[n] >= 0 || cells[n]) continue;
+      if (di && dj && (cells[j * w + ni] || cells[nj * w + i])) continue;
+      prev[n] = c; q[qt++] = n;
+    }
+  }
+  if (prev[goal] < 0) return null;
+  const pts = [{ x: tx, z: tz }]; for (let c = prev[goal]; c !== start; c = prev[c]) pts.push({ x: x0 + (c % w + 0.5) * GR, z: z0 + (((c / w) | 0) + 0.5) * GR });
+  pts.reverse();
+  const out = []; let ax = sx, az = sz, k = 0;
+  while (k < pts.length) { let far = k; for (let m = pts.length - 1; m > k; m--) if (free(ax, az, pts[m].x, pts[m].z)) { far = m; break; } out.push(pts[far]); ax = pts[far].x; az = pts[far].z; k = far + 1; }
+  return out;
+}
+W.widePath = widePath;
+W.findPath = function (sx, sz, tx, tz, reach = 0.35, clear = 0) {
+  for (const c of [].concat(clear || [])) { const wide = widePath(sx, sz, tx, tz, c); if (wide) return wide; } // clear 可給陣列：由寬到窄依序試
   if (lineFree(sx, sz, tx, tz)) return [{ x: tx, z: tz }];
   const { x0, z0, w, h, cells } = navigationGrid(sx, sz);
   const ci = x => Math.floor((x - x0) / GR), cj = z => Math.floor((z - z0) / GR);

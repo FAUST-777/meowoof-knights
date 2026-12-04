@@ -1409,14 +1409,40 @@ function nanamiGrenade(u, target) {
     }
   }, { h: .65, arc: 2.3, track: true });
 }
+// 第 163 輪：骨矛改成白色細線段，全部共用一個 LineSegments（一次 draw call、不建 sprite／材質）。
+const spears = [], SPEAR_MAX = 160, SPEAR_LEN = 1.3, SPEAR_Y = .95;
+let spearMesh = null;
+function spearTick(dt) {
+  if (!spearMesh) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPEAR_MAX * 6), 3));
+    spearMesh = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xffffff }));
+    spearMesh.frustumCulled = false;
+    G.W.scene.add(spearMesh);
+  }
+  const pos = spearMesh.geometry.attributes.position, arr = pos.array;
+  let n = 0;
+  for (let i = 0; i < spears.length; i++) {
+    const b = spears[i];
+    b.t += dt;
+    if (b.tg.alive) { b.tx = b.tg.x; b.tz = b.tg.z; }
+    const k = Math.min(1, b.t / b.dur);
+    if (k >= 1) { spears.splice(i--, 1); if (P.alive) b.onHit(); continue; }
+    if (n >= SPEAR_MAX) continue;
+    const dx = b.tx - b.fx, dz = b.tz - b.fz, len = Math.hypot(dx, dz) || 1;
+    const hx = b.fx + dx * k, hz = b.fz + dz * k, back = Math.min(SPEAR_LEN, len * k);
+    arr.set([hx - dx / len * back, SPEAR_Y, hz - dz / len * back, hx, SPEAR_Y, hz], n * 6);
+    n++;
+  }
+  spearMesh.geometry.setDrawRange(0, n * 2);
+  spearMesh.visible = n > 0;
+  if (n) pos.needsUpdate = true;
+}
 function boneBurst(corpse) {
   const source = corpse.st.find(b => b.k === 'boneBurst')?.by;
   const nearby = from => foes(P).filter(enemy => dist(enemy, from) <= 15 && see(from, enemy));
   const spear = (from, target, bounce, visited) => {
-    const y = .95, s = G.W.spr(G.AC.spear, .43, from.x, from.z, y);
-    s.center.set(.5, .5);
-    s.material.rotation = Math.atan2(from.z - target.z, target.x - from.x);
-    projs.push({ s, u: P, tg: target, x: from.x, z: from.z, y, t: 0, dur: Math.max(.12, dist(from, target) / 23), onHit: () => {
+    spears.push({ fx: from.x, fz: from.z, tg: target, tx: target.x, tz: target.z, t: 0, dur: Math.max(.12, dist(from, target) / 23), onHit: () => {
       if (target.alive) hit(P, target, 4.44 * 1.07 ** bounce, { sure: true, tag: 'boneBurst', source });
       if (bounce >= 7) return;
       const next = nearby(target).filter(enemy => !visited.has(enemy)).sort((a, b) => dist(a, target) - dist(b, target))[0];
@@ -2113,7 +2139,7 @@ CB.peace = function (u, on) {
   if (!on) return;
   u.st = []; u.mslMk = null; if (focus === u) focus = null;
   for (const x of units) { if (x.tg === u) x.tg = null; if (x.revenge === u) x.revenge = null; if (x.lastHitBy === u) x.lastHitBy = null; if (x.dash && x.dash.tg === u) x.dash = null; }
-  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
+  for (const arr of [missiles, projs, blades, lobs, mows, spears]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
   CB.clearZones();
 };
 // 第 49 輪：回到乾淨狀態（武道訓練場進場、開始、改技能配置時用）：
@@ -2121,7 +2147,7 @@ CB.peace = function (u, on) {
 CB.resetTeam = function () {
   for (const u of units.slice()) if (u.owner || u.type === 'clone') removeUnit(u);
   CB.clearZones();
-  for (const arr of [missiles, projs, blades, lobs, mows]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
+  for (const arr of [missiles, projs, blades, lobs, mows, spears]) { for (const o of arr) { if (o.s) G.W.unspr(o.s); o.onCancel?.(); } arr.length = 0; }
   CB.refresh();
   for (const u of [P, mate]) {
     if (!u) continue;
@@ -2234,7 +2260,7 @@ CB.tick = function (dt) {
     for (const u of units.slice()) if (u !== P && u.alive) (u === mate ? mateAI : unitAI)(u, dt);
   } else { const p = G.W.pos(); if (!duel) { P.x = p.x; P.z = p.z; } }
   if (duel) duelTick(dt); else forestTick(dt);
-  missileTick(dt); bladeTick(dt); lobTick(dt); zoneTick(dt); mowTick(dt);
+  missileTick(dt); bladeTick(dt); lobTick(dt); zoneTick(dt); mowTick(dt); spearTick(dt);
   for (const u of [P, mate]) if (u) { ghostTick(u, dt); droneTick(u, dt); slowTick(u); } // 第 97 輪：劍影、特價無人機、減速帶
   // 子彈
   for (const b of projs.slice()) {
