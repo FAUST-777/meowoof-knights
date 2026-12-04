@@ -5,15 +5,29 @@ const FUEL = G.FUEL = {}, cfg = D.FUEL_ESCORT, t = (...args) => G.t(...args);
 const leader = 'cyberSq_motoko', raidIds = ['fuelRaidJeep','fuelRaidCoupe','fuelRaidBike'];
 const crew = Object.keys(D.TD_SQUAD).map(id => {
   const key = 'cyberSq_'+id, {x,z} = D.PLACES[key];
-  return {key,x,z};
+  return {id,key,x,z};
 });
-const leaderEntry = NC.entry(leader), caravan = new Set(), driver = {leg:-1,path:null};
-let stops, truck, model, wheels, shadow, notice, wreckTime = 0, placedPhase;
+const leaderEntry = NC.entry(leader), caravan = new Set(), guards = new Map(), driver = {leg:-1,path:null};
+const bull = {...cfg,...D.FUEL_ESCORT_BULL}, plans = {1:cfg,2:bull}, reward = 'oldJayOxygenMask';
+let routes, truck, ambusher, model, wheels, shadow, notice, wreckTime = 0, placedPhase;
+const stageOf = s => s?.stage === 2 ? 2 : 1;
 const state = FUEL.state = () => G.S?.fuelEscort;
 const active = () => state()?.phase === 'escort';
 const ready = () => !!G.FUEL_RAID_ART;
 const close = () => `<button class="btn" data-close>${t('關閉')}</button>`;
-FUEL.marker = () => ready() && !active() && state()?.phase !== 'done';
+FUEL.marker = () => ready() && !active() && (stageOf(state()) === 1 || state()?.phase !== 'done');
+FUEL.npcVisible = id => !active() || (stageOf(state()) === 1 && id !== 'motoko');
+
+const mask = A.cv(32,32), paintMask = mask.getContext('2d');
+const dot = (x,y,w,h,c) => A.px(paintMask,x,y,w,h,c);
+dot(17,19,7,7,'#161d23'); dot(21,24,7,5,'#161d23'); dot(24,27,6,3,'#161d23');
+for(const [x,y] of [[19,19],[19,22],[22,25],[25,26],[28,27]]) dot(x,y,2,2,'#70818a');
+dot(2,9,28,6,'#161d23'); dot(4,10,24,2,'#596c74');
+dot(7,7,18,14,'#243239'); dot(9,5,14,3,'#243239'); dot(8,8,16,10,'#71888f');
+dot(10,9,12,6,'#315762'); dot(10,9,11,2,'#9cd8dc'); dot(11,12,4,1,'#6dafb1');
+dot(7,16,18,5,'#364951'); dot(11,20,10,4,'#243239');
+dot(13,17,6,5,'#172127'); dot(14,18,4,2,'#9c9c79'); dot(11,21,3,1,'#c68f53');
+(G.QUEST_ITEM_ART ||= {})[reward] = mask.toDataURL();
 
 const raiderFrames = new Map();
 A.registerMobArt(Object.fromEntries(raidIds.map(id => [id,(f,pose) => {
@@ -133,8 +147,21 @@ function clearRaid() {
   for(const m of caravan) if(G.CB.units.includes(m)) G.CB.api.removeUnit(m);
   caravan.clear();
 }
+function clearAmbush() {
+  if(!ambusher) return;
+  for(const u of G.CB.units.slice()) {
+    if(u===ambusher || u.minionOf===ambusher) G.CB.api.removeUnit(u);
+  }
+  ambusher=null;
+}
+function clearGuards() {
+  for(const {unit} of guards.values()) if(G.CB.units.includes(unit)) G.CB.api.removeUnit(unit);
+  guards.clear();
+}
 function unload() {
   clearRaid();
+  clearAmbush();
+  clearGuards();
   if(truck && G.CB.units.includes(truck)) G.CB.api.removeUnit(truck);
   truck=null;
   driver.path=null;
@@ -153,21 +180,21 @@ function fail(unit, message = cfg.failed) {
   G.game.save();
 }
 const atStop = ([x,z]) => W.blocked(x,z) ? W.freeNear(x,z,7) : {x,z};
+const around = (s,i,r) => {
+  const a=2*Math.PI*i/crew.length;
+  return atStop([s.x+Math.cos(a)*r,s.z+Math.sin(a)*r]);
+};
 function moveCrew(s) {
-  const phase=s.phase;
-  if(placedPhase===phase) return;
-  placedPhase=phase;
+  const stage=stageOf(s), phase=s.phase;
+  const key=stage+':'+phase;
+  if(placedPhase===key) return;
+  placedPhase=key;
   let changed=false;
-  const arrived=phase==='arrived';
+  const gathered=phase==='arrived' || (stage===1 && phase==='done') || (stage===2 && phase==='repair');
   for(const [i,member] of crew.entries()) {
-    if(!arrived && phase!=='done' && member.key!==leader) continue;
     let at=member;
-    if(arrived) {
-      const a=2*Math.PI*i/crew.length;
-      at=atStop([s.x+Math.cos(a)*8,s.z+Math.sin(a)*8]) || member;
-    } else if(phase==='repair') {
-      at=atStop([s.x+3.2,s.z+2.2]) || member;
-    }
+    if(gathered) at=around(s,i,8) || member;
+    else if(phase==='repair' && member.key===leader) at=atStop([s.x+3.2,s.z+2.2]) || member;
     if(NC.move(member.key,at.x,at.z)) changed=true;
   }
   if(changed) W.relabel();
@@ -175,41 +202,57 @@ function moveCrew(s) {
 function say(lines, buttons=close()) {
   NC.say('🚓 '+t('機殼99課'),leaderEntry.art,lines,buttons);
 }
+const accept = (stage, label) => close()+`<button class="btn gold" data-fuel-start="${stage}">${t(label)}</button>`;
 const rosterTalk = leaderEntry.enter;
 leaderEntry.enter = () => {
   if (!ready()) { rosterTalk(); return; }
-  const s=state();
+  const s=state(), stage=stageOf(s), plan=plans[stage];
   if(s?.phase==='arrived') {
     s.phase='done';
+    const give=stage===2 && !G.QI.owned(reward);
+    if(give) (G.S.qitems ||= {})[reward]=1;
     G.game.save();
+    if(give) G.UI.rewardToast('quest',reward);
+    say(plan.done,stage===1?accept(2,'接續護送到牛市'):close());
+    return;
   }
-  if(s?.phase==='done') { say(cfg.done); return; }
+  if(s?.phase==='done') {
+    if(stage===1) say(bull.intro,accept(2,'接受牛市補給護送'));
+    else rosterTalk();
+    return;
+  }
   const retry=s?.phase==='repair';
-  say(retry?[cfg.retry]:cfg.intro,close()+`<button class="btn gold" data-fuel-start>${t(retry?'再挑戰一次':'接受補給護送')}</button>`);
+  say(retry?[plan.retry]:plan.intro,accept(stage,retry?'再挑戰一次':'接受補給護送'));
 };
-function start() {
+function start(stage) {
   const p=W.pos(), [x,z]=D.PLACES[leader].door, prior=state();
-  if(!ready() || !stops?.length || (prior && prior.phase!=='repair') || Math.hypot(p.x-x,p.z-z)>3.5) return;
-  const origin=prior||stops[0];
-  G.S.fuelEscort={x:origin.x,z:origin.z,yaw:prior?.yaw??-Math.PI/2,leg:prior?.leg||1,hp:cfg.hp,wave:4,phase:'escort'};
-  wreckTime=0; notice=null; driver.path=null;
+  const retry=prior?.phase==='repair', expected=!prior?1:retry?stageOf(prior):prior.phase==='done' && stageOf(prior)===1?2:0;
+  if(!ready() || stage!==expected || !routes?.[stage]?.length || Math.hypot(p.x-x,p.z-z)>3.5) return;
+  const plan=plans[stage], origin=retry?prior:routes[stage][0];
+  unload();
+  const s=G.S.fuelEscort={stage,x:origin.x,z:origin.z,yaw:retry?prior.yaw:stage===2?Math.PI/2:-Math.PI/2,leg:retry?prior.leg:1,hp:plan.hp,wave:4,phase:'escort'};
+  if(retry && prior.ambush) scheduleAmbush(s,plan.ambushes,prior.ambush);
+  wreckTime=0; notice=null;
   G.UI.closeModal();
-  G.UI.toast(t('委託：護送補給油罐車到熊市'));
+  G.UI.toast(t(stage===1?'委託：護送補給油罐車到熊市':'委託：護送補給油罐車到牛市'));
   G.game.save();
 }
-document.addEventListener('click',e=>{ if(e.target.closest('[data-fuel-start]')) start(); });
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-fuel-start]');
+  if(button) start(+button.dataset.fuelStart);
+});
 function target(mob) {
   if(!truck?.alive || truck.peace) return null;
   const p=G.CB.player();
   if(mob.escortRaid==='player' && p.alive && !G.CY.safe(p.x,p.z) && Math.hypot(p.x-mob.x,p.z-mob.z)<23) return p;
   return truck;
 }
-function spawnWave(s) {
+function spawnWave(s,plan) {
   if(G.CY.safe(s.x,s.z)) return;
   const region=D.FOREST.zones.find(q=>q.cyber&&s.x>=q.x0&&s.x<q.x1&&s.z>=q.z0&&s.z<q.z1);
   if(!region) return;
   for(const mob of caravan) if(!mob.alive || !G.CB.units.includes(mob)) caravan.delete(mob);
-  const count=Math.min(8+Math.floor(Math.random()*3),cfg.raidCap-caravan.size);
+  const count=Math.min(8+Math.floor(Math.random()*3),plan.raidCap-caravan.size);
   const lv=Math.round((region.lv[0]+region.lv[1])/2), scale=D.mobScale(lv), locals=region.mobs.map(id=>D.MOBS[id]);
   const mean=k=>locals.reduce((total,mob)=>total+mob[k],0)/locals.length;
   for(let i=0;i<count;i++) {
@@ -227,22 +270,73 @@ function spawnWave(s) {
     caravan.add(u);
   }
 }
-function arrive(s) {
+function scheduleAmbush(s,ambushes,index) {
+  const fight=ambushes[index];
+  Object.assign(s,{ambush:index,ambushHp:fight.hp,ambushLeft:fight.time});
+}
+function ambushTick(s,dt,plan) {
+  if(!s.ambush) return false;
+  const fight=plan.ambushes[s.ambush], name=t(D.MOBS[fight.id].n);
+  if(s.ambushHp<=0 || s.ambushLeft<=0) {
+    clearAmbush();
+    delete s.ambush; delete s.ambushHp; delete s.ambushLeft;
+    G.UI.toast(t('「{n}」已退去，補給車隊繼續前進。',{n:name}));
+    G.game.save();
+    return false;
+  }
+  if(!ambusher || !G.CB.units.includes(ambusher)) {
+    const pt=around(s,0,11);
+    const at=pt && !G.CY.safe(pt.x,pt.z) ? pt : s;
+    const base=D.FOREST.bosses.find(b=>b.id===fight.id);
+    ambusher=G.CB.spawnMob(fight.id,base.lv,at.x,at.z,true);
+    Object.assign(ambusher,{max:fight.hp,hp:s.ambushHp,atk:ambusher.atk*fight.atk,escortRaid:'truck',escortTarget:target,tg:truck});
+    G.UI.toast(t('「{n}」正在攔截車隊！守住油罐車。',{n:name}));
+  }
+  s.ambushLeft-=dt;
+  return true;
+}
+function escortGuards(s,dt) {
+  const base=bull.guards, p=G.CB.player();
+  const leaderAlive=()=>!!guards.get('motoko')?.unit.alive;
+  for(const [i,{id}] of crew.entries()) {
+    const spot=around(s,i,5.5) || {x:s.x,z:s.z};
+    const guard=guards.get(id);
+    if(guard?.unit.alive && G.CB.units.includes(guard.unit)) {
+      guard.unit.spot=spot;
+      if(Math.hypot(guard.unit.x-spot.x,guard.unit.z-spot.z)>17) Object.assign(guard.unit,spot);
+      continue;
+    }
+    if(guard && (guard.wait-=dt)>0) continue;
+    const member=D.TD_SQUAD[id];
+    const stats={atk:Math.max(base.atk,p.atk)*member.atk,max:Math.round(Math.max(base.hp,p.max)*member.hp),def:Math.max(base.def,p.def)*member.def};
+    guards.set(id,{unit:G.TD.convoyGuard(id,spot,stats,leaderAlive),wait:base.revive});
+  }
+}
+function arrive(s,stage) {
   s.phase='arrived';
   truck.peace=true;
   truck.moving=false;
   clearRaid();
-  G.UI.toast(t('補給已抵達熊市。跟草刈肉子交談。'));
+  clearAmbush();
+  clearGuards();
+  G.UI.toast(t(stage===1?'補給已抵達熊市。跟草刈肉子交談。':'補給已抵達牛市。跟草刈肉子交談。'));
   G.game.save();
 }
+FUEL.sync = () => {
+  const s=state();
+  if(!active()) return;
+  if(truck?.alive) s.hp=truck.hp;
+  if(s.ambush && ambusher) s.ambushHp=ambusher.hp;
+};
 FUEL.tick = dt => {
-  if(!stops) stops=cfg.stops.map(atStop);
+  if(!routes) routes={1:cfg.stops.map(atStop),2:bull.stops.map(atStop)};
   if(truck && !G.CB.units.includes(truck)) unload();
-  const s=state()||{...stops[0],phase:'waiting'};
+  const s=state()||{...routes[1][0],phase:'waiting'}, stage=stageOf(s), plan=plans[stage], stops=routes[stage];
   const p=W.pos(), dist=Math.hypot(p.x-s.x,p.z-s.z);
   moveCrew(s);
   wreckTime=Math.max(0,wreckTime-dt);
   const near=G.CY.here() && dist<48 && !G.CB.duel() && !G.CB.down();
+  FUEL.sync();
   if(!near || !active()) {
     if(truck) unload();
     paint(s,near,dt);
@@ -250,30 +344,35 @@ FUEL.tick = dt => {
     return;
   }
   if(!truck) {
-    truck=G.CB.api.mkUnit({x:s.x,z:s.z,hp:s.hp,max:cfg.hp,def:cfg.def,rad:2.35,h:4.7,team:0,
-      kind:'escort',escortCity:true,escortFail:fail,fixed:true,noRegen:true,tdBar:t(cfg.name)});
+    truck=G.CB.api.mkUnit({x:s.x,z:s.z,hp:s.hp,max:plan.hp,def:plan.def,rad:2.35,h:4.7,team:0,
+      kind:'escort',escortCity:true,escortFail:fail,fixed:true,noRegen:true,tdBar:t(plan.name)});
   }
-  s.hp=truck.hp;
   truck.moving=false;
   const following=dist<28;
   truck.peace=!following;
-  if(!following) clearRaid();
+  if(!following) { clearRaid(); clearAmbush(); clearGuards(); }
   if(following && !G.UI.busy()) {
+    if(stage===2) escortGuards(s,dt);
     s.wave-=dt;
-    if(s.wave<=0) { spawnWave(s);s.wave=cfg.wave; }
-    const pt=stops[s.leg];
-    if(!pt) { fail(truck,cfg.blocked); return; }
-    const x=s.x,z=s.z, result=G.MC.walkRoute(s,driver,pt,cfg.speed*dt,truck);
-    if(result==='blocked') { fail(truck,cfg.blocked); return; }
-    const dx=s.x-x,dz=s.z-z;
-    if(Math.hypot(dx,dz)>.01) s.yaw=Math.atan2(dx,dz);
-    truck.x=s.x;truck.z=s.z;
-    if(result==='reached') {
-      if(++s.leg>=stops.length) arrive(s);
-      else G.game.save();
+    if(s.wave<=0) { spawnWave(s,plan);s.wave=plan.wave; }
+    if(!ambushTick(s,dt,plan)) {
+      const pt=stops[s.leg];
+      if(!pt) { fail(truck,cfg.blocked); return; }
+      const x=s.x,z=s.z, result=G.MC.walkRoute(s,driver,pt,plan.speed*dt,truck);
+      if(result==='blocked') { fail(truck,cfg.blocked); return; }
+      const dx=s.x-x,dz=s.z-z;
+      if(Math.hypot(dx,dz)>.01) s.yaw=Math.atan2(dx,dz);
+      truck.x=s.x;truck.z=s.z;
+      if(result==='reached') {
+        const reached=s.leg++;
+        if(s.leg>=stops.length) arrive(s,stage);
+        else {
+          if(plan.ambushes?.[reached]) scheduleAmbush(s,plan.ambushes,reached);
+          G.game.save();
+        }
+      }
     }
   }
   paint(s,true,dt);
 };
-FUEL.sync = () => { if(truck?.alive && active()) state().hp=truck.hp; };
 })();

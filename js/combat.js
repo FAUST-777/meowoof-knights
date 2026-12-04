@@ -362,8 +362,8 @@ const critOf = (u, breath = dragonBreath(u)) => (u.sac && u.sac.critOver ? Math.
 const critDmgOf = u => ((u.syncRatio ? critDmgOf(P) * u.syncRatio + u.critDmg : u.critDmg) + sv(u, 'critDmgP') + dracCrit(u, 'kv') + (u.aura.crit || 0) * 3 + roleAu(u, 'conc', 50, 0, 0)) * x2(u) + (u.sac && u.sac.critOver ? Math.max(0, critRaw(u) - 100) : 0) + dodgeOver(u);
 function aspdOf(u) {
   const { golemAspd, bearAspd } = summonAura(u), fieldAspd = golemAspd + bearAspd;
-  if (u.ancientEffect === 'pinkOctopus') return (Math.max(.3, 1 + aspdOf(P) / 100) * 1.27 - 1) * 100 + fieldAspd;
-  let a = (u.syncRatio ? (aspdOf(P) - nsv(P, 'aspd')) * u.syncRatio : u.aspd) + sv(u, 'aspdP') + (u.aura.aspdP || 0) + bc(u) + fieldAspd + (isTeam(u) ? sqPs('armyAspd') : 0) + nsv(u, 'aspd') + (isCompanion(u) ? sqPs('mwMateAspd') : 0); // 第 97 輪：衛星雷達：夥伴攻速
+  if (u.ancientEffect === 'pinkOctopus') return (Math.max(.3, 1 + aspdOf(P) / 100) * 1.27 - 1) * 100 + fieldAspd + sv(u, 'petAspd');
+  let a = (u.syncRatio ? (aspdOf(P) - nsv(P, 'aspd')) * u.syncRatio : u.aspd) + Math.max(sv(u, 'aspdP'), sv(u, 'petAspd')) + (u.aura.aspdP || 0) + bc(u) + fieldAspd + (isTeam(u) ? sqPs('armyAspd') : 0) + nsv(u, 'aspd') + (isCompanion(u) ? sqPs('mwMateAspd') : 0); // 第 97 輪：衛星雷達：夥伴攻速
   if (u.ps && u.ps.frenzy) a += u.ps.frenzy * Math.floor((1 - u.hp / u.max) * 10);
   return a * x2(u) - sv(u, 'slow') * 100;
 }
@@ -826,7 +826,7 @@ function misAt(m, q) {
 function fxSpr(c, h, pos, life) { const s = G.W.spr(c, h, pos[0], pos[2], pos[1]); s.center.set(0.5, 0.5); s.material.transparent = true; s.material.alphaTest = 0; s.material.depthWrite = false; puffs.push({ s, t: life, life }); }
 function missileTick(dt) {
   for (const m of missiles.slice()) {
-    if ((m.c.hunter || m.c.cyber) && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
+    if ((m.c.hunter || m.c.cyber || m.c.convoyLeader) && !m.c.alive) { G.W.unspr(m.s); missiles.splice(missiles.indexOf(m), 1); continue; }
     if (m.delay > 0) { m.delay -= dt; continue; }
     if (!m.s) {
       const o = m.from || m.c; const launchY = m.c.cyber && m.c.boss ? m.c.h * .68 : 1.6; m.L = [o.x, launchY, o.z]; m.A = [o.x + (R() - 0.5) * 1.6, Math.max(6, launchY + 2) + R() * 1.8, o.z - 0.3 + (R() - 0.5)]; // 第 98 輪：寄生飛彈從屍體的位置升空
@@ -1256,7 +1256,7 @@ function cast(id, manual, c = P) {
       for (const u of team) { addShield(u, c.max * v / 100, 8); if (u.owner) addSt(u, 'critDmgP', s.jv(l), 8); float(u, '🛏', '#b3e5fc'); } break; } // 第 57 輪：召喚物暴擊傷害
     case 'p_pet': { const team = units.filter(u => u.alive && u.team === 0 && (u.owner || isCompanion(u)) && u !== c);
       if (!team.length) return no(t('沒有召喚物或夥伴'));
-      for (const u of team) { addSt(u, 'aspdP', 277, d); addSt(u, 'spdP', 77, d); addSt(u, 'defP', 35, d); addSt(u, 'critP', 50, d); addSt(u, 'critDmgP', 177, d); addSt(u, 'fmul', v, d); } fxRing(c, '#ffab91'); break; } // 第 48 輪：強化
+      for (const u of team) { addSt(u, 'petAspd', s.jv(l), d); addSt(u, 'spdP', 77, d); addSt(u, 'defP', 35, d); addSt(u, 'critP', 50, d); addSt(u, 'critDmgP', 177, d); addSt(u, 'fmul', v, d); } fxRing(c, '#ffab91'); break; } // 第 48 輪：強化
     // 第 48 輪：重點栽培（對象都是夥伴）
     case 'mt_bonus': case 'mt_lotto': case 'mt_quilt': case 'mt_leg': case 'mt_ult': {
       const team = companions();
@@ -1794,12 +1794,12 @@ function forestTick(dt) {
   if (zi !== zone) { zone = zi; if (zi >= 0) { const q = F.zones[zi]; G.UI.toast((q.icon || '🌲') + ' ' + t(q.n) + `（Lv ${q.lv[0]}～${q.lv[1]}）`); } }
   // 太遠的怪收掉
   for (const u of units.slice()) if (u.kind === 'mob' && !u.td && (dist(u, P) > 46 || (u.cyber && u.minionOf && !u.minionOf.alive))) {
-    if (u.boss && u.alive) bossT[u.mob] = 0;
+    if (u.boss && u.alive && !u.escortRaid) bossT[u.mob] = 0;
     removeUnit(u);
   }
   for (const B of F.bosses) {
     bossT[B.id] = (bossT[B.id] || 0) - dt;
-    if (bossT[B.id] > 0 || Math.hypot(P.x - B.x, P.z - B.z) >= 30 || units.some(u => u.boss && u.mob === B.id && !u.dg)) continue;
+    if (bossT[B.id] > 0 || Math.hypot(P.x - B.x, P.z - B.z) >= 30 || units.some(u => u.boss && u.mob === B.id && !u.dg && !u.escortRaid)) continue;
     const at = B.cyber && G.W.blocked(B.x, B.z) ? G.W.freeNear(B.x, B.z, 8) : B;
     if (!at) continue;
     const b = spawnMob(B.id, bossLv(B), at.x, at.z, true);
@@ -1835,6 +1835,7 @@ function forestTick(dt) {
       const mi = spawnMob(sm[i % sm.length], Math.max(1, u.lv - 6), x, z, false, true);
       mi.minionOf = u; mi.aggro = 14;
       if (u.cyber) mi.tg = u.tg;
+      if (u.escortRaid) { mi.escortRaid = u.escortRaid; mi.escortTarget = u.escortTarget; }
       count++;
     }
     if (count) {
@@ -2110,7 +2111,7 @@ CB.spawnDummy = function (mobId, lv, hpMul, x, z) {
   return mkUnit({ team: 1, kind: 'mob', mob: mobId, lv, x, z, home: { x, z }, max: hp, hp, atk: 0, def: m.def * sc.def, spd: 0, range: 0, gap: 99, dodge: m.dodge || 0,
     h: 3.6, rad: 0.9, aggro: 0, crit: 0, art: () => A.dummy(), boss: true, thorns: m.thorns || 0, reflectAll: !!m.reflectAll, dummy: true, dg: true });
 };
-CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
+CB.clearMobs = () => { for (const u of units.slice()) if (u.kind === 'mob') { if (u.boss && u.alive && !u.dg && !u.escortRaid) bossT[u.mob] = 0; removeUnit(u); } focus = null; };
 CB.focus = u => { focus = u; manualT = 0; };
 CB.getFocus = () => focus;
 // 第 50 輪：木頭人休戰（訓練場按開始前、按停止後）：大家放下目標、不能點、身上的毒和流血清掉

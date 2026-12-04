@@ -213,7 +213,8 @@ NC.move = (id,x,z) => {
   const entry = live[id];
   if (!entry?.e.mobile || (entry.e.x === x && entry.e.z === z)) return false;
   Object.assign(entry.e,{x,z});
-  Object.assign(D.PLACES[id],{x,z,door:[x,z+1.3]});
+  const approach = W.blocked(x,z+1.3) ? W.freeNear(x,z+1.3,3) : {x,z:z+1.3};
+  Object.assign(D.PLACES[id],{x,z,door:approach?[approach.x,approach.z]:[x,z]});
   entry.s.position.set(x,0,z);
   entry.sh.position.set(x,.03,z);
   return true;

@@ -3353,3 +3353,21 @@ Object.assign(G.I18N["en"], {
   "石魔人在場：攻速 +{v}%": "Golem active: attack speed +{v}%",
   "嗜血熊在場：攻速 +{v}%": "Bloodthirsty bear active: attack speed +{v}%"
 });
+
+Object.assign(G.I18N["en"], {
+  "主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +{j}%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）": "Active: for {d}s all summons and companions have +77% move speed, +{j}% attack speed, +35% defense, +50% critical chance, +177% critical damage and ×{v} final damage ({cd}s cooldown).",
+  "熊市的儲油庫已經補足了。這一趟要把剩下的燃料送到東邊的牛市。": "Bear Market has enough fuel now. This time, we need to take the rest east to Bull Market.",
+  "拾荒者還在路上。這次機殼99課七個人跟你一起護送，有重型敵人攔路時，守住油罐車直到對方退走！": "Scavengers are still on the road. All seven of us from Shell Section 99 are going with you. If heavy units block the road, protect the tanker until they pull back!",
+  "油罐車已經修好，全隊也到齊了。要從這裡繼續前往牛市嗎？": "The tanker is fixed and the whole squad is here. Ready to continue to Bull Market from here?",
+  "燃料送到牛市了。多虧你幫忙，我們和油罐車都到了。": "The fuel made it to Bull Market. Thanks to you, the whole squad and the tanker are here.",
+  "這件不死老Jay的氧氣面罩是我們從舊世界打撈到的，收下吧。": "This was recovered from the old world. It belonged to Undying Old Jay. The oxygen mask is yours now.",
+  "不死老Jay的氧氣面罩": "Undying Old Jay's Oxygen Mask",
+  "協助機殼99課把燃料送到牛市後得到的任務道具。": "A quest item received for helping Shell Section 99 deliver fuel to Bull Market.",
+  "深色橡膠面罩接著一條舊呼吸管。面罩內側有一行刮痕，仔細看還能辨出 Jay 的名字。": "A dark rubber mask fitted with an old breathing hose. The name Jay is still visible among the scratches inside.",
+  "委託：護送補給油罐車到牛市": "Contract: Escort the Fuel Tanker to Bull Market",
+  "接續護送到牛市": "Continue the Escort to Bull Market",
+  "接受牛市補給護送": "Accept the Bull Market Escort",
+  "補給已抵達牛市。跟草刈肉子交談。": "The fuel has reached Bull Market. Talk to Motoko.",
+  "「{n}」正在攔截車隊！守住油罐車。": "{n} is intercepting the convoy! Protect the tanker.",
+  "「{n}」已退去，補給車隊繼續前進。": "{n} is gone. The convoy is moving again."
+});

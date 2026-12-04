@@ -2,11 +2,32 @@
 window.G = window.G || {};
 (function () {
 const D = G.D, SK = G.SK, t = (s, p) => G.t(s, p), TR = G.TR = {};
-let root, tree = 'fur', sel = null, pop = false; // pop：手機版點技能後跳出的半透明說明視窗
+let root, tree, sel = null, pop = false, onClose; // pop：手機版點技能後跳出的半透明說明視窗
 const TYPE = { passive: '● 被動（圓形：學了就有效）', aura: '◆ 靈氣（放進技能列就開著，自己和隊友都有效）', active: '■ 主動（方形：放進技能列）' };
 
-TR.open = function () { root = document.getElementById('tree'); root.hidden = false; if (!sel) sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); };
-TR.close = function () { pop = false; root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); } };
+function selectTree(id) {
+  tree = id;
+  if (D.SKILLS[sel]?.tree !== tree) sel = Object.keys(D.SKILLS).find(key => D.SKILLS[key].tree === tree);
+}
+function selectActiveTree() {
+  const active = (G.S.treesOn || []).filter(id => D.TREES.some(tr => tr.id === id));
+  selectTree(active.includes(tree) ? tree : active[0] || tree || D.TREES[0].id);
+}
+TR.open = function (skill, back) {
+  root = document.getElementById('tree'); root.hidden = false;
+  onClose = back;
+  if (D.SKILLS[skill]) { TR.select(skill); return; }
+  pop = false; selectActiveTree(); render();
+};
+TR.select = function (id) {
+  if (!D.SKILLS[id]) return;
+  selectTree(D.SKILLS[id].tree); sel = id; pop = mobile(); render();
+};
+TR.close = function () {
+  pop = false; root.hidden = true; G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud();
+  if (onClose) { const back = onClose; onClose = null; back(); }
+  else if (G.UI.kback) { G.UI.kback = false; G.UI.openKnight(); }
+};
 TR.isOpen = () => root && !root.hidden;
 TR.render = () => render();
 const mobile = () => innerWidth <= 760;
@@ -120,10 +141,14 @@ TR.bind = function () {
     const b = e.target.closest('button'); if (!b) return;
     const S = G.S, d = b.dataset;
     if (d.tclose != null) TR.close();
-    if (d.tree) { pop = false; tree = d.tree; sel = Object.keys(D.SKILLS).find(id => D.SKILLS[id].tree === tree); render(); }
+    if (d.tree) { pop = false; selectTree(d.tree); render(); }
     if (d.tpclose != null) { pop = false; render(); return; }
     // 第一次點：選起來（手機跳出說明視窗）；再點同一個：加點
-    if (d.sk) { if (sel === d.sk && (pop || !mobile()) && !SK.why(S, d.sk)) learn(d.sk); else { sel = d.sk; pop = mobile(); render(); } }
+    if (d.bslot != null && b.closest('.bslots')) {
+      const id = SK.slots(S)[+d.bslot];
+      if (id) { e.stopPropagation(); G.UI.slotSel = null; TR.select(id); return; }
+    }
+    if (d.sk) { if (sel === d.sk && (pop || !mobile()) && !SK.why(S, d.sk)) learn(d.sk); else TR.select(d.sk); }
     if (d.learn) learn(d.learn);
     if (d.tbar) { if (SK.autoSlot(S, d.tbar) < 0) G.UI.toast(t('技能列 6 格都滿了：點一格換掉')); else G.UI.toast(t('「{n}」加入技能列了', { n: t(D.SKILLS[d.tbar].n) })); G.game.save(); render(); }
     if (d.tslot != null && sel) { SK.setSlot(S, +d.tslot, sel); G.UI.toast(t('「{n}」加入技能列了', { n: t(D.SKILLS[sel].n) })); G.game.save(); render(); }
@@ -140,7 +165,7 @@ TR.bind = function () {
       if (name == null) return;
       L.push(snap(name.trim().slice(0, 20) || t('配置 {n}', { n: L.length + 1 }))); G.game.save(); render(); G.UI.toast(t('配置存好了'));
     }
-    if (d.tpload != null) { const p = presets()[+d.tpload]; if (p && presetLoad(p)) { G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); render(); G.UI.toast(t('套用了「{n}」', { n: p.name })); } }
+    if (d.tpload != null) { const p = presets()[+d.tpload]; if (p && presetLoad(p)) { pop = false; selectActiveTree(); G.game.save(); if (G.CB) G.CB.refresh(); G.UI.hud(); render(); G.UI.toast(t('套用了「{n}」', { n: p.name })); } }
     if (d.tpover != null) { const L = presets(), p = L[+d.tpover]; if (p && G.UI.confirm(t('用現在的配置覆蓋「{n}」？', { n: p.name }), b)) { L[+d.tpover] = snap(p.name); G.game.save(); render(); G.UI.toast(t('配置存好了')); } }
     if (d.tpdel != null) { const L = presets(), p = L[+d.tpdel]; if (p && G.UI.confirm(t('刪除「{n}」？', { n: p.name }), b)) { L.splice(+d.tpdel, 1); G.game.save(); render(); } }
     if (d.tresetone != null) {
@@ -151,7 +176,11 @@ TR.bind = function () {
   });
   // 右鍵也能點技能（暗黑 2 的習慣是左鍵選、再點一次學）
   root.addEventListener('contextmenu', e => { const b = e.target.closest('[data-sk]'); if (b) { e.preventDefault(); sel = b.dataset.sk; learn(sel); } });
-  addEventListener('keydown', e => { if (TR.isOpen() && e.key === 'Escape') TR.close(); });
+  addEventListener('keydown', e => {
+    if (TR.isOpen() && e.key === 'Escape' && !G.UI.asking()) {
+      e.preventDefault(); e.stopImmediatePropagation(); TR.close();
+    }
+  });
 };
 function learn(id) {
   const S = G.S;

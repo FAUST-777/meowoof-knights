@@ -1157,7 +1157,7 @@ Object.assign(D.SKILLS, {
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
   p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), jv: lp(1, 10, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒；8 秒內召喚物暴擊傷害 +{j}%（冷卻 {cd} 秒）' }, // 第 57 輪
   p_fw:     { tree: 'print', row: 2, col: 0, n: '防火牆協議', type: 'passive', ps: 'firewall', req: ['p_patch'], v: lp(5, 15, 0), desc: '被動：有召喚物在場時，你受到的傷害 -{v}%，扣掉的傷害平均分給全部召喚物' },
-  p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 20, req: ['p_medic'], v: lp(1.2, 2.7, 1), d: lp(3, 7, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +277%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）' }, // 第 48 輪：強化
+  p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 17, req: ['p_medic'], v: lp(1.2, 3.7, 1), jv: lp(277, 777, 0), d: lp(3, 7, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +{j}%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）' }, // 第 48 輪：強化
   p_away:   { tree: 'print', row: 2, col: 2, n: '我不在家', type: 'passive', ps: 'away', req: ['p_quilt'], v: lp(10, 50, 0), desc: '被動：只要有召喚物在場，怪物會先打召喚物；所有召喚技能冷卻 -{v}%' },
   p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%，而且不會被掛上負面狀態' },
 });
@@ -1346,6 +1346,30 @@ D.FUEL_ESCORT = {
     '我們想告訴你一個祕密。運河之都最左邊有一條隱藏通道，可以走進海裡。海中央一直在發送一個神祕訊號。',
     '有興趣的話可以去看看，說不定有收穫。',
   ],
+};
+// 第 161 輪：熊市至牛市的第二段補給護送。
+D.FUEL_ESCORT_BULL = {
+  hp: 550000, def: 7700, wave: 5.5, raidCap: 25,
+  stops: [[-252,-2111],[-212,-2111],[-172,-2111],[-120,-2111],[-63,-2111],[0,-2111],[63,-2111],[110,-2111],[128,-2111],[160,-2111],[189,-2111]],
+  ambushes: {
+    3: { id: 'cyberAdam', hp: 1500000, atk: .8, time: 22 },
+    6: { id: 'cyberCarrier', hp: 1900000, atk: .8, time: 26 },
+  },
+  guards: { atk: 17000, hp: 65000, def: 1900, revive: 7 },
+  intro: [
+    '熊市的儲油庫已經補足了。這一趟要把剩下的燃料送到東邊的牛市。',
+    '拾荒者還在路上。這次機殼99課七個人跟你一起護送，有重型敵人攔路時，守住油罐車直到對方退走！',
+  ],
+  retry: '油罐車已經修好，全隊也到齊了。要從這裡繼續前往牛市嗎？',
+  done: [
+    '燃料送到牛市了。多虧你幫忙，我們和油罐車都到了。',
+    '這件不死老Jay的氧氣面罩是我們從舊世界打撈到的，收下吧。',
+  ],
+};
+D.QUEST_ITEMS.oldJayOxygenMask = {
+  n: '不死老Jay的氧氣面罩',
+  desc: '協助機殼99課把燃料送到牛市後得到的任務道具。',
+  lore: '深色橡膠面罩接著一條舊呼吸管。面罩內側有一行刮痕，仔細看還能辨出 Jay 的名字。',
 };
 Object.assign(D.MOBS, {
   fuelRaidJeep: { n:'魚叉吉普拾荒者', cyber:true, hp:3300, atk:165, def:110, h:4.5, spd:5.2, range:6.1, gap:1.58, ranged:'#f8b88c' },

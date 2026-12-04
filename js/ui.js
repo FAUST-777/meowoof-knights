@@ -616,7 +616,16 @@ UI.refreshBar = function () {
 };
 function barClick(d) {
   const S = G.S;
-  if (d.bslot != null) { const i = +d.bslot; UI.slotSel = UI.slotSel === i ? null : i; }
+  if (d.bslot != null) {
+    const i = +d.bslot, id = G.SK.slots(S)[i];
+    if (id && UI._prep != null && !$('#modal').hidden) {
+      const prep = UI._prep;
+      UI._prep = null; UI.slotSel = null; closeModal();
+      G.TR.open(id, () => UI.duelPrep(prep));
+      return;
+    }
+    UI.slotSel = UI.slotSel === i ? null : i;
+  }
   if (d.bpick) {
     if (UI.slotSel != null) G.SK.setSlot(S, UI.slotSel, d.bpick);
     else if (!G.SK.slots(S).includes(d.bpick) && G.SK.autoSlot(S, d.bpick) < 0) UI.toast(t('技能列 6 格都滿了：點上面的格子換掉一個'));

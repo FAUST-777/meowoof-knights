@@ -291,12 +291,18 @@ function sqStats(q) {
   const s = D.TD_SQUAD[q.id], pl = P(), m = motoko();
   return { atk: pl.atk * s.atk * (m ? 2 : 1), max: Math.round(Math.max(300, pl.max) * s.hp * (m ? 3 : 1)), def: pl.def * s.def * (m ? 2 : 1) };
 }
-function mkSquad(q) {
-  const s = D.TD_SQUAD[q.id], { x, z } = cellXZ(q.i, q.j), st = sqStats(q), pl = P();
-  q.u = api().mkUnit({ team: 0, kind: 'squad', tdKind: 'squad', sq: q.id, spot: { x, z }, ps: {}, x, z, max: st.max, hp: st.max, atk: st.atk, def: st.def, range: s.rg, gap: s.gap, spd: 5.2,
-    crit: pl.crit || 5, critDmg: pl.critDmg || 0, ranged: s.melee ? null : s.col, h: 1.55, tdBar: '🚓 ' + t(s.n), art: (f, pose) => squadArt(q.id, f, pose), tdAI: squadAI,
-    dodge: q.id === 'paz' ? 87 : 5, blk: q.id === 'paz' ? 90 : 5, capD: q.id === 'paz' ? 87 : 0, capB: q.id === 'paz' ? 90 : 0, cdT: 2 });
+function squadUnit(id, spot, st, extras) {
+  const s = D.TD_SQUAD[id], pl = P(), { x, z } = spot;
+  return api().mkUnit({ team: 0, kind: 'squad', tdKind: 'squad', sq: id, spot, ps: {}, x, z, max: st.max, hp: st.max, atk: st.atk, def: st.def, range: s.rg, gap: s.gap, spd: 5.2,
+    crit: pl.crit || 5, critDmg: pl.critDmg || 0, ranged: s.melee ? null : s.col, h: 1.55, tdBar: '🚓 ' + t(s.n), art: (f, pose) => squadArt(id, f, pose), tdAI: squadAI,
+    dodge: id === 'paz' ? 87 : 5, blk: id === 'paz' ? 90 : 5, capD: id === 'paz' ? 87 : 0, capB: id === 'paz' ? 90 : 0, cdT: 2, ...extras });
 }
+function mkSquad(q) {
+  q.u = squadUnit(q.id, cellXZ(q.i, q.j), sqStats(q));
+}
+TD.convoyGuard = (id, spot, st, leader) => squadUnit(id, spot, st, {
+  kind: 'escortGuard', tdKind: null, companion: true, convoyLeader: leader, spd: 6.4,
+});
 function resyncSquad() { // 草刈肉子進場／倒下：全隊數值重算（保留體力比例）
   if (!run) return;
   for (const q of run.squad) { if (!q.u?.alive) continue; const st = sqStats(q), r = q.u.hp / q.u.max; Object.assign(q.u, { atk: st.atk, def: st.def, max: st.max, hp: Math.max(1, st.max * r) }); }
@@ -309,7 +315,7 @@ function squadAI(u, dt) {
   if (!tg) tg = X.nearestFoe(u, LEASH + u.range + TD.rangeBonus() + X.radarB(u), u.spot);
   u.tg = tg;
   if (u.cdT <= 0 && squadSkill(u, tg)) {
-    u.cdT = s.cd * (motoko() ? 0.75 : 1);
+    u.cdT = s.cd * ((u.convoyLeader ? u.convoyLeader() : motoko()) ? 0.75 : 1);
     if (u.pose !== 'attack') { u.pose = 'cast'; u.poseT = 0.3; }
   }
   if (!tg) { u.moving = X.dist(u, u.spot) > 0.8 ? X.stepTo(u, u.spot.x, u.spot.z, dt, 0.5) : false; return; }

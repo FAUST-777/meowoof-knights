@@ -35,19 +35,51 @@ setInterval(() => {
   document.querySelectorAll('[data-cardanim]').forEach(el => { const s = src(el.dataset.cardanim, f); if (el.getAttribute('src') !== s) el.setAttribute('src', s); });
 }, 450);
 const zoneOf = B => { const q = D.FOREST.zones.find(q => B.z >= q.z0 && B.z < q.z1 && (q.x0 != null ? B.x >= q.x0 && B.x < q.x1 : Math.abs(B.x) <= 44)); return q ? t(q.n) : '?'; };
+const bossInfo = id => D.FOREST.bosses.find(b => b.id === id) || D.QUEST_BOSSES.find(b => b.id === id);
+const whereToGet = boss => boss.room ? t('傳說藏在世界上某個秘密的地方……') : t('在「{z}」打倒王就會掉', { z: zoneOf(boss) });
+function baseStats(id, boss) {
+  const mob = D.MOBS[id], scale = D.mobScale(boss.lv);
+  return {
+    hp: Math.round(Math.round(mob.hp * scale.hp) * D.WORLD_BOSS_HP * (boss.hpMult || 1)),
+    atk: Math.round(mob.atk * scale.atk * (boss.atkMult || 1)),
+    def: Math.round(mob.def * scale.def * (boss.defMult || 1)),
+  };
+}
+const portrait = (id, unlocked, h) => unlocked ? BC.mini(id, h) : `<img class="pxi" src="${shadowSrc(id)}" style="height:${h}px" alt="">`;
 BC.cardHtml = function (id, opt = {}) {
-  const c = own()[id], m = D.MOBS[id], B = D.FOREST.bosses.find(b => b.id === id) || D.QUEST_BOSSES.find(b => b.id === id), sc = D.mobScale(B.lv);
-  const where = B.room ? t('傳說藏在世界上某個秘密的地方……') : t('在「{z}」打倒王就會掉', { z: zoneOf(B) }); // 第 79 輪：任務 Boss 不提示入口
-  if (!c) return `<div class="bcard lock"><div class="bcpic"><img class="pxi" src="${shadowSrc(id)}" style="height:64px" alt=""></div><b>？？？</b><small>${where}</small></div>`;
-  return `<div class="bcard ${opt.on ? 'on' : ''}" ${opt.attr || ''}><div class="bcpic">${BC.mini(id, 64)}</div><b>👑 ${t(m.n)} <small>★${c.lv}/${D.CARD_MAX}</small></b>
-    <div class="bcst">Lv${B.lv}　❤${Math.round(m.hp * sc.hp * D.WORLD_BOSS_HP)} ⚔${Math.round(m.atk * sc.atk)} 🛡${Math.round(m.def * sc.def)}</div>
-    <small>📖 ${t(D.CARDS[id].skill)}</small><div class="bceff">✨ ${BC.effText(id, c.lv)}</div>${opt.extra || ''}</div>`;
+  const c = own()[id], m = D.MOBS[id], boss = bossInfo(id);
+  const tag = opt.preview ? 'button' : 'div', attrs = opt.preview ? `type="button" aria-haspopup="dialog" data-card-preview="${id}"` : opt.attr || '';
+  const cls = 'bcard' + (!c ? ' lock' : opt.on ? ' on' : '');
+  const pic = `<span class="bcpic">${portrait(id, c, 64)}</span>`;
+  if (!c) return `<${tag} class="${cls}" ${attrs}>${pic}<b>？？？</b><small>${whereToGet(boss)}</small></${tag}>`;
+  const st = baseStats(id, boss);
+  return `<${tag} class="${cls}" ${attrs}>${pic}<b>👑 ${t(m.n)} <small>★${c.lv}/${D.CARD_MAX}</small></b>
+    <span class="bcst">Lv${boss.lv}　❤${st.hp} ⚔${st.atk} 🛡${st.def}</span>
+    <small>📖 ${t(D.CARDS[id].skill)}</small><span class="bceff">✨ ${BC.effText(id, c.lv)}</span>${opt.extra || ''}</${tag}>`;
 };
+function preview(id) {
+  const c = own()[id], boss = bossInfo(id);
+  if (!boss || !D.CARDS[id]) return;
+  const name = c ? t(D.MOBS[id].n) : '？？？';
+  const st = baseStats(id, boss), next = c && c.lv < D.CARD_MAX ? BC.effText(id, c.lv + 1) : '';
+  G.UI.modal(`<article class="bc-preview" role="dialog" aria-modal="true" aria-labelledby="boss-card-title"><h2 id="boss-card-title">${name}</h2>
+    <div class="bc-preview-art">${portrait(id, c, 220)}</div>
+    ${c ? `<div class="bc-preview-stats"><b>Lv ${boss.lv}</b><span>❤ ${t('體力')} <b>${st.hp.toLocaleString()}</b></span><span>⚔ ${t('攻擊')} <b>${st.atk.toLocaleString()}</b></span><span>🛡 ${t('防禦')} <b>${st.def.toLocaleString()}</b></span></div>
+    <p>${t(D.CARDS[id].skill)}</p>
+    <div class="bc-preview-effect"><b>★${c.lv}/${D.CARD_MAX} · ${BC.effText(id, c.lv)}</b>${next ? `<small>★${c.lv + 1} · ${next}</small>` : ''}</div>` : `<p>${whereToGet(boss)}</p>`}
+    <div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>
+  </article>`, false, 'boss-card');
+  document.querySelector('#modal [data-close]')?.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-card-preview]');
+  if (button) preview(button.dataset.cardPreview);
+});
 BC.html = function () {
   const S = G.S; S.cardNew = 0; G.UI.hud();
   return `<p class="dim small">${t('打倒世界上的王會掉 Boss 卡。從第 {floor} 層或更深處進入地牢時，開場最多可選 {max} 張，後續每層三選一，效果整趟累積。騎馬衝鋒前可選三張。', { floor: D.DUNGEON.openingCardFloor, max: D.DUNGEON.openingCardLimit })}</p>
     <p class="dim small">🤠 ${S.wesUp ? t('沙丘的神槍手威斯特可以幫你強化 Boss 卡。') : t('聽說沙丘有一位神槍手，懂得強化 Boss 卡的方法……')}</p>
-    <div class="bcards">${Object.keys(D.CARDS).map(id => BC.cardHtml(id)).join('')}</div>`;
+    <div class="bcards">${Object.keys(D.CARDS).map(id => BC.cardHtml(id, { preview: true })).join('')}</div>`;
 };
 
 // ── 神槍手威斯特 ───────────────────────────────────────────────────────
