@@ -3338,3 +3338,18 @@ Object.assign(G.I18N.en, {
   '我們想告訴你一個祕密。運河之都最左邊有一條隱藏通道，可以走進海裡。海中央一直在發送一個神祕訊號。': 'There is something you should know. A hidden path at the far west edge of Canal City leads out to sea. A mysterious signal keeps coming from the middle of the water.',
   '有興趣的話可以去看看，說不定有收穫。': 'Take a look if you are curious. You might find something out there.',
 });
+
+Object.assign(G.I18N["en"], {
+  "主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，額外暴擊傷害 +{j}%，會一直跟著你直到被打倒）": "Active: summon a skeletal cat (up to {d}). It has {v}% of your attack, gains {j}% critical damage, and follows you until defeated.",
+  "主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，額外暴擊率 +{j}%，永久跟著你）": "Active: summon a skeletal mage cat (up to {d}) that attacks with ranged magic. It has {v}% of your attack and gains {j}% critical chance. It follows you until defeated.",
+  "大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，夥伴和所有召喚物攻擊 +{j}%、防禦 +{k}%、攻速 +{m}%": "Ultimate: summon a durable golem (one, permanent) with {v}% of your attack. It taunts nearby enemies. Every 8s, it charges for +55% damage, stuns one enemy for 1.5s, clears its debuffs and gains a shield equal to 25% of its max HP. While the golem is active, companions and summons gain +{j}% attack, +{k}% defense and +{m}% attack speed.",
+  "主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%，額外暴擊傷害 +{j}%": "Active: replenish your wolf pack to {d} wolves. Each has {v}% of your attack and gains {j}% critical damage. They follow you until defeated.",
+  "主動：召喚一隻紅眼大黑熊（永久，1 隻，攻擊力是你的 {v}%）：普攻吸血 {j}%，吸到的血平均分給熊、你、夥伴和全部召喚物；每 10 秒放「血荊棘」：全體 5 秒內反彈 30% 受到的傷害（近戰、遠程都反彈）、攻速 +20%。嗜血熊在場時，夥伴和所有召喚物攻速 +{k}%": "Active: summon one permanent bloodthirsty bear with {v}% of your attack. Basic attacks steal {j}% life, shared evenly among you, companions and summons, including the bear. Every 10s, Blood Thorns grants the team +20% attack speed and reflects 30% of melee and ranged damage for 5s. While the bear is active, companions and summons gain +{k}% attack speed.",
+  "主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 5 秒發射「巡弋飛彈」：傷害 +{j}%，防禦再 -10% 持續 5 秒（可以跟其他破防疊加）": "Active: print up to {d} drones that fire from range and have {v}% of your attack. Every 5s they launch a Cruise Missile with +{j}% damage that reduces defense by 10% for 5s, stacking with other defense reductions. Drones persist until destroyed.",
+  "主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%，額外暴擊率 +{j}%、暴擊傷害 +{k}%": "Active: print up to {d} mine spiders that fire homing missiles. They have {v}% of your attack and gain +{j}% critical chance and +{k}% critical damage. They persist until destroyed.",
+  "大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿；持續時間內全體技能冷卻 -15%、我方掛上的流血改成該次傷害的 87% 化為流血，召喚物和夥伴暴擊率 +{j}%、暴擊傷害 +{k}%（冷卻 {cd} 秒）": "Ultimate: for {d}s, gain +{v}% attack and +20% life steal, and replenish your bats. While active, the team has 15% shorter skill cooldowns, allied bleeds deal 87% of the triggering hit as bleed damage, and summons and companions gain +{j}% critical chance and +{k}% critical damage ({cd}s cooldown).",
+  "石魔人在場：攻擊 +{v}%": "Golem active: attack +{v}%",
+  "石魔人在場：防禦 +{v}%": "Golem active: defense +{v}%",
+  "石魔人在場：攻速 +{v}%": "Golem active: attack speed +{v}%",
+  "嗜血熊在場：攻速 +{v}%": "Bloodthirsty bear active: attack speed +{v}%"
+});

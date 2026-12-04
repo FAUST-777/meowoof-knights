@@ -398,7 +398,7 @@ export function cthulhu(cb={}){
   run=null;A.x=0;A.z=-44;A.yaw=Math.PI;A.hp=stats(A.equipment).hp;destination=null;
   for(const k of Object.keys(B))delete B[k];for(const k of Object.keys(skillCd))delete skillCd[k];
   resetField();clearDrones();for(const m of monsters.slice())removeMonster(m);world.clear(despawnSector);ctClear();
-  const k=1+Math.max(2000,A.best||0)/420, hp=G.D.kaerBossMeanHp();
+  const k=1+Math.max(2000,A.best||0)/420, hp=D.CTHULHU.hp;
   const group=new T.Group();ctAdd(group);
   const model=ctModel();group.add(model);
   const sprite=new T.Sprite(new T.SpriteMaterial({transparent:true,opacity:0,depthWrite:false}));sprite.scale.set(26,26,1);sprite.position.y=10;group.add(sprite);
