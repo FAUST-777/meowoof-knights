@@ -203,8 +203,20 @@ NC.build = area => {
     if (e.area !== area || live[e.k]) continue;
     const s = W.spr(e.art(0), e.h || 1.7, e.x, e.z), sh = W.shadow(e.x, e.z, .4);
     live[e.k] = { e, s, sh, on: null, f: 0 };
-    if (!e.cond) { W.pickable(s, e.k); W.solid({ x0: e.x - .35, x1: e.x + .35, z0: e.z - .3, z1: e.z + .3 }); }
+    if (!e.cond) {
+      W.pickable(s,e.k);
+      if (!e.mobile) W.solid({ x0:e.x-.35,x1:e.x+.35,z0:e.z-.3,z1:e.z+.3 });
+    }
   }
+};
+NC.move = (id,x,z) => {
+  const entry = live[id];
+  if (!entry?.e.mobile || (entry.e.x === x && entry.e.z === z)) return false;
+  Object.assign(entry.e,{x,z});
+  Object.assign(D.PLACES[id],{x,z,door:[x,z+1.3]});
+  entry.s.position.set(x,0,z);
+  entry.sh.position.set(x,.03,z);
+  return true;
 };
 if (G.CF) { const b0 = G.CF.build; G.CF.build = (...a) => { const r = b0(...a); NC.build('canal'); return r; }; }
 if (G.KM) { const b0 = G.KM.build; G.KM.build = (...a) => { const r = b0(...a); NC.build('kaer'); return r; }; }

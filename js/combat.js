@@ -645,7 +645,7 @@ function die(u, src) {
   u.alive = false; noSleepKinds = null; u.critN = 0;
   clearMist(u);
   if (u === P) { u.alive = true; playerDown(); return; }
-  if (u.escortCity) { G.MC.fail(u); return; }
+  if (u.escortCity) { (u.escortFail || G.MC.fail)(u); return; }
   if (u.tdKind) { if (G.TD) G.TD.onDie(u); return; } // 第 90 輪：女神、機殼99課
   if (u.syncRatio) {
     if (pp('otBoom')) otBoom(u);
@@ -1534,9 +1534,10 @@ function unitAI(u, dt) {
     else if (u.kind === 'mob' && awayOn() && (tg = nearestSummon(u, (u.aggro || 8) + 4))) u.tg = tg; // 第 38 輪：我不在家：先打召喚物
     else {
       if (u.atkT > 0 && u.atkBy && u.atkBy.alive) u.tg = u.atkBy; // 第 138 輪：被遠程打的怪追向攻擊者
+      else if (u.escortTarget) u.tg = u.escortTarget(u);
       if (u.tg && (!u.tg.alive || (dist(u, u.tg) > 14 && !(u.atkT > 0)))) u.tg = null;
       if (u.td && G.TD && !(u.tg && u.tg.tdKind === 'tower')) { const tw = G.TD.nearTower(u, (u.aggro || 4.5) + 2); if (tw) u.tg = tw; } // 第 100 輪：經過的塔順手打
-      if (!u.tg) { const n = u.escortRaid && G.MC.target(u) || nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
+      if (!u.tg) { const n = u.escortRaid && (u.escortTarget ? null : G.MC.target(u)) || nearestFoe(u, u.kind === 'duelist' ? 99 : u.aggro || 7); if (n) u.tg = n; else if (u.td && G.TD) u.tg = G.TD.goddess(); } // 第 90 輪：防衛戰的怪沒人擋就衝向女神
       tg = u.tg;
     }
     if (u.cyber && tg && G.CY.safe(tg.x,tg.z)) { u.tg = null; u.moving = false; return; }

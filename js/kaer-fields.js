@@ -148,7 +148,7 @@ function buildSouth() {
 // 小地圖：廣場在中間，左右下三塊怪物地圖
 KF.map = () => {
   const t = (s, p) => G.t(s, p), S = 1.4, X0 = -150, ZT = Z0, w = 300 * S, h = (Z1 + 70 - Z0) * S;
-  G.UI.modal(`<h2>${t('凱莫堡周邊')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="${w}" height="${h}" style="max-width:100%" aria-label="${t('凱莫堡周邊')}"></canvas>${G.MM.townMarker('kaer',{x0:X0,x1:X0+300,z0:ZT,z1:Z1+70})}</div>
+  G.MM.modal(`<h2>${t('凱莫堡周邊')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="${w}" height="${h}" style="max-width:100%" aria-label="${t('凱莫堡周邊')}"></canvas>${G.MM.townMarker('kaer',{x0:X0,x1:X0+300,z0:ZT,z1:Z1+70})}</div>
     <p class="dim small">🪦 ${t('結冰的學院墓園')}　🐺 ${t('狼嚎雪松林')}　🧊 ${t('冰湖廢村')}　🏰 ${t('凱莫堡廣場')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - X0) * S, Z = z => (z - ZT) * S;
   g.fillStyle = '#15131a'; g.fillRect(0, 0, w, h);

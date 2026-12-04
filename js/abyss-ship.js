@@ -347,7 +347,7 @@ NA.build = () => {
 
 // ── 船內地圖 ─────────────────────────────────────────────────────────
 NA.map = () => {
-  G.UI.modal(`<h2>${t('新鸚鵡螺號')}</h2><canvas class="canal-local-map" width="288" height="192" aria-label="${t('新鸚鵡螺號地圖')}"></canvas>
+  G.MM.modal(`<h2>${t('新鸚鵡螺號')}</h2><canvas class="canal-local-map" width="288" height="192" aria-label="${t('新鸚鵡螺號地圖')}"></canvas>
     <p class="dim small">🌒 ${t('駕駛台')}　🧪 ${t('實驗室')}　⚙ ${t('引擎室')}　🚀 ${t('魚雷艙')}　🚪 ${t('出口')}　● ${t('目前位置')}</p>${G.MM.mapActions('canal')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - ship.x0) * 3, z = v => (v - ship.z0) * 3;
   g.fillStyle = '#5f5c57'; g.fillRect(0, 0, 288, 192);

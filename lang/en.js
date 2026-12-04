@@ -3319,3 +3319,22 @@ Object.assign(G.I18N.en, {
   "鎖定玩家後立即放出 20 隻機器小蝸牛，殼上的飛彈台會跟著發射。": "Deploys 20 mini mech snails on sight, then launches missiles from its shell.",
   "靠近後用重咬和海葵觸手的圓鋸橫掃，近戰傷害極高。": "Delivers heavy bites and devastating close-range sweeps with its anemone’s spinning saws."
 });
+
+// Round 159: Shell Section 99's fuel convoy.
+Object.assign(G.I18N.en, {
+  '補給油罐車': 'Fuel Tanker',
+  '魚叉吉普拾荒者': 'Harpoon Jeep Scavenger',
+  '長矛老爺車拾荒者': 'Spear Hot-Rod Scavenger',
+  '大刀摩托拾荒者': 'Blade Biker Scavenger',
+  '接受補給護送': 'Accept the Fuel Escort',
+  '委託：護送補給油罐車到熊市': 'Contract: Escort the Fuel Tanker to Bear Market',
+  '補給已抵達熊市。跟草刈肉子交談。': 'The fuel has reached Bear Market. Talk to Motoko.',
+  '熊市的儲油庫快見底了。我們有一輛裝滿補給的油罐車，得從賽博主城把它護送過去。': 'Bear Market is running low on fuel. We have a full tanker here in Cyber Capital and need an escort to get it there.',
+  '城外的拾荒者在盯這批油。請跟在車旁保護它。你離開太遠時，油車會在原地等你。': 'Scavengers outside the city have their eyes on the fuel. Stay close and protect the tanker. It will wait if you get too far ahead.',
+  '我們把油罐車修好了。要從這裡繼續把補給送到熊市嗎？': 'The tanker is fixed. Ready to continue to Bear Market from here?',
+  '油罐車撐不住了！我們會留在這裡整修。等你準備好，再過來找我們。': 'The tanker is down! We will stay here and repair it. Come find us when you are ready to try again.',
+  '前面的路堵住了。我把車停在這裡，等你準備好再出發。': 'The road ahead is blocked. I will park here until you are ready to set out again.',
+  '謝了，補給終於送到熊市了。這次也多虧你們，大家都平安。': 'Thanks. The fuel finally made it to Bear Market, and we all got here safely because of you.',
+  '我們想告訴你一個祕密。運河之都最左邊有一條隱藏通道，可以走進海裡。海中央一直在發送一個神祕訊號。': 'There is something you should know. A hidden path at the far west edge of Canal City leads out to sea. A mysterious signal keeps coming from the middle of the water.',
+  '有興趣的話可以去看看，說不定有收穫。': 'Take a look if you are curious. You might find something out there.',
+});

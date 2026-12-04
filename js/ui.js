@@ -33,7 +33,14 @@ addEventListener('pointerup', e => {
   if (!b || !G.S || Date.now() - shortAt < 400) return;
   const cost = costOf(b); if (cost > G.S.gold) { shortAt = Date.now(); UI.goldShort(cost); }
 }, true);
-function modal(html, lock) { $('#modalBody').innerHTML = html; $('#modal').hidden = false; UI.lock = !!lock; }
+function modal(html, lock, view = '') {
+  $('#modalBody').innerHTML = html;
+  const el = $('#modal');
+  el.dataset.view = view;
+  el.hidden = false;
+  UI.lock = !!lock;
+}
+UI.modalOpen = view => !$('#modal').hidden && $('#modal').dataset.view === view;
 function closeModal() { $('#modal').hidden = true; UI.lock = false; }
 UI.modal = modal; UI.closeModal = closeModal;
 // 第 96 輪：遊戲內的確認／輸入視窗（取代瀏覽器的 confirm／prompt：包成 Steam 桌機版時原生對話框可能不支援或很醜）
@@ -774,7 +781,7 @@ function settings() {
     <div class="srow">💾 ${t('存檔')} <button class="btn sm" data-export>${t('匯出')}</button><button class="btn sm" data-import>${t('匯入')}</button></div>
     <textarea id="saveTxt" rows="3" placeholder="${t('匯出的存檔碼會出現在這裡；要匯入就貼上後按「匯入」')}"></textarea>
     <div class="srow">🔮 ${t('神秘模式')} <span class="inbtn"><input id="secret" placeholder="${t('輸入密碼')}" autocomplete="off"><button class="btn sm" data-secret>${t('確定')}</button></span></div>
-    <div class="mbtns"><button class="btn sm ghost" data-reset>${t('重新開始')}</button><button class="btn sm" data-donate>☕ ${t('抖內作者')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>${otherGames()}`);
+    <div class="mbtns"><button class="btn sm ghost" data-reset>${t('重新開始')}</button><button class="btn sm" data-donate>☕ ${t('抖內作者')}</button><button class="btn gold" data-close>${t('關閉')}</button></div>${otherGames()}`, false, 'settings');
   $('#langSel').onchange = e => { G.settings.lang = e.target.value; G.game.saveSettings(); G.game.save(); location.reload(); };
   $('#bgmOn').onchange = e => { G.settings.bgmOn = e.target.checked; G.game.saveSettings(); };
   $('#bgmVol').oninput = e => { G.settings.bgmVol = +e.target.value; G.game.saveSettings(); };
@@ -890,8 +897,12 @@ UI.init = function () {
       if (e.key.toLowerCase() === 'i' && !UI.busy()) {
         e.preventDefault(); UI.openKnight(); return;
       }
+      if (e.key.toLowerCase() === 'm') { e.preventDefault(); G.MM.toggle(); return; }
       if ((e.key === '~' || e.key === '`' || e.code === 'Backquote') && !UI.lock && !UI.asking()) {
-        e.preventDefault(); G.MM.close(); settings(); return;
+        e.preventDefault();
+        if (UI.modalOpen('settings')) closeModal();
+        else { G.MM.close(); settings(); }
+        return;
       }
     }
     if ((e.key === 'e' || e.key === 'E' || e.key === 'Enter') && !UI.busy()) act();

@@ -172,7 +172,7 @@ KD.here = () => { const p = W.pos(); return G.SC.roomAt(p.x, p.z) === 'kaerDeep'
 
 KD.map = () => {
   const S = 2.4, Wd = (deep.x1 - deep.x0) * S, Hd = (Z1 - deep.z0) * S;
-  G.UI.modal(`<h2>${t('凱莫堡隱藏迴廊')}</h2><canvas class="canal-local-map" width="${Wd}" height="${Hd}" aria-label="${t('凱莫堡隱藏迴廊地圖')}"></canvas>
+  G.MM.modal(`<h2>${t('凱莫堡隱藏迴廊')}</h2><canvas class="canal-local-map" width="${Wd}" height="${Hd}" aria-label="${t('凱莫堡隱藏迴廊地圖')}"></canvas>
     <p class="dim small">🕳 ${t('隱藏通道')}　🔮 ${t('歐木的研究室')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - deep.x0) * S, Z = z => (z - deep.z0) * S;
   g.fillStyle = '#4a4448'; g.fillRect(0, 0, Wd, Hd); g.fillStyle = '#231d22';

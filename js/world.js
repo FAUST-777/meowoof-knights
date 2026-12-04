@@ -634,7 +634,7 @@ W.tick = function (dt) {
     camera.lookAt(p.x, 2.8, p.z - 12);
   } else { camera.position.set(p.x, 21, p.z + 19); camera.lookAt(p.x, 0.5, p.z - 1.5); }
   G.CY.updateOcclusion(camera,p);
-  G.AIR.tick(dt); G.CY.tick(dt);
+  G.AIR.tick(dt); G.CY.tick(dt); G.FUEL.tick(dt);
   G.AT.tick(dt); if (G.KM) G.KM.tick(dt); if (G.KC) G.KC.tick(dt, performance.now() / 1000); if (G.NC) G.NC.tick(dt); if (G.KF) G.KF.tick(dt); G.CRYO.tick(dt); // 第 124 輪
   G.TD.tick(dt);
   // 旗子、觀眾

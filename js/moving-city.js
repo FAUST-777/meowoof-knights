@@ -17,7 +17,8 @@ const maxHP = 36000, scanTime = 4;
 const artRoot = 'assets/pending-areas/moving-city/';
 const walk = [1, 2, 3, 2];
 const t = (s, p) => G.t(s, p);
-let art, town, npc, shadow, beam, path, pathKey, runtime, burst = 0, notice;
+let art, town, npc, shadow, beam, runtime, burst = 0, notice;
+const traversal = { leg: -1, path: null };
 let assetFailed = false;
 
 D.QUEST_ITEMS[item] = { n: '古代悠遊卡', desc: '這座島的古代人會搭乘像地底沙蟲一樣的東西，在地下高速移動。據說要餵牠吃這種悠遊卡，才能進到沙蟲肚子裡？' };
@@ -241,6 +242,29 @@ function scanFx(s) {
   a.needsUpdate = true;
   beam.visible = true;
 }
+// Both escorts advance through saved route legs while keeping the computed path transient.
+MC.walkRoute = (s, driver, goal, step, unit) => {
+  if (driver.leg !== s.leg || !driver.path) {
+    driver.leg = s.leg;
+    driver.path = W.findPath(s.x, s.z, goal.x, goal.z);
+    if (!driver.path?.length) return 'blocked';
+  }
+  const pt = driver.path[0], dx = pt.x - s.x, dz = pt.z - s.z;
+  const distance = Math.hypot(dx,dz);
+  if (Math.abs(dx) > .04) unit.face = Math.sign(dx);
+  if (distance > step) {
+    s.x += dx * step / distance;
+    s.z += dz * step / distance;
+    unit.moving = true;
+    return 'moving';
+  }
+  s.x = pt.x;
+  s.z = pt.z;
+  driver.path.shift();
+  if (driver.path.length) return 'moving';
+  driver.path = null;
+  return 'reached';
+};
 function move(s, dt) {
   const goal = route[s.leg];
   if (!goal) {
@@ -252,27 +276,12 @@ function move(s, dt) {
     G.game.save();
     return;
   }
-  if (pathKey !== s.leg || !path) {
-    pathKey = s.leg;
-    path = W.findPath(s.x, s.z, goal.x, goal.z);
-    if (!path?.length) {
-      MC.fail(town);
-      notice = '這段路被堵住了。我先在這裡停靠，準備好再試一次。';
-      return;
-    }
+  const result = MC.walkRoute(s, traversal, goal, 2.25 * dt, town);
+  if (result === 'blocked') {
+    MC.fail(town);
+    notice = '這段路被堵住了。我先在這裡停靠，準備好再試一次。';
   }
-  const p = path[0], dx = p.x - s.x, dz = p.z - s.z;
-  const dist = Math.hypot(dx, dz), step = 2.25 * dt;
-  if (dist > step) {
-    s.x += dx * step / dist; s.z += dz * step / dist;
-    town.moving = true;
-    if (Math.abs(dx) > .04) town.face = Math.sign(dx);
-    return;
-  }
-  s.x = p.x; s.z = p.z;
-  path.shift();
-  if (!path.length) {
-    path = null;
+  if (result === 'reached') {
     s.leg++;
     s.scan = goal.scan ? scanTime : 0;
     if (goal.scan) G.UI.toast(t('七娜米正在掃描古代遺跡。'));
@@ -286,14 +295,14 @@ MC.tick = dt => {
   const s = rest(), player = G.CB.player();
   if (runtime !== state()) {
     runtime = state();
-    clearTown(); path = null;
+    clearTown(); traversal.path = null;
   }
   const near = !G.CB.duel() && !G.CB.down() && Math.hypot(player.x - s.x, player.z - s.z) < 42;
   if (beam) beam.visible = false;
   if (burst > 0) burst = Math.max(0, burst - dt);
   drawScene(s, near);
   if (!near || (town && !G.CB.units.includes(town)) || (town && !town.alive)) {
-    clearTown(); path = null;
+    clearTown(); traversal.path = null;
   }
   if (!near) return;
   if (notice && !G.UI.busy()) { say([notice]); notice = null; }

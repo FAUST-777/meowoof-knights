@@ -93,7 +93,7 @@ const squadOffsets=[[0,0],[-4.5,0],[4.5,0],[-7.8,-3.2],[7.8,-3.2],[-3.5,-5.8],[3
 for(const [i,[id,member]] of Object.entries(D.TD_SQUAD).entries()) {
   const [dx,dz]=squadOffsets[i],art=frame=>G.TD.squadArt(id,frame,'idle');
   const rosterMember=()=>G.NC.say('🚓 '+t(member.n),art,D.CYBER_EYE.squad);
-  G.NC.add('cyberSq_'+id,{area:'cyberBase',n:member.n,fn:'🚓',x:squadSquare.x+dx,z:squadSquare.z+dz,h:1.9,art,enter:rosterMember});
+  G.NC.add('cyberSq_'+id,{area:'cyberBase',n:member.n,fn:'🚓',x:squadSquare.x+dx,z:squadSquare.z+dz,h:1.9,art,mobile:true,cond:id==='motoko'?()=>G.FUEL?.state()?.phase!=='escort':undefined,enter:rosterMember});
 }
 
 function polygon(g, color, points) {

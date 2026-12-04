@@ -266,7 +266,7 @@ KC.enter = id => { if (id === 'kcExit') { KC.out(); return true; } return false;
 const at0 = G.AT.enter; G.AT.enter = id => KC.enter(id) || at0(id);
 
 KC.map = () => {
-  G.UI.modal(`<h2>${t('凱莫堡城堡內部')}</h2><canvas class="canal-local-map" width="288" height="240" aria-label="${t('凱莫堡城堡內部地圖')}"></canvas>
+  G.MM.modal(`<h2>${t('凱莫堡城堡內部')}</h2><canvas class="canal-local-map" width="288" height="240" aria-label="${t('凱莫堡城堡內部地圖')}"></canvas>
     <p class="dim small">🚪 ${t('出口')}　⛧ ${t('召喚陣')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), X = x => (x - hall.x0) * 3, Z = z => (z - hall.z0) * 3;
   g.fillStyle = '#5a5250'; g.fillRect(0, 0, 288, 240); g.fillStyle = '#231d22';

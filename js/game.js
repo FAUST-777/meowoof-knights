@@ -71,7 +71,7 @@ game.exchange = function (dir, n) {
   game.save(); return true;
 };
 game.exchangeMax = dir => (dir === 'toCan' ? Math.floor(G.S.gold / D.CAN_RATE) : Math.floor(G.S.cans));
-game.save = function () { if (game.locked) return; G.MC?.sync(); if (G.S) { G.S.lastSeen = Date.now(); if (G.QI) G.QI.clean(G.S); } // 第 136 輪：已經換到 B 的 A 自動消失
+game.save = function () { if (game.locked) return; G.MC?.sync(); G.FUEL?.sync(); if (G.S) { G.S.lastSeen = Date.now(); if (G.QI) G.QI.clean(G.S); } // 第 136 輪：已經換到 B 的 A 自動消失
   try { localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S)); } catch (e) { /* 無痕模式 */ } };
 game.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
 game.importCode = function (txt) {

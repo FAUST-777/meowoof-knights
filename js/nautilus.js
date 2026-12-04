@@ -374,7 +374,7 @@ NT.fog = (P, units, dt) => {
   for (const u of units) if (u.team === 1 && u.s) { const v = !on || NT.see(P, u); if (u.s.visible !== v && u.alive) { u.s.visible = v; if (u.sh) u.sh.visible = v; } }
 };
 NT.cabinMap = () => {
-  G.UI.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>
+  G.MM.modal(`<h2>${t('鸚鵡螺號內部')}</h2><canvas class="canal-local-map" width="288" height="246" aria-label="${t('鸚鵡螺號內部地圖')}"></canvas>
     <p class="dim small">🚪 ${t('出口')}　🦀 ${t('蒸氣龐克螃蟹')}　🦐 ${t('蒸氣龐克螳螂蝦')}　💀 ${t('遠古深海恐懼')}　● ${t('目前位置')}</p>${G.MM.mapActions('canal')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - cabin.x0) * 3, z = v => (v - cabin.z0) * 3;
   g.fillStyle = '#686058'; g.fillRect(0, 0, 288, 246); g.fillStyle = '#35343b';

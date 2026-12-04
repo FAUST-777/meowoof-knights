@@ -4,7 +4,14 @@ window.G = window.G || {};
 const D = G.D, t = (s, p) => G.t(s, p), MM = G.MM = {};
 const X0 = -D.SIDE.x1 - 2, X1 = D.SIDE.x1 + 2, Z0 = -48, Z1 = () => D.WORLD_Z + 2;
 let root, cv, g, timer = null, k = 2;
-MM.isOpen = () => root && !root.hidden;
+const overlayOpen = () => !!root && !root.hidden;
+MM.isOpen = () => overlayOpen() || !!G.UI?.modalOpen('map');
+MM.modal = html => G.UI.modal(html, false, 'map');
+MM.toggle = () => {
+  if (G.UI.asking()) return;
+  if (MM.isOpen()) MM.close();
+  else if (!G.UI.busy()) MM.open();
+};
 // 可以傳送的地點
 const TP = () => [
   ...(G.S.house ? [{ k: 'house', icon: '🏡', n: t('{n} 的家', { n: G.S.name || '???' }) }] : []),
@@ -77,7 +84,7 @@ function showMap(title,width,height,town,markers,paint,click) {
   cv = root.querySelector('#mmcv'); g = cv.getContext('2d');
   clearInterval(timer);
   paint();
-  timer = setInterval(() => { if (MM.isOpen()) paint(); },300);
+  timer = setInterval(() => { if (overlayOpen()) paint(); },300);
   root.onclick=e=>{
     if (e.target===root || e.target.closest('[data-mmclose]')) { MM.close(); return; }
     click?.(e);
@@ -137,7 +144,11 @@ MM.open = function () {
   });
   root.querySelector('.mmbox').insertAdjacentHTML('beforeend',`<p class="dim small">${TP().length > 2 ? t('點地圖上的圖示可以直接傳送過去。') : t('點 🏡／🏠 可以直接傳送回去。')}</p>`);
 };
-MM.close = function () { if (root) { root.hidden = true; root.innerHTML = ''; } clearInterval(timer); };
+MM.close = function () {
+  if (root) { root.hidden = true; root.innerHTML = ''; }
+  clearInterval(timer);
+  if (G.UI?.modalOpen('map')) G.UI.closeModal();
+};
 // 第 27 輪：區域名字放的位置（火山地帶的名字放在中間）
 const pos = (x, z) => ({ x: (x - X0) * k, y: (z - Z0) * k });
 function rect(x0, z0, x1, z1, col) { const a = pos(x0, z0), b = pos(x1, z1); g.fillStyle = col; g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); }
@@ -198,5 +209,5 @@ function drawParty(point,radius) {
   g.fillStyle='#ff1744'; g.strokeStyle='#fff'; g.lineWidth=2;
   g.beginPath(); g.arc(q.x,q.y,radius,0,7); g.fill(); g.stroke();
 }
-addEventListener('keydown', e => { if (e.key === 'Escape' && MM.isOpen()) MM.close(); if ((e.key === 'm' || e.key === 'M') && e.target.tagName !== 'INPUT' && !MM.isOpen() && G.UI && !G.UI.busy()) MM.open(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && overlayOpen()) MM.close(); });
 })();

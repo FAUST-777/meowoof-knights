@@ -1028,6 +1028,16 @@ D.QUEST_BOSSES.push(
   { id: 'kcTwinWolf', room: 'kaerEast', spawn: [126, -1181], trigger: 12, lv: 108, respawn: 360, hpMult: 1.25, atkMult: 1.1, defMult: 1.05 },
   { id: 'kcSkullCrab', room: 'kaerSouth', spawn: [-14, -1088], trigger: 12, lv: 110, respawn: 360, hpMult: 1.25, atkMult: 1.1, defMult: 1.05 },
 );
+// 取凱莫堡城堡五王和周邊三王的初始實戰血量。湖底場不隨下潛紀錄放大。
+D.kaerBossMeanHp = () => {
+  const kaerRooms = ['kaerCastle', 'kaerWest', 'kaerEast', 'kaerSouth'];
+  const bosses = D.QUEST_BOSSES.filter(b => kaerRooms.includes(b.room));
+  const total = bosses.reduce((sum, b) => {
+    const scaled = Math.round(D.MOBS[b.id].hp * D.mobScale(b.lv).hp);
+    return sum + Math.round(scaled * D.WORLD_BOSS_HP * (b.hpMult || 1));
+  }, 0);
+  return Math.round(total / bosses.length);
+};
 Object.assign(D.CARDS, {
   kcCorpseSpider: { eff: 'leech', v: 6, step: 3, skill: '死人手臂拼成腳的大蜘蛛，一次從屍堆裡叫出 30 隻食屍鬼，被抓到會中毒。' }, // 吸血 +6～18%
   kcTwinWolf:     { eff: 'aspd', v: 14, step: 6, skill: '兩顆狼頭的狼人，一手揮鋸子、一手拿左輪槍連射，很會閃。' },             // 攻速 +14～38%
@@ -1326,3 +1336,29 @@ D.BOBA = { price: 50000, // 第 138 輪：凱莫堡珍珠奶茶飲料店
   poor: '啊……金幣好像不太夠耶。下次再來喔！' };
 })();
 
+(function () {
+const D = G.D;
+// 第 159 輪：賽博主城機殼99課的補給護送。
+D.FUEL_ESCORT = {
+  name: '補給油罐車',
+  hp: 340000, def: 5400, speed: 3.4, wave: 6.2, raidCap: 22,
+  stops: [[-30,-2351],[-42,-2342],[-126,-2342],[-126,-2258],[-175,-2220],[-205,-2187],[-205,-2132],[-252,-2132],[-252,-2111]],
+  intro: [
+    '熊市的儲油庫快見底了。我們有一輛裝滿補給的油罐車，得從賽博主城把它護送過去。',
+    '城外的拾荒者在盯這批油。請跟在車旁保護它。你離開太遠時，油車會在原地等你。',
+  ],
+  retry: '我們把油罐車修好了。要從這裡繼續把補給送到熊市嗎？',
+  failed: '油罐車撐不住了！我們會留在這裡整修。等你準備好，再過來找我們。',
+  blocked: '前面的路堵住了。我把車停在這裡，等你準備好再出發。',
+  done: [
+    '謝了，補給終於送到熊市了。這次也多虧你們，大家都平安。',
+    '我們想告訴你一個祕密。運河之都最左邊有一條隱藏通道，可以走進海裡。海中央一直在發送一個神祕訊號。',
+    '有興趣的話可以去看看，說不定有收穫。',
+  ],
+};
+Object.assign(D.MOBS, {
+  fuelRaidJeep: { n:'魚叉吉普拾荒者', cyber:true, hp:3300, atk:165, def:110, h:4.5, spd:5.2, range:6.1, gap:1.58, ranged:'#f8b88c' },
+  fuelRaidCoupe: { n:'長矛老爺車拾荒者', cyber:true, hp:3700, atk:178, def:120, h:4.5, spd:4.35, range:3.6, gap:1.5 },
+  fuelRaidBike: { n:'大刀摩托拾荒者', cyber:true, hp:2700, atk:169, def:95, h:4.5, spd:6.2, range:2.55, gap:1.27 },
+});
+})();

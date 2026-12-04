@@ -286,7 +286,7 @@ KM.enter = id => {
   return false;
 };
 KM.map = () => {
-  G.UI.modal(`<h2>${t('凱莫堡')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="300" height="270" aria-label="${t('凱莫堡地圖')}"></canvas>
+  G.MM.modal(`<h2>${t('凱莫堡')}</h2><div class="km-map-wrap"><canvas class="canal-local-map" width="300" height="270" aria-label="${t('凱莫堡地圖')}"></canvas>
     ${G.MM.townMarker('kaer',room)}</div>
     <p class="dim small">🏰 ${t('凱莫堡城門')}　⚓ ${t('飛空艇碼頭')}　● ${t('目前位置')}</p>${G.MM.mapActions('kaer')}`);
   const g = document.querySelector('.canal-local-map').getContext('2d'), x = v => (v - room.x0) * 3, z = v => (v - room.z0) * 3;

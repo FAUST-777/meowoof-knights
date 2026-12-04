@@ -31,6 +31,7 @@ const checks = {
   kmBobaClerk: () => !G.QI.owned('leviTea'),
   canalGoddess: goddess, homeGoddess: goddess, kmGoddess: goddess, cyberGoddess: goddess,
   abKatya: () => S().qitems?.atlanGem > 0 && !S().seen?.katyaGem,
+  cyberSq_motoko: () => G.FUEL.marker(),
   nanamiEscort: () => G.MC.marker(),
   kcBenifaPz: () => G.CRYO.marker(),
   korakoShrine: () => !G.QI.owned('pinkOctopus'),
