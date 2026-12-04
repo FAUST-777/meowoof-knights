@@ -52,11 +52,67 @@ GD.mateBar = function () {
   return m.bar;
 };
 GD.spUsed = () => Object.values(mateM().skills || {}).reduce((a, b) => a + b, 0);
+// ── 第 164 輪：夥伴下拉選單＋動畫預覽 ─────────────────────────────
+// GD.view＝目前看哪一位（'mate'＝夥伴騎士，其他是 CB.pals() 的 key）；GD.pose[key]＝預覽動作
+GD.view = 'mate'; GD.pose = {};
+const POSES = [['idle', '🧍', '站立'], ['walk', '🚶', '走動'], ['attack', '⚔', '攻擊'], ['hurt', '💥', '被打']];
+const pals = () => (G.CB.pals ? G.CB.pals() : []);
+function palPick() {
+  const list = pals(); if (!list.length) return '';
+  const m = mateM(), opt = (k, n) => `<option value="${k}" ${GD.view === k ? 'selected' : ''}>${esc(n)}</option>`;
+  return `<div class="palpick"><b>🤝</b><select data-palpick>${opt('mate', (m.hired ? (m.name || t('夥伴')) : t('夥伴')) + '（' + t('夥伴騎士') + '）')}${list.map(p => opt(p.key, t(p.name))).join('')}</select></div>`;
+}
+function pvBox(key) {
+  const cur = GD.pose[key] || 'idle';
+  return `<canvas class="pvcan" data-pv="${key}" width="96" height="96"></canvas>
+    <div class="pvposes">${POSES.map(([p, ic, n]) => `<button class="pvp ${cur === p ? 'on' : ''}" data-pvpose="${key}:${p}" title="${t(n)}" aria-label="${t(n)}">${ic}<small>${t(n)}</small></button>`).join('')}</div>`;
+}
+const pvArt = key => {
+  if (key === 'mate') { const m = mateM(); return (f, pose) => A.mate(m, f, pose); }
+  const p = pals().find(q => q.key === key); if (!p || (p.ready && !p.ready())) return null;
+  return p.art;
+};
+let pvTimer = null, pvF = 0;
+function pvDraw() {
+  const cs = document.querySelectorAll('canvas[data-pv]');
+  if (!cs.length) { clearInterval(pvTimer); pvTimer = null; return; }
+  pvF++;
+  for (const c of cs) {
+    const key = c.dataset.pv, pose = GD.pose[key] || 'idle', art = pvArt(key), g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    const fr = art && art(pvF, pose); if (!fr || !fr.width) continue;
+    const k = Math.min(c.width / fr.width, c.height / fr.height);
+    const w = fr.width * k, h = fr.height * k, shake = pose === 'hurt' ? (pvF % 2 ? 2 : -2) : 0;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(fr, (c.width - w) / 2 + shake, c.height - h, w, h);
+    if (pose === 'hurt' && pvF % 2) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,60,60,.38)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
+  }
+}
+GD.pvStart = () => { pvDraw(); if (!pvTimer) pvTimer = setInterval(pvDraw, 170); };
+// 任務夥伴：動畫、能力值、詳細能力值、固定技能
+function palHtml(p) {
+  const u = p.unit, P = G.CB.player(), r = p.ratio;
+  const X = G.CB.api, atk = u ? Math.round(X.atkOf(u)) : P ? Math.round(X.atkOf(P) * r) : '-';
+  const def = u ? Math.round(X.defOf(u)) : P ? Math.round(X.defOf(P) * r) : '-';
+  const hp = u ? Math.round(u.max) : P ? Math.round(P.max * r) : '-';
+  const it = D.QUEST_ITEMS[p.item] || {};
+  const skills = (p.skills || []).filter(id => D.SKILLS[id]).map(id => `<div class="mskill has"><span class="emo">${G.skillIcon(D.SKILLS[id])}</span><div class="rmain"><b>${t(D.SKILLS[id].n)} <small>Lv ${D.SKILL_MAX}</small></b><small>${SK.desc(id, D.SKILL_MAX)}</small></div></div>`).join('');
+  return `${palPick()}<div class="mate">
+    <div class="mprev">${pvBox(p.key)}
+      <div class="kst">⚔${atk} 🛡${def} ❤${hp}</div>
+      <small class="dim">${t('基礎能力同步主角的 {n}%', { n: Math.round(r * 100) })}</small>
+      ${u ? `<button class="btn sm gold" data-gd="palstat:${p.key}">📊 ${t('詳細能力值')}</button>` : `<small class="dim">${t('出戰中（效果開著、在野外）才看得到詳細能力值')}</small>`}</div>
+    <div class="kform"><b>📜 ${t('固定技能')}</b>
+      <div class="mskill has"><span class="emo">${G.UI.qicon(p.item, 28)}</span><div class="rmain"><b>${t(it.n || p.name)}</b><small>${t(it.desc || '')}</small></div></div>
+      ${skills}</div></div>`;
+}
 function mateHtml() {
   const S = G.S, m = mateM();
+  if (GD.view !== 'mate' && pals().some(p => p.key === GD.view)) return palHtml(pals().find(p => p.key === GD.view));
+  GD.view = 'mate';
   if (!m.hired) {
     const prev = A.mate(Object.assign({}, D.MATE_DEFAULT), 0, 'idle');
-    return `<div class="matehire">${img(prev, 120)}<div><p>${t('雇用一位夥伴騎士和你一起冒險：等級跟你一樣，攻擊是你的 60%、防禦 100%、體力 200%。可以改外觀、選 1 個技能體系加點。')}</p>
+    return `${palPick()}<div class="matehire">${img(prev, 120)}<div><p>${t('雇用一位夥伴騎士和你一起冒險：等級跟你一樣，攻擊是你的 60%、防禦 100%、體力 200%。可以改外觀、選 1 個技能體系加點。')}</p>
       <p class="dim small">${t('戰鬥時：你打誰牠就跟著打；你被誰打牠就去打誰；怪物靠近也會主動出手。只會在你身邊活動。')}</p>
       <button class="btn gold big" data-gd="hire" ${S.gold < D.MATE_PRICE ? 'disabled' : ''}>🤝 ${t('雇用夥伴')} 💰${D.MATE_PRICE}</button></div></div>`;
   }
@@ -71,8 +127,8 @@ function mateHtml() {
     return `<div class="mskill ${l ? 'has' : ''}"><span class="emo">${G.skillIcon(s)}</span><div class="rmain"><b>${t(s.n)} <small>Lv ${l}/${D.SKILL_MAX}</small></b><small>${SK.desc(id, Math.max(1, l))}</small>${why && !l ? `<small class="bad">${t(why)}</small>` : ''}</div>
       ${eq}<button class="btn sm ${why ? '' : 'gold'}" data-gd="learn:${id}" ${why ? 'disabled' : ''}>＋</button></div>`;
   }).join('');
-  return `<div class="mate">
-    <div class="mprev">${img(A.mate(m, 0, 'idle'), 120)}${img(A.mate(m, 0, 'attack'), 80)}
+  return `${palPick()}<div class="mate">
+    <div class="mprev">${pvBox('mate')}
       <div class="kst">Lv ${S.lv}　⚔${u ? Math.round(u.atk) : '-'} 🛡${u ? Math.round(u.def) : '-'} ❤${u ? u.max : '-'}</div>${u ? `<button class="btn sm gold" data-gd="stat">📊 ${t('詳細能力值')}</button>` : ''}</div>
     <div class="kform">
       <div class="krow"><b>${t('名字')}</b><input id="mateName" maxlength="${D.NAME_MAX}" value="${esc(m.name)}" placeholder="${t('夥伴')}" autocomplete="off"></div>
@@ -118,13 +174,19 @@ GD.openBounties = region => { bountyRegion = region; tab = 'bounty'; G.UI.openSh
 GD.openMate = () => G.UI.openSheet('mate'); // 第 48 輪：訓練場的設定直接開夥伴頁（第 124 輪：獨立面板）
 GD.mateTag = () => { const m = mateM(); return m.hired ? (m.name || t('夥伴')) : t('未雇用'); };
 GD.afterRender = function () {
+  GD.pvStart();
+  const sel = document.querySelector('[data-palpick]');
+  if (sel) sel.onchange = e => { GD.view = e.target.value; G.UI.render(); };
   const el = document.getElementById('mateName');
   if (el) { el.oninput = e => { mateM().name = G.game.cleanName(e.target.value); }; el.onchange = () => { G.CB.syncMate(); G.game.save(); }; }
 };
 document.addEventListener('click', e => {
   if (e.target.closest('[data-gomate]')) { GD.openMate(); return; }
+  const pv = e.target.closest('[data-pvpose]');
+  if (pv) { const [key, pose] = pv.dataset.pvpose.split(':'); GD.pose[key] = pose; for (const b of pv.parentNode.children) b.classList.toggle('on', b === pv); pvDraw(); return; }
   const b = e.target.closest('[data-gd]'); if (!b) return;
   const S = G.S, [k, a, c] = b.dataset.gd.split(':'), m = mateM();
+  if (k === 'palstat') { const p = pals().find(q => q.key === a); if (p && p.unit) G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: t(p.name) })}</h2>${G.UI.unitDetail(p.unit)}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; }
   if (k === 'stat') { G.UI.modal(`<h2>📊 ${t('{n} 的詳細能力值', { n: esc(m.name || t('夥伴')) })}</h2>${G.UI.mateDetail()}<div class="mbtns"><button class="btn gold" data-close>${t('關閉')}</button></div>`); return; } // 第 47 輪
   if (k === 'mpsave') { const i = +a; if (mps_()[i] && !G.UI.confirm(t('用現在的配置覆蓋「{n}」？', { n: String(i + 1) }), b)) return; mpSave(i); } // 第 55 輪
   if (k === 'mpload') mpLoad(+a);

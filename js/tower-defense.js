@@ -512,11 +512,11 @@ function clear() {
   if (up) { G.CB.refresh(); G.UI.toast(t('升級！Lv {n}', { n: S.lv }) + '　' + t('技能點 +{n}', { n: up * D.SP_PER_LV })); }
   const g = run.god; if (g && g.alive) g.hp = Math.min(g.max, g.hp + g.max * 0.3);
   G.game.save(); G.UI.hud(); showBar();
-  if (run.auto) { run.autoT = D.TD.autoT; G.UI.toast('🌊 ' + t('第 {n} 波守住了！', { n: w }) + `　💰+${gold}　⭐+${xp}`); return; } // 一直打：不跳視窗，幾秒後自動下一波
+  if (run.auto) { run.autoT = D.TD.autoT; G.UI.toast('🌊 ' + t('第 {n} 波守住了！', { n: w }) + `　⭐+${xp}`); return; } // 第 164 輪：不顯示加錢 // 一直打：不跳視窗，幾秒後自動下一波
   clearModal(w, gold, xp);
 }
 function clearModal(w, gold, xp) {
-  G.UI.modal(`<h2>🌊 ${t('第 {n} 波守住了！', { n: w })}</h2><p class="big"><b>💰 +${gold}　⭐ +${xp}</b></p>
+  G.UI.modal(`<h2>🌊 ${t('第 {n} 波守住了！', { n: w })}</h2><p class="big"><b>⭐ +${xp}</b></p>
     <p class="dim small">${t('女神回復了 30% 體力。下一波：Lv {l}，{m} 隻怪物{b}', { l: D.TD.wave(w + 1).lv, m: D.TD.wave(w + 1).n, b: (w + 1) % 5 === 0 ? t('＋王') : '' })}</p>
     <p>${t('要先回去整備嗎？')}</p>
     <div class="mbtns"><button class="btn" data-td="prep">🛠 ${t('整備')}</button><button class="btn gold big" data-td="next">⚔ ${t('繼續第 {n} 波', { n: w + 1 })}</button><button class="btn gold" data-td="auto">♾ ${t('一直打直到輸掉')}</button></div>`, true);
@@ -649,7 +649,7 @@ function showBar() {
   bar.querySelector('.tdst').textContent = st;
   bar.querySelector('.tdhp i').style.width = hp + '%';
   bar.querySelector('.tdhpw small').textContent = g ? Math.round(g.hp) + '/' + Math.round(g.max) : '';
-  bar.querySelector('.tdgold').textContent = '💰' + G.S.gold;
+  const gEl = bar.querySelector('.tdgold'), gTxt = '💰' + G.S.gold; if (gEl.textContent !== gTxt) gEl.textContent = gTxt; // 第 164 輪：有變才更新
 }
 function showPanel() {
   if (!panel) {

@@ -1234,6 +1234,22 @@ Object.assign(D.SKILLS, {
   mw_ult:     { tree: 'mow', row: 3, col: 1, n: '特價無人機', type: 'passive', ps: 'mwDrone', ps2: 'mwDroneX', req: ['mw_decay', 'mw_radar', 'mw_fission'], v: lp(10, 50, 0), v2: lp(1.1, 2, 1), jv: lp(1.1, 2.5, 1), kv: lp(5, 8, 0), mv: lp(7, 13, 0), desc: '大招（被動）：召喚一台機槍無人機（無敵）永久飄在你身後，自動攻擊 {k} 公尺內的敵人，攻速是你的 {j} 倍，傷害是你普攻的 {v}%，暴擊率、暴擊傷害跟你一樣；子彈會彈跳 10 次（{m} 公尺內不管哪個敵人），每彈跳一次傷害 ×{v2}、暴擊率 ×{v2}；無人機不算夥伴或召喚物，也不吃任何別人的加成' },
 });
 D.MOW = { range: 9, /* 第 108 輪：第一下的射程 13 → 9（分裂距離不變） */ sawLeash: 20, /* 第 109 輪：主角離圓鋸台超過這個距離就拆掉 */ sawSplit: 3, sawR: 8, chain: 80, cap: 240, ghosts: 5, bounce: 10 }; // 跳跳刀射程、圓鋸分裂數／半徑、每一串最多打幾下、場上最多幾個投射物（效能）、劍影數、無人機彈跳次數
+// ── 第 164 輪：外鄉陷阱（手雷、地雷、跳蛛詭雷、血滴子；效果在 combat.js「外鄉陷阱」區塊，物件在 traps 陣列）──
+// 數值一律寫 1 級～10 級（lp）。直徑寫在說明裡，程式用一半當半徑。
+D.TREES.push({ id: 'trap', n: '外鄉陷阱', icon: '💣', desc: '普攻變成丟手雷；地上鋪滿地雷、會跳過去自爆的跳蛛詭雷，再丟一台旋轉刀刃血滴子；爆炸會讓全隊跟著起哄' });
+Object.assign(D.SKILLS, {
+  tp_bomb:   { tree: 'trap', row: 0, col: 0, n: '炸彈促銷', type: 'passive', ps: 'tpBomb', ps2: 'aspdP', v: lp(1, 10, 0), v2: lp(5, 25, 0), jv: lp(5, 10, 0), kv: lp(5, 8, 0), desc: '被動：普通攻擊變成丟手雷，射程 {j} 公尺，爆炸直徑 {k} 公尺，傷害 +{v}%；攻速 +{v2}%' },
+  tp_riot:   { tree: 'trap', row: 0, col: 1, n: '鎮暴手雷', type: 'active', ai: 'far', cd: 16, v: lp(50, 70, 0), d: lp(3, 7, 0), jv: lp(5, 15, 0), kv: lp(15, 35, 0), mv: lp(5, 20, 0), v2: lp(20, 40, 0), desc: '主動：往 10 公尺內丟一顆手雷，爆炸直徑 {j} 公尺，傷害 +{v}%；炸到的敵人 {d} 秒內傷害 -{k}%、防禦 -{m}%、命中 -{v2}%（冷卻 {cd} 秒）' },
+  tp_static: { tree: 'trap', row: 0, col: 2, n: '靜態力場雷', type: 'active', ai: 'far', cd: 10, v: lp(50, 120, 0), d: lp(3, 7, 0), jv: lp(6, 18, 0), kv: lp(50, 85, 0), desc: '主動：往 10 公尺內丟一顆力場雷，爆炸直徑 {j} 公尺，傷害 +{v}%；炸到的敵人 {d} 秒內走路速度 -{k}%（冷卻 {cd} 秒）' },
+  tp_mine:   { tree: 'trap', row: 1, col: 0, n: '地雷', type: 'active', ai: 'trap', trap: 'mine', cd: 1, req: ['tp_bomb'], v: lp(77, 187, 0), jv: lp(5, 13, 0), kv: lp(5, 20, 0), mv: lp(10, 25, 0), desc: '主動（自動隨時放）：在身邊 6 公尺內埋一顆地雷，永久存在，敵人靠近就爆炸：直徑 {j} 公尺，傷害 +{v}%，暴擊率 +{m}%；最多 {k} 顆（冷卻 {cd} 秒）' },
+  tp_spider: { tree: 'trap', row: 1, col: 1, n: '跳蛛詭雷', type: 'active', ai: 'trap', trap: 'spider', cd: 3, req: ['tp_riot'], v: lp(177, 287, 0), d: lp(1, 4, 0), jv: lp(5, 13, 0), kv: lp(5, 12, 0), mv: lp(177, 189, 0), v2: lp(2, 5, 0), desc: '主動（自動隨時放）：往身邊 5 公尺內丟 {d} 顆跳蛛詭雷，永久存在；敵人進入 {v2} 公尺就跳過去自爆：直徑 {j} 公尺，傷害 +{v}%，暴擊傷害 +{m}%；最多 {k} 顆（冷卻 {cd} 秒）' },
+  tp_blade:  { tree: 'trap', row: 1, col: 2, n: '血滴子', type: 'active', ai: 'blade', cd: 5, req: ['tp_static'], v: lp(130, 277, 0), d: lp(5, 37, 0), jv: lp(6, 10, 0), kv: lp(4, 8, 0), mv: lp(1, 0.3, 1), v2: lp(10, 12, 0), desc: '主動（自動隨時放）：往 {v2} 公尺內丟一台四葉刀刃旋轉機，存在 {d} 秒，每 {m} 秒傷害周圍直徑 {j} 公尺內的敵人，傷害 +{v}%；最多 {k} 台（冷卻 {cd} 秒）' },
+  tp_fire:   { tree: 'trap', row: 2, col: 0, n: '煙火慶祝', type: 'passive', ps: 'tpHype', req: ['tp_mine'], v: lp(15, 40, 0), jv: lp(5, 30, 0), kv: lp(20, 40, 0), desc: '被動：你的爆炸造成傷害時，在場全體友軍獲得「瞎起哄」4 秒：攻速 +{v}%、暴擊傷害 +{j}%；站在血滴子範圍內的全體友軍防禦 +{k}%' },
+  tp_fog:    { tree: 'trap', row: 2, col: 1, n: '治療霧手雷', type: 'active', ai: 'fog', cd: 18, req: ['tp_spider'], v: lp(1, 6, 0), d: () => 5, jv: lp(5, 10, 0), kv: lp(5, 8, 0), desc: '主動：往 {j} 公尺內最需要治療的隊友丟一顆手雷，產生直徑 {k} 公尺的治療霧 {d} 秒：範圍內全體每秒回復 {v}% 最大體力，並每秒刷新最大體力 50% 的護盾（冷卻 {cd} 秒）' },
+  tp_paper:  { tree: 'trap', row: 2, col: 2, n: '爆裂物研究論文', type: 'passive', ps: 'skillDmg', ps2: 'tpBounce', req: ['tp_blade'], v: lp(10, 77, 0), v2: lp(2, 6, 0), jv: lp(3, 7, 0), kv: lp(2, 20, 0), mv: lp(10, 20, 0), desc: '被動：全體技能傷害 +{v}%；炸彈促銷的手雷爆炸後彈向 {j} 公尺內的下一個目標，最多彈 {v2} 次，每彈一次傷害 +{k}%；炸彈促銷攻速再 +{m}%' },
+  tp_ult:    { tree: 'trap', row: 3, col: 1, n: '輻射跳蛛詭雷', type: 'active', ai: 'trap', trap: 'rad', cd: 8, req: ['tp_fire', 'tp_fog', 'tp_paper'], v: lp(377, 487, 0), d: lp(1, 4, 0), jv: lp(5, 13, 0), kv: lp(5, 10, 0), mv: lp(120, 180, 0), v2: lp(2, 5, 0), v3: lp(1.1, 1.5, 1), desc: '大招（自動隨時放）：往身邊 5 公尺內丟 {d} 顆輻射跳蛛詭雷，永久存在；敵人進入 {v2} 公尺就跳過去自爆：直徑 {j} 公尺，傷害 +{v}%，暴擊傷害 +{m}%，最多 {k} 顆。炸到的敵人中「輻射」8 秒：每秒失去 0.3% 最大體力，並讓周圍直徑 10 公尺的敵人每秒也失去 0.3%（可疊加，最多每秒 3%）；爆炸有 7% 機率立刻結算範圍內剩下的輻射傷害 ×{v3}（冷卻 {cd} 秒）' },
+});
+D.TRAP = { mineDrop: 6, spiderDrop: 5, throwMax: 10, hype: 4, radT: 8, radPct: 0.3, radCap: 3, radR: 5, radSettle: 0.07, leash: 30 }; // leash：主人離開這麼遠，滿了就回收最舊的那顆
 D.OT_R = 6;  // 責任制加班：爆炸半徑
 D.DRAC_BLEED = 0.87; // 第 89 輪：德古拉伯爵期間，我方流血＝觸發那下傷害的 87%（總量）
 D.CIRCLE_R = { land: 3, btc: 5.5, fire: 2.2 };

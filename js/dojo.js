@@ -15,7 +15,7 @@ DJ.paused = () => on && pause;
 // 第 50 輪：傷害分布（誰 × 哪一招）：key → { who, tag, sum, max, n }
 let br = {};
 const TAG_NAMES = {
-  thorn: '反彈', bleedSettlement: '流血結算', drinkSpread: '手搖飲發作・擴散', nanamiGrenade: '綠色榴彈', boneBurst: '骨矛屍暴', korakoWave: '紅色刀波',
+  thorn: '反彈', bleedSettlement: '流血結算', drinkSpread: '手搖飲發作・擴散', nanamiGrenade: '綠色榴彈', boneBurst: '骨矛屍暴', tpRad: '輻射', korakoWave: '紅色刀波',
   weiliShot: '狙擊彈', nightBounce: '夜之眷屬・彈射', hunterRocket: '紅色火箭彈',
   hunterDart: '珍珠飛鏢', succHeart: '魅魔愛心', dragonFlame: '小飛龍火焰', spiderMissile: '詭雷蜘蛛飛彈',
 };

@@ -149,8 +149,20 @@ const emblems = {
     'M10 2a2 2 0 1 0 0 .1M4 10a2 2 0 1 0 0 .1M16 10a2 2 0 1 0 0 .1M10 4v4m-4 2h3m5 0h-3M10 12l-4 5m4-5 4 5',
     'M3 5h14M5 3v2m10-2v2M5 7h10v5H5zM8 9h3M10 12v3m0 0h6',
   ],
+  trap: [
+    'M9 3h3l2 2M7 7a5 5 0 1 0 6 0zM7 10h6M10 7v8',
+    'M10 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10M10 2v3M7 3l1 2m5-2-1 2M5 11h10',
+    'M10 10a2 2 0 1 0 0 .1M10 3a7 7 0 0 1 0 14M10 3a7 7 0 0 0 0 14M3 10h3m8 0h3',
+    'M3 14h14M5 14l2-4h6l2 4M10 10V7m-1-1h2',
+    'M7 10a3 3 0 1 0 6 0 3 3 0 0 0-6 0M2 7l5 2M2 13l5-2m11-4-5 2m5 4-5-2M10 7V4',
+    'M10 10 10 2l3 5zM10 10l8 0-5 3zM10 10l0 8-3-5zM10 10 2 10l5-3z',
+    'M10 17V9M10 9 6 4m4 5 4-5M4 12l3-1m9 1-3-1M6 16l1-2m7 2-1-2',
+    'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12M10 7v6M7 10h6M4 3l2 2m10-2-2 2',
+    'M4 3h9l3 3v11H4zM7 8h6M7 11h6M7 14h4',
+    'M10 10a2 2 0 1 0 0 .1M10 8 7 3h6zM12 11l5 3-3 3zM8 11l-5 3 3 3z',
+  ],
 };
-const colors = { fur: '#b8d7ff', aura: '#f3b2dc', wolf: '#e3d18b', sun: '#ffca80', vamp: '#ff9a9e', necro: '#d5b6ff', mad: '#ff9ee8', msl: '#9fe7ff', print: '#ffcc80', alch: '#a7ffeb', mate: '#ffe082', mow: '#c5e1a5' };
+const colors = { fur: '#b8d7ff', aura: '#f3b2dc', wolf: '#e3d18b', sun: '#ffca80', vamp: '#ff9a9e', necro: '#d5b6ff', mad: '#ff9ee8', msl: '#9fe7ff', print: '#ffcc80', alch: '#a7ffeb', mate: '#ffe082', mow: '#c5e1a5', trap: '#ffab6b' };
 G.skillIcon = s => {
   const index = s.row === 3 ? 9 : s.row * 3 + s.col;
   const path = emblems[s.tree]?.[index] || emblems.fur[0];

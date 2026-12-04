@@ -503,6 +503,8 @@ UI.statsDetail = function (st, F) {
     ${mechs.length ? `<div class="sdx"><b>✨ ${t('特殊貓狗')}</b>${mechs.join('')}</div>` : ''}
     ${extra.length ? `<div class="sdx"><b>📜 ${t('被動加成')}</b>${extra.join('')}</div>` : ''}`;
 };
+// 第 164 輪：任務夥伴的詳細能力值
+UI.unitDetail = u => (u ? finalGrid(G.CB.final(u), null) : '');
 // 第 47 輪：夥伴的詳細能力值（冒險者公會 → 夥伴）
 UI.mateDetail = function () {
   const u = G.CB.mate(); if (!u) return '';
