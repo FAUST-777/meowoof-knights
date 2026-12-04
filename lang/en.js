@@ -3371,3 +3371,14 @@ Object.assign(G.I18N["en"], {
   "「{n}」正在攔截車隊！守住油罐車。": "{n} is intercepting the convoy! Protect the tanker.",
   "「{n}」已退去，補給車隊繼續前進。": "{n} is gone. The convoy is moving again."
 });
+
+Object.assign(G.I18N["en"], {
+  "主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -{m}%（可以跟其他破防疊加）、受到傷害 +{j}%，並額外受到召喚物＋夥伴的傷害 +{k}%，也不能反彈傷害或暴擊，持續 {d} 秒（冷卻 {cd} 秒）": "Active: enemies within 15m have -{v}% attack, -{m}% additional defense (stacks with other defense reductions), and take +{j}% damage plus +{k}% extra damage from summons and companions. They cannot reflect damage or land critical hits for {d}s ({cd}s cooldown).",
+  "主動：選 10 公尺內一個敵人，對它周圍 15 公尺內所有敵人造成 {v}% 傷害並施加 4 秒流血。所有召喚物＋夥伴回復 {j}% 最大體力，{d} 秒內暴擊傷害 +{m}%，接下來 {k} 次命中必定暴擊（冷卻 {cd} 秒）": "Active: target an enemy within 10m. Deal {v}% damage to all enemies within 15m of it and inflict bleeding for 4s. Summons and companions recover {j}% of their max HP, gain +{m}% critical damage for {d}s, and are guaranteed to critically hit on their next {k} hits ({cd}s cooldown).",
+  "被動：依場上存活的召喚物＋夥伴種類數給主角及召喚物＋夥伴加成，沒有種數上限。每種：暴擊率 +{j}%、暴擊傷害 +{v3}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物＋夥伴造成傷害的 {v}% 回到你身上": "Passive: each distinct living summon or companion type grants the player, summons and companions +{j}% critical chance, +{v3}% critical damage, +{k}% skill damage, +{m}% attack speed, and +{v2}% life steal. There is no type limit. You also recover {v}% of the damage dealt by summons and companions.",
+  "被動：召喚物＋夥伴的攻擊和體力 +{v}%，技能傷害 +{j}%": "Passive: summons and companions gain +{v}% attack and max HP, and +{j}% skill damage.",
+  "主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%，額外暴擊率 +{j}%、暴擊傷害 +{k}%；會自動施放與本技能同級的寄生子母飛彈": "Active: print up to {d} mine spiders that fire homing missiles. They have {v}% of your attack and gain +{j}% critical chance and +{k}% critical damage. They persist until destroyed and automatically cast Parasitic Cluster Missiles at the same level as this skill.",
+  "大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%、技能傷害 +{v3}%，而且不會被掛上負面狀態": "Ultimate (passive): summons and companions gain +{v}% max HP, regenerate {j} HP per second, gain +{k}% critical damage, +{m}% critical chance and +{v3}% skill damage, and are immune to debuffs.",
+  "熊市的儲油庫已經補足了。這一趟要從賽博主城出發，把另一批燃料送到東南方的牛市。": "Bear Market has its fuel. This trip starts in Cyber Capital, taking a new shipment southeast to Bull Market.",
+  "牛市那批補給還在賽博主城。我們會先回主城原本集合的地方，你準備好再過來找我。": "The Bull Market shipment is still in Cyber Capital. We will head back to our usual meeting spot there. Come find me when you are ready."
+});

@@ -11,6 +11,7 @@ const leaderEntry = NC.entry(leader), caravan = new Set(), guards = new Map(), d
 const bull = {...cfg,...D.FUEL_ESCORT_BULL}, plans = {1:cfg,2:bull}, reward = 'oldJayOxygenMask';
 let routes, truck, ambusher, model, wheels, shadow, notice, wreckTime = 0, placedPhase;
 const stageOf = s => s?.stage === 2 ? 2 : 1;
+const resumeLegacy = s => stageOf(s)===2 && s.route!=='capital';
 const state = FUEL.state = () => G.S?.fuelEscort;
 const active = () => state()?.phase === 'escort';
 const ready = () => !!G.FUEL_RAID_ART;
@@ -190,7 +191,7 @@ function moveCrew(s) {
   if(placedPhase===key) return;
   placedPhase=key;
   let changed=false;
-  const gathered=phase==='arrived' || (stage===1 && phase==='done') || (stage===2 && phase==='repair');
+  const gathered=phase==='arrived' || (stage===2 && phase==='repair');
   for(const [i,member] of crew.entries()) {
     let at=member;
     if(gathered) at=around(s,i,8) || member;
@@ -213,12 +214,16 @@ leaderEntry.enter = () => {
     if(give) (G.S.qitems ||= {})[reward]=1;
     G.game.save();
     if(give) G.UI.rewardToast('quest',reward);
-    say(plan.done,stage===1?accept(2,'接續護送到牛市'):close());
+    moveCrew(s);
+    say(plan.done);
     return;
   }
   if(s?.phase==='done') {
-    if(stage===1) say(bull.intro,accept(2,'接受牛市補給護送'));
-    else rosterTalk();
+    if(stage===1) {
+      const p=W.pos(), [x,z]=D.PLACES[leader].door;
+      if(Math.hypot(p.x-x,p.z-z)>3.5) say([plan.done.at(-1)]);
+      else say(bull.intro,accept(2,'接受牛市補給護送'));
+    } else rosterTalk();
     return;
   }
   const retry=s?.phase==='repair';
@@ -230,7 +235,8 @@ function start(stage) {
   if(!ready() || stage!==expected || !routes?.[stage]?.length || Math.hypot(p.x-x,p.z-z)>3.5) return;
   const plan=plans[stage], origin=retry?prior:routes[stage][0];
   unload();
-  const s=G.S.fuelEscort={stage,x:origin.x,z:origin.z,yaw:retry?prior.yaw:stage===2?Math.PI/2:-Math.PI/2,leg:retry?prior.leg:1,hp:plan.hp,wave:4,phase:'escort'};
+  const s=G.S.fuelEscort={stage,x:origin.x,z:origin.z,yaw:retry?prior.yaw:-Math.PI/2,leg:retry?prior.leg:1,hp:plan.hp,wave:4,phase:'escort'};
+  if(stage===2 && (!retry || !resumeLegacy(prior))) s.route='capital';
   if(retry && prior.ambush) scheduleAmbush(s,plan.ambushes,prior.ambush);
   wreckTime=0; notice=null;
   G.UI.closeModal();
@@ -329,17 +335,19 @@ FUEL.sync = () => {
   if(s.ambush && ambusher) s.ambushHp=ambusher.hp;
 };
 FUEL.tick = dt => {
-  if(!routes) routes={1:cfg.stops.map(atStop),2:bull.stops.map(atStop)};
+  if(!routes) routes={1:cfg.stops.map(atStop),2:bull.stops.map(atStop),legacy:bull.legacyStops.map(atStop)};
   if(truck && !G.CB.units.includes(truck)) unload();
-  const s=state()||{...routes[1][0],phase:'waiting'}, stage=stageOf(s), plan=plans[stage], stops=routes[stage];
-  const p=W.pos(), dist=Math.hypot(p.x-s.x,p.z-s.z);
+  const s=state()||{...routes[1][0],phase:'waiting'}, stage=stageOf(s), plan=plans[stage];
+  const parked=stage===1 && s.phase==='done' ? routes[2][0] : s;
+  const stops=resumeLegacy(s) ? routes.legacy : routes[stage];
+  const p=W.pos(), dist=Math.hypot(p.x-parked.x,p.z-parked.z);
   moveCrew(s);
   wreckTime=Math.max(0,wreckTime-dt);
   const near=G.CY.here() && dist<48 && !G.CB.duel() && !G.CB.down();
   FUEL.sync();
   if(!near || !active()) {
     if(truck) unload();
-    paint(s,near,dt);
+    paint(parked,near,dt);
     if(near && notice && !G.UI.busy() && wreckTime<=0) { say([notice]); notice=null; }
     return;
   }

@@ -350,10 +350,10 @@ function squadSkill(u, tg) {
   if (id === 'saito') {
     const es = near(50); if (!es.length) return false;
     const e = es.sort((a, b) => b.hp - a.hp)[0]; X.face(u, e); u.pose = 'attack'; u.poseT = 0.3;
-    X.bolt(u, e, '#ff1744', () => { if (e.alive) X.hit(u, e, 8.77, { crit: true, pierce: true, sure: true }); }, 0.55, 45);
+    X.bolt(u, e, '#ff1744', () => { if (e.alive) X.hit(u, e, 8.77, { crit: true, pierce: true, sure: true, skill: true }); }, 0.55, 45);
     say('跨海爆頭！'); return true;
   }
-  if (id === 'paz') { if (!tg || X.dist(u, tg) > u.range + (tg.rad || 0) + 0.4) return false; X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; X.hit(u, tg, 5.44, { crit: true, melee: true }); say('背刺！'); return true; }
+  if (id === 'paz') { if (!tg || X.dist(u, tg) > u.range + (tg.rad || 0) + 0.4) return false; X.face(u, tg); u.pose = 'attack'; u.poseT = 0.25; X.hit(u, tg, 5.44, { crit: true, melee: true, skill: true }); say('背刺！'); return true; }
   if (id === 'boma') {
     if (!tg || X.dist(u, tg) > 14) return false;
     const ring = X.warnRing(tg.x, tg.z, 6); fxs.add(ring); // 第 91／92 輪：紅圈落地就收掉；飛彈沒落地（目標先死）2.5 秒後也收掉；離開／失敗／波次結束全部收掉

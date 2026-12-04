@@ -307,19 +307,19 @@ D.SKILLS = {
   v_price:  { tree: 'vamp', row: 1, col: 1, n: '血之代價', icon: '🍷', type: 'active', ai: 'buff', cd: 14, req: ['v_bite'], v: l => 20 + 5 * l, d: () => 6, desc: '主動：花掉 10% 體力，{d} 秒內攻擊 +{v}%、吸血 +10%（冷卻 {cd} 秒）' },
   v_wolf:   { tree: 'vamp', row: 1, col: 2, n: '召喚狼群', icon: '🐺', type: 'active', ai: 'summon', sum: 'wolf', cd: 8, req: ['v_bat'], v: lp(39, 105, 0), jv: lp(3, 27, 0), d: l => 1 + Math.floor(l / 4), desc: '主動：召喚狼補到 {d} 隻（永久跟著你，直到被打倒），攻擊力是你的 {v}%，額外暴擊傷害 +{j}%' },
   v_frenzy: { tree: 'vamp', row: 2, col: 0, n: '血怒', icon: '💢', type: 'passive', ps: 'frenzy', req: ['v_bear'], v: l => 2 + l, desc: '被動：每少 10% 體力，攻速 +{v}%' },
-  v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', rg: 10, cd: 12, req: ['v_price'], v: lp(150, 333, 0), jv: lp(25, 77, 0), kv: lp(2, 7, 0), d: () => 10, desc: '主動：選 10 公尺內一個敵人，對它周圍 15 公尺內所有敵人造成 {v}% 傷害並施加 4 秒流血。所有召喚物＋夥伴的最大體力與當前體力增加 {j}% 最大體力，持續 {d} 秒，接下來 {k} 次命中必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
+  v_mist:   { tree: 'vamp', row: 2, col: 1, n: '血霧', icon: '🌫', type: 'active', ai: 'aoe', rg: 10, cd: 12, req: ['v_price'], v: lp(150, 333, 0), jv: lp(25, 77, 0), kv: lp(2, 7, 0), mv: lp(8, 77, 0), d: () => 10, desc: '主動：選 10 公尺內一個敵人，對它周圍 15 公尺內所有敵人造成 {v}% 傷害並施加 4 秒流血。所有召喚物＋夥伴回復 {j}% 最大體力，{d} 秒內暴擊傷害 +{m}%，接下來 {k} 次命中必定暴擊（冷卻 {cd} 秒）' }, // 第 51 輪
   v_night:  { tree: 'vamp', row: 2, col: 2, n: '夜之眷屬', icon: '🌙', type: 'passive', ps: 'summonP', ps2: 'summonLeech', req: ['v_wolf'], v: l => 10 + 3 * l, v2: () => 10, desc: '被動：召喚物＋夥伴的攻擊和體力 +{v}%，造成傷害的 10% 回到你身上。遠程召喚物命中後可在 10 公尺內彈射 17 次，每跳增加首擊傷害的 77%；近戰召喚物＋夥伴的普攻和技能命中有 5% 機率暈眩 1.5 秒' },
   v_ult:    { tree: 'vamp', row: 3, col: 1, n: '德古拉伯爵', icon: '🧛', type: 'active', ai: 'buff', cd: 40, req: ['v_frenzy', 'v_mist', 'v_night'], v: l => 30 + 6 * l, jv: lp(6, 60, 0), kv: lp(8, 77, 0), d: () => 10, desc: '大招：{d} 秒內攻擊 +{v}%、吸血 +20%，並把蝙蝠補滿；持續時間內全體技能冷卻 -15%、我方掛上的流血改成該次傷害的 87% 化為流血，召喚物和夥伴暴擊率 +{j}%、暴擊傷害 +{k}%（冷卻 {cd} 秒）' }, // 第 51 輪；第 89 輪：不再多給 3 隻蝙蝠、流血 87%
   // 6. 死靈術式
   n_cat:    { tree: 'necro', row: 0, col: 0, n: '骷髏貓', icon: '💀', type: 'active', ai: 'summon', sum: 'skcat', cd: 3, v: lp(21, 107, 0), jv: lp(2, 17, 0), d: l => 1 + Math.floor(l / 3), desc: '主動：召喚一隻骷髏貓（最多 {d} 隻，攻擊力是你的 {v}%，額外暴擊傷害 +{j}%，會一直跟著你直到被打倒）' },
   n_dog:    { tree: 'necro', row: 0, col: 1, n: '骷髏狗', icon: '🦴', type: 'active', ai: 'summon', sum: 'skdog', cd: 3, v: lp(15, 57, 0), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻很耐打的骷髏狗（最多 {d} 隻，攻擊力是你的 {v}%，體力很高，永久跟著你）；每 4 秒「狗狗爆衝」：衝過去咬敵人，傷害 +35% 並讓牠中毒 5 秒' },
   n_mage:   { tree: 'necro', row: 0, col: 2, n: '骷髏法師貓', icon: '🔮', type: 'active', ai: 'summon', sum: 'skmage', cd: 3, v: lp(23, 137, 0), jv: lp(3, 27, 0), d: l => 1 + Math.floor(l / 5), desc: '主動：召喚一隻會從遠方丟魔法的骷髏法師貓（最多 {d} 隻，攻擊力是你的 {v}%，額外暴擊率 +{j}%，永久跟著你）' },
-  n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, desc: '被動：召喚物＋夥伴的攻擊和體力 +{v}%' },
+  n_mast:   { tree: 'necro', row: 1, col: 0, n: '骷髏精通', icon: '☠', type: 'passive', ps: 'summonP', req: ['n_cat'], v: l => 8 + 4 * l, jv: lp(18, 177, 0), desc: '被動：召喚物＋夥伴的攻擊和體力 +{v}%，技能傷害 +{j}%' },
   n_bone:   { tree: 'necro', row: 1, col: 1, n: '骨甲', icon: '💀', type: 'active', ai: 'shield', cd: 16, req: ['n_dog'], v: l => 20 + 5 * l, desc: '主動：得到 {v}% 最大體力的骨頭護盾，持續 10 秒（冷卻 {cd} 秒）' },
-  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰老詛咒', icon: '🌀', type: 'active', ai: 'aoe', rg: 15, cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, jv: l => (15 + 3 * l) / 2, kv: lp(33, 77, 0), d: () => 6, desc: '主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -10%（可以跟其他破防疊加）、受到傷害 +{j}%，並額外受到召喚物＋夥伴的傷害 +{k}%，也不能反彈傷害或暴擊，持續 {d} 秒（冷卻 {cd} 秒）' }, // 第 62 輪：範圍 6→15 公尺、防禦 -10% // 第 57 輪：直接寫算好的數字；加不能反彈、不能暴擊
+  n_curse:  { tree: 'necro', row: 1, col: 2, n: '衰老詛咒', icon: '🌀', type: 'active', ai: 'aoe', rg: 15, cd: 12, req: ['n_mage'], v: l => 15 + 3 * l, jv: l => (15 + 3 * l) / 2, kv: lp(33, 377, 0), mv: lp(10, 25, 0), d: () => 6, desc: '主動：15 公尺內的敵人攻擊 -{v}%、防禦再 -{m}%（可以跟其他破防疊加）、受到傷害 +{j}%，並額外受到召喚物＋夥伴的傷害 +{k}%，也不能反彈傷害或暴擊，持續 {d} 秒（冷卻 {cd} 秒）' }, // 第 62 輪：範圍 6→15 公尺、防禦 -10% // 第 57 輪：直接寫算好的數字；加不能反彈、不能暴擊
   n_army:   { tree: 'necro', row: 2, col: 0, n: '亡者大軍', icon: '⚰', type: 'passive', ps: 'summonMax', ps2: 'armyAspd', req: ['n_mast'], v: l => 1 + Math.floor(l / 5), v2: lp(20, 30, 0), desc: '被動：每種骷髏的數量上限 +{v}；全體（主角、夥伴、召喚物）攻速 +{v2}%' }, // 第 47 輪：加全體攻速
   n_boom:   { tree: 'necro', row: 2, col: 1, n: '屍爆', icon: '💣', type: 'active', ai: 'boom', cd: 6, req: ['n_bone'], v: l => 100 + 20 * l, desc: '主動：引爆一隻骷髏，對周圍敵人造成你攻擊力 {v}% 的傷害（冷卻 {cd} 秒）' },
-  n_drain:  { tree: 'necro', row: 2, col: 2, n: '不要睡起來嗨', icon: '🧪', type: 'passive', ps: 'summonLeech', ps2: 'noSleep', req: ['n_curse'], v: () => 3, v2: lp(1, 2, 1), jv: lp(1, 4, 1), kv: lp(1, 3, 1), mv: lp(1, 4, 1), desc: '被動：依場上存活的召喚物＋夥伴種類數給主角及召喚物＋夥伴加成，沒有種數上限。每種：暴擊率 +{j}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物＋夥伴造成傷害的 {v}% 回到你身上' }, // 第 51 輪：生命虹吸改名改效果
+  n_drain:  { tree: 'necro', row: 2, col: 2, n: '不要睡起來嗨', icon: '🧪', type: 'passive', ps: 'summonLeech', ps2: 'noSleep', req: ['n_curse'], v: () => 3, v2: lp(1, 2, 1), jv: lp(1, 4, 1), kv: lp(1, 15, 1), mv: lp(1, 4, 1), v3: lp(.7, 7, 1), desc: '被動：依場上存活的召喚物＋夥伴種類數給主角及召喚物＋夥伴加成，沒有種數上限。每種：暴擊率 +{j}%、暴擊傷害 +{v3}%、技能傷害 +{k}%、攻速 +{m}%、吸血 +{v2}%；召喚物＋夥伴造成傷害的 {v}% 回到你身上' }, // 第 51 輪：生命虹吸改名改效果
   n_ult:    { tree: 'necro', row: 3, col: 1, n: '召喚石魔人', icon: '🗿', type: 'active', ai: 'summon', sum: 'golem', cd: 30, req: ['n_army', 'n_boom', 'n_drain'], v: lp(46, 200, 0), jv: lp(10, 20, 0), kv: lp(15, 20, 0), mv: lp(10, 70, 0), d: () => 1, desc: '大招：召喚石魔人（永久，1 隻，攻擊力是你的 {v}%）：體力和防禦很厚、會嘲諷附近的敵人；每 8 秒衝鋒（傷害 +55%）撞暈一個敵人 1.5 秒，衝鋒時給自己 25% 最大體力的護盾並清掉自己的負面狀態。石魔人在場時，夥伴和所有召喚物攻擊 +{j}%、防禦 +{k}%、攻速 +{m}%' }, // 第 47 輪
 };
 D.SKILL_MAX = 10;
@@ -1150,16 +1150,16 @@ Object.assign(D.SKILLS, {
 D.TREES.push({ id: 'print', n: '3D列印', icon: '🖨', desc: '印出無人機、詭雷蜘蛛、救護無人機；一次召喚全部學過的召喚物；幫召喚物和夥伴加體力、上護盾、分擔傷害' });
 // ai：summonAll 還有召喚物沒補滿就放、teamShield 有召喚物或夥伴而且附近有敵人、pets 有召喚物或夥伴而且附近有敵人
 Object.assign(D.SKILLS, {
-  p_crazy:  { tree: 'print', row: 0, col: 0, n: '瘋狂列印', type: 'active', ai: 'summonAll', cd: 20, v: lp(50, 90, 0), desc: '主動：開啟的體系裡學過的召喚物全部一次印出來、各自補到上限（技能不用放進技能列，包含 3D 列印的召喚物），能力是原本的 {v}%（冷卻 {cd} 秒）' },
+  p_crazy:  { tree: 'print', row: 0, col: 0, n: '瘋狂列印', type: 'active', ai: 'summonAll', cd: 20, v: lp(50, 97, 0), desc: '主動：開啟的體系裡學過的召喚物全部一次印出來、各自補到上限（技能不用放進技能列，包含 3D 列印的召喚物），能力是原本的 {v}%（冷卻 {cd} 秒）' },
   p_drone:  { tree: 'print', row: 0, col: 1, n: '列印無人機', type: 'active', ai: 'summon', sum: 'pdrone', cd: 5, v: lp(28, 100, 0), jv: lp(77, 177, 0), d: lp(1, 3, 0), desc: '主動：印出無人機補到 {d} 台（永久，直到被打倒），從遠處射擊，攻擊力是你的 {v}%；每 5 秒發射「巡弋飛彈」：傷害 +{j}%，防禦再 -10% 持續 5 秒（可以跟其他破防疊加）' }, // 第 64 輪
-  p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: lp(33, 170, 0), jv: lp(4, 37, 0), kv: lp(4, 37, 0), d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%，額外暴擊率 +{j}%、暴擊傷害 +{k}%' },
+  p_spider: { tree: 'print', row: 0, col: 2, n: '列印詭雷蜘蛛', type: 'active', ai: 'summon', sum: 'pspider', cd: 6, v: lp(33, 170, 0), jv: lp(4, 37, 0), kv: lp(4, 37, 0), d: lp(1, 3, 0), desc: '主動：印出詭雷蜘蛛補到 {d} 台（永久，直到被打倒），發射會追蹤的飛彈，攻擊力是你的 {v}%，額外暴擊率 +{j}%、暴擊傷害 +{k}%；會自動施放與本技能同級的寄生子母飛彈' },
   p_patch:  { tree: 'print', row: 1, col: 0, n: '軟體更新', type: 'passive', ps: 'swHp', ps2: 'swRegen', req: ['p_crazy'], v: lp(10, 50, 0), v2: lp(1, 5, 0), jv: lp(1, 5, 0), desc: '被動：召喚物和夥伴體力 +{v}%，每秒回復 {j} 點體力' },
   p_medic:  { tree: 'print', row: 1, col: 1, n: '列印救護無人機', type: 'active', ai: 'summon', sum: 'medic', cd: 8, req: ['p_drone'], v: lp(4, 1, 1), d: lp(1, 2, 0), desc: '主動：印出救護無人機補到 {d} 台（永久）：不會攻擊，每 {v} 秒治療身邊體力最少的隊友（對方最大體力的 8%）' },
   p_quilt:  { tree: 'print', row: 1, col: 2, n: '列印棉被', type: 'active', ai: 'teamShield', cd: 18, req: ['p_spider'], v: lp(15, 35, 0), jv: lp(1, 10, 0), desc: '主動：幫全部召喚物和夥伴蓋上護盾，量是你最大體力的 {v}%，持續 8 秒；8 秒內召喚物暴擊傷害 +{j}%（冷卻 {cd} 秒）' }, // 第 57 輪
   p_fw:     { tree: 'print', row: 2, col: 0, n: '防火牆協議', type: 'passive', ps: 'firewall', req: ['p_patch'], v: lp(5, 15, 0), desc: '被動：有召喚物在場時，你受到的傷害 -{v}%，扣掉的傷害平均分給全部召喚物' },
   p_pet:    { tree: 'print', row: 2, col: 1, n: '爽摸貓狗', type: 'active', ai: 'pets', cd: 17, req: ['p_medic'], v: lp(1.2, 3.7, 1), jv: lp(277, 777, 0), d: lp(3, 7, 0), desc: '主動：{d} 秒內全部召喚物和夥伴移動速度 +77%、攻速 +{j}%、防禦 +35%、暴擊率 +50%、暴擊傷害 +177%，最後總傷害再 ×{v}（冷卻 {cd} 秒）' }, // 第 48 輪：強化
   p_away:   { tree: 'print', row: 2, col: 2, n: '我不在家', type: 'passive', ps: 'away', req: ['p_quilt'], v: lp(10, 50, 0), desc: '被動：只要有召喚物在場，怪物會先打召喚物；所有召喚技能冷卻 -{v}%' },
-  p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%，而且不會被掛上負面狀態' },
+  p_world:  { tree: 'print', row: 3, col: 1, n: '印出全世界', type: 'passive', ps: 'world', req: ['p_fw', 'p_pet', 'p_away'], v: lp(50, 100, 0), jv: lp(3, 7, 0), kv: lp(10, 50, 0), mv: lp(1, 15, 0), v3: lp(18, 177, 0), desc: '大招（被動）：召喚物和夥伴體力 +{v}%、每秒回復 {j} 點體力、暴擊傷害 +{k}%、暴擊率 +{m}%、技能傷害 +{v3}%，而且不會被掛上負面狀態' },
 });
 // 召喚技能 → 召喚物種類（召喚獻祭、瘋狂列印用）
 D.SUMMON_SKILL = { v_bat: 'bat', v_wolf: 'wolf', v_bear: 'bear', n_cat: 'skcat', n_dog: 'skdog', n_mage: 'skmage', n_ult: 'golem', p_drone: 'pdrone', p_spider: 'pspider', p_medic: 'medic' };
@@ -1345,19 +1345,21 @@ D.FUEL_ESCORT = {
     '謝了，補給終於送到熊市了。這次也多虧你們，大家都平安。',
     '我們想告訴你一個祕密。運河之都最左邊有一條隱藏通道，可以走進海裡。海中央一直在發送一個神祕訊號。',
     '有興趣的話可以去看看，說不定有收穫。',
+    '牛市那批補給還在賽博主城。我們會先回主城原本集合的地方，你準備好再過來找我。',
   ],
 };
-// 第 161 輪：熊市至牛市的第二段補給護送。
+// 第 162 輪：第二段從賽博主城出發。保留已在路上的舊存檔路線。
 D.FUEL_ESCORT_BULL = {
   hp: 550000, def: 7700, wave: 5.5, raidCap: 25,
-  stops: [[-252,-2111],[-212,-2111],[-172,-2111],[-120,-2111],[-63,-2111],[0,-2111],[63,-2111],[110,-2111],[128,-2111],[160,-2111],[189,-2111]],
+  stops: [D.FUEL_ESCORT.stops[0],[-21,-2342],[21,-2321],[69,-2321],[105,-2289],[105,-2245],[106,-2193],[106,-2145],[110,-2111],[128,-2111],[160,-2111],[189,-2111]],
+  legacyStops: [[-252,-2111],[-212,-2111],[-172,-2111],[-120,-2111],[-63,-2111],[0,-2111],[63,-2111],[110,-2111],[128,-2111],[160,-2111],[189,-2111]],
   ambushes: {
     3: { id: 'cyberAdam', hp: 1500000, atk: .8, time: 22 },
     6: { id: 'cyberCarrier', hp: 1900000, atk: .8, time: 26 },
   },
   guards: { atk: 17000, hp: 65000, def: 1900, revive: 7 },
   intro: [
-    '熊市的儲油庫已經補足了。這一趟要把剩下的燃料送到東邊的牛市。',
+    '熊市的儲油庫已經補足了。這一趟要從賽博主城出發，把另一批燃料送到東南方的牛市。',
     '拾荒者還在路上。這次機殼99課七個人跟你一起護送，有重型敵人攔路時，守住油罐車直到對方退走！',
   ],
   retry: '油罐車已經修好，全隊也到齊了。要從這裡繼續前往牛市嗎？',
