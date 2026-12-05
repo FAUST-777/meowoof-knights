@@ -14,19 +14,19 @@ const columns = layout[0].length, rows = layout.length;
 const room = { x0: -4*tile, x1: (columns-4)*tile, z0: origin.z-3*tile, z1: origin.z+(rows-3)*tile };
 const atlas = {
   alpine: { n: '冰雪高山', colors: ['#bed4db','#dbe5df','#91aebc','#658394','#afc7d0'], accent: '#b1f0eb',
-    mobs: [['冰晶角羊','goat'],['裂脊雪豹','cat'],['霜翼雪鴞','bird'],['凍甲雪兔','hare']] },
+    mobs: [['冰晶角羊','goat'],['裂脊雪豹','cat'],['霜翼雪鴞','owl'],['凍甲雪兔','hare']] },
   tundra: { n: '寒冷平原', colors: ['#aab8ad','#c0c9b9','#98aa9d','#879a96','#d6ded0'], accent: '#9cf8ae',
-    mobs: [['荒寒麝牛','ox'],['螢腱極狐','fox'],['鑽冰旅鼠','rat'],['白噪雷鳥','bird']] },
+    mobs: [['荒寒麝牛','ox'],['螢腱冰蟻','ant'],['鑽冰旅鼠','rat'],['白噪雷鳥','bird']] },
   grass: { n: '青草綠地', colors: ['#83a868','#9fbb76','#759759','#638555','#b1c582'], accent: '#ff8ba3',
-    mobs: [['電角草鹿','goat'],['菌背野豬','boar'],['裂皮野兔','hare'],['螢翅草蜢','bug']] },
+    mobs: [['電角草鹿','deer'],['菌背野豬','boar'],['裂皮野兔','hare'],['螢翅草蜢','hopper']] },
   ruin: { n: '廢棄街道', colors: ['#a29884','#bab09a','#8c8c82','#83837a','#c9c0a4'], accent: '#d49dff',
-    mobs: [['纜線鼠','rat'],['玻璃翅鴿','bird'],['接合野犬','fox'],['合金裂背蟑螂','bug']] },
+    mobs: [['纜線鼠','rat'],['玻璃翅鴿','bird'],['接合工蟻','ant'],['合金裂背蟑螂','roach']] },
   crater: { n: '核彈轟炸街道', colors: ['#ad9277','#c2a788','#9b806b','#877469','#d6ba8b'], accent: '#dfff64',
     mobs: [['灰燼巨鴉','bird'],['螢囊輻鼠','rat'],['熔甲蠍','scorpion'],['雙尾塵蜥','lizard']] },
   mesa: { n: '沙漠高原', colors: ['#ab7957','#c09268','#936345','#724d42','#e0ac76'], accent: '#64f2e7',
-    mobs: [['磁瘤羚羊','goat'],['砾甲角蜥','lizard'],['砂晶毒蠍','scorpion'],['鏡翼禿鷹','bird']] },
+    mobs: [['磁瘤羚羊','antelope'],['砾甲角蜥','lizard'],['砂晶毒蠍','scorpion'],['鏡翼禿鷹','bird']] },
   oasis: { n: '沙漠綠洲', colors: ['#83946b','#a7af7a','#708969','#526d56','#c9b77e'], accent: '#f6b3fa',
-    mobs: [['根脈水蛙','frog'],['苔囊水蛇','snake'],['共生水龜','turtle'],['光冠白鷺','bird']] },
+    mobs: [['根脈水蛙','frog'],['苔囊水蛇','snake'],['共生水龜','turtle'],['光冠白鷺','egret']] },
   coast: { n: '海邊海灘', colors: ['#e0c99d','#ebd8ae','#ceb78c','#baa682','#f3e2bb'], accent: '#ff9b70',
     mobs: [['珊瑚寄居蟹','crab'],['電刺潮汐鰩','ray'],['塑膜海鷗','bird'],['銅殼海龜','turtle']] },
   capital: { n: '賽博主城', colors: ['#232f3e','#344452','#1b2531','#434e63','#657181'], accent: '#56fbd1' },
@@ -102,90 +102,18 @@ function polygon(g, color, points) {
   points.forEach(([x,y], i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
   g.closePath(); g.fill();
 }
-// 共用動物骨架，各物種有自己的比例、頭型和變種結晶。
-function creature(shape, ink, fur, light, glow, variant) {
-  let frames = {};
-  return (f, pose) => {
-    const key = pose + f;
-    if (frames[key]) return frames[key];
-    const c = A.cv(46,36), g = c.getContext('2d');
-    const p = (color,x,y,w,h) => px(g,x,y,w,h,color);
-    const moving = pose === 'walk' || pose === 'attack', swing = moving && f ? 3 : 0;
-    const y = pose === 'attack' ? 2 : pose === 'hurt' ? 1 : f % 2;
-    g.translate(pose === 'attack' ? 2 : pose === 'hurt' ? -2 : 0,y);
-    const tail = () => polygon(g, ink, [[13,19],[4,18],[2,12],[6,14],[15,15]]);
-    if (shape === 'bird' || shape === 'ray') {
-      const wing = f ? 5 : 12;
-      polygon(g, ink, [[22,13],[6,wing],[2,wing+4],[13,24],[19,27],[32,24],[42,18],[38,11]]);
-      polygon(g, fur, [[21,16],[5,wing+3],[14,22],[23,24],[37,18],[36,13]]);
-      polygon(g, light, [[18,19],[8,wing+4],[16,wing+7],[25,19]]);
-      p(ink,29,10,10,10); p(fur,30,11,8,7); p(glow,34,12,3,2);
-      if (shape === 'bird') { p(light,38,15,5,2); p(ink,20,24,1,5); p(ink,27,24,1,4); }
-      else polygon(g, glow, [[22,22],[13,29],[6,28],[14,31],[26,25]]);
-    } else if (shape === 'snake') {
-      polygon(g, ink, [[3,28],[11,22],[20,26],[27,22],[27,14],[24,9],[29,5],[39,6],[43,13],[39,19],[37,27],[31,32],[18,32],[10,28],[3,31]]);
-      polygon(g, fur, [[8,28],[15,24],[22,28],[30,23],[29,14],[27,10],[30,8],[38,8],[40,13],[36,18],[34,27],[29,30],[18,29]]);
-      p(glow,35,10,3,2); p(light,24,28,6,2); p(glow,11,26,3,1);
-    } else if (['bug','scorpion','crab'].includes(shape)) {
-      for (let i = 0; i < 4; i++) {
-        const x = 10 + i*6, h = 7 + (i%2 ? swing : 3-swing);
-        polygon(g, ink, [[x,23],[x+3,23],[x-1,23+h],[x-5,23+h],[x-5,21+h]]);
-        p(light,x-2,25,2,3);
-      }
-      polygon(g, ink, [[6,20],[13,12],[30,13],[38,18],[37,27],[31,29],[11,27]]);
-      polygon(g, fur, [[8,20],[14,14],[29,15],[36,19],[35,25],[17,27],[10,24]]);
-      p(light,14,15,7,2); p(glow,30,18,3,2); p(glow,22,17,3,2);
-      if (shape !== 'bug') {
-        polygon(g, ink, [[32,20],[40,13],[42,9],[45,12],[43,20],[39,24],[33,24]]);
-        p(light,39,14,3,4);
-      }
-      if (shape === 'scorpion') polygon(g, light, [[7,20],[3,16],[2,9],[7,4],[12,5],[10,8],[6,8],[5,12],[10,18]]);
-    } else {
-      const low = ['rat','lizard','turtle','frog'].includes(shape), squat = ['boar','ox','turtle'].includes(shape);
-      const back = low ? 17 : squat ? 10 : 12, face = low ? 18 : 11, leg = low ? 5 : 9, wide = squat ? 31 : 29;
-      if (shape !== 'turtle' && shape !== 'frog') tail();
-      for (const [i,x] of [12,18,26,32].entries()) {
-        const step = i % 2 ? swing : 3-swing;
-        p(ink,x+step-1,22,5,leg); p(fur,x+step,22,3,leg-2);
-      }
-      polygon(g, ink, [[7,back+4],[13,back],[wide,back],[36,16],[37,24],[29,28],[12,27],[7,24]]);
-      polygon(g, fur, [[9,back+5],[14,back+2],[wide,back+2],[34,17],[33,24],[26,26],[13,25],[9,23]]);
-      polygon(g, light, [[11,back+5],[15,back+2],[25,back+2],[28,back+5],[19,back+8],[12,back+8]]);
-      p(ink,28,face-2,9,11); p(ink,34,face+4,8,5);
-      p(fur,29,face,7,8); p(light,34,face+5,6,2);
-      p(glow,33,face+2,2,2);
-      if (shape === 'goat' || shape === 'ox') {
-        polygon(g, ink, [[29,face+1],[24,5],[26,1],[29,5],[34,face]]);
-        p(light,26,4,2,4); p(light,35,face-5,2,4);
-      } else if (shape === 'hare') {
-        p(ink,28,2,4,10); p(ink,34,3,3,8); p(light,29,3,2,7); p(light,35,4,1,6);
-      } else if (shape === 'fox' || shape === 'cat' || shape === 'rat') {
-        polygon(g, ink, [[28,face],[28,face-6],[34,face-1],[37,face-4],[38,face+2]]);
-        p(light,29,face-3,2,2);
-      } else if (shape === 'boar') p(light,36,face+8,4,2);
-      else if (shape === 'turtle') { p(ink,12,17,16,3); p(light,14,17,4,2); p(light,22,18,4,1); }
-      else if (shape === 'frog') { p(light,29,15,3,3); p(glow,29,16,2,1); }
-      else if (shape === 'lizard') p(light,19,16,9,2);
-      p(glow,15+variant*2,back+6,3,2);
-      p(glow,12+variant*2,back+8,2,1);
-    }
-    frames[key] = c;
-    return c;
-  };
-}
-
 const drawing = {};
 let biome = 0;
 for (const [key, config] of Object.entries(atlas)) {
   if (!config.mobs) continue;
   biome++;
   config.ids = config.mobs.map(([n, shape], i) => {
-    const id = 'cyber_' + key + '_' + i, ranged = i === 2 || (i === 3 && ['bird','bug','ray'].includes(shape));
+    const id = 'cyber_' + key + '_' + i, flyer = ['bird','owl','egret','ray'].includes(shape), ranged = i === 2 || (i === 3 && (flyer || ['hopper','roach'].includes(shape)));
     D.MOBS[id] = { n, cyber: true, hp: 2250 + biome * 85 + i * 265, atk: 135 + biome * 7 + i * 11, def: 75 + biome * 4 + i * 9,
-      spd: 4.5 + ((biome + i) % 4) * .5, range: ranged ? 7 : 2.15, gap: 1 + i * .13, h: ['rat','hare','bug'].includes(shape) ? 1.55 : 2.25,
-      ...(ranged ? { ranged: config.accent } : {}), ...(shape === 'bird' || shape === 'ray' ? { fly: true } : {}),
+      spd: 4.5 + ((biome + i) % 4) * .5, range: ranged ? 7 : 2.15, gap: 1 + i * .13, h: ['rat','hare','hopper','roach'].includes(shape) ? 1.55 : 2.25,
+      ...(ranged ? { ranged: config.accent } : {}), ...(flyer ? { fly: true } : {}),
       ...(key === 'crater' ? { poison: .22 } : key === 'alpine' ? { chill: .25 } : i === 3 ? { dodge: 13 } : {}) };
-    drawing[id] = creature(shape, '#27212d', config.colors[(i+1)%5], config.colors[(i+4)%5], config.accent, i);
+    drawing[id] = G.CYBER_MOB_ART(shape, n, config.accent); // 第 167 輪：每個物種自己的像素圖
     return id;
   });
 }

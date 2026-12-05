@@ -12,6 +12,7 @@ SK.desc = function (id, l) {
   // 第 60 輪：召喚獻祭／光環反轉：每種的效果列在後面（數值照這招的等級）
   if (id === 'm_sac') txt += Object.keys(D.SAC).map(k => '<br>・' + G.t(D.SAC_N[k]) + '：' + D.fillTxt(D.SAC_TXT[k], D.SAC[k], L)).join('');
   if (id === 'm_flip') txt += Object.keys(D.FLIP).map(au => { const a = Object.values(D.SKILLS).find(x => x.au === au); return '<br>・' + G.t(a ? a.n : au) + '：' + D.fillTxt(D.FLIP_TXT[au], D.FLIP[au], L); }).join('');
+  if (['al_sword', 'mw_jump', 'tp_bomb'].includes(id)) txt += '<br>' + G.t('※ 遙控煉金劍、跳跳刀、炸彈促銷都會改普攻：學了好幾個，普攻就輪流發這幾種'); // 第 167 輪
   return txt.replace(/\{v\}/g, s.v(L)).replace(/\{d\}/g, s.d ? s.d(L) : '').replace(/\{j\}/g, s.jv ? s.jv(L) : '').replace(/\{k\}/g, s.kv ? s.kv(L) : '').replace(/\{m\}/g, s.mv ? s.mv(L) : '').replace(/\{v2\}/g, s.v2 ? s.v2(L) : '').replace(/\{v3\}/g, s.v3 ? s.v3(L) : '').replace(/\{cd\}/g, SK.cdv(id, L) || '');
 };
 // 6 大體系：最多開 3 個，關閉的體系點數保留但不生效

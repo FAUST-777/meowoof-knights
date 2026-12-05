@@ -136,7 +136,7 @@ CB.refresh = function () {
   madStats(P, SK.bar(S));
   P.jacketHp = G.FQ.jacketHp(P.max, S);
   P.max += P.jacketHp;
-  P.range = ps.tpBomb ? tpRange(P) : ps.mwSword ? D.MOW.range : ps.rSword ? D.SWORD_RANGE : D.MELEE; // 第 40 輪：遙控煉金劍：普攻變遠程（第 97 輪：跳跳刀 13 公尺；第 108 輪改 9）
+  P.range = atkRange(ps, () => tpRange(P)); // 第 40 輪：遙控煉金劍：普攻變遠程（第 97 輪：跳跳刀 13 公尺；第 108 輪改 9）
   if (ps.sacrifice) for (const u of units.slice()) if (u.owner === P) removeUnit(u); // 召喚獻祭：召喚物不會出現
   // 介面刷新也會重算數值，保留逐幀回血累積的小數。
   P.hp = Math.max(1, Math.min(P.max, P.max === previousMax ? P.hp : P.max * ratio));
@@ -158,7 +158,7 @@ function mateStats() {
   const sh = 0, R_ = (k, r0) => r0; // 第 51 輪：共享裝備改成只加夥伴的防禦、閃避、格擋（見下面）
   const base = { atk: st0.atk * R_('atk', MM.atk) * mul('atkP'), def: st0.def * R_('def', MM.def) * mul('defP') * (1 + pp('campaign') / 100) * (1 + pp('mateDefP') / 100), hp: Math.round(st0.baseHp * R_('hp', MM.hp) * (mps.lifeFlip ? 1 : mul('hpP')) * huangHp() * (1 + tb.hpP / 100) * (1 + Math.max(mps.truth || 0, (ps && ps.truth) || 0) / 100) * (1 + pp('mateHp') / 100)), cdr: mps.cdrP || 0 }; // 第 40 輪：真理之門；第 48 輪：競選廣播車防禦、推託甩鍋體力
   Object.assign(mate, { M, ps: mps, base, max: base.hp, atk: base.atk, def: base.def, crit: Math.max(D.BASE_CRIT + mps.crit + tb.crit, st0.crit * sh), critDmg: Math.max(mps.critDmg + tb.critDmg, st0.critDmg * sh), dodge: Math.max(D.BASE_DODGE + mps.dodge, st0.dodge * sh) + pp('campaignDodge') + pp('mateDodge'), aspd: Math.max(st0.aspd * r + mps.aspdP, st0.aspd * sh),
-    thorns: Math.max(mps.thorns, st0.thorns * sh), leech: Math.max(mps.leech, st0.leech * sh), regen: Math.max(mps.regen, st0.regen * sh), blk: Math.max(5 + (mps.blkP || 0), st0.blk * sh) + pp('mateBlk'), spd: companionSpeed(), lvOf: id => SK.eff(M, id), regenHp: tb.regenHp, noDebuff: tb.noDebuff, hpPs: mps.hpP, range: mps.tpBomb ? D.SKILLS.tp_bomb.jv(SK.eff(M, 'tp_bomb')) : mps.mwSword ? D.MOW.range : mps.rSword ? D.SWORD_RANGE : D.MELEE }); // 夥伴也吃馬的走路速度
+    thorns: Math.max(mps.thorns, st0.thorns * sh), leech: Math.max(mps.leech, st0.leech * sh), regen: Math.max(mps.regen, st0.regen * sh), blk: Math.max(5 + (mps.blkP || 0), st0.blk * sh) + pp('mateBlk'), spd: companionSpeed(), lvOf: id => SK.eff(M, id), regenHp: tb.regenHp, noDebuff: tb.noDebuff, hpPs: mps.hpP, range: atkRange(mps, () => D.SKILLS.tp_bomb.jv(SK.eff(M, 'tp_bomb'))) }); // 夥伴也吃馬的走路速度
   madStats(mate, G.GD ? G.GD.mateBar() : []);
   mate.max = Math.round(mate.max * followerPower());
   if (mps.sacrifice) for (const u of units.slice()) if (u.owner === mate) removeUnit(u);
@@ -1596,6 +1596,9 @@ function stepTo(u, tx, tz, dt, stop) {
   return false;
 }
 const bossAttackDuration = u => u.boss && A.bossAttackDuration(u.mob);
+const atkModes = ps => ps ? ['tp', 'mw', 'rs'].filter(k => k === 'tp' ? ps.tpBomb : k === 'mw' ? ps.mwSword : ps.rSword) : [];
+// 普攻射程：輪流的話取最遠的那種
+const atkRange = (ps, tp) => { const am = atkModes(ps); return am.length ? Math.max(...am.map(k => k === 'tp' ? tp() : k === 'mw' ? D.MOW.range : D.SWORD_RANGE)) : D.MELEE; };
 function attack(u, tg) {
   if (has(u, 'drink')) { u.t = interval(u); return; } // 第 60 輪：手搖飲發作：不能攻擊
   face(u, tg);
@@ -1616,9 +1619,15 @@ function attack(u, tg) {
   if (u.hunter === 'pearl') { hunterDart(u, tg, 1, 77, new Set([tg])); return; }
   if (u.succ) { succHeart(u, tg, 0, new Set([tg])); return; } // 第 130 輪
   if (u.msl) { missile(u, tg, 's_swarm', 0, x => hit(u, x, 1, { tag: 'spiderMissile', basic: true })); return; } // 第 38 輪：詭雷蜘蛛：跟飛彈快遞一樣的彈道
-  if (u.ps && u.ps.tpBomb) { tpThrow(u, tg); return; } // 第 164 輪：炸彈促銷
-  if (u.ps && u.ps.mwSword) { mowRoot(u, tg, u, 'sword', u.ps.mwSword / 100, 'mw_jump'); return; } // 第 97 輪：跳跳刀
-  if (u.ps && u.ps.rSword) { blade(u, tg, u, new Set([tg.id]), { n: 0 }); return; } // 第 40 輪：遙控煉金劍
+  // 第 167 輪：會改普攻的技能（炸彈促銷、跳跳刀、遙控煉金劍）點了好幾個就輪流發
+  const am = atkModes(u.ps);
+  if (am.length) {
+    const m = am[(u.atkRot = (u.atkRot || 0) + 1) % am.length];
+    if (m === 'tp') tpThrow(u, tg); // 第 164 輪：炸彈促銷
+    else if (m === 'mw') mowRoot(u, tg, u, 'sword', u.ps.mwSword / 100, 'mw_jump'); // 第 97 輪：跳跳刀
+    else blade(u, tg, u, new Set([tg.id]), { n: 0 }); // 第 40 輪：遙控煉金劍
+    return;
+  }
   if (u.ranged || (u.range > 2.5)) { shoot(u, tg, u.ranged || '#ffffff'); return; }
   const r = hit(u, tg, 1, { melee: true });
   if (r && !r.miss) mobFx(u, tg);
@@ -2376,7 +2385,7 @@ CB.leaveDuel = duelLeave;
 CB.spawnMob = spawnMob;
 // 第 90 輪：湖中女神防衛戰（js/tower-defense.js）用的戰鬥工具
 function bolt(u, tg, col, onHit, size = 0.45, spd = 16) { const s = G.W.spr(A.orb(col), size, u.x, u.z, 1.1); projs.push({ s, u, tg, x: u.x, z: u.z, y: 1.1, t: 0, dur: Math.max(0.12, dist(u, tg) / spd), onHit }); }
-CB.api = { radarB, hit, damage, addSt, applyBad, missile, fxRing, fxSpr, float, foes, allies, dist, nearestFoe, mkUnit, removeUnit, autoCast, stepTo, heal, lob, warnRing, has, sv, atkOf, defOf, interval, face, bolt, giveShield, cast,
+CB.api = { radarB, attack, hit, damage, addSt, applyBad, missile, fxRing, fxSpr, float, foes, allies, dist, nearestFoe, mkUnit, removeUnit, autoCast, stepTo, heal, lob, warnRing, has, sv, atkOf, defOf, interval, face, bolt, giveShield, cast,
   tag: (id, fn) => { const t0 = dmgTag; dmgTag = id; try { return fn(); } finally { dmgTag = t0; } } };
 // 第 48 輪：武道訓練場的大木頭人（數值套用某一層地牢王；外觀固定、不會死、不會打人）
 CB.spawnDummy = function (mobId, lv, hpMul, x, z) {

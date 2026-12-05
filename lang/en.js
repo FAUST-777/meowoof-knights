@@ -3470,7 +3470,7 @@ Object.assign(G.I18N.en, {
   "八輪跑車": "Eight-Wheel Racer",
   "咦，那是不死老Jay的氧氣面罩？交給我們，就來放煙火慶祝打贏不死老Jay！": "Hey, is that Undying Old Jay's oxygen mask? Give it to us and we'll set off fireworks to celebrate beating him!",
   "大腳吉普": "Bigfoot Jeep",
-  "完結道具（有開關）：效果開啟時，一走出村莊或安全區域就坐上買回來的戰鬥車。車子體力是主角最大體力的 30%，防禦、閃避跟主角一樣，移動速度 +300%，但不能攻擊；夥伴和召喚物都收進車裡。技能列換成「換車」（大腳吉普、履帶跑車、八輪跑車）和「下車」。下車或車子被打爆後，要回村莊或安全區域再出來才能上車。": "Final item (toggle): while on, you drive the battle car you bought as soon as you leave a village or safe area. The car has 30% of the hero's max HP, the hero's defense and dodge, and +300% move speed, but cannot attack; companions and summons ride inside. The skill bar becomes \"Switch car\" (Bigfoot Jeep, Tracked Racer, Eight-Wheel Racer) and \"Get out\". After getting out or having the car destroyed, return to a village or safe area and head out again to drive.",
+  "完結道具（有開關）：效果開啟時，一走出村莊或安全區域就坐上買回來的戰鬥車。車子體力是主角最大體力的 30%，防禦、閃避跟主角一樣，移動速度 +200%，但不能攻擊；夥伴和召喚物都收進車裡。技能列換成「換車」（大腳吉普、履帶跑車、八輪跑車）和「下車」。下車或車子被打爆後，要回村莊或安全區域再出來才能上車。": "Final item (toggle): while on, you drive the battle car you bought as soon as you leave a village or safe area. The car has 30% of the hero's max HP, the hero's defense and dodge, and +200% move speed, but cannot attack; companions and summons ride inside. The skill bar becomes \"Switch car\" (Bigfoot Jeep, Tracked Racer, Eight-Wheel Racer) and \"Get out\". After getting out or having the car destroyed, return to a village or safe area and head out again to drive.",
   "履帶跑車": "Tracked Racer",
   "慶祝打贏不死老Jay！": "Celebrating the win over Undying Old Jay!",
   "戰鬥車被打爆了！大家被迫下車（回村莊或安全區域再出來才能上車）": "The battle car was destroyed! Everyone is forced out (return to a village or safe area, then head out again to drive)",
@@ -3481,5 +3481,8 @@ Object.assign(G.I18N.en, {
   "華麗煙火": "Dazzling Fireworks",
   "要放煙火慶祝打贏不死老Jay嗎？": "Shall we set off fireworks to celebrate beating Undying Old Jay?",
   "買回戰鬥車": "Buy back the battle car",
-  "超級漂亮全畫面華麗大煙火": "Super Gorgeous Full-Screen Grand Fireworks"
+  "超級漂亮全畫面華麗大煙火": "Super Gorgeous Full-Screen Grand Fireworks",
+  "螢腱冰蟻": "Glowvein Ice Ant",
+  "接合工蟻": "Spliced Worker Ant",
+  "※ 遙控煉金劍、跳跳刀、炸彈促銷都會改普攻：學了好幾個，普攻就輪流發這幾種": "※ Remote Alchemy Sword, Bouncing Blade and Bomb Sale all change your basic attack: learn several and your basic attacks take turns between them"
 });
