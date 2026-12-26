@@ -1,7 +1,7 @@
 > ## 🎮 [立即遊玩《貓狗裝盔甲》](https://meowoof-knights.vercel.app)
 >
-> **遊戲名稱：** 貓狗裝盔甲
-> **正式網址：** https://meowoof-knights.vercel.app
+> **遊戲名稱：** 貓狗裝盔甲<br>
+> **正式網址：** https://meowoof-knights.vercel.app<br>
 > **開發日期：** 2026-11-22 開始開發（最近更新 2026-12-05）
 
 # 貓狗裝盔甲（meowoof-knights）
